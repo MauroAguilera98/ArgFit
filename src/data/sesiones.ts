@@ -1,13 +1,16 @@
+// REQ-F6-02 · TST-F6-118 · TST-F6-120 · TASK-D3-18
 // REQ-F8-02 · REQ-F5-04 · REQ-F5-05 · REQ-F5-08 · REQ-F5-14 · TST-F5-007 · TST-F5-008 · TST-F5-011 · TST-F5-016 · TST-F5-017 · TST-F5-029 · TST-F5-030 · TASK-D2-03 · REQ-F6-17 · TST-F6-062 · TASK-D3-13 · REQ-F8-11 · TST-F8-035 · TASK-F8-04
 // Sesiones (DES-D2-02, DES-D1-03, DES-F5-03): empezar sin duplicar, cierre a las 12 h, retomar, editar, borrar en cascada
 // con reescritura de puntajes y cargar una sesión olvidada. Todo pasa por `escribir()`; XP, nivel y racha no se guardan.
 import { descargasDe, esSemanaDeDescarga } from "../domain/descarga";
+import { objetivoComun } from "../domain/progresion/topeVigente";
 import { diaLogico, diasEntre, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
 import {
   type DiaLogico,
   type EjercicioPlanificado,
   type EstadoSesion,
   type Instante,
+  type ObjetivoSegundos,
   ordenarSeries,
   type Serie,
   type Sesion,
@@ -237,6 +240,38 @@ export function terminarSesion(
     // Las misiones que esta sesión cumple se marcan solas, con la misma transacción (REQ-F8-02).
     await cumplirSolasEn(db, terminada.diaLogico, ahora, claves, terminada.id);
     return terminada;
+  });
+}
+
+/**
+ * D142 `[SUPUESTO D142]` (REQ-F6-02): guarda en la sesión en curso el objetivo por segundos que se muestra al elegir un
+ * ejercicio por segundos como alternativa por dolor, uno por ejercicio: si ya había uno (otro puesto), queda el menor
+ * (`objetivoComun`, la opción que sube menos). Devuelve el objetivo que quedó, el que se muestra. La sesión siguiente lo
+ * lee como el tope vigente de ese ejercicio, sin reconstruirlo.
+ */
+export function fijarObjetivoAlternativa(
+  c: Contexto,
+  id: string,
+  objetivo: ObjetivoSegundos,
+): Promise<ObjetivoSegundos> {
+  const { db, generacion } = c;
+  return escribir(db, [db.sesiones], { generacion }, async () => {
+    const sesion = await db.sesiones.get(id);
+    if (sesion === undefined) throw new ErrorSesion("ARGFIT-D2-SESION-NO-EXISTE");
+    if (sesion.estado !== "en curso" && sesion.estado !== "cargando despues")
+      throw new ErrorSesion("ARGFIT-D2-SESION-CERRADA");
+    exigirDuena(c, sesion);
+    const valido = (n: number) => Number.isInteger(n) && n >= 1 && n <= 100;
+    if (!valido(objetivo.repsMin) || !valido(objetivo.repsMax)) throw new ErrorSesion("ARGFIT-D2-SESION-INVALIDA");
+    const lista = sesion.objetivosAlternativa ?? [];
+    const previo = lista.find((o) => o.ejercicioId === objetivo.ejercicioId);
+    const comun = objetivoComun(previo, objetivo) ?? objetivo;
+    const queda: ObjetivoSegundos = { ejercicioId: objetivo.ejercicioId, ...comun };
+    await db.sesiones.put({
+      ...sesion,
+      objetivosAlternativa: [...lista.filter((o) => o.ejercicioId !== objetivo.ejercicioId), queda],
+    });
+    return queda;
   });
 }
 

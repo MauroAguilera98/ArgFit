@@ -4,11 +4,11 @@
 // +5 s desde el tope del rango (no desde lo logrado), hasta 60 s. Topes, freno por dolor, descarga, sesión mala y bajadas siguen igual. Con reps o kg no
 // cambia nada: el diferencial compara con lo que daba main antes de D142 (`segundosSinRir.main.json`).
 import { describe, expect, it } from "vitest";
-import { diaLogico } from "../tiempo";
+import { diaLogico, diasEntre } from "../tiempo";
 import type { ContextoCarga, EjercicioCarga, ModoCarga, Serie, Sesion } from "../tipos";
 import CASOS_MAIN from "./segundosSinRir.main.json";
 import { sugerirCarga } from "./sugerirCarga";
-import { rangoDeLaFoto, topeDeLaFoto } from "./topeVigente";
+import { objetivoComun, rangoDeLaFoto, topeDeLaFoto } from "./topeVigente";
 
 const local = (a: number, m: number, d: number, h = 12) => new Date(a, m - 1, d, h, 0).getTime();
 /** Miércoles 2/12/2026; la semana abrió el lunes 30/11 a las 04:00. */
@@ -537,85 +537,263 @@ function casoDiferencial(i: number): unknown[] {
 /** Casos del diferencial: los que se fijaron con main antes de D142. */
 const CANTIDAD_DIFERENCIAL = 300;
 
-describe("dos días con rangos distintos y alternativas, al azar (REQ-F6-02, D142)", () => {
-  it("TST-F6-115 oráculo: 120 cadenas de 14 sesiones nunca suben más de 5 s, ni con dolor, ni sin llegar, ni pasan de 60 s", () => {
-    let semilla = 142;
+describe("la cadena por segundos con alternativas, ejercicio repetido y cortes, al azar (REQ-F6-02, D142)", () => {
+  /**
+   * Simula el flujo de la app: "Empezar" guarda en la foto el tope de cada puesto con la plancha (uno solo, el menor); en la
+   * sesión en curso otro ejercicio se corta por dolor y se elige la plancha como su alternativa, a veces a otra hora lógica
+   * que el inicio (pasadas las 04:00), con el historial que ya trae la sesión en curso (`fichaDe`); el objetivo que se
+   * muestra se guarda en la sesión, uno por ejercicio, el menor (`objetivoComun`, `fijarObjetivoAlternativa`), y la
+   * tarjeta de los demás puestos con la plancha pasa a mostrarlo. Después se termina y el resumen dice la próxima.
+   * Invariantes, con el oráculo calculado aparte:
+   * - ningún objetivo mostrado pasa de 60 s ni de +5 s sobre el último objetivo mostrado (el de la sesión anterior con la
+   *   plancha, después de unificarlo);
+   * - un objetivo más alto que el último solo si esa sesión tenía la plancha en el plan, no la usó como alternativa, todas
+   *   las series planificadas de todos sus puestos llegaron al tope sin dolor en ninguna serie de la plancha, y no hay un
+   *   corte por dolor del patrón en las 2 últimas sesiones terminadas ni en la sesión en curso (freno);
+   * - el texto es lo que pasa: "sube de X a Y s" nombra el último objetivo y el nuevo, "mismo tope" deja el último, y la
+   *   sesión siguiente (sin pausa en el medio) empieza en lo que dijo el resumen.
+   */
+  it("TST-F6-115 oráculo: 400 cadenas de 12 sesiones con cortes, alternativas y la plancha dos veces nunca suben de más", () => {
+    let semilla = 1142;
     const azar = () => {
       semilla = (semilla * 1_103_515_245 + 12_345) % 2_147_483_648;
       return semilla / 2_147_483_648;
     };
     const entre = (a: number, b: number) => a + Math.floor(azar() * (b - a + 1));
-    const DIA_MS = 86_400_000;
-    let subidas = 0;
-    let bajadasEnElMinimo = 0;
-    let alternativas = 0;
-    for (let caso = 0; caso < 120; caso++) {
-      // Dos días de la rutina con la plancha en rangos distintos (el mínimo de uno puede pasar el tope del otro).
-      const dias = [0, 1].map(() => {
+    const MIN_MS = 60_000;
+    const OTRO_CORE = "EJ-OTRO-CORE";
+    const OTRO_EMPUJE = "EJ-OTRO-EMPUJE";
+    const patrones = { [PLAN]: "core", [OTRO_CORE]: "core", [OTRO_EMPUJE]: "empuje" };
+    const ctx = (rango: { repsMin: number; repsMax: number }) =>
+      contexto({ patrones, rutina: { ...rango, creadaEn: 0 } });
+    const cuenta = {
+      subidas: 0,
+      subidasAlElegir: 0,
+      repetida: 0,
+      alternativas: 0,
+      dosAlternativas: 0,
+      conCorteEnCurso: 0,
+      tras0400: 0,
+      sigueAlResumen: 0,
+      bajadas: 0,
+    };
+    for (let caso = 0; caso < 400; caso++) {
+      const rangoAzar = () => {
         const min = entre(10, 45);
         return { repsMin: min, repsMax: Math.min(60, min + 5 * entre(1, 4)) };
-      });
-      const topesDelPuesto = new Map<string, number>();
+      };
       let hist: Hist = { sesiones: [], series: [] };
-      let t = local(2026, 6, 1);
-      let previa: { tope: number; enPlan: boolean; cumplio: boolean } | null = null;
-      for (let k = 0; k < 14; k++) {
-        t += entre(1, azar() < 0.12 ? 25 : 4) * DIA_MS;
+      // La última sesión con la plancha: el objetivo que quedó (después de unificarlo) y si deja subir.
+      let previa: { objetivo: number; cumplio: boolean; dia: string } | null = null;
+      // Lo que dijo el resumen de la última sesión con la plancha, para comparar con la siguiente.
+      let dijo: { segMax: number; dia: string } | null = null;
+      let t = local(2026, 3, 2, 18);
+      for (let k = 0; k < 12; k++) {
+        // A veces la sesión empieza antes de las 04:00 (cuenta para el día anterior) y la alternativa se elige después.
+        const madrugada = azar() < 0.15;
+        t = new Date(t + entre(1, azar() < 0.1 ? 20 : 5) * 86_400_000).setHours(madrugada ? 3 : 18, entre(0, 50));
         const id = `c${caso}s${k}`;
-        // Una de cada 4 sesiones la plancha se hace como alternativa de otro ejercicio por dolor, con el tope de la
-        // rutina de ese puesto al azar (`conObjetivoPropio`).
-        const comoAlternativa = azar() < 0.25;
-        const dia = dias[entre(0, 1)] ?? { repsMin: 30, repsMax: 45 };
-        const delPuesto = { repsMin: entre(10, 40), repsMax: entre(40, 60) };
-        const plan = comoAlternativa ? delPuesto : dia;
-        const ctx = contexto({
-          rutina: { ...plan, creadaEn: 0 },
-          topeDeRutinaDelPuesto: (sesion) => topesDelPuesto.get(sesion.id) ?? null,
-        });
-        const sugerencia = sugerirCarga(plancha, hist, ctx, t);
-        const foto = rangoDeLaFoto("segundos", plan, sugerencia);
-        expect(foto.repsMin).toBeLessThanOrEqual(foto.repsMax);
-        expect(foto.repsMax).toBeLessThanOrEqual(60);
-        expect(topeDeLaFoto("segundos", plan.repsMax, sugerencia)).toBe(foto.repsMax);
-        if (previa !== null) {
-          expect(foto.repsMax).toBeLessThanOrEqual(previa.tope + 5);
-          if (foto.repsMax > previa.tope) {
-            // Solo sube si la sesión anterior tenía el ejercicio en el plan y llegó al tope en todas, sin dolor.
-            expect(previa.enPlan && previa.cumplio).toBe(true);
-            subidas++;
+        const puestos: {
+          tipo: "plancha" | "otro";
+          ejercicioId: string;
+          rango: { repsMin: number; repsMax: number };
+        }[] = [];
+        const cuantos = entre(1, 3);
+        for (let i = 0; i < cuantos; i++) {
+          const plancha = azar() < 0.5;
+          puestos.push({
+            tipo: plancha ? "plancha" : "otro",
+            ejercicioId: plancha ? PLAN : azar() < 0.6 ? OTRO_CORE : OTRO_EMPUJE,
+            rango: rangoAzar(),
+          });
+        }
+        const conPlancha = puestos.flatMap((p, i) => (p.tipo === "plancha" ? [i] : []));
+        if (conPlancha.length > 1) cuenta.repetida++;
+
+        /** El corte del patrón core en las 2 últimas sesiones terminadas con el patrón o en la sesión en curso. */
+        const corte = (x: Serie) => x.punzante || x.dolor >= 4;
+        const delCore = (x: Serie) => x.ejercicioId === PLAN || x.ejercicioId === OTRO_CORE;
+        const frenoAhora = (enCurso: Serie[]) => {
+          const conCore = hist.sesiones.filter((ses) => hist.series.some((x) => x.sesionId === ses.id && delCore(x)));
+          const ultimas = new Set(conCore.slice(-2).map((ses) => ses.id));
+          return (
+            hist.series.some((x) => ultimas.has(x.sesionId) && delCore(x) && corte(x)) ||
+            enCurso.some((x) => delCore(x) && corte(x))
+          );
+        };
+        /** Cada objetivo que se muestra cumple las invariantes contra el último objetivo mostrado. */
+        const revisar = (v: number, enCurso: Serie[], cuando: number, alElegir = false) => {
+          expect(v).toBeLessThanOrEqual(60);
+          expect(v).toBeGreaterThanOrEqual(1);
+          if (previa === null) return;
+          expect(v).toBeLessThanOrEqual(previa.objetivo + 5);
+          if (v > previa.objetivo) {
+            expect(previa.cumplio).toBe(true);
+            expect(frenoAhora(enCurso)).toBe(false);
+            cuenta.subidas++;
+            if (alElegir) cuenta.subidasAlElegir++;
+          }
+          if (diaLogico(cuando) !== diaLogico(t)) cuenta.tras0400++;
+        };
+
+        // "Empezar": un tope por puesto con la plancha (cada uno con el rango de su puesto) y el menor para todos.
+        const fotoPlan = puestos.map((p) => ({ ejercicioId: p.ejercicioId, series: 3, ...p.rango }));
+        let topeFoto: number | null = null;
+        if (conPlancha.length > 0) {
+          const topes = conPlancha.map((i) => {
+            const r = puestos[i]?.rango ?? { repsMin: 30, repsMax: 45 };
+            const sugerencia = sugerirCarga(plancha, hist, ctx(r), t);
+            const foto = rangoDeLaFoto("segundos", r, sugerencia);
+            expect(foto.repsMax).toBe(topeDeLaFoto("segundos", r.repsMax, sugerencia));
+            expect(foto.repsMin).toBeLessThanOrEqual(foto.repsMax);
+            return foto.repsMax;
+          });
+          topeFoto = Math.min(...topes);
+          for (const i of conPlancha) {
+            const f = fotoPlan[i];
+            if (f !== undefined) Object.assign(f, { repsMin: Math.min(f.repsMin, topeFoto), repsMax: topeFoto });
+          }
+          revisar(topeFoto, [], t);
+          if (dijo !== null && diasEntre(dijo.dia, diaLogico(t)) < 14) {
+            expect(topeFoto).toBe(dijo.segMax);
+            cuenta.sigueAlResumen++;
           }
         }
-        if (sugerencia.regla === "bajada-mala-sesion" && sugerencia.explicacion.startsWith("mismo tope"))
-          bajadasEnElMinimo++;
-        const series = azar() < 0.85 ? 3 : 2;
-        const defs: DefSeg[] = Array.from({ length: series }, () => ({
-          seg: Math.max(1, foto.repsMax + entre(-6, 6)),
-          dolor: azar() < 0.08 ? entre(1, 3) : 0,
-        }));
-        if (comoAlternativa) {
-          topesDelPuesto.set(id, delPuesto.repsMax);
-          alternativas++;
-        }
-        hist = juntar(
-          hist,
-          sesionSeg(id, t, defs, {
-            min: comoAlternativa ? delPuesto.repsMin : foto.repsMin,
-            max: comoAlternativa ? 60 : foto.repsMax,
-            planificadas: 3,
-            ...(comoAlternativa ? { fotoDe: "EJ-OTRO" } : {}),
-          }),
-        );
-        previa = {
-          tope: foto.repsMax,
-          enPlan: !comoAlternativa,
-          cumplio: defs.length === 3 && defs.every((d) => d.seg >= foto.repsMax && d.dolor === 0),
+        const sesion: Sesion = {
+          id,
+          tipo: "fuerza",
+          diaLogico: diaLogico(t),
+          inicio: t,
+          fin: null,
+          creadaEn: t,
+          estado: "en curso",
+          versionRutinaId: "v1",
+          diaDeRutina: 0,
+          fotoPlan,
+          marcasHecho: [],
+          chequeoZonas: [],
+          cerradaSola: false,
+          cargadaDespues: false,
         };
+        const enCurso: Serie[] = [];
+        let reloj = t;
+        const agregar = (pos: number, ejercicioId: string, numero: number, seg: number, dolor: number) => {
+          reloj += entre(2, azar() < 0.15 ? 40 : 6) * MIN_MS;
+          enCurso.push({
+            id: `${id}:${pos}:${ejercicioId}:${numero}`,
+            sesionId: id,
+            ejercicioId,
+            diaLogico: sesion.diaLogico,
+            carga: 0,
+            cargaIngresada: 0,
+            unidad: "kg",
+            reps: null,
+            segundos: Math.max(1, Math.min(600, seg)),
+            rir: null,
+            calentamiento: false,
+            dolor,
+            punzante: false,
+            zonaDolor: null,
+            confirmadaEn: reloj,
+          });
+        };
+        // El objetivo de la plancha que muestra la app en esta sesión (uno solo, el menor) y el guardado al elegirla.
+        let mostrado: number | null = topeFoto;
+        let guardado: { repsMin: number; repsMax: number } | null = null;
+        let comoAlternativa = 0;
+        const dolorPlancha = () => (azar() < 0.1 ? entre(1, 5) : 0);
+        puestos.forEach((p, pos) => {
+          if (p.tipo === "plancha") {
+            const hechas = azar() < 0.85 ? 3 : entre(1, 4);
+            for (let n = 1; n <= hechas; n++)
+              agregar(pos, PLAN, n, (mostrado ?? 30) + (azar() < 0.7 ? entre(0, 3) : entre(-8, 2)), dolorPlancha());
+            return;
+          }
+          if (azar() < 0.35) {
+            for (let n = 1; n <= 3; n++) agregar(pos, p.ejercicioId, n, p.rango.repsMax, 0);
+            return;
+          }
+          // Corte por dolor en la primera serie del otro ejercicio y la plancha como su alternativa (`fichaDe`).
+          agregar(pos, p.ejercicioId, 1, p.rango.repsMin, entre(4, 7));
+          if (p.ejercicioId === OTRO_CORE) cuenta.conCorteEnCurso++;
+          reloj += azar() < 0.3 ? entre(30, 120) * MIN_MS : MIN_MS;
+          const abierta = juntar(hist, { sesiones: [sesion], series: enCurso });
+          const sugerencia = sugerirCarga(plancha, abierta, ctx(p.rango), reloj);
+          const propio = rangoDeLaFoto("segundos", p.rango, sugerencia);
+          revisar(propio.repsMax, enCurso, reloj, true);
+          const enLaFoto = conPlancha.map((i) => fotoPlan[i]);
+          const comun = objetivoComun(guardado, propio, ...enLaFoto);
+          if (comun === null) throw new Error("sin objetivo");
+          // Un solo objetivo por ejercicio en la sesión: el menor de todos los que se fijaron.
+          expect(comun.repsMax).toBe(Math.min(propio.repsMax, guardado?.repsMax ?? 99, topeFoto ?? 99));
+          guardado = comun;
+          mostrado = comun.repsMax;
+          comoAlternativa++;
+          cuenta.alternativas++;
+          if (comoAlternativa === 2) cuenta.dosAlternativas++;
+          for (let n = 2; n <= 3; n++)
+            agregar(pos, PLAN, n, mostrado + (azar() < 0.7 ? entre(0, 3) : entre(-8, 2)), dolorPlancha());
+        });
+        // Terminar: la sesión queda con el objetivo guardado al elegir la alternativa.
+        const terminadaSesion: Sesion = {
+          ...sesion,
+          estado: "completa",
+          fin: reloj + MIN_MS,
+          ...(guardado === null
+            ? {}
+            : { objetivosAlternativa: [{ ejercicioId: PLAN, ...(guardado as { repsMin: number; repsMax: number }) }] }),
+        };
+        hist = juntar(hist, { sesiones: [terminadaSesion], series: enCurso });
+        if (mostrado === null) continue;
+        // El oráculo de "deja subir": la plancha en el plan, sin usarla como alternativa, todas las planificadas de todos
+        // sus puestos al tope y ninguna serie de la plancha con dolor.
+        const dePlancha = enCurso.filter((x) => x.ejercicioId === PLAN);
+        const cumplio =
+          conPlancha.length > 0 &&
+          comoAlternativa === 0 &&
+          conPlancha.every((i) => {
+            const delPuesto = dePlancha.filter((x) => x.id.split(":")[1] === String(i));
+            return delPuesto.length >= 3 && delPuesto.slice(0, 3).every((x) => (x.segundos ?? 0) >= (mostrado ?? 0));
+          }) &&
+          dePlancha.every((x) => x.dolor === 0 && !x.punzante);
+        previa = { objetivo: mostrado, cumplio, dia: sesion.diaLogico };
+        // El resumen al terminar: el texto es lo que pasa.
+        const resumen = sugerirCarga(
+          plancha,
+          hist,
+          ctx(puestos[0]?.rango ?? { repsMin: 30, repsMax: 45 }),
+          reloj + 2 * MIN_MS,
+        );
+        const segMax = resumen.segMax ?? 0;
+        expect(segMax).toBeLessThanOrEqual(Math.min(60, mostrado + 5));
+        const sube = /sube de (\d+) a (\d+) s/.exec(resumen.explicacion);
+        if (sube !== null) {
+          expect(Number(sube[1])).toBe(mostrado);
+          expect(Number(sube[2])).toBe(segMax);
+        }
+        if (segMax > mostrado) {
+          expect(sube).not.toBeNull();
+          expect(cumplio).toBe(true);
+          expect(frenoAhora([])).toBe(false);
+        }
+        if (resumen.explicacion.startsWith("mismo tope")) expect(segMax).toBe(mostrado);
+        if (resumen.explicacion.startsWith("−")) {
+          expect(segMax).toBeLessThan(mostrado);
+          cuenta.bajadas++;
+        }
+        dijo = { segMax, dia: sesion.diaLogico };
       }
     }
-    // El oráculo no es trivial: hay subidas, alternativas y bajadas con el tope ya en el mínimo.
-    expect(subidas).toBeGreaterThan(50);
-    expect(alternativas).toBeGreaterThan(300);
-    expect(bajadasEnElMinimo).toBeGreaterThan(10);
+    // El oráculo no es trivial: cubre cada camino.
+    expect(cuenta.subidas).toBeGreaterThan(100);
+    expect(cuenta.subidasAlElegir).toBeGreaterThan(20);
+    expect(cuenta.repetida).toBeGreaterThan(1000);
+    expect(cuenta.alternativas).toBeGreaterThan(2500);
+    expect(cuenta.dosAlternativas).toBeGreaterThan(400);
+    expect(cuenta.conCorteEnCurso).toBeGreaterThan(1500);
+    expect(cuenta.tras0400).toBeGreaterThan(150);
+    expect(cuenta.sigueAlResumen).toBeGreaterThan(2500);
+    expect(cuenta.bajadas).toBeGreaterThan(40);
   });
 });
 

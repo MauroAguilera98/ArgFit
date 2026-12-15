@@ -1,5 +1,5 @@
 // REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-018 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TST-F6-064 · TASK-D3-03 · TASK-D3-09 · TASK-D3-12 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TASK-D3-14 · REQ-F6-13 · TST-F6-068 · TST-F6-069 · TST-F6-070 · TST-F6-071 · TST-F6-072 · TASK-D3-15 · TST-F6-077 · TST-F6-078 · TST-F6-079 · TST-F6-080 · TST-F6-081 · TST-F6-082 · TST-F6-083 · TST-F6-084 · TST-F6-085 · TST-F6-086 · TST-F6-087 · TST-F6-088 · TST-F6-089 · TST-F6-090 · TASK-D3-16
-// REQ-F6-02 · TST-F6-109 · TST-F6-101 · TST-F6-102 · TST-F6-103 · TST-F6-104 · TST-F6-105 · TST-F6-114 · TST-F6-115 · TST-F6-116 · TASK-D3-18
+// REQ-F6-02 · TST-F6-109 · TST-F6-101 · TST-F6-102 · TST-F6-103 · TST-F6-104 · TST-F6-105 · TST-F6-114 · TST-F6-115 · TST-F6-116 · TST-F6-118 · TST-F6-119 · TST-F6-120 · TASK-D3-18
 // REQ-F6-01 · REQ-F6-15 · TST-F6-091 · TST-F6-099 · TASK-D3-17
 // Sugerencia de carga (DES-D3-03). Función pura: la hora entra como argumento y el resultado no depende del orden de carga.
 import { diasEntre, semanaDe } from "../tiempo";
@@ -64,6 +64,11 @@ type RegistroEjercicio = {
    * fuera de PAR-40. Por segundos, dolor en cualquiera de ellas frena la suba del tope.
    */
   todas: Serie[];
+  /**
+   * D142 `[SUPUESTO D142]` (REQ-F6-02): por segundos, alguna serie de trabajo del ejercicio se hizo en un puesto de la foto
+   * que tenía otro ejercicio (como alternativa por dolor). Usarlo como alternativa no le sube el tope: no sube.
+   */
+  comoAlternativa: boolean;
 };
 
 const terminada = (s: Sesion) => s.estado === "completa" || s.estado === "incompleta";
@@ -98,6 +103,11 @@ function registros(
     const todas = propiasDeSesion.get(sesion.id) ?? [];
     if (todas.length > 0) conSeries.push({ sesion, todas });
     const trabajoTodas = todas.filter((s) => !s.calentamiento);
+    if (ejercicio.modo === "segundos") {
+      const reg = registroSegundos(ejercicio.id, sesion, todas, trabajoTodas, validasIds);
+      if (reg !== null) regs.push(reg);
+      continue;
+    }
     const foto = sesion.fotoPlan.find((e) => e.ejercicioId === ejercicio.id);
     const planificadas = foto === undefined ? null : foto.series;
     // Las planificadas son las primeras N tal como se cargaron; una inválida no se reemplaza por una extra.
@@ -111,13 +121,56 @@ function registros(
       ordenPlan: planTodas,
       planInvalida: plan.length < planTodas.length,
       planificadas,
-      // D142 `[SUPUESTO D142]` (REQ-F6-02): por segundos el mínimo nunca pasa del tope (`minimoAlTope`), también en una
-      // foto guardada antes de este arreglo: un cálculo que acota al mínimo (las bajadas) no puede subir el tope.
-      rango: foto === undefined ? null : minimoAlTope(ejercicio.modo, { min: foto.repsMin, max: foto.repsMax }),
+      rango: foto === undefined ? null : { min: foto.repsMin, max: foto.repsMax },
       todas,
+      comoAlternativa: false,
     });
   }
   return { regs, marcadas, conSeries };
+}
+
+/**
+ * D142 `[SUPUESTO D142]` (REQ-F6-02): el registro de una sesión de un ejercicio por segundos.
+ * - Las planificadas son las de todos los puestos de la foto con este ejercicio: en cada puesto, las primeras N series de
+ *   trabajo de ese puesto (N = las series de ese puesto). Para subir, todas tienen que llegar al tope sin dolor: con el
+ *   ejercicio dos veces en el día, el segundo puesto también cuenta.
+ * - El tope es el de la foto (uno solo por ejercicio, `fotoDelPlan`), o el objetivo guardado al elegirlo como alternativa
+ *   (`objetivosAlternativa`) si es menor: un solo objetivo por ejercicio en la sesión, el menor.
+ * - Sin el ejercicio en la foto (lo hizo solo como alternativa), el tope es el objetivo guardado al elegirlo, sin
+ *   reconstruirlo; sin objetivo guardado (una sesión de antes de guardarlo), `null` (vale el de la rutina, como antes).
+ * - Con alguna serie de trabajo en un puesto que tenía otro ejercicio, se usó como alternativa: no sube (`comoAlternativa`).
+ */
+function registroSegundos(
+  id: string,
+  sesion: Sesion,
+  todas: Serie[],
+  trabajoTodas: Serie[],
+  validasIds: ReadonlySet<string>,
+): RegistroEjercicio | null {
+  const puestos = sesion.fotoPlan.flatMap((e, i) => (e.ejercicioId === id ? [i] : []));
+  const objetivo = sesion.objetivosAlternativa?.find((o) => o.ejercicioId === id);
+  const enPuesto = (i: number) => trabajoTodas.filter((s) => posicionYNumero(s).posicion === i);
+  const planTodas =
+    puestos.length === 0 ? trabajoTodas : puestos.flatMap((i) => enPuesto(i).slice(0, sesion.fotoPlan[i]?.series ?? 0));
+  const plan = planTodas.filter((s) => validasIds.has(s.id));
+  if (plan.length === 0) return null;
+  const primera = puestos.length === 0 ? undefined : sesion.fotoPlan[puestos[0] as number];
+  let rango = primera === undefined ? null : { min: primera.repsMin, max: primera.repsMax };
+  if (objetivo !== undefined && (rango === null || objetivo.repsMax < rango.max))
+    rango = { min: objetivo.repsMin, max: objetivo.repsMax };
+  return {
+    sesion,
+    trabajo: trabajoTodas.filter((s) => validasIds.has(s.id)),
+    plan,
+    ordenPlan: planTodas,
+    planInvalida: plan.length < planTodas.length,
+    planificadas: puestos.length === 0 ? null : puestos.reduce((n, i) => n + (sesion.fotoPlan[i]?.series ?? 0), 0),
+    // El mínimo nunca pasa del tope (`minimoAlTope`), también en una foto guardada antes de este arreglo: un cálculo que
+    // acota al mínimo (las bajadas) no puede subir el tope.
+    rango: rango === null ? null : minimoAlTope("segundos", rango),
+    todas,
+    comoAlternativa: trabajoTodas.some((s) => !puestos.includes(posicionYNumero(s).posicion)),
+  };
 }
 
 const baseDe = (r: RegistroEjercicio): Centesimas => Math.min(...r.plan.map((s) => s.carga));
@@ -167,6 +220,8 @@ const seriesTop = (ejercicio: EjercicioCarga, r: RegistroEjercicio): number[] =>
 function planCompleto(r: RegistroEjercicio): boolean {
   // DES-D3-09 (PAR-78): una sesión marcada como de descarga nunca habilita una suba, aunque haya hecho todo.
   if (r.sesion.descarga === true) return false;
+  // D142 `[SUPUESTO D142]`: usar un ejercicio por segundos como alternativa no le sube el tope.
+  if (r.comoAlternativa) return false;
   return !(r.planificadas === null || r.planificadas <= 0 || r.planInvalida || r.plan.length < r.planificadas);
 }
 
@@ -254,7 +309,6 @@ function minimoAlTope(modo: EjercicioCarga["modo"], r: { min: number; max: numbe
 
 function rangoVigente(
   ejercicio: EjercicioCarga,
-  historial: HistorialPatron,
   r: RegistroEjercicio,
   contexto: ContextoCarga,
 ): { min: number; max: number } {
@@ -262,53 +316,10 @@ function rangoVigente(
     return minimoAlTope(ejercicio.modo, { min: contexto.rutina.repsMin, max: contexto.rutina.repsMax });
   }
   if (r.rango !== null) return r.rango;
-  // D142 `[SUPUESTO D142]` (REQ-F6-02): por segundos, una sesión sin el ejercicio en la foto (lo hizo como alternativa
-  // por dolor) no guarda su tope; el que tuvo es el de su propia cadena antes de esa sesión (`topeComoAlternativa`), no
-  // el de la rutina del puesto de hoy. Sin cadena, el de siempre.
-  const propio = ejercicio.modo === "segundos" ? topeComoAlternativa(ejercicio, historial, r, contexto) : null;
-  if (propio !== null) return propio;
   return minimoAlTope(
     ejercicio.modo,
     contexto.rutina === null ? { min: 0, max: 0 } : { min: contexto.rutina.repsMin, max: contexto.rutina.repsMax },
   );
-}
-
-/**
- * D142 `[SUPUESTO D142]` (REQ-F6-02): el tope que tenía un ejercicio por segundos en una sesión donde no estaba en la
- * foto del plan (la alternativa por dolor de otro): el que sugería su historial de antes de esa sesión, como al elegirla
- * (`conObjetivoPropio`). Sin historial, el tope de la rutina del puesto donde se hizo (`contexto.topeDeRutinaDelPuesto`,
- * con la versión de rutina de esa sesión); sin ese dato, el de `contexto.rutina`. Si esa sesión también fue como
- * alternativa, se sigue hacia atrás de la misma forma. `null` si no hay tope (sin rutina).
- */
-function topeComoAlternativa(
-  ejercicio: EjercicioCarga,
-  historial: HistorialPatron,
-  r: RegistroEjercicio,
-  contexto: ContextoCarga,
-): { min: number; max: number } | null {
-  const antes = historial.sesiones.filter((x) => compararSesiones(x, r.sesion) < 0);
-  const ids = new Set(antes.map((x) => x.id));
-  const primera = r.todas[0];
-  const posicion = primera === undefined ? 0 : posicionYNumero(primera).posicion;
-  const delPuesto = r.sesion.fotoPlan[posicion];
-  const topeRutina = contexto.topeDeRutinaDelPuesto?.(r.sesion, posicion) ?? null;
-  const rutina =
-    contexto.rutina === null
-      ? null
-      : {
-          repsMin: delPuesto?.repsMin ?? contexto.rutina.repsMin,
-          repsMax: topeRutina ?? contexto.rutina.repsMax,
-          creadaEn: contexto.rutina.creadaEn,
-        };
-  const previa = calcular(
-    ejercicio,
-    { sesiones: antes, series: historial.series.filter((x) => ids.has(x.sesionId)) },
-    { ...contexto, rutina, enDescarga: r.sesion.descarga === true },
-    r.sesion.inicio,
-    false,
-  );
-  if (previa.segMax === null || !Number.isInteger(previa.segMax)) return null;
-  return minimoAlTope(ejercicio.modo, { min: previa.repsMin, max: previa.segMax });
 }
 
 export function sugerirCarga(
@@ -401,7 +412,7 @@ function calcular(
       },
     };
   }
-  const rango = rangoVigente(ejercicio, historial, ultima, contexto);
+  const rango = rangoVigente(ejercicio, ultima, contexto);
   const lunes = semanaDe(ahora);
   const antesDelLunes = regs.filter((r) => r.sesion.diaLogico < lunes);
   const refReg = antesDelLunes[antesDelLunes.length - 1] ?? regs.find((r) => r.sesion.diaLogico >= lunes) ?? ultima;
@@ -778,6 +789,7 @@ function calcular(
       conDolorAlTope,
       dolorEnPlan,
       dolorPosterior,
+      comoAlternativa: ultima.comoAlternativa && ultima.planificadas !== null,
       rir0EnMalas,
     }),
     datos: {
@@ -890,6 +902,8 @@ type DatosTexto = {
   dolorPosterior: boolean;
   /** D142: alguna de las 2 últimas sesiones normales tiene una serie con RIR 0 (por segundos, solo las viejas). */
   rir0EnMalas: boolean;
+  /** D142: por segundos, en la última sesión estaba en el plan y además se hizo como alternativa en otro puesto. */
+  comoAlternativa: boolean;
 };
 
 /** Motivos del texto con series de distinta carga (D139). */
@@ -1005,6 +1019,8 @@ function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): 
         return d.dolorEnPlan
           ? `${misma}: llegaste a ${d.max} ${unidad} ${enLasSeries}, pero con dolor${d.series === 1 ? "" : " en alguna"}; para subir no puede haber dolor en ninguna serie de este ejercicio.`
           : `${misma}: llegaste a ${d.max} ${unidad} ${enLasSeries}, pero hubo dolor en el calentamiento o en una serie extra de este ejercicio; para subir no puede haber dolor en ninguna.`;
+      if (porSegundos && d.comoAlternativa)
+        return `${misma}: en tu última sesión también hiciste este ejercicio como alternativa en otro puesto, y una sesión así no sube el tope.`;
       if (porSegundos)
         return `${misma}: todavía no hiciste ${d.series === 1 ? "la serie" : `las ${d.series} series`} al tope (${d.max} ${unidad}) sin dolor en ninguna serie de este ejercicio.`;
       return `${cargaTxt}misma carga: todavía no hiciste las ${d.series} series al tope (${d.max} ${unidad}) con RIR ${d.rir} o más.`;

@@ -1,3 +1,4 @@
+// REQ-F6-02 · TST-F6-118 · TASK-D3-18
 // REQ-F5-27 · TST-F5-119 · TST-F5-120 · TASK-F5-25
 // REQ-F4-36 · TST-F4-139 · TASK-F4-30 · REQ-F1-03 · TST-F1-102 · TST-F1-104 · TASK-F1-15
 // REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-082 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04
@@ -1264,6 +1265,39 @@ describe("importar (DES-D2-04)", () => {
       campo: "descarga",
     });
     expect(await db.series.count()).toBe(antes);
+  });
+
+  it("TST-F6-118 el objetivo guardado de una alternativa por segundos se importa; con datos fuera de rango o repetido, no", async () => {
+    const archivo = clonar();
+    const sesion = primera(archivo, "sesiones");
+    sesion.objetivosAlternativa = [{ ejercicioId: "P-lateral", repsMin: 20, repsMax: 30 }];
+    await importarTexto(db, JSON.stringify(archivo));
+    expect((await db.sesiones.get(String(sesion.id)))?.objetivosAlternativa).toEqual([
+      { ejercicioId: "P-lateral", repsMin: 20, repsMax: 30 },
+    ]);
+    const malos: [unknown, string][] = [
+      [[{ ejercicioId: "P-lateral", repsMin: 40, repsMax: 30 }], "ARGFIT-D2-RANGO"],
+      [[{ ejercicioId: "P-lateral", repsMin: 0, repsMax: 30 }], "ARGFIT-D2-RANGO"],
+      [[{ ejercicioId: "P-lateral", repsMin: 20, repsMax: 101 }], "ARGFIT-D2-RANGO"],
+      [
+        [
+          { ejercicioId: "P-lateral", repsMin: 20, repsMax: 30 },
+          { ejercicioId: "P-lateral", repsMin: 20, repsMax: 25 },
+        ],
+        "ARGFIT-D2-RANGO",
+      ],
+      [[{ ejercicioId: "P-lateral", repsMin: 20, repsMax: 30.5 }], "ARGFIT-D2-FORMA"],
+      [{ ejercicioId: "P-lateral" }, "ARGFIT-D2-FORMA"],
+    ];
+    for (const [valor, codigo] of malos) {
+      const otro = clonar();
+      primera(otro, "sesiones").objetivosAlternativa = valor;
+      await expect(importarTexto(db, JSON.stringify(otro))).rejects.toMatchObject({
+        codigo,
+        tabla: "sesiones",
+        campo: "objetivosAlternativa",
+      });
+    }
   });
 
   it("TST-F6-063 una sesión marcada como de descarga se importa con la marca; sin la marca queda normal", async () => {

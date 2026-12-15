@@ -90,6 +90,11 @@ export type DatosPlan = {
   horario?: string;
   /** REQ-F6-17: la semana actual es de descarga; la sesión de hoy muestra la mitad de las series. */
   enDescarga?: boolean;
+  /**
+   * D142 `[SUPUESTO D142]` (REQ-F5-01): el tope vigente de cada ejercicio por segundos de hoy (ejercicioId → segundos), el
+   * mismo que guardaría "Empezar" en la foto y muestran la previa y la tarjeta. Ausente mientras se lee el historial.
+   */
+  topesSegundos?: Readonly<Record<string, number>>;
 };
 
 export type ServiciosPlan = {
@@ -401,6 +406,26 @@ function MovilidadDeHoy({ datos }: Pick<Props, "datos">) {
   );
 }
 
+/** D142: el ejercicio es por segundos (de la biblioteca o propio). */
+const porSegundos = (id: string, propios: readonly EjercicioPropio[]): boolean =>
+  (propios.find((p) => p.id === id)?.modo ?? ejercicioPorId(id)?.paso) === "segundos";
+
+/**
+ * "Series × mínimo a tope" de un ejercicio de hoy. D142 `[SUPUESTO D142]` (REQ-F5-01): por segundos el tope es el vigente,
+ * el mismo de la previa y de la tarjeta (con el mínimo nunca arriba del tope); mientras se lee, sin rango. Reps y kg, el
+ * rango de la rutina.
+ */
+function rangoDeHoy(
+  e: { series: number; repsMin: number; repsMax: number; ejercicioId: string },
+  segundos: boolean,
+  topes: Readonly<Record<string, number>> | undefined,
+): string {
+  if (!segundos) return `${e.series} × ${e.repsMin} a ${e.repsMax}`;
+  const tope = topes?.[e.ejercicioId];
+  if (tope === undefined) return `${e.series} × …`;
+  return `${e.series} × ${Math.min(e.repsMin, tope)} a ${tope}`;
+}
+
 function Hoy({ datos }: Pick<Props, "datos">) {
   const tocarEmpezar = useTocarEmpezar();
   const {
@@ -414,6 +439,7 @@ function Hoy({ datos }: Pick<Props, "datos">) {
     sesionDeHoy: estadoHoy = null,
     horario = "",
     enDescarga = false,
+    topesSegundos,
   } = datos;
   const hoy = vigente === null ? null : sesionDeHoy(ahora, vigente.plan);
   const dia = vigente === null || hoy === null ? undefined : vigente.version.dias[hoy.indice];
@@ -516,7 +542,7 @@ function Hoy({ datos }: Pick<Props, "datos">) {
             </span>
             <span className="fila-ejercicio-ficha">
               <span className="solo-lector"> · </span>
-              {e.series} × {e.repsMin} a {e.repsMax}
+              {rangoDeHoy(e, porSegundos(e.ejercicioId, propios), topesSegundos)}
             </span>
           </li>
         ))}

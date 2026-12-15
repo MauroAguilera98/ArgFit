@@ -164,7 +164,17 @@ export type Sesion = {
    * normal.
    */
   descarga?: boolean;
+  /**
+   * D142 `[SUPUESTO D142]` (REQ-F6-02): el objetivo por segundos que se mostró al elegir un ejercicio por segundos como
+   * alternativa por dolor en esta sesión, uno por ejercicio (el menor si se eligió en dos puestos). Es el tope vigente de
+   * ese ejercicio en la sesión: la siguiente arranca de ahí (una sesión como alternativa no sube el tope). Sin índice ni
+   * migración; ausente = ninguno.
+   */
+  objetivosAlternativa?: ObjetivoSegundos[];
 };
+
+/** D142: el rango de un ejercicio por segundos fijado en una sesión (tope = `repsMax`, en segundos). */
+export type ObjetivoSegundos = { ejercicioId: string; repsMin: number; repsMax: number };
 
 export type Serie = {
   /** `sesionId:posición:ejercicioId:número` (DES-D2-02). */
@@ -377,12 +387,6 @@ export type ContextoCarga = {
    * (DES-D3-09). Ausente = no.
    */
   enDescarga?: boolean;
-  /**
-   * D142 `[SUPUESTO D142]` (REQ-F6-02): el tope de la rutina para el puesto `posicion` de una sesión pasada, con la
-   * versión de rutina de esa sesión, o null si no se sabe. Lo usa un ejercicio por segundos que se hizo como alternativa
-   * por dolor sin historial propio: ese fue su objetivo. Ausente = el de `rutina`.
-   */
-  topeDeRutinaDelPuesto?: (sesion: Sesion, posicion: number) => number | null;
 };
 
 export type ReglaCarga =

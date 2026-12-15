@@ -1,4 +1,4 @@
-// REQ-F6-02 · TST-F6-110 · TST-F6-114 · TASK-D3-18
+// REQ-F6-02 · TST-F6-110 · TST-F6-114 · TST-F6-118 · TST-F6-120 · TASK-D3-18
 // D142 `[SUPUESTO D142]` (DES-D3-03): el tope vigente de los ejercicios por segundos queda en la foto del plan al empezar
 // la sesión. Así la subida que dijo la sesión anterior ("el tope del rango sube de 45 a 50 s") es la que usa la siguiente,
 // y la cadena avanza 45 → 50 → 55 → 60 → variante, de a una subida por sesión que cumple.
@@ -28,4 +28,17 @@ export function rangoDeLaFoto(
   if (modo !== "segundos") return { repsMin: plan.repsMin, repsMax: plan.repsMax };
   const repsMax = topeDeLaFoto(modo, plan.repsMax, sugerencia);
   return { repsMin: Math.min(plan.repsMin, repsMax), repsMax };
+}
+
+type Rango = { repsMin: number; repsMax: number };
+
+/**
+ * D142 `[SUPUESTO D142]` (REQ-F6-02): un solo objetivo por segundos por ejercicio en la sesión. Si ya había uno fijado (el
+ * de la foto, si el ejercicio está en el plan, o el de una elección anterior como alternativa) y el nuevo es distinto,
+ * queda el menor: la opción que sube menos. El mínimo nunca pasa del tope.
+ */
+export function objetivoComun(...rangos: readonly (Rango | null | undefined)[]): Rango | null {
+  let menor: Rango | null = null;
+  for (const r of rangos) if (r != null && (menor === null || r.repsMax < menor.repsMax)) menor = r;
+  return menor === null ? null : { repsMin: Math.min(menor.repsMin, menor.repsMax), repsMax: menor.repsMax };
 }
