@@ -1198,7 +1198,16 @@ describe("tarjeta 'Movilidad de hoy' con 'Empezar movilidad' (REQ-F4-11, DES-D4-
     expect(abiertos()).toBe(0);
     const t = tarjeta();
     expect(within(t).getByRole("heading", { name: "Movilidad de hoy" })).toBeVisible();
-    expect(t).toHaveTextContent(/Unos \d+ min/);
+    // La duración va en la misma fila que el título, como "N min" (sin "Unos"), con el ícono de reloj decorativo.
+    const titulo = within(t).getByRole("heading", { name: "Movilidad de hoy" });
+    const fila = titulo.parentElement as HTMLElement;
+    expect(fila).toHaveClass("titulo-con-dato");
+    const dato = fila.querySelector(".dato-titulo") as HTMLElement;
+    expect(dato.textContent).toMatch(/^\d+ min$/);
+    expect(dato.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(t).not.toHaveTextContent(/unos/i);
+    expect(css).toMatch(/\.titulo-con-dato\s*\{[^}]*align-items:\s*baseline[^}]*justify-content:\s*space-between/);
+    expect(css).toMatch(/\.dato-titulo\s*\{[^}]*white-space:\s*nowrap[^}]*color:\s*var\(--texto-suave\)/);
     const enlace = within(t).getByRole("link", { name: "Empezar movilidad" });
     expect(enlace).toHaveAttribute("href", "/sesion/movilidad");
     expect(enlace).toHaveClass("boton-movilidad");

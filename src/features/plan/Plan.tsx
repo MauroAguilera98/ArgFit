@@ -56,7 +56,7 @@ import type {
 import { Atajo } from "../../ui/Atajo";
 import { BarraSemana, discosCargados } from "../../ui/BarraSemana";
 import { barraVista, marcarBarraVista } from "../../ui/barraVista";
-import { IconoPersona, IconoPlanilla, IconoTilde } from "../../ui/Iconos";
+import { IconoPersona, IconoPlanilla, IconoReloj, IconoTilde } from "../../ui/Iconos";
 import { MarcaNivel } from "../../ui/MarcaNivel";
 import { pantalla } from "../estilos";
 import { Camino, type ParadaCamino } from "./Camino";
@@ -375,8 +375,13 @@ function MovilidadDeHoy({ datos }: Pick<Props, "datos">) {
   const hecha = diasMovilidadHechos.includes(hoy);
   return (
     <section aria-labelledby="titulo-movilidad-hoy" className="tarjeta sesion-hoy">
-      <h2 id="titulo-movilidad-hoy">Movilidad de hoy</h2>
-      <p className="texto-suave">Unos {minutosDe(sesion.duracionSeg)} min</p>
+      <div className="titulo-con-dato">
+        <h2 id="titulo-movilidad-hoy">Movilidad de hoy</h2>
+        <span className="dato-titulo">
+          <IconoReloj />
+          {minutosDe(sesion.duracionSeg)} min
+        </span>
+      </div>
       {estadoHoy === "en curso" || fuerzaEnCurso ? (
         <p>Terminá o retomá tu sesión de fuerza para empezar la movilidad.</p>
       ) : movilidadEnCurso ? (
