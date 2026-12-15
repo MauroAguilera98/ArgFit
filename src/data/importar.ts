@@ -1,5 +1,5 @@
 // REQ-F5-27 · TST-F5-120 · TASK-F5-25 · DES-F5-08
-// REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04 · REQ-F4-36 · TST-F4-139 · TASK-F4-30 · TST-F1-102 · TASK-F1-15 · REQ-F9-14 · TST-F9-039 · TST-F9-041 · TST-F9-043 · TST-F9-045 · TST-F9-049 · TST-F9-053 · TST-F9-054 · TASK-D2-08
+// REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04 · REQ-F4-36 · TST-F4-139 · TASK-F4-30 · TST-F1-102 · TASK-F1-15 · REQ-F9-14 · TST-F9-039 · TST-F9-041 · TST-F9-043 · TST-F9-045 · TST-F9-049 · TST-F9-053 · TST-F9-054 · TST-F9-055 · TST-F9-056 · TST-F9-057 · TST-F9-058 · TST-F9-059 · TASK-D2-08
 // Importar (DES-D2-04): leer, validar con el esquema del archivo, migrar en memoria, validar con el esquema actual,
 // confirmar (en la pantalla), cerrar las otras pestañas y reemplazar todo en UNA transacción. Si algo falla, no se tocó nada.
 import { APTITUD, APTITUD_EMBARAZO, AVISO_VERSION } from "../catalogo/aviso";
@@ -14,10 +14,12 @@ import { ZONA_CODO_MUNECA_ANTERIOR, ZONA_OTRA } from "../domain/progresion/zonas
 import {
   admiteAproximacion,
   CAMPOS_PERFIL,
+  type CampoPerfil,
   EQUIPOS_EN_CASA,
   HORA_ENTRENAMIENTO,
   NIVELES,
   OBJETIVOS,
+  type RespuestaPerfil,
   SEXOS,
   validarRespuesta,
   ZONA_NINGUNA,
@@ -33,6 +35,7 @@ import { cargaMinimaGuardable, pasoGuardable, zonasPropioValidas } from "./ajust
 import { avisarCierre, type EntornoCandado } from "./candado";
 import type { ArgFitDb } from "./db";
 import { reemplazarTodo } from "./escribir";
+import { PERFIL_VACIO } from "./inicio";
 import {
   type DatosPorTabla,
   ESQUEMA_ACTUAL,
@@ -286,8 +289,8 @@ const CLAVE: { [T in NombreTabla]: string } = {
 };
 
 /**
- * Un validador del archivo. `ahora` es la hora de la importación: acota la fecha del aviso aceptado de `meta.inicio`, que
- * mira los cruces del perfil (TASK-D2-08); sin ella, la del reloj.
+ * Un validador del archivo. `ahora` es la hora de la importación: acota la fecha del aviso aceptado del perfil, con el mismo
+ * criterio que el de `meta.inicio` (`avisoPermitido`, TASK-D2-08); sin ella, la del reloj.
  */
 export type Validador = (datos: DatosPorTabla, ahora?: number) => void;
 
@@ -383,7 +386,6 @@ function chequeoValido(chequeo: readonly string[], esZona: (z: string) => boolea
 function validarRangos(datos: DatosPorTabla, version: VersionEsquema, ahora: number): void {
   const esZona = esZonaDe(version);
   const esZonaHecho = esZonaDeHecho(version);
-  const inicio = (datos.meta as { clave: string; valor: unknown }[]).find((f) => f.clave === "inicio")?.valor;
   // D96: el chequeo de zonas de un día de descanso es `{ diaLogico, chequeo: { zona: dolor } }`, como lo guarda la app:
   // zonas de la biblioteca y dolor entero de 0 a 10. Las misiones del día lo leen (con dolor alto no se propone caminar).
   const descanso = (datos.meta as { clave: string; valor: unknown }[]).find((f) => f.clave === "chequeoDescanso");
@@ -399,16 +401,12 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema, ahora: num
   // progresión ignore sesiones que no son de descarga: se rechaza el archivo entero (D27).
   const descargas = (datos.meta as { clave: string; valor: unknown }[]).find((f) => f.clave === "descargas");
   if (descargas !== undefined && !descargasValidas(descargas.valor)) rango("meta", "descargas", "valor");
-  // Los cruces miran el inicio como queda después de limpiarlo (`respondidasDelInicio`, TASK-D2-08): con un aviso que la
-  // app no escribe (también por su fecha) el inicio se descarta y no hay preguntas respondidas; las inventadas y las
-  // repetidas no cuentan.
-  const respondidas: readonly string[] = respondidasDelInicio(inicio, ahora);
-  // Preguntas del perfil respondidas sin fila de perfil: la app crearía un perfil vacío y lo daría por terminado.
-  if ((datos.perfil ?? []).length === 0 && respondidas.some((c) => (CAMPOS_PERFIL as readonly unknown[]).includes(c))) {
-    throw new ErrorImportacion("ARGFIT-D2-REFERENCIA", { tabla: "meta", id: "inicio", campo: "respondidas" });
-  }
+  // Las preguntas respondidas de `meta.inicio` no se cruzan acá con el perfil: una que el perfil no respalda (su respuesta
+  // vacía, o sin fila de perfil) es suciedad de `meta` y se saca al limpiar el inicio (`respondidasPermitidas`, TASK-D2-08),
+  // con la misma función y la misma hora de la importación; el archivo entra y la app vuelve a preguntar.
   for (const p of datos.perfil as {
     id: string;
+    avisoAceptado: { version: unknown; fecha: unknown };
     objetivo: string;
     experiencia: string;
     lugar: string;
@@ -425,6 +423,10 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema, ahora: num
     // D90 y D91: cada respuesta del perfil tiene que ser una de las que la app escribe (`validarRespuesta`), o vacía
     // si el perfil está a medio armar (`PERFIL_VACIO`). Con otro texto la app no reconocería a un principiante ni
     // una zona sensible, y dejaría de aplicar sus cuidados.
+    // El aviso aceptado del perfil, como el de `meta.inicio` (`avisoPermitido`): `guardarEdad` crea el perfil con el aviso del
+    // inicio y `aceptarAviso` lo pisa con la versión y la hora del reloj; la app nunca escribe un perfil sin aviso. Es una
+    // tabla: con otro valor se rechaza el archivo (TASK-D2-08).
+    if (!avisoPermitido(p.avisoAceptado, ahora)) rango("perfil", p.id, "avisoAceptado");
     const unoDe = (valores: readonly string[], v: string) => v === "" || valores.includes(v);
     if (!unoDe(OBJETIVOS, p.objetivo)) rango("perfil", p.id, "objetivo");
     if (!unoDe(NIVELES, p.experiencia)) rango("perfil", p.id, "experiencia");
@@ -435,22 +437,15 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema, ahora: num
     const sinZonas = p.zonasSensibles.length === 1 && p.zonasSensibles[0] === ZONA_NINGUNA;
     if (!sinZonas && !p.zonasSensibles.every(esZona)) rango("perfil", p.id, "zonasSensibles");
     if (version === 2) {
-      // D114: condiciones sin responder (`[]`) solo si la pregunta no figura como respondida; si no, "ninguna" o ids de la
-      // lista, como las guarda `responderPerfil`. D115: horario vacío o "HH:MM" de 00:00 a 23:59.
+      // D114: condiciones sin responder (`[]`, la pregunta respondida se saca del inicio) o, como las guarda
+      // `responderPerfil`, "ninguna" o ids de la lista. D115: horario vacío o "HH:MM" de 00:00 a 23:59.
       const condiciones = p.condiciones ?? [];
-      const sinResponder = condiciones.length === 0 && !respondidas.includes("condiciones");
-      if (!sinResponder && validarRespuesta({ campo: "condiciones", valor: condiciones }) !== null) {
+      if (condiciones.length > 0 && validarRespuesta({ campo: "condiciones", valor: condiciones }) !== null) {
         rango("perfil", p.id, "condiciones");
       }
       const hora = p.horaEntrenamiento ?? "";
       if (hora !== "" && !HORA_ENTRENAMIENTO.test(hora)) rango("perfil", p.id, "horaEntrenamiento");
     }
-    // Una pregunta que figura como respondida (`meta.inicio.respondidas`) no puede tener su respuesta vacía: la app
-    // daría el perfil por terminado y no volvería a preguntar. "sexo" se puede responder sin valor.
-    if (respondidas.includes("objetivo") && p.objetivo === "") rango("perfil", p.id, "objetivo");
-    if (respondidas.includes("experiencia") && p.experiencia === "") rango("perfil", p.id, "experiencia");
-    if (respondidas.includes("lugar") && p.lugar === "") rango("perfil", p.id, "lugar");
-    if (respondidas.includes("zonas") && p.zonasSensibles.length === 0) rango("perfil", p.id, "zonasSensibles");
     if (!enteroEntre(p.diasPorSemana, 0, 7)) rango("perfil", p.id, "diasPorSemana");
     if (!enteroEntre(p.minutosPorSesion, 0, 600)) rango("perfil", p.id, "minutosPorSesion");
     // REQ-F1-16: la preferencia de series de aproximación falta (vale "no") o es sí o no; un "sí" solo con nivel
@@ -875,43 +870,79 @@ function fechaDeAlta(inicio: unknown, ahora: number): number | null {
 }
 
 /**
- * Las preguntas respondidas como las escribe `responderPerfil`: solo preguntas del cuestionario (`CAMPOS_PERFIL`; la
- * preferencia de series de aproximación no es una pregunta y la app no la anota), cada una una vez, en el orden del archivo.
- * Una inventada o repetida se saca y las demás quedan; sin lista, ninguna (TASK-D2-08).
+ * El campo del perfil que guarda la respuesta de cada pregunta (`responderPerfil`). El tipo obliga a cubrir todas las de
+ * `CAMPOS_PERFIL`.
  */
-function respondidasPermitidas(v: unknown): string[] {
-  if (!Array.isArray(v)) return [];
-  const preguntas: readonly unknown[] = CAMPOS_PERFIL;
-  return [...new Set(v.filter((c): c is string => preguntas.includes(c)))];
+const CAMPO_DE_PREGUNTA: { readonly [C in CampoPerfil]: keyof typeof PERFIL_VACIO } = {
+  sexo: "sexo",
+  objetivo: "objetivo",
+  experiencia: "experiencia",
+  lugar: "lugar",
+  equipo: "equipo",
+  dias: "diasPorSemana",
+  horario: "horaEntrenamiento",
+  minutos: "minutosPorSesion",
+  sentado: "trabajoSentado",
+  zonas: "zonasSensibles",
+  condiciones: "condiciones",
+  unidades: "unidades",
+};
+
+/** Un valor igual al de `PERFIL_VACIO`: el mismo primitivo o, si es una lista (todas vacías ahí), una lista vacía. */
+const igualAlVacio = (valor: unknown, vacio: unknown): boolean =>
+  Array.isArray(vacio) ? Array.isArray(valor) && valor.length === 0 : valor === vacio;
+
+/**
+ * Si el perfil del archivo respalda la pregunta `c` como respondida (TASK-D2-08). `guardarEdad` crea el perfil con
+ * `PERFIL_VACIO` y `responderPerfil` guarda una respuesta solo si pasa `validarRespuesta`: el valor de `PERFIL_VACIO` de un
+ * campo es "sin responder" cuando no es una respuesta válida (objetivo, nivel y lugar vacíos, equipo, zonas y condiciones
+ * vacíos, 0 días, 0 minutos). Donde el valor vacío también es una respuesta (sexo y horario vacíos, "no" a trabajar
+ * sentado, kg) no se distingue y la pregunta queda. Sin fila de perfil, ninguna queda: la app crearía un perfil vacío.
+ */
+export function respondidaEnPerfil(c: CampoPerfil, perfil: Readonly<Record<string, unknown>> | undefined): boolean {
+  if (perfil === undefined) return false;
+  const campo = CAMPO_DE_PREGUNTA[c];
+  const vacio = PERFIL_VACIO[campo];
+  if (validarRespuesta({ campo: c, valor: vacio } as RespuestaPerfil) === null) return true;
+  // Un perfil del esquema 1 no trae condiciones (la migración las suma vacías): falta es sin responder.
+  return !igualAlVacio(perfil[campo] ?? vacio, vacio);
 }
 
 /**
- * Las preguntas respondidas del `meta.inicio` que queda después de limpiarlo (`inicioPermitido`): las que miran los cruces
- * con el perfil en `validarRangos` (D91). Sin inicio, o con uno que se descarta, ninguna.
+ * Las preguntas respondidas como las escribe `responderPerfil`: solo preguntas del cuestionario (`CAMPOS_PERFIL`; la
+ * preferencia de series de aproximación no es una pregunta y la app no la anota), cada una una vez, en el orden del archivo,
+ * y solo las que el perfil del archivo respalda (`respondidaEnPerfil`). Una inventada, repetida o con su respuesta sin
+ * guardar se saca y las demás quedan: la app vuelve a hacer esa pregunta. Sin lista, ninguna (TASK-D2-08).
  */
-function respondidasDelInicio(v: unknown, ahora: number): string[] {
-  return esObjeto(v) && avisoPermitido(v.aviso, ahora) ? respondidasPermitidas(v.respondidas) : [];
+function respondidasPermitidas(v: unknown, perfil: Readonly<Record<string, unknown>> | undefined): string[] {
+  if (!Array.isArray(v)) return [];
+  const preguntas: readonly unknown[] = CAMPOS_PERFIL;
+  const delCuestionario = new Set(v.filter((c): c is CampoPerfil => preguntas.includes(c)));
+  return [...delCuestionario].filter((c) => respondidaEnPerfil(c, perfil));
 }
 
 /**
  * `meta.inicio` como lo escribe `data/inicio.ts` (TASK-D2-08): el aviso aceptado (`aceptarAviso`, siempre antes de que se
- * pueda escribir lo demás) con una versión que existe y una fecha que la app escribe (`fechaDeAvisoValida`); las preguntas
- * respondidas (`responderPerfil`), limpias con `respondidasPermitidas`; y la recomendación vista
- * (`marcarRecomendacionVista`), el id de una fila de aptitud. Solo sin aviso válido, o si no es un objeto, se descarta la
- * clave entera (la fecha válida de un aviso descartado por su versión igual cuenta para los puntajes, `fechaDeAlta`): con
- * respondidas que la app no escribe se conserva el aviso (la fecha de alta, que usa Disciplina) y quedan las preguntas
- * válidas. Una recomendación vista que no es de ninguna aptitud
- * del archivo no se guarda y el inicio entra sin ella: la app la lee como sin ver (como un inicio guardado antes de que
- * existiera) y vuelve a mostrar la recomendación. Se guarda una copia con esos tres campos (y el aviso con su versión y su
- * fecha): una clave de más no se guarda.
+ * pueda escribir lo demás) con una versión que existe y una fecha que la app escribe (`avisoPermitido`, el mismo criterio
+ * que el aviso del perfil, con la misma hora de la importación); las preguntas respondidas (`responderPerfil`), limpias con
+ * `respondidasPermitidas` contra el perfil del archivo; y la recomendación vista (`marcarRecomendacionVista`), el id de una
+ * fila de aptitud. Solo sin aviso válido, o si no es un objeto, se descarta la clave entera (la fecha válida de un aviso
+ * descartado por su versión igual cuenta para los puntajes, `fechaDeAlta`): con respondidas que la app no escribe, o que el
+ * perfil no respalda, se conserva el aviso (la fecha de alta, que usa Disciplina) y quedan las preguntas válidas. Una
+ * recomendación vista que no es de ninguna aptitud del archivo no se guarda y el inicio entra sin ella: la app la lee como
+ * sin ver (como un inicio guardado antes de que existiera) y vuelve a mostrar la recomendación. Se guarda una copia con esos
+ * tres campos (y el aviso con su versión y su fecha): una clave de más no se guarda.
  */
-function inicioPermitido(v: unknown, aptitudes: ReadonlySet<string>, ahora: number): unknown {
+function inicioPermitido(
+  v: unknown,
+  { aptitudes, perfil, ahora }: Pick<ContextoMeta, "aptitudes" | "perfil" | "ahora">,
+): unknown {
   if (!esObjeto(v)) return undefined;
   const { aviso, respondidas, recomendacionVista } = v;
   if (!avisoPermitido(aviso, ahora)) return undefined;
   const copia: Record<string, unknown> = {
     aviso: { version: aviso.version, fecha: aviso.fecha },
-    respondidas: respondidasPermitidas(respondidas),
+    respondidas: respondidasPermitidas(respondidas, perfil),
   };
   if (recomendacionVista === null || (typeof recomendacionVista === "string" && aptitudes.has(recomendacionVista)))
     copia.recomendacionVista = recomendacionVista;
@@ -919,13 +950,14 @@ function inicioPermitido(v: unknown, aptitudes: ReadonlySet<string>, ahora: numb
 }
 
 /**
- * `meta.ultimoFestejado` (DES-D3-08): nivel de 1 al máximo y, si están, rangos con atributo y letra de la app. Se guarda una
- * copia con el nivel y los rangos: una clave de más no se guarda.
+ * `meta.ultimoFestejado` (DES-D3-08): nivel de 1 al máximo y rangos con atributo y letra de la app, como lo escriben
+ * `cerrarAvisos` y `posturaSinPelvis` (siempre con `rangos`, `marcaDe`). Sin rangos ninguna versión de la app lo escribió
+ * (solo los fixtures de esquema 1 y 2, hechos a mano): se descarta, porque leído sin rangos festejados la app volvería a
+ * festejar rangos ya festejados (TASK-D2-08). Se guarda una copia con el nivel y los rangos: una clave de más no se guarda.
  */
 function marcaPermitida(v: unknown): unknown {
   if (!esObjeto(v) || !enteroEntre(v.nivel, 1, NIVEL_MAXIMO)) return undefined;
   const rangos = v.rangos;
-  if (rangos === undefined) return { nivel: v.nivel };
   const validos =
     esObjeto(rangos) &&
     Object.entries(rangos).every(
@@ -949,7 +981,13 @@ function logrosPermitidos(v: unknown): unknown {
  * `chequeoDescanso` y `descargas` ya rechazaron el archivo entero en `validarRangos` si no eran válidas (D96, REQ-F6-17), y
  * acá llegan bien. De un objeto se guarda una copia con solo los campos que escribe la app.
  */
-type ContextoMeta = { referencia: number; ahora: number; aptitudes: ReadonlySet<string> };
+type ContextoMeta = {
+  referencia: number;
+  ahora: number;
+  aptitudes: ReadonlySet<string>;
+  /** La fila de perfil del archivo (o ninguna): contra ella se limpian las preguntas respondidas del inicio. */
+  perfil: Readonly<Record<string, unknown>> | undefined;
+};
 const META_DEL_ARCHIVO: Readonly<Record<string, (valor: unknown, contexto: ContextoMeta) => unknown>> = {
   // Descartar el recordatorio lo pospone 7 días desde ese momento: un valor más lejano que eso (más 1 día de margen,
   // como los hechos) lo apagaría para siempre. Descartado, el recordatorio vuelve a regir.
@@ -959,7 +997,7 @@ const META_DEL_ARCHIVO: Readonly<Record<string, (valor: unknown, contexto: Conte
     (v as number) <= referencia + DIAS_SIN_VOLVER * DIA_MS + MARGEN_FUTURO_MS
       ? v
       : undefined,
-  inicio: (v, { aptitudes, ahora }) => inicioPermitido(v, aptitudes, ahora),
+  inicio: inicioPermitido,
   ultimoFestejado: marcaPermitida,
   logrosAvisados: logrosPermitidos,
   // `descartarRetest` guarda el lunes de la semana (`semanaDe`): otro día no lo escribe la app.
@@ -983,6 +1021,7 @@ function metaPermitida(datos: DatosPorTabla, referencia: number, ahora: number):
     referencia,
     ahora,
     aptitudes: new Set((datos.aptitud as { id: string }[]).map((a) => a.id)),
+    perfil: (datos.perfil as Record<string, unknown>[])[0],
   };
   const queda: { clave: string; valor: unknown }[] = [];
   for (const f of meta) {

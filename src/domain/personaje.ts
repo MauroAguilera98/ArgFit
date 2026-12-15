@@ -71,8 +71,9 @@ export function personajeDe(h: HechosPersonaje, ahora: number, xp?: ResultadoXp)
 /** Lo último festejado (`meta.ultimoFestejado`): nivel y rango de cada atributo. */
 export type Marca = { nivel: number; rangos: Partial<Record<Atributo, Rango>> };
 /**
- * Una marca como puede estar guardada: una versión vieja la guardaba sin rangos (`{ nivel: 8 }`, los respaldos de esquema 1
- * y 2). Se lee como sin rangos festejados (TASK-D2-08).
+ * Una marca como puede estar guardada. La app siempre la escribe con rangos (`cerrarAvisos` y `posturaSinPelvis`, con
+ * `marcaDe`); `[SUPUESTO]` una sin rangos (`{ nivel: 8 }`, como en los fixtures de esquema 1 y 2, hechos a mano) solo puede
+ * venir de un dato dañado, porque la importación la descarta. Se lee como sin rangos festejados, sin romper (TASK-D2-08).
  */
 export type MarcaGuardada = { nivel: number; rangos?: Partial<Record<Atributo, Rango>> };
 export type Festejo = { nivel: number | null; rangos: { atributo: Atributo; rango: Rango }[] };

@@ -1,4 +1,4 @@
-// REQ-F9-14 · TST-F9-044 · TASK-D2-08
+// REQ-F9-14 · TST-F9-044 · TST-F9-056 · TASK-D2-08
 // REQ-F5-27 · TST-F5-119 · TST-F5-120 · TASK-F5-25
 // REQ-F4-36 · TST-F4-139 · TASK-F4-30 · REQ-F1-03 · TST-F1-102 · TST-F1-104 · TASK-F1-15
 // REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-082 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04
@@ -825,66 +825,6 @@ describe("importar (DES-D2-04)", () => {
       { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "equipo" },
     ],
     [
-      "el nivel vacío con la pregunta marcada como respondida",
-      (a) => {
-        (a.datos.meta as unknown[]).push({
-          clave: "inicio",
-          valor: { aviso: AVISO_ACEPTADO, respondidas: ["experiencia"] },
-        });
-        primera(a, "perfil").experiencia = "";
-      },
-      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "experiencia" },
-    ],
-    [
-      "el objetivo vacío con la pregunta marcada como respondida",
-      (a) => {
-        (a.datos.meta as unknown[]).push({
-          clave: "inicio",
-          valor: { aviso: AVISO_ACEPTADO, respondidas: ["objetivo"] },
-        });
-        primera(a, "perfil").objetivo = "";
-      },
-      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "objetivo" },
-    ],
-    [
-      "el lugar vacío con la pregunta marcada como respondida",
-      (a) => {
-        (a.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: AVISO_ACEPTADO, respondidas: ["lugar"] } });
-        primera(a, "perfil").lugar = "";
-      },
-      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "lugar" },
-    ],
-    [
-      "las zonas sin responder con la pregunta marcada como respondida",
-      (a) => {
-        (a.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: AVISO_ACEPTADO, respondidas: ["zonas"] } });
-        primera(a, "perfil").zonasSensibles = [];
-      },
-      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "zonasSensibles" },
-    ],
-    [
-      "preguntas del perfil respondidas y ninguna fila de perfil",
-      (a) => {
-        (a.datos.meta as unknown[]).push({
-          clave: "inicio",
-          valor: { aviso: AVISO_ACEPTADO, respondidas: ["experiencia"] },
-        });
-        a.datos.perfil = [];
-      },
-      { codigo: "ARGFIT-D2-REFERENCIA", tabla: "meta", id: "inicio", campo: "respondidas" },
-    ],
-    [
-      "una sola pregunta del perfil respondida (unidades) y ninguna fila de perfil",
-      (a) => {
-        (a.datos.meta as unknown[]).push({
-          clave: "inicio",
-          valor: { aviso: AVISO_ACEPTADO, respondidas: ["unidades"] },
-        });
-        a.datos.perfil = [];
-      },
-      { codigo: "ARGFIT-D2-REFERENCIA", tabla: "meta", id: "inicio", campo: "respondidas" },
-    ],
-    [
       "minutos por sesión negativos",
       poner("perfil", "minutosPorSesion", -1),
       { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "minutosPorSesion" },
@@ -1545,7 +1485,6 @@ describe("codo y muñeca, condiciones y horario al importar (REQ-F1-17, REQ-F1-1
   );
 
   it.each<[string, unknown, string[], string]>([
-    ["vacías con la pregunta respondida", [], ["condiciones"], "condiciones"],
     ["'ninguna' mezclada con una condición", ["ninguna", "hiperlaxitud"], [], "condiciones"],
     ["una condición que no está en la lista", ["asma"], [], "condiciones"],
     ["repetidas", ["hiperlaxitud", "hiperlaxitud"], [], "condiciones"],
@@ -1627,30 +1566,82 @@ describe("`meta.inicio` limpio por partes y los cruces con el perfil (REQ-F9-14,
     expect(disciplina(preparar(conInicio(RESPONDIDAS, null)).datos)).not.toEqual(disciplina(limpio.datos));
   });
 
-  it("TST-F9-044 los cruces del perfil con las preguntas respondidas miran el inicio ya limpio", async () => {
+  it("TST-F9-044 las preguntas respondidas se limpian contra el perfil después de sacar las repetidas y las inventadas", async () => {
     const sinObjetivo = (a: ArchivoDatos) => {
       perfil(a).objetivo = "";
       return a;
     };
-    // Una pregunta repetida o con una inventada al lado cuenta una vez: con su respuesta vacía se rechaza igual que sola (D91).
+    // Una pregunta repetida o con una inventada al lado cuenta una vez: con su respuesta vacía se saca igual que sola y el
+    // archivo entra (TASK-D2-08); el aviso se conserva.
     for (const respondidas of [["objetivo"], ["objetivo", "objetivo"], ["inventada", "objetivo", "objetivo"]]) {
-      expect(() => preparar(sinObjetivo(conInicio(respondidas))), String(respondidas)).toThrow(
-        expect.objectContaining({ codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "objetivo" }),
-      );
+      const inicio = (
+        preparar(sinObjetivo(conInicio(respondidas))).datos.meta as { clave: string; valor: unknown }[]
+      ).find((f) => f.clave === "inicio");
+      expect(inicio?.valor, String(respondidas)).toEqual({ aviso: AVISO, respondidas: [], recomendacionVista: null });
     }
     // Con la respuesta, entra y la pregunta queda una vez.
     await importarTexto(db, JSON.stringify(conInicio(["objetivo", "objetivo"])));
     expect((await db.meta.get("inicio"))?.valor).toMatchObject({ respondidas: ["objetivo"] });
-    // Con un aviso que la app no escribe se descarta el inicio entero: no quedan preguntas respondidas que cruzar.
+    // Con un aviso que la app no escribe se descarta el inicio entero.
     const otra = await abrir(`argfit-test-${crypto.randomUUID()}`);
     bases.push(otra);
     await importarTexto(otra, JSON.stringify(sinObjetivo(conInicio(["objetivo", "objetivo"], null))));
     expect(await otra.meta.get("inicio")).toBeUndefined();
     expect((await otra.perfil.get("yo"))?.objetivo).toBe("");
-    // Sin perfil y con un aviso que la app no escribe, las preguntas respondidas tampoco cuentan.
-    const sinPerfil = conInicio(["unidades", "unidades"], { version: "2", fecha: AHORA });
-    sinPerfil.datos.perfil = [];
-    expect(() => preparar(sinPerfil)).not.toThrow();
+    // Sin perfil, ninguna pregunta queda respondida, con aviso válido o no.
+    for (const aviso of [AVISO, { version: "2", fecha: AHORA }]) {
+      const sinPerfil = conInicio(["unidades", "unidades"], aviso);
+      sinPerfil.datos.perfil = [];
+      const meta = preparar(sinPerfil).datos.meta as { clave: string; valor: unknown }[];
+      expect(meta.find((f) => f.clave === "inicio")?.valor ?? null, JSON.stringify(aviso)).toEqual(
+        aviso === AVISO ? { aviso: AVISO, respondidas: [], recomendacionVista: null } : null,
+      );
+    }
+  });
+});
+
+describe("preguntas respondidas que el perfil no respalda (REQ-F9-14, TASK-D2-08)", () => {
+  const fila = (a: ArchivoDatos) => (a.datos.perfil ?? [])[0] as Record<string, unknown>;
+  const conInicio = (a: ArchivoDatos, respondidas: string[]): ArchivoDatos => {
+    a.datos.meta = [
+      ...(a.datos.meta as { clave: string }[]).filter((f) => f.clave !== "inicio"),
+      { clave: "inicio", valor: { aviso: AVISO_ACEPTADO, respondidas, recomendacionVista: null } },
+    ];
+    return a;
+  };
+  const OTRAS = ["sexo", "sentado"];
+
+  it.each<[string, string, (p: Record<string, unknown>) => void]>([
+    ["el nivel vacío", "experiencia", (p) => Object.assign(p, { experiencia: "", seriesAproximacion: false })],
+    ["el objetivo vacío", "objetivo", (p) => Object.assign(p, { objetivo: "" })],
+    ["el lugar vacío", "lugar", (p) => Object.assign(p, { lugar: "" })],
+    ["el equipo vacío en casa", "equipo", (p) => Object.assign(p, { lugar: "casa", equipo: [] })],
+    ["0 días por semana", "dias", (p) => Object.assign(p, { diasPorSemana: 0 })],
+    ["0 minutos por sesión", "minutos", (p) => Object.assign(p, { minutosPorSesion: 0 })],
+    ["las zonas sin responder", "zonas", (p) => Object.assign(p, { zonasSensibles: [] })],
+    ["las condiciones sin responder", "condiciones", (p) => Object.assign(p, { condiciones: [] })],
+  ])(
+    "TST-F9-056 una pregunta marcada como respondida con %s se saca del inicio, el archivo entra y el perfil queda igual",
+    async (_t, pregunta, vaciar) => {
+      const a = conInicio(clonarActual(), [...OTRAS, pregunta]);
+      vaciar(fila(a));
+      const perfilDelArchivo = structuredClone(fila(a));
+      await importarTexto(db, JSON.stringify(a));
+      expect((await db.meta.get("inicio"))?.valor).toEqual({
+        aviso: AVISO_ACEPTADO,
+        respondidas: OTRAS,
+        recomendacionVista: null,
+      });
+      expect(await db.perfil.get("yo")).toEqual(perfilDelArchivo);
+    },
+  );
+
+  it("TST-F9-056 sin fila de perfil, las preguntas respondidas se sacan y el archivo entra", async () => {
+    const a = conInicio(clonarActual(), ["experiencia", "unidades", "sexo"]);
+    a.datos.perfil = [];
+    await importarTexto(db, JSON.stringify(a));
+    expect(await db.perfil.count()).toBe(0);
+    expect((await db.meta.get("inicio"))?.valor).toMatchObject({ respondidas: [] });
   });
 });
 

@@ -1,4 +1,4 @@
-// REQ-F9-14 · REQ-F5-27 · TST-F9-039 · TST-F9-040 · TST-F9-041 · TST-F9-042 · TST-F9-043 · TST-F9-044 · TST-F9-045 · TST-F9-046 · TST-F9-049 · TST-F9-053 · TST-F9-054 · TST-F9-055 · TASK-D2-08
+// REQ-F9-14 · REQ-F5-27 · TST-F9-039 · TST-F9-040 · TST-F9-041 · TST-F9-042 · TST-F9-043 · TST-F9-044 · TST-F9-045 · TST-F9-046 · TST-F9-049 · TST-F9-053 · TST-F9-054 · TST-F9-055 · TST-F9-056 · TST-F9-057 · TST-F9-058 · TST-F9-059 · TASK-D2-08
 // @vitest-environment jsdom
 // En `app/` porque arma la sesión con `adaptarDia` y las fichas de los propios (`features/`), como `cargarSesion`.
 // Todo respaldo que la propia app escribe se vuelve a importar (REQ-F9-14, DES-D2-04): el peso más liviano hasta 500 kg
@@ -20,7 +20,14 @@ import {
   LIMITE_ARCHIVO_BYTES,
   prepararImportacion,
 } from "../data/importar";
-import { aceptarAviso, guardarAptitud, guardarEdad, marcarRecomendacionVista, responderPerfil } from "../data/inicio";
+import {
+  aceptarAviso,
+  guardarAptitud,
+  guardarEdad,
+  leerEstadoInicio,
+  marcarRecomendacionVista,
+  responderPerfil,
+} from "../data/inicio";
 import type { ArchivoDatos } from "../data/migraciones";
 import { descartarRecordatorio, leerRecordatorio } from "../data/persistencia";
 import { cerrarAvisos, leerAvisos } from "../data/progreso";
@@ -32,10 +39,12 @@ import { adaptarDia } from "../domain/adaptarDia";
 import { diasPropuestos } from "../domain/dias";
 import { IDS_LOGROS } from "../domain/logros";
 import { festejoPendiente, fusionarMarca } from "../domain/personaje";
+import { CAMPOS_PERFIL, perfilListo, primeraSinResponder, type RespuestaPerfil } from "../domain/puedeEntrenar";
 import { type DiaRutina, modoDe, REPS_MAX, SEGUNDOS_MAX, validarRutinaPropia } from "../domain/rutinaPropia";
 import type { EjercicioPropio, ModoCarga, ModoEjercicio, Serie } from "../domain/tipos";
 import { NIVEL_MAXIMO } from "../domain/xp";
 import { propioComoFicha } from "../features/biblioteca/buscar";
+import { mensajeDeImportacion } from "../features/datos/MisDatos";
 
 const AHORA = new Date(2026, 11, 12, 10, 0).getTime();
 const DIA = 86_400_000;
@@ -698,13 +707,15 @@ describe("`meta` con claves permitidas (A12, REQ-F9-14)", () => {
     expect(await disciplina(conAlta)).toBeGreaterThan(await disciplina(sinInicio));
   });
 
-  it.each<[string, unknown]>([
+  /** Avisos de una versión que la app no escribe (TST-F9-054). */
+  const VERSIONES_QUE_NO_ESCRIBE: [string, unknown][] = [
     ['con la versión "2", que no existe', "2"],
     ["con la versión numérica 1", 1],
     ["sin versión", undefined],
-  ])(
-    "TST-F9-054 un aviso %s y una fecha válida descarta el inicio, pero los puntajes miden desde esa fecha y ninguna tabla difiere del respaldo limpio",
-    async (_t, version) => {
+  ];
+  // El id va en la misma línea que el `it`: así lo ve la matriz de trazabilidad.
+  for (const [t, version] of VERSIONES_QUE_NO_ESCRIBE) {
+    it(`TST-F9-054 aviso ${t}: sin inicio, puntajes desde su fecha`, async () => {
       const archivo = await conAltaVieja();
       const fecha = AHORA - 40 * DIA;
       const limpio = await importadoCon(archivo, {
@@ -722,25 +733,42 @@ describe("`meta` con claves permitidas (A12, REQ-F9-14)", () => {
       // inicio que se descartó.
       await todasIguales(limpio, otra, ["inicio"]);
       expect(await disciplina(otra)).toBeGreaterThan(await disciplina(await importadoCon(archivo, undefined)));
-    },
-  );
+    });
+  }
 
-  it("TST-F9-055 el último festejo sin rangos, como lo guardaba una versión vieja ({ nivel: 8 }), se importa y la app compara con él sin romper", async () => {
+  it("TST-F9-055 un último festejo guardado sin rangos ({ nivel: 8 }) la app lo lee sin rangos festejados, sin romper", async () => {
+    // [SUPUESTO] Ninguna versión de la app lo escribe (`cerrarAvisos` y `posturaSinPelvis` guardan siempre los rangos): la
+    // tolerancia es para un dato dañado, ya guardado, porque la importación lo descarta (TST-F9-057).
     const otra = await nuevaBase();
-    await importar(otra, await conMeta([{ clave: "ultimoFestejado", valor: { nivel: 8 } }]));
-    expect((await otra.meta.get("ultimoFestejado"))?.valor).toEqual({ nivel: 8 });
+    await otra.meta.put({ clave: "ultimoFestejado", valor: { nivel: 8 } });
     // Se lee como sin rangos festejados: subir un rango se festeja, y el nivel 8 ya festejado no.
     const { ultimo } = await leerAvisos(otra);
     expect(ultimo).toEqual({ nivel: 8, rangos: {} });
     const actual = { nivel: 8, rangos: { fuerza: "C" as const } };
     expect(festejoPendiente(actual, ultimo)).toEqual({ nivel: null, rangos: [{ atributo: "fuerza", rango: "C" }] });
     expect(fusionarMarca(actual, ultimo)).toEqual(actual);
-    // Con el valor viejo tal cual, sin pasar por la lectura, tampoco rompe.
+    // Con el valor tal cual, sin pasar por la lectura, tampoco rompe.
     expect(festejoPendiente(actual, { nivel: 8 })).toEqual({
       nivel: null,
       rangos: [{ atributo: "fuerza", rango: "C" }],
     });
     expect(fusionarMarca({ nivel: 9, rangos: {} }, { nivel: 8 })).toEqual({ nivel: 9, rangos: {} });
+  });
+
+  it("TST-F9-057 un último festejo sin rangos, que ninguna versión de la app escribe, se descarta al importar y el archivo entra", async () => {
+    const otra = await nuevaBase();
+    await importar(otra, await conMeta([{ clave: "ultimoFestejado", valor: { nivel: 8 } }]));
+    expect(await otra.meta.get("ultimoFestejado")).toBeUndefined();
+    expect((await leerAvisos(otra)).ultimo).toBeNull();
+    // Con rangos, como lo escribe `cerrarAvisos`, vuelve igual (también con los rangos vacíos de `marcaDe`).
+    for (const valor of [
+      { nivel: 8, rangos: { fuerza: "C" } },
+      { nivel: 8, rangos: {} },
+    ]) {
+      const conRangos = await nuevaBase();
+      await importar(conRangos, await conMeta([{ clave: "ultimoFestejado", valor }]));
+      expect((await conRangos.meta.get("ultimoFestejado"))?.valor, JSON.stringify(valor)).toEqual(valor);
+    }
   });
 
   it.each<[string, unknown]>([
@@ -759,6 +787,105 @@ describe("`meta` con claves permitidas (A12, REQ-F9-14)", () => {
       expect(() => festejoPendiente({ nivel: 5, rangos: { postura: "D" } }, ultimo)).not.toThrow();
     },
   );
+
+  it("TST-F9-056 de las preguntas respondidas quedan solo las que el perfil respalda y la app vuelve a hacer las demás", async () => {
+    // El perfil recién creado por `guardarEdad` (`PERFIL_VACIO`), con todas las preguntas marcadas como respondidas.
+    const db = await nuevaBase();
+    const fecha = AHORA - DIA;
+    await aceptarAviso(db, await leerGeneracion(db), AVISO_VERSION, fecha);
+    await guardarEdad(db, await leerGeneracion(db), 30, fecha);
+    const archivo = JSON.parse(await exportar(db)) as ArchivoDatos;
+    const aviso = { version: AVISO_VERSION, fecha };
+    const otra = await importadoCon(archivo, { aviso, respondidas: [...CAMPOS_PERFIL], recomendacionVista: null });
+    const estado = await leerEstadoInicio(otra);
+    // Quedan las que el valor vacío también responde (sexo y horario salteados, no trabajar sentado, kg).
+    expect(estado.respondidas).toEqual(["sexo", "horario", "sentado", "unidades"]);
+    expect(estado.aviso).toEqual(aviso);
+    expect(perfilListo(estado.respondidas, estado.perfil?.lugar ?? "")).toBe(false);
+    expect(primeraSinResponder(estado.respondidas, estado.perfil?.lugar ?? "")).toBe("objetivo");
+    // Con todas respondidas con la app, el respaldo vuelve igual: ninguna se saca.
+    const respuestas: RespuestaPerfil[] = [
+      { campo: "sexo", valor: "" },
+      { campo: "objetivo", valor: "fuerza" },
+      { campo: "experiencia", valor: "intermedio", seriesAproximacion: true },
+      { campo: "lugar", valor: "casa" },
+      { campo: "equipo", valor: ["mancuernas"] },
+      { campo: "dias", valor: 3 },
+      { campo: "horario", valor: "" },
+      { campo: "minutos", valor: 45 },
+      { campo: "sentado", valor: false },
+      { campo: "zonas", valor: ["ninguna"] },
+      { campo: "condiciones", valor: ["ninguna"] },
+      { campo: "unidades", valor: "kg" },
+    ];
+    for (const r of respuestas) await responderPerfil(db, await leerGeneracion(db), r);
+    const completa = await nuevaBase();
+    await importar(completa, await exportar(db));
+    const final = await leerEstadoInicio(completa);
+    expect(final.respondidas).toEqual([...CAMPOS_PERFIL]);
+    expect(perfilListo(final.respondidas, final.perfil?.lugar ?? "")).toBe(true);
+    await esperarIguales(db, completa);
+  });
+
+  /** El respaldo de `conAltaVieja` con el aviso aceptado del perfil cambiado por `aviso`. */
+  const conAvisoDelPerfil = async (aviso: unknown): Promise<string> => {
+    const archivo = await conAltaVieja();
+    (archivo.datos.perfil?.[0] as Record<string, unknown>).avisoAceptado = aviso;
+    return JSON.stringify(archivo);
+  };
+
+  it.each<[string, unknown]>([
+    ['de la versión "zzz" con una fecha de 1e300', { version: "zzz", fecha: 1e300 }],
+    ['de la versión "2", que no existe', { version: "2", fecha: AHORA - 40 * DIA }],
+    ["con una fecha de 1e300", { version: AVISO_VERSION, fecha: 1e300 }],
+    ["en el año 3000", { version: AVISO_VERSION, fecha: new Date(3000, 0, 1).getTime() }],
+    ["con una fecha negativa", { version: AVISO_VERSION, fecha: -1 }],
+    ["con decimales", { version: AVISO_VERSION, fecha: AHORA - 40 * DIA + 0.5 }],
+    ["a 10 años, 1 día y 1 ms", { version: AVISO_VERSION, fecha: AHORA + 10 * 365 * DIA + DIA + 1 }],
+  ])("TST-F9-058 el aviso del perfil %s rechaza el archivo y dice que es el aviso del perfil", async (_t, aviso) => {
+    const e = errorDe(await conAvisoDelPerfil(aviso));
+    expect(e).toMatchObject({ codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "avisoAceptado" });
+    expect(mensajeDeImportacion(e)).toBe(
+      "El archivo no se puede importar. El aviso aceptado de tu perfil tiene un valor que ArgFit no guarda. No cambiamos tus datos. Código para soporte: ARGFIT-D2-RANGO (perfil.avisoAceptado).",
+    );
+  });
+
+  it("TST-F9-058 el aviso del perfil que la app escribe entra: fecha 0, de hace 40 días o con el reloj adelantado hasta 10 años y 1 día", async () => {
+    for (const fecha of [0, AHORA - 40 * DIA, AHORA + 10 * 365 * DIA + 12 * 3_600_000, AHORA + 10 * 365 * DIA + DIA]) {
+      const otra = await nuevaBase();
+      await importar(otra, await conAvisoDelPerfil({ version: AVISO_VERSION, fecha }));
+      expect((await otra.perfil.get("yo"))?.avisoAceptado, String(fecha)).toEqual({ version: AVISO_VERSION, fecha });
+    }
+  });
+
+  it("TST-F9-059 el aviso del inicio en los bordes de su fecha: 0 y hasta 10 años y 1 día se conserva, 1 ms más se descarta", async () => {
+    const archivo = await conAltaVieja();
+    const inicioCon = (fecha: number) => ({
+      aviso: { version: AVISO_VERSION, fecha },
+      respondidas: ["objetivo"],
+      recomendacionVista: null,
+    });
+    const TECHO = AHORA + 10 * 365 * DIA;
+    for (const fecha of [0, TECHO + 12 * 3_600_000, TECHO + DIA]) {
+      const otra = await importadoCon(archivo, inicioCon(fecha));
+      expect((await otra.meta.get("inicio"))?.valor, String(fecha)).toEqual(inicioCon(fecha));
+    }
+    const pasada = await importadoCon(archivo, inicioCon(TECHO + DIA + 1));
+    expect(await pasada.meta.get("inicio")).toBeUndefined();
+    await todasIguales(await importadoCon(archivo, undefined), pasada);
+  });
+
+  it("TST-F9-059 con un aviso del año 3000, una pregunta respondida que el perfil no respalda no rechaza el archivo: entra sin el inicio", async () => {
+    const archivo = await conAltaVieja();
+    (archivo.datos.perfil?.[0] as Record<string, unknown>).objetivo = "";
+    const otra = await importadoCon(archivo, {
+      aviso: { version: AVISO_VERSION, fecha: new Date(3000, 0, 1).getTime() },
+      respondidas: ["objetivo"],
+      recomendacionVista: null,
+    });
+    expect(await otra.meta.get("inicio")).toBeUndefined();
+    expect((await otra.perfil.get("yo"))?.objetivo).toBe("");
+  });
 
   it("TST-F9-044 con el recordatorio enorme descartado, el recordatorio de exportar vuelve a aparecer a los 30 días", async () => {
     const archivo = await archivoBase();

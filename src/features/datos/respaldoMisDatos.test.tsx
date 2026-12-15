@@ -143,6 +143,7 @@ const ESPERADO: Readonly<Record<string, "ms" | "fs" | "mp" | "fp">> = {
   "series.zonaDolor": "fs",
   "tests.pesoCorporal": "ms",
   "perfil.edad": "fs",
+  "perfil.avisoAceptado": "ms",
 };
 
 /** Cómo se dice cada problema en cada género y número, escrito a mano. */
