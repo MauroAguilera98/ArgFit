@@ -1,5 +1,5 @@
 ---
-version: 0.1.220
+version: 0.1.221
 ---
 
 # Mapa de specs
@@ -31,7 +31,7 @@ version: 0.1.220
 | `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.28.0 | aprobado |
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.3.0 | aprobado |
-| `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.77.0 | aprobado |
+| `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.78.0 | aprobado |
 | `specs/tareas/00-lotes.md` | 4 Tareas | 0.159.0 | aprobado |
 | `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.14.2 | aprobado |
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.10.0 | aprobado |

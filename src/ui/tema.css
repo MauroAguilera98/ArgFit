@@ -1407,6 +1407,39 @@ dl.datos-grandes {
   font-size: 1.15em;
 }
 
+/* DES-D4-45: título de tarjeta con un dato corto pegado a la derecha, en la misma línea base ("Movilidad de hoy" · "12 min").
+   Si en una pantalla angosta no entran juntos, el dato baja entero a la línea siguiente, sin partirse, y sigue a la derecha. */
+.titulo-con-dato {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px var(--espacio-botones);
+  margin-bottom: 0.5em;
+}
+
+.titulo-con-dato > h2 {
+  margin: 0;
+  min-width: 0;
+}
+
+.dato-titulo {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-suave);
+}
+
+/* El ícono va en línea (no flex) para que la línea base del dato sea la del texto y no la del dibujo. */
+.dato-titulo svg {
+  width: 1em;
+  height: 1em;
+  margin-right: 4px;
+  vertical-align: -0.125em;
+}
+
 .chip-titulo {
   display: inline-block;
   margin-left: 4px;
