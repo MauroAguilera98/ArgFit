@@ -6,6 +6,7 @@ on:
   pull_request:
     paths-ignore:
       - "README.md"
+      - "README.es.md"
       - "LICENSE"
       - "CLAUDE.md"
       - "docs/**"
@@ -17,6 +18,7 @@ on:
     branches: [main]
     paths-ignore:
       - "README.md"
+      - "README.es.md"
       - "LICENSE"
       - "CLAUDE.md"
       - "docs/**"
