@@ -10,6 +10,7 @@
 // historial por índice, las fichas con su carga sugerida, la alternativa por dolor y los bloques de calentamiento y cierre.
 import Dexie from "dexie";
 import { BIBLIOTECA, dosMancuernas, nombreDe, unilateral, zonasDeclaradas } from "../../catalogo/biblioteca";
+import { CLASES } from "../../catalogo/plantillas";
 import { ejercicioCarga, pasoDe } from "../../data/ajustes";
 import type { ArgFitDb } from "../../data/db";
 import type { EstadoInicio } from "../../data/inicio";
@@ -386,11 +387,38 @@ export async function diasDeLaSesion(
 }
 
 /**
+ * D142 `[SUPUESTO D142]` (REQ-F6-02): el ejercicio de la rutina de la sesión que corresponde al puesto `posicion`: el mismo
+ * ejercicio de la foto en el día de la rutina (la misma aparición, si se repite; `mismo`). Si no está (lo cambió el
+ * chequeo del día o un bloqueo), entre los ejercicios del día que no quedaron en la foto el de menor tope, prefiriendo los
+ * de su mismo mínimo (`otro`). Ante la duda, la opción que sube menos. `null` sin rutina o sin candidatos.
+ */
+function entradaDelPuesto(
+  dias: DiasDeRutina | null | undefined,
+  sesion: Pick<Sesion, "fotoPlan" | "diaDeRutina">,
+  posicion: number,
+): { entrada: EjercicioDeRutina; mismo: boolean } | null {
+  const foto = sesion.fotoPlan[posicion];
+  if (foto === undefined) return null;
+  const dia = dias?.[sesion.diaDeRutina ?? -1]?.ejercicios ?? [];
+  const vez = sesion.fotoPlan.slice(0, posicion).filter((f) => f.ejercicioId === foto.ejercicioId).length;
+  const mismo = dia.filter((d) => d.ejercicioId === foto.ejercicioId)[vez];
+  if (mismo !== undefined) return { entrada: mismo, mismo: true };
+  const enLaFoto = new Set(sesion.fotoPlan.map((f) => f.ejercicioId));
+  const fuera = dia.filter((d) => !enLaFoto.has(d.ejercicioId));
+  const delMismoMinimo = fuera.filter((d) => d.repsMin === foto.repsMin);
+  const candidatos = delMismoMinimo.length > 0 ? delMismoMinimo : fuera;
+  const menor = candidatos.reduce<EjercicioDeRutina | null>(
+    (m, d) => (m === null || d.repsMax < m.repsMax ? d : m),
+    null,
+  );
+  return menor === null ? null : { entrada: menor, mismo: false };
+}
+
+/**
  * D142 `[SUPUESTO D142]` (REQ-F6-02): el tope de la rutina para el puesto `posicion` de la sesión, el que da la versión de
- * rutina de la sesión, no el tope vigente de la foto (que la cadena de segundos puede haber subido). Busca el ejercicio de
- * la foto en el día de la rutina (la misma aparición, si se repite). Si no está (lo cambió el chequeo del día o un
- * bloqueo), el menor tope de los ejercicios del día que no quedaron en la foto, prefiriendo los de su mismo mínimo; sin
- * rutina, el mínimo del rango de la foto. Ante la duda, la opción que sube menos. `null` si el puesto no está en la foto.
+ * rutina de la sesión, no el tope vigente de la foto (que la cadena de segundos puede haber subido) (`entradaDelPuesto`).
+ * Si el ejercicio no está en el día, el de los candidatos y nunca debajo del mínimo de la foto; sin rutina, el mínimo del
+ * rango de la foto. `null` si el puesto no está en la foto.
  */
 export function topeDeRutinaDelPuesto(
   dias: DiasDeRutina | null | undefined,
@@ -399,33 +427,58 @@ export function topeDeRutinaDelPuesto(
 ): number | null {
   const foto = sesion.fotoPlan[posicion];
   if (foto === undefined) return null;
-  const dia = dias?.[sesion.diaDeRutina ?? -1]?.ejercicios ?? [];
-  const vez = sesion.fotoPlan.slice(0, posicion).filter((f) => f.ejercicioId === foto.ejercicioId).length;
-  const mismo = dia.filter((d) => d.ejercicioId === foto.ejercicioId)[vez];
-  if (mismo !== undefined) return mismo.repsMax;
-  const enLaFoto = new Set(sesion.fotoPlan.map((f) => f.ejercicioId));
-  const fuera = dia.filter((d) => !enLaFoto.has(d.ejercicioId));
-  const delMismoMinimo = fuera.filter((d) => d.repsMin === foto.repsMin);
-  const candidatos = (delMismoMinimo.length > 0 ? delMismoMinimo : fuera).map((d) => d.repsMax);
-  return candidatos.length > 0 ? Math.max(foto.repsMin, Math.min(...candidatos)) : foto.repsMin;
+  const r = entradaDelPuesto(dias, sesion, posicion);
+  if (r === null) return foto.repsMin;
+  return r.mismo ? r.entrada.repsMax : Math.max(foto.repsMin, r.entrada.repsMax);
+}
+
+/** El ejercicio es por segundos según su ficha (de la biblioteca o propio). */
+const esPorSegundos = (e: Pick<EntornoLeido, "fichas">, id: string): boolean =>
+  e.fichas.find((x) => x.id === id)?.paso === "segundos";
+
+/**
+ * D142 `[SUPUESTO D142]` (REQ-F6-02): el rango por segundos de un ejercicio por segundos que no tiene puesto propio (una
+ * alternativa en un puesto por reps o kg, o el resumen de una alternativa vieja sin objetivo guardado): el suyo en la
+ * rutina de la sesión (si está en varios días, el de menor tope) o, si no está, el rango por defecto de los ejercicios por
+ * segundos de las plantillas (`CLASES.C`, 20 a 45 s, DES-F4-01). Nunca las reps del puesto.
+ */
+export function rangoPorSegundosDe(
+  dias: DiasDeRutina | null | undefined,
+  ejercicioId: string,
+): { repsMin: number; repsMax: number } {
+  const suyos = (dias ?? []).flatMap((d) => d.ejercicios.filter((x) => x.ejercicioId === ejercicioId));
+  const menor = suyos.reduce<EjercicioDeRutina | null>((m, d) => (m === null || d.repsMax < m.repsMax ? d : m), null);
+  const r = menor ?? CLASES.C;
+  return { repsMin: Math.min(r.repsMin, r.repsMax), repsMax: r.repsMax };
 }
 
 /**
- * D142 `[SUPUESTO D142]` (REQ-F6-02): el rango con el que se arma la alternativa por dolor del puesto `posicion`. Si el
- * ejercicio de la foto es por segundos, su tope en la foto puede venir subido por la cadena (45 → 60 s): la alternativa no
- * lo hereda y arranca del tope de la rutina (`topeDeRutinaDelPuesto`). Con reps o kg, el rango de la foto, que es el de la
- * rutina, como siempre. `null` si el puesto no está en la foto.
+ * El rango con el que se arma la alternativa `alternativaId` por dolor del puesto `posicion`. `null` si el puesto no está
+ * en la foto.
+ * - Puesto por reps o kg: el rango de la foto, que es el de la rutina, como en main; D142 `[SUPUESTO D142]`: si la
+ *   alternativa es por segundos, su rango por segundos (`rangoPorSegundosDe`), nunca las reps del puesto.
+ * - Puesto por segundos (su tope en la foto puede venir subido o bajado por la cadena): una alternativa por segundos
+ *   arranca del tope de la rutina del puesto (`topeDeRutinaDelPuesto`); una por reps o kg usa el rango de la rutina del
+ *   puesto, el mismo que daba main (allá la foto guardaba el rango de la rutina).
  */
 export function rangoDeAlternativa(
   e: Pick<EntornoLeido, "fichas">,
   dias: DiasDeRutina | null | undefined,
   sesion: Pick<Sesion, "fotoPlan" | "diaDeRutina">,
   posicion: number,
+  alternativaId: string,
 ): { repsMin: number; repsMax: number } | null {
   const foto = sesion.fotoPlan[posicion];
   if (foto === undefined) return null;
-  const porSegundos = e.fichas.find((x) => x.id === foto.ejercicioId)?.paso === "segundos";
-  if (!porSegundos) return { repsMin: foto.repsMin, repsMax: foto.repsMax };
+  const alternativaSeg = esPorSegundos(e, alternativaId);
+  if (!esPorSegundos(e, foto.ejercicioId))
+    return alternativaSeg ? rangoPorSegundosDe(dias, alternativaId) : { repsMin: foto.repsMin, repsMax: foto.repsMax };
+  if (!alternativaSeg) {
+    const r = entradaDelPuesto(dias, sesion, posicion);
+    return r === null
+      ? { repsMin: foto.repsMin, repsMax: foto.repsMax }
+      : { repsMin: r.entrada.repsMin, repsMax: r.entrada.repsMax };
+  }
   const repsMax = topeDeRutinaDelPuesto(dias, sesion, posicion) ?? foto.repsMin;
   // El mínimo nunca pasa del tope (`rangoDeLaFoto`).
   return { repsMin: Math.min(foto.repsMin, repsMax), repsMax };
@@ -480,7 +533,7 @@ export function fichasDeSesion(
     const id = ultima?.ejercicioId ?? f.ejercicioId;
     const descansoSeg = dia.find((d) => d.ejercicioId === f.ejercicioId)?.descansoSeg ?? DESCANSO_POR_DEFECTO_SEG;
     if (id !== f.ejercicioId) alternativas.add(posicion);
-    const rango = id === f.ejercicioId ? null : rangoDeAlternativa(e, diasSesion, sesion, posicion);
+    const rango = id === f.ejercicioId ? null : rangoDeAlternativa(e, diasSesion, sesion, posicion, id);
     return {
       posicion,
       ejercicioId: id,

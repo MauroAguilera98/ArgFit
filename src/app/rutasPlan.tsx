@@ -31,11 +31,12 @@ import { ahoraEfectiva, leerRetestDescartado, leerTests } from "../data/tests";
 import { correspondeCierre, sumaRefuerzoPostura } from "../domain/calentamiento";
 import { diasPropuestos, sesionDeHoy } from "../domain/dias";
 import { armarSemana } from "../domain/plan";
+import { objetivosDeLaSesion } from "../domain/progresion/topeVigente";
 import { aceptar as aplicarPropuesta, type PerfilRecomendaciones, type RutinaActual } from "../domain/recomendaciones";
 import { rutinaSinBloqueados } from "../domain/rutinaPropia";
 import { contarSemana, diasConMovilidadHecha, sesionHecha } from "../domain/semana";
 import { diaLogico, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
-import type { DiaLogico, EjercicioPropio, Perfil, TestFisico } from "../domain/tipos";
+import { type DiaLogico, type EjercicioPropio, ordenarSesiones, type Perfil, type TestFisico } from "../domain/tipos";
 import { pantalla } from "../features/estilos";
 import { ErrorEmpezar, TEXTO_SESION_HOY } from "../features/plan/errorEmpezar";
 import { Plan, type ServiciosPlan } from "../features/plan/Plan";
@@ -221,10 +222,18 @@ function useTopesSegundos(
         items.map((i) => i.ejercicioId),
       );
       const foto = fotoDelPlan(leido, { perfil, aptitudes }, items, ahora);
+      // Con la sesión de fuerza de hoy en curso o terminada, lo que se muestra es el objetivo de esa sesión (su foto y lo
+      // guardado al elegir una alternativa), no el tope de una sesión nueva: la en curso o, si no, la última de hoy.
+      const deHoy = ordenarSesiones(
+        leido.sesiones.filter((x) => x.tipo === "fuerza" && x.diaLogico === diaLogico(ahora)),
+      );
+      const sesionDeHoyGuardada = deHoy.find((x) => x.estado === "en curso") ?? deHoy[deHoy.length - 1];
+      const deLaSesion = sesionDeHoyGuardada === undefined ? {} : objetivosDeLaSesion(sesionDeHoyGuardada, segundos);
       if (vivo)
-        setTopes(
-          Object.fromEntries(foto.filter((f) => segundos(f.ejercicioId)).map((f) => [f.ejercicioId, f.repsMax])),
-        );
+        setTopes({
+          ...Object.fromEntries(foto.filter((f) => segundos(f.ejercicioId)).map((f) => [f.ejercicioId, f.repsMax])),
+          ...deLaSesion,
+        });
     })().catch(() => undefined);
     return () => {
       vivo = false;

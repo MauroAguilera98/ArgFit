@@ -90,7 +90,13 @@ type ConSeries = { sesion: Sesion; todas: Serie[] };
 function registros(
   ejercicio: EjercicioCarga,
   h: HistorialPatron,
-): { regs: RegistroEjercicio[]; marcadas: string[]; conSeries: ConSeries[] } {
+): {
+  regs: RegistroEjercicio[];
+  marcadas: string[];
+  conSeries: ConSeries[];
+  propiasDeSesion: Map<string, Serie[]>;
+  validasIds: ReadonlySet<string>;
+} {
   const sesiones = ordenarSesiones(h.sesiones.filter(terminada));
   const propias = ordenarSeries(h.series, h.sesiones).filter((s) => s.ejercicioId === ejercicio.id);
   // Paso 1: se ignoran las series fuera de PAR-40 y quedan marcadas para revisión (también las de calentamiento).
@@ -126,7 +132,7 @@ function registros(
       comoAlternativa: false,
     });
   }
-  return { regs, marcadas, conSeries };
+  return { regs, marcadas, conSeries, propiasDeSesion, validasIds };
 }
 
 /**
@@ -171,6 +177,136 @@ function registroSegundos(
     todas,
     comoAlternativa: trabajoTodas.some((s) => !puestos.includes(posicionYNumero(s).posicion)),
   };
+}
+
+/**
+ * D142 `[SUPUESTO D142]` (REQ-F6-02): por qué la última sesión con un ejercicio por segundos deja subir su tope o no.
+ * `sube`: estaba en el plan, no se usó como alternativa, la sesión terminó, no fue de descarga y todas las series
+ * planificadas de todos sus puestos (válidas) llegaron al objetivo sin dolor en ninguna serie del ejercicio. Si no, el
+ * motivo por el que no sube (para el texto).
+ */
+export type MotivoCota =
+  | "sube"
+  | "en-curso"
+  | "descarga"
+  | "alternativa-fuera"
+  | "alternativa"
+  | "dolor"
+  | "plan-invalido"
+  | "no-llega";
+
+/**
+ * D142 `[SUPUESTO D142]` (REQ-F6-02): la garantía única de los ejercicios por segundos. `objetivo` es el último objetivo
+ * mostrado del ejercicio (el de la última sesión donde apareció, con series o sin ellas) y `tope`, lo más que puede
+ * sugerirse ahora: `objetivo + 5` si esa sesión deja subir (`motivo` "sube"), si no `objetivo`.
+ */
+export type CotaSegundos = {
+  sesionId: string;
+  objetivo: number;
+  tope: number;
+  motivo: MotivoCota;
+  /** Series planificadas del ejercicio en esa sesión, sumando sus puestos (para el texto). */
+  planificadas: number;
+};
+
+/**
+ * D142 `[SUPUESTO D142]` (REQ-F6-02): la cota de un ejercicio por segundos, desde la sesión más nueva (de cualquier
+ * estado, también la en curso) donde el ejercicio apareció con un objetivo:
+ * - el objetivo mostrado es el menor entre su tope en la foto del plan (uno por ejercicio) y el objetivo guardado al
+ *   elegirlo como alternativa (`objetivosAlternativa`);
+ * - una sesión vieja o de un respaldo sin objetivo guardado usa lo que hay: la foto; si se hizo como alternativa sin dato,
+ *   el máximo de segundos (válidos) que hizo en esa sesión, ya terminada; si no hizo series, sigue con la anterior;
+ * - nunca sale del tope de la rutina: si la rutina se editó después de esa sesión, no hay cota (D142: editar la rutina
+ *   vuelve al rango de la rutina, lo decide Mauro). Sin ninguna sesión con el ejercicio, tampoco.
+ */
+function cotaDe(
+  id: string,
+  sesiones: readonly Sesion[],
+  propiasDeSesion: ReadonlyMap<string, readonly Serie[]>,
+  validasIds: ReadonlySet<string>,
+  rutina: ContextoCarga["rutina"],
+): CotaSegundos | null {
+  for (let k = sesiones.length - 1; k >= 0; k--) {
+    const sesion = sesiones[k] as Sesion;
+    const todas = propiasDeSesion.get(sesion.id) ?? [];
+    const trabajo = todas.filter((s) => !s.calentamiento);
+    const puestos = sesion.fotoPlan.flatMap((e, i) => (e.ejercicioId === id ? [i] : []));
+    const guardado = sesion.objetivosAlternativa?.find((o) => o.ejercicioId === id);
+    const enOtroPuesto = trabajo.some((s) => !puestos.includes(posicionYNumero(s).posicion));
+    const enLaFoto = puestos.length === 0 ? null : Math.min(...puestos.map((i) => sesion.fotoPlan[i]?.repsMax ?? 0));
+    const hechos = trabajo.flatMap((s) => (validasIds.has(s.id) && s.segundos !== null ? [s.segundos] : []));
+    // Sin objetivo guardado, el máximo hecho solo vale con la sesión terminada: en la sesión en curso (retomada) es un
+    // dato a medias, y la tarjeta sigue con lo que mostró al elegirla.
+    const comoAlternativa =
+      guardado !== undefined
+        ? guardado.repsMax
+        : enOtroPuesto && hechos.length > 0 && terminada(sesion)
+          ? Math.max(...hechos)
+          : null;
+    const candidatos = [enLaFoto, comoAlternativa].filter((x): x is number => x !== null && Number.isInteger(x));
+    if (candidatos.length === 0) continue;
+    if (rutina !== null && rutina.creadaEn > sesion.inicio) return null;
+    const objetivo = Math.min(...candidatos);
+    const enPuesto = (i: number) => trabajo.filter((s) => posicionYNumero(s).posicion === i);
+    const planificadas = puestos.reduce((n, i) => n + (sesion.fotoPlan[i]?.series ?? 0), 0);
+    let motivo: MotivoCota;
+    if (!terminada(sesion)) motivo = "en-curso";
+    else if (sesion.descarga === true) motivo = "descarga";
+    else if (puestos.length === 0) motivo = "alternativa-fuera";
+    else if (guardado !== undefined || enOtroPuesto) motivo = "alternativa";
+    else if (!todas.every(sinDolor)) motivo = "dolor";
+    else {
+      const planes = puestos.map((i) => ({ n: sesion.fotoPlan[i]?.series ?? 0, plan: enPuesto(i) }));
+      const completas = planificadas > 0 && planes.every((p) => p.plan.length >= p.n);
+      const planTodas = planes.flatMap((p) => p.plan.slice(0, p.n));
+      if (completas && !planTodas.every((s) => validasIds.has(s.id))) motivo = "plan-invalido";
+      else if (completas && planTodas.every((s) => s.segundos !== null && s.segundos >= objetivo)) motivo = "sube";
+      else motivo = "no-llega";
+    }
+    return {
+      sesionId: sesion.id,
+      objetivo,
+      tope: motivo === "sube" ? objetivo + SALTO_SEGUNDOS : objetivo,
+      motivo,
+      planificadas,
+    };
+  }
+  return null;
+}
+
+/**
+ * D142 `[SUPUESTO D142]` (REQ-F6-02): la cota de un ejercicio por segundos con su historial (`cotaDe`), para quien la
+ * necesita fuera de la sugerencia (los tests y el oráculo). `sugerirCarga` la aplica siempre: ninguna sugerencia por
+ * segundos la pasa.
+ */
+export function cotaSegundos(
+  ejercicio: EjercicioCarga,
+  historial: HistorialPatron,
+  rutina: ContextoCarga["rutina"],
+): CotaSegundos | null {
+  if (ejercicio.modo !== "segundos") return null;
+  const { propiasDeSesion, validasIds } = registros(ejercicio, historial);
+  return cotaDe(ejercicio.id, ordenarSesiones(historial.sesiones), propiasDeSesion, validasIds, rutina);
+}
+
+/** D142: el texto de "mismo tope" cuando la cota manda, con el motivo de la última sesión con el ejercicio. */
+function textoCota(c: CotaSegundos): string {
+  switch (c.motivo) {
+    case "en-curso":
+      return `mismo tope: en esta sesión este ejercicio ya tiene el objetivo de ${c.objetivo} s, y es uno solo por ejercicio.`;
+    case "descarga":
+      return "mismo tope: la última sesión fue de descarga, y una sesión de descarga no sube la carga.";
+    case "alternativa-fuera":
+      return "mismo tope: la última sesión no tenía este ejercicio en el plan, así que no se sube.";
+    case "alternativa":
+      return "mismo tope: en tu última sesión también hiciste este ejercicio como alternativa en otro puesto, y una sesión así no sube el tope.";
+    case "dolor":
+      return "mismo tope: en tu última sesión hubo dolor en una serie de este ejercicio; para subir no puede haber dolor en ninguna.";
+    case "plan-invalido":
+      return "mismo tope: en tu última sesión una de las series planificadas tiene datos fuera de rango y quedó para revisar, y para subir tienen que valer todas.";
+    default:
+      return `mismo tope: todavía no hiciste ${c.planificadas === 1 ? "la serie" : `las ${c.planificadas} series`} al tope (${c.objetivo} s) sin dolor en ninguna serie de este ejercicio.`;
+  }
 }
 
 const baseDe = (r: RegistroEjercicio): Centesimas => Math.min(...r.plan.map((s) => s.carga));
@@ -361,6 +497,11 @@ function calcular(
   contexto: ContextoCarga,
   ahora: Instante,
   ajustarSalto: boolean,
+  /**
+   * D142 `[SUPUESTO D142]`: la cota por segundos que mandó en una primera pasada (la sugerencia pasaba de `tope`). Con
+   * ella el tope vigente es el último objetivo mostrado y, si esa sesión no dejaba subir, no sube.
+   */
+  forzada: CotaSegundos | null = null,
 ): Sugerencia {
   if (!Number.isFinite(ahora)) {
     // La hora no sirve: no hay nada que calcular ni nada que subir.
@@ -383,7 +524,46 @@ function calcular(
   // Solo dos excepciones, por la marca de cada sesión y no por la semana: nunca habilitan una suba (`cumple`) y nunca
   // cuentan como sesión mala (`esMala`); para buscar las dos malas seguidas se saltean (`dosMalasEn`, D121). Mientras se
   // registra una sesión de descarga (la en curso) no se sube.
-  const { regs, marcadas, conSeries } = registros(ejercicio, historial);
+  const { regs, marcadas, conSeries, propiasDeSesion, validasIds } = registros(ejercicio, historial);
+  // D142 `[SUPUESTO D142]` (REQ-F6-02): la garantía única por segundos. Ninguna sugerencia pasa del último objetivo
+  // mostrado del ejercicio + 5 s (+0 si esa sesión no dejaba subir), venga de donde venga (la foto del plan, la previa,
+  // el detalle del día, la tarjeta, la alternativa, el retomar o el resumen: todos pasan por acá). Si la sugerencia la
+  // pasa, se vuelve a calcular con el tope vigente en ese objetivo (`forzada`); si ya la cumple, queda igual.
+  const cota =
+    ejercicio.modo === "segundos"
+      ? cotaDe(ejercicio.id, ordenarSesiones(historial.sesiones), propiasDeSesion, validasIds, contexto.rutina)
+      : null;
+  /** La sugerencia queda en `tope` con el texto del motivo de la última sesión con el ejercicio, sin variante. */
+  const enLaCota = (s: Sugerencia, c: CotaSegundos, tope: number): Sugerencia => {
+    const { variante: _variante, ...resto } = s;
+    return {
+      ...resto,
+      repsMin: Math.min(s.repsMin, tope),
+      segMax: tope,
+      regla: c.motivo === "alternativa-fuera" ? "sin-plan" : "misma-carga",
+      explicacion: textoCota(c),
+    };
+  };
+  const conCota = (s: Sugerencia): Sugerencia => {
+    if (cota === null || s.segMax === null) return s;
+    if (s.segMax <= cota.tope) {
+      // La sugerencia ya cumple la cota y queda igual. Solo el texto: si la última sesión con el ejercicio (terminada) es
+      // más nueva que la que da la base y no deja subir, "sube de X a Y" hablaría de una sesión vieja; queda "mismo tope"
+      // con el motivo de la última, en el mismo valor.
+      const ultimaId = regs[regs.length - 1]?.sesion.id;
+      const textoViejo =
+        forzada === null &&
+        s.regla === "sube-rango" &&
+        s.segMax === cota.objetivo &&
+        cota.motivo !== "sube" &&
+        cota.motivo !== "en-curso" &&
+        cota.sesionId !== ultimaId;
+      return textoViejo ? enLaCota(s, cota, s.segMax) : s;
+    }
+    if (forzada === null) return calcular(ejercicio, historial, contexto, ahora, ajustarSalto, cota);
+    // Red final: con el tope vigente en el objetivo la sugerencia ya no pasa la cota; si pasara, queda en la cota.
+    return enLaCota(s, cota, cota.tope);
+  };
   // `contexto.enDescarga`: la semana actual es de descarga aunque no haya una sesión marcada en curso (la previa, o el
   // resumen al terminar una sesión de descarga): tampoco se sube.
   const enDescarga =
@@ -400,7 +580,7 @@ function calcular(
   if (ultima === undefined) {
     // Paso 2: primera vez en este ejercicio (D20).
     const inicial = cargaInicial(ejercicio, contexto);
-    return {
+    const primera: Sugerencia = {
       ...inicial,
       datos: {
         ...inicial.datos,
@@ -411,8 +591,16 @@ function calcular(
         diasSinEjercicio: null,
       },
     };
+    // D142: sin series que den la base, pero con el ejercicio mostrado en una sesión (en el plan sin hacerlo, o elegido
+    // como alternativa sin series): no pasa de ese objetivo, no vuelve al tope de la rutina.
+    if (cota === null || primera.segMax === null || primera.segMax <= cota.tope) return primera;
+    return enLaCota(primera, cota, cota.tope);
   }
-  const rango = rangoVigente(ejercicio, ultima, contexto);
+  const vigente = rangoVigente(ejercicio, ultima, contexto);
+  // D142: con la cota forzada, el tope vigente es el último objetivo mostrado (el mínimo nunca pasa del tope).
+  const rango = forzada === null ? vigente : { min: Math.min(vigente.min, forzada.objetivo), max: forzada.objetivo };
+  /** D142: la cota forzada viene de una sesión que no deja subir: no sube, diga lo que diga `ultima`. */
+  const sinSubirPorCota = forzada !== null && forzada.motivo !== "sube";
   const lunes = semanaDe(ahora);
   const antesDelLunes = regs.filter((r) => r.sesion.diaLogico < lunes);
   const refReg = antesDelLunes[antesDelLunes.length - 1] ?? regs.find((r) => r.sesion.diaLogico >= lunes) ?? ultima;
@@ -431,7 +619,8 @@ function calcular(
   const dolorPosterior =
     ejercicio.modo === "segundos" &&
     conSeries.some((x) => compararSesiones(x.sesion, ultima.sesion) > 0 && !x.todas.every(sinDolor));
-  const cumpleTodas = !dolorPosterior && cumple(ejercicio, ultima, base ?? 0, rango.max, rirExigido);
+  const cumpleTodas =
+    !sinSubirPorCota && !dolorPosterior && cumple(ejercicio, ultima, base ?? 0, rango.max, rirExigido);
   const motivoPesada = motivoMasPesada(ejercicio, ultima, rango.max, rirExigido);
   const cumpleSubida = cumpleTodas || motivoPesada === "sube";
   // D142: por segundos, todas las series planificadas llegaron al tope pero hubo dolor (o punzante) en alguna serie del
@@ -439,6 +628,7 @@ function calcular(
   // dolor en curso la regla es la del freno, como antes; si no, la misma carga con el dolor como motivo.
   const conDolorAlTope =
     ejercicio.modo === "segundos" &&
+    !sinSubirPorCota &&
     !cumpleTodas &&
     planCompleto(ultima) &&
     ultima.plan.every((s) => s.segundos !== null && s.segundos >= rango.max) &&
@@ -756,42 +946,51 @@ function calcular(
   // sí; desde la sesión en que se usa, es el tope de la semana (`cargaSalto`, arriba).
   if (regla === "salto-menos-reps" && carga !== null) cargaSalto = Math.max(cargaSalto ?? 0, carga);
 
+  // D142: con la cota forzada desde una sesión que no deja subir, "mismo tope" dice el motivo de esa sesión (no el de
+  // `ultima`, que puede ser más vieja). Las bajadas, el freno, la descarga y el reloj dicen lo suyo, como siempre.
+  let textoForzado: string | null = null;
+  if (sinSubirPorCota && forzada !== null && (regla === "misma-carga" || regla === "sin-plan")) {
+    regla = forzada.motivo === "alternativa-fuera" ? "sin-plan" : "misma-carga";
+    textoForzado = textoCota(forzada);
+  }
   const sugerencia: Sugerencia = {
     carga,
     repsMin: rango.min,
     repsMax: ejercicio.modo === "segundos" ? null : nuevoMax,
     segMax: ejercicio.modo === "segundos" ? nuevoMax : null,
     regla,
-    explicacion: explicar(ejercicio, regla, {
-      carga,
-      base,
-      referencia,
-      paso: ejercicio.paso,
-      series: seriesPlan.length,
-      max: rango.max,
-      logrado,
-      nuevoMax,
-      rir: rirExigido,
-      sesion: topes.sesion,
-      semana: topes.semana,
-      variante: variante !== undefined,
-      porcentaje: bajada?.porcentaje ?? 0,
-      dias: diasSinEjercicio,
-      escalon: porcentajePorPausa(diasSinEjercicio, diasSinPatron) < porcentajePorPausa(diasSinEjercicio, null),
-      minimo: rango.min,
-      trasDescarga: ultima.sesion.descarga === true,
-      cargaSalto,
-      planificadas: ultima.planificadas,
-      pesadas: motivoPesada === null ? null : masPesadas(ejercicio, ultima).length,
-      motivoPesada: motivoTexto,
-      sinRir: seriesPlan.filter((s) => s.rir === null).length,
-      casiIguales,
-      conDolorAlTope,
-      dolorEnPlan,
-      dolorPosterior,
-      comoAlternativa: ultima.comoAlternativa && ultima.planificadas !== null,
-      rir0EnMalas,
-    }),
+    explicacion:
+      textoForzado ??
+      explicar(ejercicio, regla, {
+        carga,
+        base,
+        referencia,
+        paso: ejercicio.paso,
+        series: seriesPlan.length,
+        max: rango.max,
+        logrado,
+        nuevoMax,
+        rir: rirExigido,
+        sesion: topes.sesion,
+        semana: topes.semana,
+        variante: variante !== undefined,
+        porcentaje: bajada?.porcentaje ?? 0,
+        dias: diasSinEjercicio,
+        escalon: porcentajePorPausa(diasSinEjercicio, diasSinPatron) < porcentajePorPausa(diasSinEjercicio, null),
+        minimo: rango.min,
+        trasDescarga: ultima.sesion.descarga === true,
+        cargaSalto,
+        planificadas: ultima.planificadas,
+        pesadas: motivoPesada === null ? null : masPesadas(ejercicio, ultima).length,
+        motivoPesada: motivoTexto,
+        sinRir: seriesPlan.filter((s) => s.rir === null).length,
+        casiIguales,
+        conDolorAlTope,
+        dolorEnPlan,
+        dolorPosterior,
+        comoAlternativa: ultima.comoAlternativa && ultima.planificadas !== null,
+        rir0EnMalas,
+      }),
     datos: {
       base,
       referencia,
@@ -810,7 +1009,7 @@ function calcular(
     topeSemana: referencia === null ? null : topeDeSemana(referencia, cargaSalto),
   };
   const conTop = topSet === undefined ? sugerencia : { ...sugerencia, topSet };
-  return variante === undefined ? conTop : { ...conTop, variante };
+  return conCota(variante === undefined ? conTop : { ...conTop, variante });
 }
 
 /**

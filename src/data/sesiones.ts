@@ -3,7 +3,7 @@
 // Sesiones (DES-D2-02, DES-D1-03, DES-F5-03): empezar sin duplicar, cierre a las 12 h, retomar, editar, borrar en cascada
 // con reescritura de puntajes y cargar una sesión olvidada. Todo pasa por `escribir()`; XP, nivel y racha no se guardan.
 import { descargasDe, esSemanaDeDescarga } from "../domain/descarga";
-import { objetivoComun } from "../domain/progresion/topeVigente";
+import { objetivoComun, SEGUNDOS_MAX_RUTINA } from "../domain/progresion/topeVigente";
 import { diaLogico, diasEntre, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
 import {
   type DiaLogico,
@@ -261,7 +261,8 @@ export function fijarObjetivoAlternativa(
     if (sesion.estado !== "en curso" && sesion.estado !== "cargando despues")
       throw new ErrorSesion("ARGFIT-D2-SESION-CERRADA");
     exigirDuena(c, sesion);
-    const valido = (n: number) => Number.isInteger(n) && n >= 1 && n <= 100;
+    // De 1 a 600 s, lo que admite la rutina (REQ-F4-03): una rutina con más de 100 s no deja la alternativa sin guardar.
+    const valido = (n: number) => Number.isInteger(n) && n >= 1 && n <= SEGUNDOS_MAX_RUTINA;
     if (!valido(objetivo.repsMin) || !valido(objetivo.repsMax)) throw new ErrorSesion("ARGFIT-D2-SESION-INVALIDA");
     const lista = sesion.objetivosAlternativa ?? [];
     const previo = lista.find((o) => o.ejercicioId === objetivo.ejercicioId);

@@ -48,6 +48,7 @@ import {
   nombreCorto,
   type PlanDeEjercicio,
   rangoDeAlternativa,
+  rangoPorSegundosDe,
 } from "./cargarSesion";
 
 export type Base = { db: ArgFitDb; generacion: number };
@@ -202,7 +203,7 @@ export function crearServiciosSesion(a: {
       const e = await conHistoria(base.db, await leerEntorno(base.db, ahora), [ejercicio.id]);
       // D142 `[SUPUESTO D142]`: si el ejercicio cortado es por segundos, la alternativa no hereda su tope subido de la
       // foto: arranca del tope de la rutina del puesto y su objetivo es su propio tope vigente (`conObjetivoPropio`).
-      const rango = rangoDeAlternativa(e, await diasDeLaSesion(base.db, e, sesion), sesion, posicion);
+      const rango = rangoDeAlternativa(e, await diasDeLaSesion(base.db, e, sesion), sesion, posicion, ejercicio.id);
       const [ficha] = armarFichas(
         e,
         entorno,
@@ -273,12 +274,19 @@ export function crearServiciosSesion(a: {
         // Próxima carga de cada ejercicio hecho, con el historial que ya incluye esta sesión.
         const ahora = await ahoraEfectiva(base.db);
         const e = await conHistoria(base.db, await leerEntorno(base.db, ahora), ids);
+        const diasSesion = await diasDeLaSesion(base.db, e, sesion);
         const items = ids.map((id, posicion) => {
-          // D142: un ejercicio por segundos hecho solo como alternativa arma su próxima con el objetivo que se guardó.
+          // D142: un ejercicio por segundos hecho solo como alternativa arma su próxima con el objetivo que se guardó; sin
+          // objetivo guardado (una sesión de antes), con su rango por segundos, nunca con las reps por defecto.
           const objetivo = terminada.objetivosAlternativa?.find((o) => o.ejercicioId === id);
+          const porSegundos = e.fichas.find((f) => f.id === id)?.paso === "segundos";
           const foto =
             sesion.fotoPlan.find((f) => f.ejercicioId === id) ??
-            (objetivo === undefined ? undefined : { ...objetivo, series: 3 });
+            (objetivo !== undefined
+              ? { ...objetivo, series: 3 }
+              : porSegundos
+                ? { ...rangoPorSegundosDe(diasSesion, id), series: 3 }
+                : undefined);
           return {
             posicion,
             ejercicioId: id,

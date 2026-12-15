@@ -1278,7 +1278,7 @@ describe("importar (DES-D2-04)", () => {
     const malos: [unknown, string][] = [
       [[{ ejercicioId: "P-lateral", repsMin: 40, repsMax: 30 }], "ARGFIT-D2-RANGO"],
       [[{ ejercicioId: "P-lateral", repsMin: 0, repsMax: 30 }], "ARGFIT-D2-RANGO"],
-      [[{ ejercicioId: "P-lateral", repsMin: 20, repsMax: 101 }], "ARGFIT-D2-RANGO"],
+      [[{ ejercicioId: "P-lateral", repsMin: 20, repsMax: 601 }], "ARGFIT-D2-RANGO"],
       [
         [
           { ejercicioId: "P-lateral", repsMin: 20, repsMax: 30 },
@@ -1298,6 +1298,35 @@ describe("importar (DES-D2-04)", () => {
         campo: "objetivosAlternativa",
       });
     }
+  });
+
+  it("TST-F6-123 un ejercicio por segundos de más de 100 s (hasta 600, como la rutina) se importa en la rutina, la foto y el objetivo; por reps, no", async () => {
+    type Ej = { ejercicioId: string; series: number; repsMin: number; repsMax: number };
+    const conSegundos = (repsMax: number, deReps = false) => {
+      const a = clonar();
+      const propio = (a.datos.ejerciciosPropios as { id: string; modo: string }[]).find((p) => p.modo === "segundos");
+      if (propio === undefined) throw new Error("el fixture no trae un propio por segundos");
+      const id = deReps ? "sentadilla-barra" : propio.id;
+      const version = primera(a, "versionesRutina") as { dias: { ejercicios: Ej[] }[] };
+      const sesion = primera(a, "sesiones") as { fotoPlan: Ej[]; objetivosAlternativa?: unknown };
+      Object.assign(version.dias[0]?.ejercicios[0] ?? {}, { ejercicioId: id, repsMin: 60, repsMax });
+      Object.assign(sesion.fotoPlan[0] ?? {}, { ejercicioId: id, repsMin: 60, repsMax });
+      if (!deReps) sesion.objetivosAlternativa = [{ ejercicioId: id, repsMin: 60, repsMax }];
+      return { a, id, sesionId: String((sesion as unknown as { id: string }).id) };
+    };
+    const bien = conSegundos(120);
+    await importarTexto(db, JSON.stringify(bien.a));
+    expect((await db.sesiones.get(bien.sesionId))?.objetivosAlternativa).toEqual([
+      { ejercicioId: bien.id, repsMin: 60, repsMax: 120 },
+    ]);
+    expect((await db.sesiones.get(bien.sesionId))?.fotoPlan[0]?.repsMax).toBe(120);
+    await importarTexto(db, JSON.stringify(conSegundos(600).a));
+    await expect(importarTexto(db, JSON.stringify(conSegundos(601).a))).rejects.toMatchObject({
+      codigo: "ARGFIT-D2-RANGO",
+    });
+    await expect(importarTexto(db, JSON.stringify(conSegundos(120, true).a))).rejects.toMatchObject({
+      codigo: "ARGFIT-D2-RANGO",
+    });
   });
 
   it("TST-F6-063 una sesión marcada como de descarga se importa con la marca; sin la marca queda normal", async () => {

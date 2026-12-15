@@ -2,7 +2,14 @@
 // D142 `[SUPUESTO D142]` (DES-D3-03): el tope vigente de los ejercicios por segundos queda en la foto del plan al empezar
 // la sesión. Así la subida que dijo la sesión anterior ("el tope del rango sube de 45 a 50 s") es la que usa la siguiente,
 // y la cadena avanza 45 → 50 → 55 → 60 → variante, de a una subida por sesión que cumple.
-import type { ModoCarga, Sugerencia } from "../tipos";
+import type { ModoCarga, Sesion, Sugerencia } from "../tipos";
+
+/**
+ * D142 (REQ-F4-03): lo más que admite una rutina en un ejercicio por segundos (1 a 600 s). Es también el rango de un
+ * objetivo por segundos guardado con la sesión (`objetivosAlternativa`), al elegirlo y al importarlo: un tope que la rutina
+ * admite nunca deja de poder guardarse.
+ */
+export const SEGUNDOS_MAX_RUTINA = 600;
 
 /**
  * El tope que guarda la foto del plan para un ejercicio al empezar la sesión. Por segundos es el tope sugerido para esta
@@ -41,4 +48,24 @@ export function objetivoComun(...rangos: readonly (Rango | null | undefined)[]):
   let menor: Rango | null = null;
   for (const r of rangos) if (r != null && (menor === null || r.repsMax < menor.repsMax)) menor = r;
   return menor === null ? null : { repsMin: Math.min(menor.repsMin, menor.repsMax), repsMax: menor.repsMax };
+}
+
+/**
+ * D142 `[SUPUESTO D142]` (REQ-F5-01): el objetivo mostrado de cada ejercicio por segundos de una sesión (ejercicioId →
+ * segundos): el menor entre su tope en la foto del plan y el guardado al elegirlo como alternativa. Es lo que muestra el
+ * detalle del día mientras la sesión de hoy está en curso o después de terminarla, no el tope de una sesión nueva.
+ */
+export function objetivosDeLaSesion(
+  sesion: Pick<Sesion, "fotoPlan" | "objetivosAlternativa">,
+  porSegundos: (ejercicioId: string) => boolean,
+): Record<string, number> {
+  const objetivos: Record<string, number> = {};
+  const fijar = (id: string, tope: number) => {
+    if (!porSegundos(id)) return;
+    const previo = objetivos[id];
+    objetivos[id] = previo === undefined ? tope : Math.min(previo, tope);
+  };
+  for (const f of sesion.fotoPlan) fijar(f.ejercicioId, f.repsMax);
+  for (const o of sesion.objetivosAlternativa ?? []) fijar(o.ejercicioId, o.repsMax);
+  return objetivos;
 }

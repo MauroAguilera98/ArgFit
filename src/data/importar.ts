@@ -4,12 +4,13 @@
 // Importar (DES-D2-04): leer, validar con el esquema del archivo, migrar en memoria, validar con el esquema actual,
 // confirmar (en la pantalla), cerrar las otras pestañas y reemplazar todo en UNA transacción. Si algo falla, no se tocó nada.
 import { APTITUD, APTITUD_EMBARAZO } from "../catalogo/aviso";
-import { unilateral, ZONAS_CARGA } from "../catalogo/biblioteca";
+import { ejercicioPorId, unilateral, ZONAS_CARGA } from "../catalogo/biblioteca";
 import { ZONAS_MOVILIDAD } from "../domain/atributos";
 import { CONFIRMACION_CALENTAMIENTO_ACEPTADO, CONFIRMACION_CALENTAMIENTO_RECHAZADO } from "../domain/calentamiento";
 import { descargasDe, descargasValidas } from "../domain/descarga";
 import { validarBarraDiscos } from "../domain/discos";
 import { esIdMision } from "../domain/misiones";
+import { SEGUNDOS_MAX_RUTINA } from "../domain/progresion/topeVigente";
 import { ZONA_CODO_MUNECA_ANTERIOR, ZONA_OTRA } from "../domain/progresion/zonas";
 import {
   admiteAproximacion,
@@ -478,15 +479,24 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema): void {
       rango("plan", p.id, "diasMovilidad");
     if (!p.movimientos.every((m) => diaValido(m.de) && diaValido(m.a))) rango("plan", p.id, "movimientos");
   }
-  const ejercicioValido = (e: { series: number; repsMin: number; repsMax: number }) =>
+  // D142 (REQ-F4-03): un ejercicio por segundos admite de 1 a 600 s, como al guardar la rutina; uno por reps, de 1 a 100.
+  // Antes el respaldo rechazaba una rutina (o la foto de una sesión) con una plancha de más de 100 s que la app guardó.
+  const propiosPorSegundos = new Set(
+    (datos.ejerciciosPropios as { id: string; modo: string }[]).filter((p) => p.modo === "segundos").map((p) => p.id),
+  );
+  const topeDe = (id: string) =>
+    propiosPorSegundos.has(id) || ejercicioPorId(id)?.paso === "segundos" ? SEGUNDOS_MAX_RUTINA : 100;
+  const ejercicioValido = (e: { ejercicioId: string; series: number; repsMin: number; repsMax: number }) =>
     enteroEntre(e.series, 1, 20) &&
-    enteroEntre(e.repsMin, 1, 100) &&
-    enteroEntre(e.repsMax, 1, 100) &&
+    enteroEntre(e.repsMin, 1, topeDe(e.ejercicioId)) &&
+    enteroEntre(e.repsMax, 1, topeDe(e.ejercicioId)) &&
     e.repsMin <= e.repsMax;
   for (const v of datos.versionesRutina as {
     id: string;
     creadaEn: number;
-    dias: { ejercicios: { series: number; repsMin: number; repsMax: number; descansoSeg: number }[] }[];
+    dias: {
+      ejercicios: { ejercicioId: string; series: number; repsMin: number; repsMax: number; descansoSeg: number }[];
+    }[];
   }[]) {
     if (v.creadaEn < 0) rango("versionesRutina", v.id, "creadaEn");
     for (const d of v.dias) {
@@ -501,7 +511,7 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema): void {
     tipo: string;
     inicio: number;
     creadaEn: number;
-    fotoPlan: { series: number; repsMin: number; repsMax: number }[];
+    fotoPlan: { ejercicioId: string; series: number; repsMin: number; repsMax: number }[];
     chequeoZonas: string[];
     descarga?: boolean;
     objetivosAlternativa?: { ejercicioId: string; repsMin: number; repsMax: number }[];
@@ -514,12 +524,16 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema): void {
     if (s.inicio < 0) rango("sesiones", s.id, "inicio");
     if (s.creadaEn < 0) rango("sesiones", s.id, "creadaEn");
     if (!s.fotoPlan.every(ejercicioValido)) rango("sesiones", s.id, "fotoPlan");
-    // D142: el objetivo de una alternativa por segundos lee la progresión como tope: de 1 a 100, el mínimo no pasa del
-    // tope y uno solo por ejercicio, como lo guarda la app. Con otro dato el tope saldría de un valor que nadie vio.
+    // D142: el objetivo de una alternativa por segundos lee la progresión como tope: de 1 a 600 s (lo que admite la
+    // rutina, REQ-F4-03), el mínimo no pasa del tope y uno solo por ejercicio, como lo guarda la app. Con otro dato el
+    // tope saldría de un valor que nadie vio.
     const objetivos = s.objetivosAlternativa ?? [];
     if (
       !objetivos.every(
-        (o) => enteroEntre(o.repsMin, 1, 100) && enteroEntre(o.repsMax, 1, 100) && o.repsMin <= o.repsMax,
+        (o) =>
+          enteroEntre(o.repsMin, 1, SEGUNDOS_MAX_RUTINA) &&
+          enteroEntre(o.repsMax, 1, SEGUNDOS_MAX_RUTINA) &&
+          o.repsMin <= o.repsMax,
       ) ||
       new Set(objetivos.map((o) => o.ejercicioId)).size < objetivos.length
     )
