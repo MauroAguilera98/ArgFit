@@ -1,4 +1,4 @@
-// REQ-F8-08 · TST-F8-019 · TST-F8-020 · TASK-D2-01
+// REQ-F8-08 · TST-F8-019 · TST-F8-020 · TASK-D2-01 · TASK-D1-08
 import fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { diaLogico, diasEntre, horaEfectiva, semanaDe, sumarDias } from "./tiempo";
@@ -9,6 +9,26 @@ afterEach(() => vi.unstubAllEnvs());
 // Instantes en hora LOCAL del dispositivo (así el test no depende de la zona de quien lo corre).
 const local = (a: number, m: number, d: number, h = 0, min = 0, s = 0, ms = 0) =>
   new Date(a, m - 1, d, h, min, s, ms).getTime();
+
+describe("zona horaria y reloj de los tests (TASK-D1-08, DES-D1-01)", () => {
+  it("TST-F8-019 sin cambiar la zona, los tests corren en Buenos Aires (UTC−3, sin horario de verano) y arrancan a las 12:00 del miércoles 16/12/2026", () => {
+    // ICU puede nombrarla "America/Buenos_Aires" (alias).
+    expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toMatch(/Buenos_Aires$/);
+    expect(new Date(local(2026, 1, 15)).getTimezoneOffset()).toBe(180);
+    expect(new Date(local(2026, 7, 15)).getTimezoneOffset()).toBe(180);
+    // vitest.setup.ts: el reloj arranca fijo y corre solo, así el día lógico y la semana no dependen de cuándo se corre.
+    const ahora = new Date();
+    expect([ahora.getDay(), ahora.getHours()]).toEqual([3, 12]);
+    expect(diaLogico(Date.now())).toBe("2026-12-16");
+  });
+
+  it("TST-F8-019 un test que cambia la zona vuelve a la fija al terminar", () => {
+    usarZona("Europe/Madrid");
+    expect(new Date(local(2026, 1, 15)).getTimezoneOffset()).toBe(-60);
+    vi.unstubAllEnvs();
+    expect(new Date(local(2026, 1, 15)).getTimezoneOffset()).toBe(180);
+  });
+});
 
 describe("día lógico (PAR-55, DES-D2-07)", () => {
   it("TST-F8-019 el día cambia a las 04:00 locales: 03:59:59.999 es del día anterior y 04:00 es del nuevo", () => {

@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-007 · TST-F9-008 · TASK-D2-04 · TASK-D2-05 · REQ-F1-01 · TST-F1-032 · TST-F1-048 · TASK-F1-05 · TST-F9-024 · TST-F9-026 · TASK-F9-04 · REQ-F1-17 · TST-F1-059 · TASK-F1-08 · TASK-D4-53 · DES-D4-36 · REQ-F1-06 · TST-F1-101 · TASK-F1-15
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-007 · TST-F9-008 · TASK-D2-04 · TASK-D2-05 · REQ-F1-01 · TST-F1-032 · TST-F1-048 · TASK-F1-05 · TST-F9-024 · TST-F9-026 · TASK-F9-04 · REQ-F1-17 · TST-F1-059 · TASK-F1-08 · TASK-D4-53 · DES-D4-36 · REQ-F1-06 · TST-F1-101 · TASK-F1-15 · TASK-D1-08
 import { type Download, expect, type Page, test } from "@playwright/test";
 
 test.use({ viewport: { width: 360, height: 740 } });
@@ -56,13 +56,15 @@ test("TST-F9-001 TST-F9-002 TST-F9-024 exportar son 3 toques desde la pantalla p
   await page.getByRole("button", { name: "Exportar mis datos" }).click(); // toque 2
   await expect(page.getByRole("alertdialog")).toContainText("datos de salud");
   await page.getByRole("button", { name: "Cancelar" }).click();
-  await page.waitForTimeout(300);
+  // El diálogo se cerró sin descarga; la exportación de abajo confirma que cancelar no dejó ninguna en camino.
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   expect(descargas).toBe(0);
 
   await page.getByRole("button", { name: "Exportar mis datos" }).click();
   const descarga = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar", exact: true }).click(); // toque 3
   const archivo = await descarga;
+  expect(descargas).toBe(1);
   // DES-D2-08: la app exporta con el esquema actual (2).
   expect(archivo.suggestedFilename()).toMatch(/^argfit-datos-e2-\d{4}-\d{2}-\d{2}\.json$/);
   const contenido = JSON.parse(await textoDe(archivo)) as {

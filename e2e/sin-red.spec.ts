@@ -1,5 +1,6 @@
-// REQ-F9-07 · TST-F9-016 · TST-F9-017 · TASK-D1-01
+// REQ-F9-07 · TST-F9-016 · TST-F9-017 · TASK-D1-01 · TASK-D1-08
 import { expect, type Request, test } from "@playwright/test";
+import { esperarQuieta, pedidosEnCurso } from "./esperas";
 
 // DES-D1-05: 0 pedidos a otro origen y 0 pedidos de cualquier tipo después de la carga inicial, salvo los
 // archivos del precache y la revisión de versión del service worker (sw.js y el manifiesto, sin parámetros ni cuerpo).
@@ -11,6 +12,7 @@ test("TST-F9-016 el recorrido del esqueleto no hace pedidos a otro origen ni des
   baseURL,
 }) => {
   const origen = new URL(baseURL ?? "http://localhost:4173").origin;
+  const enCurso = pedidosEnCurso(context);
   const pedidos: { url: URL; request: Request; despuesDeCarga: boolean }[] = [];
   let despuesDeCarga = false;
   context.on("request", (request) => {
@@ -36,7 +38,8 @@ test("TST-F9-016 el recorrido del esqueleto no hace pedidos a otro origen ni des
   await page.goto("/no-existe");
   await page.getByRole("link", { name: "Volver al inicio" }).click();
   await expect(page.getByRole("heading", { name: "ArgFit" })).toBeVisible();
-  await page.waitForTimeout(1000);
+  // Lo que la vuelta al inicio dispare (imágenes, chunks, el service worker) termina antes de contar.
+  await esperarQuieta(page, enCurso);
 
   // El recorrido (ir a /no-existe y volver) hizo al menos dos navegaciones: si el registro de pedidos no anda, esto falla.
   expect(pedidos.length - antes).toBeGreaterThanOrEqual(2);
@@ -55,6 +58,34 @@ test("TST-F9-016 el recorrido del esqueleto no hace pedidos a otro origen ni des
     .filter((p) => !permitidos.has(p.url.pathname) || p.url.search !== "" || p.request.postData() !== null)
     .map((p) => `${p.request.method()} ${p.url.pathname}${p.url.search}`);
   expect(sobrantes).toEqual([]);
+});
+
+// TASK-D1-08 (DES-D1-05): `vite preview` sirve las cabeceras de `public/_headers`, las mismas que publica Cloudflare.
+test("TST-F9-016 cada respuesta llega con las cabeceras de seguridad, la app y su service worker andan con ellas y otra página no la puede enmarcar", async ({
+  page,
+  baseURL,
+}) => {
+  const violacionesCsp: string[] = [];
+  page.on("console", (m) => {
+    if (/content security policy/i.test(m.text())) violacionesCsp.push(m.text());
+  });
+  const documento = await page.goto("/");
+  const sw = await page.request.get("/sw.js");
+  for (const cabeceras of [documento?.headers() ?? {}, sw.headers()]) {
+    expect(cabeceras["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect(cabeceras["x-frame-options"]).toBe("DENY");
+    expect(cabeceras["x-content-type-options"]).toBe("nosniff");
+    expect(cabeceras["referrer-policy"]).toBe("no-referrer");
+  }
+  await expect(page.getByRole("heading", { name: "ArgFit" })).toBeVisible();
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  expect(violacionesCsp).toEqual([]);
+
+  // Una página de otro origen que la mete en un marco: el navegador lo rechaza por frame-ancestors.
+  const rechazo = page.waitForEvent("console", { predicate: (m) => /frame-ancestors/i.test(m.text()) });
+  await page.goto("about:blank");
+  await page.setContent(`<iframe src="${baseURL ?? "http://localhost:4173"}/"></iframe>`);
+  await rechazo;
 });
 
 // [SUPUESTO] TST-F9-017 completo (exportar, importar y borrar todo sin conexión) depende de TASK-D2-04 y D2-05.

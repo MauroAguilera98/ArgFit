@@ -258,6 +258,82 @@ export function revisar(specs, { parcial = false } = {}) {
     if (featuresConDiseno.has(feature(id)) && !reqConDes.has(id)) avisos.push(`${id}: ningún DES lo cubre`);
 }
 
+// ---------- TST citados por los tests del código ----------
+// Un test cita un TST en su título: `it("TST-F1-001 …", …)`, `test(…)`, y en `it.each(tabla)("…", …)` o
+// `test.each(tabla)(…)` también en las filas de la tabla. Se lee el archivo entero y no línea por línea, porque Biome
+// parte en varias líneas las llamadas largas (TASK-D1-08): la tabla de un `it.each`, o el título que baja a la línea
+// siguiente. Los textos ('…', "…", `…`) y los comentarios se saltean al buscar dónde cierra cada argumento.
+const LLAMADA_TEST = /(?<![\w$.])(it|test)\s*(\.\s*each\s*)?\(/g;
+const ID_TST = /TST-[A-Z]\d+-\d+/g;
+
+/** Índice donde termina el texto o el comentario que empieza en `i`, o `i` si ahí no empieza ninguno. */
+function saltarTextoOComentario(texto, i) {
+  const c = texto[i];
+  if (c === '"' || c === "'" || c === "`") {
+    for (let j = i + 1; j < texto.length; j++) {
+      if (texto[j] === "\\") j++;
+      else if (texto[j] === c) return j;
+    }
+    return texto.length;
+  }
+  if (c === "/" && texto[i + 1] === "/") {
+    const fin = texto.indexOf("\n", i);
+    return fin < 0 ? texto.length : fin;
+  }
+  if (c === "/" && texto[i + 1] === "*") {
+    const fin = texto.indexOf("*/", i + 2);
+    return fin < 0 ? texto.length : fin + 1;
+  }
+  return i;
+}
+
+/**
+ * Desde `i` (dentro de una lista de argumentos), el índice del primer carácter de `cortes` que queda fuera de
+ * paréntesis, corchetes, llaves, textos y comentarios. Sin corte, el largo del texto.
+ */
+function hastaElCorte(texto, i, cortes) {
+  let nivel = 0;
+  for (let j = i; j < texto.length; j++) {
+    const salto = saltarTextoOComentario(texto, j);
+    if (salto !== j) {
+      j = salto;
+      continue;
+    }
+    const c = texto[j];
+    if (nivel === 0 && cortes.includes(c)) return j;
+    if (c === "(" || c === "[" || c === "{") nivel++;
+    else if (c === ")" || c === "]" || c === "}") nivel--;
+  }
+  return texto.length;
+}
+
+/**
+ * El mismo texto con las líneas comentadas (`// …` al principio de la línea) en blanco, así un test comentado no cuenta.
+ * Solo esas: leer todo el archivo como JavaScript (expresiones regulares con comillas, por ejemplo) no hace falta acá.
+ */
+const sinLineasComentadas = (texto) => texto.replace(/^[ \t]*\/\/.*$/gm, "");
+
+/** Los TST que citan los tests de un archivo, sin repetir, en el orden en que aparecen. Un test comentado no cuenta. */
+export function tstsEnTests(codigo) {
+  const texto = sinLineasComentadas(codigo);
+  const ids = new Set();
+  for (const m of texto.matchAll(LLAMADA_TEST)) {
+    let i = m.index + m[0].length;
+    let citado = "";
+    if (m[2]) {
+      // `it.each(tabla)`: la tabla, y después tiene que abrir la llamada con el título.
+      const cierre = hastaElCorte(texto, i, ")");
+      citado += texto.slice(i, cierre);
+      const apertura = /^\s*\(/.exec(texto.slice(cierre + 1));
+      if (apertura === null) continue;
+      i = cierre + 1 + apertura[0].length;
+    }
+    citado += texto.slice(i, hastaElCorte(texto, i, ",)"));
+    for (const id of citado.match(ID_TST) ?? []) ids.add(id);
+  }
+  return [...ids];
+}
+
 function testsEnCodigo(raiz) {
   const encontrados = new Map(); // TST → [archivo]
   const recorrer = (dir) => {
@@ -268,12 +344,9 @@ function testsEnCodigo(raiz) {
       if (statSync(ruta).isDirectory()) recorrer(ruta);
       else if (/\.(test|spec)\.[jt]sx?$/.test(nombre)) {
         const rel = path.relative(raiz, ruta).split(path.sep).join("/");
-        for (const linea of readFileSync(ruta, "utf8").split(/\r?\n/)) {
-          if (!/\b(it|test)(\.each\(.*?\))?\s*\(/.test(linea)) continue;
-          for (const id of linea.match(/TST-[A-Z]\d+-\d+/g) ?? []) {
-            if (!encontrados.has(id)) encontrados.set(id, []);
-            if (!encontrados.get(id).includes(rel)) encontrados.get(id).push(rel);
-          }
+        for (const id of tstsEnTests(readFileSync(ruta, "utf8"))) {
+          if (!encontrados.has(id)) encontrados.set(id, []);
+          if (!encontrados.get(id).includes(rel)) encontrados.get(id).push(rel);
         }
       }
     }
