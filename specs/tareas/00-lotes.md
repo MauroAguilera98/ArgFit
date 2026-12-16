@@ -174,7 +174,7 @@ Changelog: 0.169.0 (2026-12-16) lote 165: deuda de las specs (auditoría A18, TA
 | 162 | Volver a pedir que el navegador no borre los datos y aviso en palabras sin espacio (auditoría pedida por Mauro, A5 y A6) | **TASK-D2-09** | 1 de 1 | lote 159 | #258 |
 | 163 | Cabeceras de seguridad en la app publicada, el control de specs con tests partidos en varias líneas y tests que no dependen de la zona horaria, de la fecha real, de esperas fijas ni de reintentos (auditoría, A16, A17 y A19) | TASK-D1-08 | 0 de 1 | lote 154 | #259 |
 | 164 | Pantallas: el ejercicio propio sin kg si no lleva carga externa (A3) y el creador de rutinas con los errores junto a su campo y el borrador a medio armar conservado (A14) (auditoría de pantallas) | TASK-D4-78 | 0 de 1 | lote 147 | #257 |
-| 165 | Deuda de las specs (auditoría A18): PR de cada lote, críticas que faltaban contar, TASK sin lote, rutas movidas, REQ-F9-10 con diseño, índice y estado al día, y cabeceras de trazabilidad que faltaban | TASK-D1-09 | 0 de 1 | lote 163 | este PR |
+| 165 | Deuda de las specs (auditoría A18): PR de cada lote, críticas que faltaban contar, TASK sin lote, rutas movidas, REQ-F9-10 con diseño, índice y estado al día, y cabeceras de trazabilidad que faltaban | TASK-D1-09 | 0 de 1 | lote 163 | #279 |
 
 Notas de la tabla (auditoría A18, TASK-D1-09):
 - **PR en main:** el PR que llevó el lote a `main`, sacado de la historia de git y de los títulos de los PR. Un lote sin PR no está hecho.
