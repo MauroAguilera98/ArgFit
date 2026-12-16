@@ -1,12 +1,12 @@
 ---
-version: 0.3.0
+version: 0.4.0
 ---
 
 # F12 · Suscripción, cuentas y roles (diseño)
 
 Estado: **aprobado por Mauro el 2026-12-08 (0.2.1, D125), con los proveedores todavía como `[SUPUESTO]`.** Deriva de `specs/requisitos/F12-suscripcion-cuentas.md` 0.4.1 y de P2, P3 y P4. Es posterior al MVP (lote 8, `specs/tareas/00-lotes.md`). Todo lo que nombra un servicio de terceros va como `[SUPUESTO]`: la elección concreta del proveedor la confirma Mauro antes de implementar (CLAUDE.md: sumar un tercero lo decide Mauro).
 
-Changelog: 0.3.0 (2026-12-11) DES-F12-08 nuevo: el servidor decide plan, rol y pago, y limita los enlaces de inicio de sesión (REQ-F12-17 y 18, revisión de seguridad). 0.2.1 (2026-12-08) OK de Mauro. 0.2.0 (2026-12-08) D125: `acceso` da `libre`, `plus` o `gratis` (ya no `bloqueada`), DES-F12-03 pasa de pantalla de bloqueo a baja al plan gratis, y DES-F12-07 nuevo (candados de Plus). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.4.0 (2026-12-16) DES-F12-06: las condiciones de renovación van junto al botón que confirma la compra (REQ-F12-04, TST-F12-045); DES-F12-08 cubre REQ-F12-19 (el servidor no envía correos de novedades). 0.3.0 (2026-12-11) DES-F12-08 nuevo: el servidor decide plan, rol y pago, y limita los enlaces de inicio de sesión (REQ-F12-17 y 18, revisión de seguridad). 0.2.1 (2026-12-08) OK de Mauro. 0.2.0 (2026-12-08) D125: `acceso` da `libre`, `plus` o `gratis` (ya no `bloqueada`), DES-F12-03 pasa de pantalla de bloqueo a baja al plan gratis, y DES-F12-07 nuevo (candados de Plus). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F12-01 · Qué sale del dispositivo
 
@@ -58,6 +58,7 @@ Cubre: REQ-F12-03, REQ-F12-10
 Cubre: REQ-F12-04, REQ-F12-12
 
 - La pantalla de planes muestra los dos planes con precio final, fecha de renovación, cómo cancelar y, si corresponde, el día exacto del primer cobro. Sin temporizadores ni textos de culpa.
+- El precio final, cada cuánto se renueva, que se renueva sola hasta cancelar y cómo cancelar van en un bloque de texto pegado al botón que confirma la compra, arriba del botón y con el tamaño del texto común (no en letra chica ni detrás de un enlace), de modo que a 360 px de ancho se vean con el botón sin desplazarse.
 - Android: facturación de Google Play, con la PWA empaquetada como app de Android `[SUPUESTO: empaquetado como Trusted Web Activity; cuenta de desarrollador de Google de 25 USD]`. iPhone y web: medio de pago web (D46) `[SUPUESTO: Mercado Pago o Stripe, a elegir]`. Desde la app de Android no se ofrece el pago web.
 - El servidor es la fuente de verdad del estado: recibe el aviso de la tienda o del medio de pago, y la app solo lo consulta (DES-F12-02). Una compra por cualquiera de las dos vías habilita la misma cuenta.
 - La prueba de 7 días (PAR-71) la manejan la tienda y el medio de pago; el servidor guarda `pruebaUsada` por cuenta y no la ofrece de nuevo.
@@ -75,12 +76,13 @@ Cubre: REQ-F12-13, REQ-F12-14, REQ-F12-15, REQ-F12-16
 
 ## DES-F12-08 · El servidor decide y limita
 
-Cubre: REQ-F12-17, REQ-F12-18
+Cubre: REQ-F12-17, REQ-F12-18, REQ-F12-19
 
 - El servidor escribe `rol`, `plan`, `estado` y `finPeriodo` solo desde dos lugares: el receptor de avisos del proveedor de pago y la regla de roles de DES-F12-05. La API que usa la app es de solo lectura para esos campos; un pedido que los trae se rechaza y se registra.
 - Avisos de pago: se comprueba la firma del proveedor, se busca la compra en el proveedor por su identificador antes de aplicarla y se guarda el identificador del aviso para no aplicarlo dos veces. El precio nunca viaja desde la app: sale del catálogo de la tienda o del medio de pago.
 - Acceso por cuenta: cada pedido se resuelve con la cuenta de la sesión, nunca con un identificador que mande la app. `[SUPUESTO: con las reglas de acceso del proveedor de cuentas, según el proveedor que elija Mauro.]`
 - Enlaces por correo: a lo sumo 5 por hora por correo, de un solo uso y con vencimiento de 15 minutos `[SUPUESTO: valores a confirmar por Mauro]`; la respuesta es la misma exista o no la cuenta.
+- Correos: el servidor tiene una lista cerrada de plantillas (enlace de inicio de sesión, avisos de la cuenta y del cobro, cambios en los términos) y no hay forma de enviar otra; ninguna es de novedades ni de promoción (REQ-F12-19).
 - Los secretos del proveedor de pago y de cuentas viven solo en el servidor; en la app solo van identificadores públicos.
 
 ## Checklist
