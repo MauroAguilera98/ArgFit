@@ -13,7 +13,7 @@ export const PASARON_A_SEGUNDOS: ReadonlySet<string> = new Set(["EJ-058", "EJ-05
 
 /**
  * El rango por defecto de un ejercicio por segundos: el de la clase C del plan (REQ-F4-01, 20 a 45 s,
- * `[SUPUESTO, lo decide Mauro]`). Lo toma una rutina guardada antes de D143 con una plancha en repeticiones.
+ * decisión de Mauro en D143). Lo toma una rutina guardada antes de D143 con una plancha en repeticiones.
  */
 export const RANGO_SEGUNDOS_POR_DEFECTO: { readonly repsMin: number; readonly repsMax: number } = {
   repsMin: CLASES.C.repsMin,
