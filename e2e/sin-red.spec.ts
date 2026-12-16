@@ -81,11 +81,14 @@ test("TST-F9-016 cada respuesta llega con las cabeceras de seguridad, la app y s
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   expect(violacionesCsp).toEqual([]);
 
-  // Una página de otro origen que la mete en un marco: el navegador lo rechaza por frame-ancestors.
-  const rechazo = page.waitForEvent("console", { predicate: (m) => /frame-ancestors/i.test(m.text()) });
+  // Una página de otro origen que la mete en un marco: el navegador no carga la app ahí (frame-ancestors) y en su lugar
+  // queda su página de error. `setContent` espera el `load`, que incluye el del marco.
   await page.goto("about:blank");
-  await page.setContent(`<iframe src="${baseURL ?? "http://localhost:4173"}/"></iframe>`);
-  await rechazo;
+  await page.setContent(`<iframe title="marco ajeno" src="${baseURL ?? "http://localhost:4173"}/"></iframe>`);
+  const marco = page.frames().find((f) => f !== page.mainFrame());
+  expect(marco).toBeDefined();
+  await expect.poll(() => marco?.url()).toMatch(/^chrome-error:/);
+  await expect(page.frameLocator("iframe").getByRole("heading", { name: "ArgFit" })).toHaveCount(0);
 });
 
 // [SUPUESTO] TST-F9-017 completo (exportar, importar y borrar todo sin conexión) depende de TASK-D2-04 y D2-05.
