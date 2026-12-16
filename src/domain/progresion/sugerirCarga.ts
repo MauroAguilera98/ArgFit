@@ -1,3 +1,4 @@
+// REQ-F6-02 · TST-F6-127 · TST-F6-128 · TST-F6-129 · TST-F6-130 · TASK-D3-19
 // REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-018 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TST-F6-064 · TASK-D3-03 · TASK-D3-09 · TASK-D3-12 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TASK-D3-14 · REQ-F6-13 · TST-F6-068 · TST-F6-069 · TST-F6-070 · TST-F6-071 · TST-F6-072 · TASK-D3-15 · TST-F6-077 · TST-F6-078 · TST-F6-079 · TST-F6-080 · TST-F6-081 · TST-F6-082 · TST-F6-083 · TST-F6-084 · TST-F6-085 · TST-F6-086 · TST-F6-087 · TST-F6-088 · TST-F6-089 · TST-F6-090 · TASK-D3-16
 // REQ-F6-02 · TST-F6-109 · TST-F6-101 · TST-F6-102 · TST-F6-103 · TST-F6-104 · TST-F6-105 · TST-F6-114 · TST-F6-115 · TST-F6-116 · TST-F6-118 · TST-F6-119 · TST-F6-120 · TASK-D3-18
 // REQ-F6-01 · REQ-F6-15 · TST-F6-091 · TST-F6-099 · TASK-D3-17
@@ -15,6 +16,7 @@ import type {
   Sugerencia,
 } from "../tipos";
 import { compararSesiones, ordenarSeries, ordenarSesiones, posicionYNumero } from "../tipos";
+import { deTransicion, fotoEnSegundos, PASARON_A_SEGUNDOS, sesionEnSegundosPara } from "../unidadesCatalogo";
 import { dolorValido, motivosInvalidos, RANGOS, relojAtrasado, separarSeries } from "../validacion";
 import {
   bajadaGanadora,
@@ -84,6 +86,19 @@ function agruparPorSesion(series: readonly Serie[]): Map<string, Serie[]> {
   return porSesion;
 }
 
+/**
+ * D143 (REQ-F6-02): las series de un ejercicio por segundos sin las de las sesiones donde ese ejercicio era por
+ * repeticiones (`sesionEnSegundosPara`: un ejercicio que pasó a segundos, en una sesión guardada antes del cambio).
+ */
+function enSegundos(id: string, sesiones: readonly Sesion[], series: Serie[]): Serie[] {
+  if (!PASARON_A_SEGUNDOS.has(id)) return series;
+  const porSesion = agruparPorSesion(series);
+  const fuera = new Set(
+    sesiones.filter((x) => !sesionEnSegundosPara(x, id, porSesion.get(x.id) ?? [])).map((x) => x.id),
+  );
+  return series.filter((s) => !fuera.has(s.sesionId));
+}
+
 /** Una sesión terminada con alguna serie de este ejercicio (de trabajo, de calentamiento o fuera de PAR-40). */
 type ConSeries = { sesion: Sesion; todas: Serie[] };
 
@@ -98,7 +113,10 @@ function registros(
   validasIds: ReadonlySet<string>;
 } {
   const sesiones = ordenarSesiones(h.sesiones.filter(terminada));
-  const propias = ordenarSeries(h.series, h.sesiones).filter((s) => s.ejercicioId === ejercicio.id);
+  // D143 (REQ-F6-02): las series de un ejercicio que pasó a segundos guardadas en repeticiones (en una sesión de antes) no
+  // cuentan para él: la primera sesión por segundos es su primera vez, y las reps viejas nunca se leen como segundos.
+  const delEjercicio = ordenarSeries(h.series, h.sesiones).filter((s) => s.ejercicioId === ejercicio.id);
+  const propias = ejercicio.modo === "segundos" ? enSegundos(ejercicio.id, h.sesiones, delEjercicio) : delEjercicio;
   // Paso 1: se ignoran las series fuera de PAR-40 y quedan marcadas para revisión (también las de calentamiento).
   const { validas, marcadas } = separarSeries(propias, ejercicio.modo);
   const validasIds = new Set(validas.map((s) => s.id));
@@ -110,7 +128,8 @@ function registros(
     if (todas.length > 0) conSeries.push({ sesion, todas });
     const trabajoTodas = todas.filter((s) => !s.calentamiento);
     if (ejercicio.modo === "segundos") {
-      const reg = registroSegundos(ejercicio.id, sesion, todas, trabajoTodas, validasIds);
+      // D143 `[SUPUESTO D143]`: en una sesión de transición la foto de una plancha está en reps: vale el rango por defecto.
+      const reg = registroSegundos(ejercicio.id, fotoEnSegundos(sesion), todas, trabajoTodas, validasIds);
       if (reg !== null) regs.push(reg);
       continue;
     }
@@ -193,7 +212,8 @@ export type MotivoCota =
   | "alternativa"
   | "dolor"
   | "plan-invalido"
-  | "no-llega";
+  | "no-llega"
+  | "transicion";
 
 /**
  * D142 `[SUPUESTO D142]` (REQ-F6-02): la garantía única de los ejercicios por segundos. `objetivo` es el último objetivo
@@ -229,8 +249,14 @@ function cotaDe(
   soloConPuesto = false,
 ): CotaSegundos | null {
   for (let k = sesiones.length - 1; k >= 0; k--) {
-    const sesion = sesiones[k] as Sesion;
+    // D143 `[SUPUESTO D143]`: en una sesión de transición la foto de una plancha está en reps (50 a 90 no es "90 s"): su
+    // objetivo es el rango por defecto en segundos (`fotoEnSegundos`) y no deja subir, así que su cota nunca pasa de 45 s.
+    const sesion = fotoEnSegundos(sesiones[k] as Sesion);
+    // #246: solo una sesión de fuerza fija la cota; la foto de una de movilidad o de postura no es un objetivo por segundos.
+    if (sesion.tipo !== "fuerza") continue;
     const todas = propiasDeSesion.get(sesion.id) ?? [];
+    // D143: una sesión de antes con el ejercicio en repeticiones no fija la cota (su foto está en reps): primera vez.
+    if (!sesionEnSegundosPara(sesion, id, todas)) continue;
     const trabajo = todas.filter((s) => !s.calentamiento);
     const puestos = sesion.fotoPlan.flatMap((e, i) => (e.ejercicioId === id ? [i] : []));
     if (soloConPuesto && puestos.length === 0) continue;
@@ -255,6 +281,7 @@ function cotaDe(
     let motivo: MotivoCota;
     if (!terminada(sesion)) motivo = "en-curso";
     else if (sesion.descarga === true) motivo = "descarga";
+    else if (deTransicion(sesion, id)) motivo = "transicion";
     else if (puestos.length === 0) motivo = "alternativa-fuera";
     else if (guardado !== undefined || enOtroPuesto) motivo = "alternativa";
     else if (!todas.every(sinDolor)) motivo = "dolor";
@@ -305,6 +332,8 @@ function textoCota(c: CotaSegundos): string {
       return "mismo tope: en tu última sesión también hiciste este ejercicio como alternativa en otro puesto, y una sesión así no sube el tope.";
     case "dolor":
       return "mismo tope: en tu última sesión hubo dolor en una serie de este ejercicio; para subir no puede haber dolor en ninguna.";
+    case "transicion":
+      return `mismo tope: tu última sesión con este ejercicio empezó cuando todavía se medía por repeticiones, así que no sube de ${c.objetivo} s.`;
     case "plan-invalido":
       return "mismo tope: en tu última sesión una de las series planificadas tiene datos fuera de rango y quedó para revisar, y para subir tienen que valer todas.";
     default:

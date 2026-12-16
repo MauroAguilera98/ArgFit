@@ -1,3 +1,4 @@
+// REQ-F6-02 · TST-F6-130 · TASK-D3-19
 // REQ-F5-03 · REQ-F5-04 · REQ-F5-09 · TST-F5-007 · TST-F5-008 · TST-F5-018 · TST-F5-104 · TST-F9-016 · TASK-F5-24 · DES-D1-02
 // REQ-F6-01 · REQ-F6-15 · TST-F6-091 · TST-F6-099 · TASK-D3-17
 // REQ-F6-02 · TST-F6-113 · TST-F6-118 · TST-F6-120 · TASK-D3-18
@@ -30,6 +31,7 @@ import { ZONA_OTRA } from "../../domain/progresion/zonas";
 import { contarSemana } from "../../domain/semana";
 import { semanaDe } from "../../domain/tiempo";
 import type { EjercicioBase, Sesion } from "../../domain/tipos";
+import { fotoEnSegundos } from "../../domain/unidadesCatalogo";
 import { type ResultadoXp, type XpDeCierre, xpDeCierre, xpTotal } from "../../domain/xp";
 import { type DatosResumen, resumirSesion } from "../../features/sesion/Resumen";
 import { cargaComoTexto } from "../../features/sesion/Serie";
@@ -156,6 +158,9 @@ export function crearServiciosSesion(a: {
   alAbandonada?: (cerrada: Sesion) => void;
 }): ServiciosSesion {
   const { base, candado, entorno, sesion, plan, alDeclarar } = a;
+  // D143 `[SUPUESTO D143]` (REQ-F6-02): la foto con los objetivos en segundos que valen; en una sesión empezada antes de que
+  // las planchas pasaran a segundos, la de la plancha es el rango por defecto, nunca sus reps (`fotoEnSegundos`).
+  const enSegundos = fotoEnSegundos(sesion);
   /** Antes de escribir, la misma revisión de abandono que al abrir: `true` si la sesión quedó cerrada. */
   const seCerroSola = async (): Promise<boolean> => {
     const cerrada = await abandonoDe(base, candado, sesion.id);
@@ -203,7 +208,7 @@ export function crearServiciosSesion(a: {
       const e = await conHistoria(base.db, await leerEntorno(base.db, ahora), [ejercicio.id]);
       // D142 `[SUPUESTO D142]`: si el ejercicio cortado es por segundos, la alternativa no hereda su tope subido de la
       // foto: arranca del tope de la rutina del puesto y su objetivo es su propio tope vigente (`conObjetivoPropio`).
-      const rango = rangoDeAlternativa(e, await diasDeLaSesion(base.db, e, sesion), sesion, posicion, ejercicio.id);
+      const rango = rangoDeAlternativa(e, await diasDeLaSesion(base.db, e, sesion), enSegundos, posicion, ejercicio.id);
       const [ficha] = armarFichas(
         e,
         entorno,
@@ -227,7 +232,7 @@ export function crearServiciosSesion(a: {
       // D142 `[SUPUESTO D142]` (REQ-F6-02): el objetivo que se muestra queda guardado en la sesión; es el tope vigente de
       // la alternativa para la sesión siguiente, sin reconstruirlo. Un solo objetivo por ejercicio en la sesión: si ya está
       // en la foto, o se eligió en otro puesto, el menor (`fijarObjetivoAlternativa`).
-      const enLaFoto = sesion.fotoPlan.filter((f) => f.ejercicioId === ejercicio.id);
+      const enLaFoto = enSegundos.fotoPlan.filter((f) => f.ejercicioId === ejercicio.id);
       const objetivo = await fijarObjetivoAlternativa(ctx, sesion.id, {
         ejercicioId: ejercicio.id,
         ...(objetivoComun(propia, ...enLaFoto) ?? propia),
@@ -279,9 +284,10 @@ export function crearServiciosSesion(a: {
         const items = ids.map((id, posicion) => {
           // D142: un ejercicio por segundos hecho solo como alternativa arma su próxima con el objetivo que se guardó; sin
           // objetivo guardado (una sesión de antes), con su rango por segundos, nunca con las reps por defecto.
-          const objetivo = terminada.objetivosAlternativa?.find((o) => o.ejercicioId === id);
+          const objetivo = fotoEnSegundos(terminada).objetivosAlternativa?.find((o) => o.ejercicioId === id);
           const porSegundos = e.fichas.find((f) => f.id === id)?.paso === "segundos";
-          const delPlan = sesion.fotoPlan.find((f) => f.ejercicioId === id);
+          // D143: la plancha de una sesión de antes del cambio toma el rango por defecto en segundos, no las reps de la foto.
+          const delPlan = enSegundos.fotoPlan.find((f) => f.ejercicioId === id);
           const foto =
             delPlan ??
             (objetivo !== undefined

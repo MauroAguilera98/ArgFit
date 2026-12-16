@@ -1,3 +1,4 @@
+// REQ-F2-20 · TST-F2-075 · TASK-D3-19
 // REQ-F4-30 · REQ-F4-31 · TST-F4-102 · TST-F4-104 · TST-F4-105 · TST-F4-107 · TASK-F4-22 · TASK-F4-23 · DES-F4-11
 // Rutinas como texto, formato v1 (DES-F4-11). Puro: `rutinaATexto` escribe el texto que se comparte y `leerRutinaTexto`
 // lo lee de vuelta, tolerante con lo que suman los chats (espacios, `\r\n`, mayúsculas, viñetas y asteriscos de negrita).
@@ -6,6 +7,7 @@ import { BIBLIOTECA, nombreDe } from "../catalogo/biblioteca";
 import { MAX_NOMBRE_DIA } from "./creadorRutina";
 import { type DiaRutina, modoDe, NOMBRE_RUTINA_MAX, validarEjercicioDeRutina } from "./rutinaPropia";
 import type { EjercicioPropio, ModoEjercicio } from "./tipos";
+import { PASARON_A_SEGUNDOS, RANGO_SEGUNDOS_POR_DEFECTO } from "./unidadesCatalogo";
 
 export const ENCABEZADO_V1 = "ArgFit · rutina v1";
 export const PIE_TEXTO = "Importalo en ArgFit: Mis rutinas > Importar rutina.";
@@ -135,6 +137,10 @@ export function leerRutinaTexto(texto: string): Lectura {
     // El modo sale de la ficha si el código existe; si no, de la marca " s" del texto.
     const modo: ModoEjercicio =
       codigo !== null && ID_DE_BIBLIOTECA.has(codigo) ? modoDe(codigo) : ej[5] !== undefined ? "segundos" : "reps";
+    // D143 (REQ-F2-20): una plancha sin la marca " s" viene de un texto de antes, cuando iba por repeticiones: sus reps no
+    // se leen como segundos y toma el rango por defecto en segundos, con sus series y su descanso.
+    if (codigo !== null && PASARON_A_SEGUNDOS.has(codigo) && ej[5] === undefined)
+      Object.assign(leido, RANGO_SEGUNDOS_POR_DEFECTO);
     const v = validarEjercicioDeRutina({ ejercicioId: codigo ?? "", ...leido }, modo);
     if (!v.ok) return { ok: false, motivo: `Línea ${l.numero}: ${v.motivo}` };
     actual.ejercicios.push(leido);

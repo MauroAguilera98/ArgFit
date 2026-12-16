@@ -1,3 +1,4 @@
+// REQ-F6-02 · TST-F6-130 · TASK-D3-19
 // REQ-F5-27 · TST-F5-112 · TASK-F5-26
 // REQ-F6-02 · TST-F6-110 · TST-F6-113 · TST-F6-114 · TST-F6-116 · TST-F6-118 · TST-F6-120 · TASK-D3-18
 // REQ-F5-01 · REQ-F5-04 · REQ-F5-15 · TST-F5-001 · TST-F5-031 · TST-F9-016 · TASK-F5-24 · DES-D1-02
@@ -53,6 +54,7 @@ import {
   type Sesion,
   type VersionRutina,
 } from "../../domain/tipos";
+import { fotoEnSegundos } from "../../domain/unidadesCatalogo";
 import { propioComoFicha } from "../../features/biblioteca/buscar";
 import type { BloqueSesion, FichaSesion } from "../../features/sesion/Sesion";
 
@@ -524,11 +526,14 @@ export const conObjetivo = (f: FichaSesion, objetivo: { repsMin: number; repsMax
 export function fichasDeSesion(
   e: EntornoLeido,
   entorno: Entorno,
-  sesion: Sesion,
+  guardada: Sesion,
   series: readonly Serie[],
   ahora: number,
   dias?: DiasDeRutina | null,
 ) {
+  // D143 `[SUPUESTO D143]` (REQ-F6-02): en una sesión empezada antes de que las planchas pasaran a segundos, su foto está
+  // en reps: el objetivo en segundos es el rango por defecto (20 a 45 s), nunca "llegar a 90 s" (`fotoEnSegundos`).
+  const sesion = fotoEnSegundos(guardada);
   const diasSesion =
     dias !== undefined ? dias : e.vigente?.version.id === sesion.versionRutinaId ? e.vigente.version.dias : null;
   const dia = e.vigente?.version.dias[sesion.diaDeRutina ?? -1]?.ejercicios ?? [];

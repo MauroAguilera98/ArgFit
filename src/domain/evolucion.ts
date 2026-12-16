@@ -1,3 +1,4 @@
+// REQ-F10-03 · REQ-F10-09 · TST-F10-050 · TST-F10-051 · TASK-D3-19
 // REQ-F10-06 · TST-F10-048 · TASK-D2-07
 // REQ-F10-03 · TST-F10-005 · TST-F10-006 · TASK-F10-11 · DES-F10-01
 // REQ-F10-03 · REQ-F7-06 · TST-F10-038 · TST-F10-039 · TASK-F7-06 · DES-D3-02
@@ -125,15 +126,33 @@ export function testsPorMes(tests: readonly TestFisico[]): MesDeTest[] {
   return salida;
 }
 
+/** D143: una serie anotada en segundos (sin repeticiones). */
+const serieEnSegundos = (s: Serie): boolean => s.segundos !== null && s.reps === null;
+
+/** D143: una serie que sirve para contar, validada en su propia medida (segundos o repeticiones). */
+const validaEnSuMedida = (s: Serie): boolean =>
+  motivosInvalidos(s, serieEnSegundos(s) ? "segundos" : "kg").length === 0;
+
 /**
  * Las series de trabajo de un ejercicio que sirven para contar (sin las marcadas para revisión, DES-D2-04): un ejercicio
- * por segundos valida el tiempo y el resto las repeticiones. Lo comparten la carga por ejercicio y las series por grupo.
+ * por segundos valida el tiempo y el resto las repeticiones. D143 (REQ-F10-03, REQ-F10-09): un ejercicio que pasó de
+ * repeticiones a segundos tiene series de las dos medidas: cada una se valida en la suya (las series por grupo cuentan
+ * las dos), y `porSegundos` es la medida de su serie más nueva, la única que lee el gráfico (nunca las mezcla).
  */
 function validasDe(propias: readonly Serie[]): { porSegundos: boolean; validas: Serie[] } {
-  const porSegundos = propias.length > 0 && propias.every((s) => s.segundos !== null && s.reps === null);
+  let ultima: Serie | undefined;
+  for (const s of propias) {
+    if (
+      ultima === undefined ||
+      s.diaLogico > ultima.diaLogico ||
+      (s.diaLogico === ultima.diaLogico && s.confirmadaEn > ultima.confirmadaEn)
+    )
+      ultima = s;
+  }
+  const porSegundos = ultima !== undefined && serieEnSegundos(ultima);
   return {
     porSegundos,
-    validas: propias.filter((s) => motivosInvalidos(s, porSegundos ? "segundos" : "kg").length === 0),
+    validas: propias.filter(validaEnSuMedida),
   };
 }
 

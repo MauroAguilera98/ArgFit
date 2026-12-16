@@ -42,6 +42,7 @@ import { festejoPendiente, fusionarMarca } from "../domain/personaje";
 import { CAMPOS_PERFIL, perfilListo, primeraSinResponder, type RespuestaPerfil } from "../domain/puedeEntrenar";
 import { type DiaRutina, modoDe, REPS_MAX, SEGUNDOS_MAX, validarRutinaPropia } from "../domain/rutinaPropia";
 import type { EjercicioPropio, ModoCarga, ModoEjercicio, Serie } from "../domain/tipos";
+import { PASARON_A_SEGUNDOS } from "../domain/unidadesCatalogo";
 import { NIVEL_MAXIMO } from "../domain/xp";
 import { propioComoFicha } from "../features/biblioteca/buscar";
 import { mensajeDeImportacion } from "../features/datos/MisDatos";
@@ -323,7 +324,8 @@ describe("ejercicios por tiempo de la rutina propia hasta 600 s (A2, REQ-F9-14)"
       perfil,
       tests: [],
       bloqueados: [],
-      biblioteca: [...BIBLIOTECA, propioComoFicha(PLANCHA_LARGA)],
+      // Sin los isométricos que pasaron a segundos (D143): la alternativa del mismo patrón va por repeticiones.
+      biblioteca: [...BIBLIOTECA.filter((e) => !PASARON_A_SEGUNDOS.has(e.id)), propioComoFicha(PLANCHA_LARGA)],
     });
     const sustituto = adaptada.ejercicios[0];
     expect(sustituto?.ejercicioId).not.toBe("p-plancha");
@@ -399,7 +401,8 @@ describe("ejercicios por tiempo de la rutina propia hasta 600 s (A2, REQ-F9-14)"
         estado: "en curso",
         versionRutinaId: "v-1",
         diaDeRutina: 0,
-        fotoPlan: [{ ejercicioId: "EJ-058", series: 3, repsMin: 300, repsMax: 600 }],
+        // EJ-060 (dead bug) va por repeticiones; la plancha frontal pasó a segundos (D143).
+        fotoPlan: [{ ejercicioId: "EJ-060", series: 3, repsMin: 300, repsMax: 600 }],
         marcasHecho: [],
         chequeoZonas: [],
         cerradaSola: false,
