@@ -709,6 +709,8 @@ describe("la cadena por segundos con alternativas, ejercicio repetido y cortes, 
       retomadas: 0,
       exportadas: 0,
       acotadaPorCota: 0,
+      mantieneTrasDescarga: 0,
+      subeTrasDescarga: 0,
     };
     for (let caso = 0; caso < 400; caso++) {
       const rangoAzar = () => {
@@ -951,7 +953,20 @@ describe("la cadena por segundos con alternativas, ejercicio repetido y cortes, 
             return delPuesto.length >= 3 && delPuesto.slice(0, 3).every((x) => (x.segundos ?? 0) >= (objetivo ?? 0));
           }) &&
           dePlancha.every((x) => x.dolor <= 3 && !x.punzante);
-        previa = { objetivo, cumplio };
+        // D149 (Mauro, "Mantener la subida"): una sesión de descarga mantiene la subida de la última normal (o de la
+        // descarga anterior que ya la mantuvo) si tiene el mismo objetivo, la plancha solo en sus puestos, todas las series
+        // planificadas hechas y dolor leve en todas: la cota sigue siendo ese objetivo + 5 s.
+        const anterior = previa as { objetivo: number; cumplio: boolean } | null;
+        const mantiene: boolean =
+          descarga &&
+          anterior?.cumplio === true &&
+          anterior.objetivo === objetivo &&
+          conPlancha.length > 0 &&
+          (vieja ? !enOtroPuesto : comoAlternativa === 0) &&
+          conPlancha.every((i) => dePlancha.filter((x) => x.id.split(":")[1] === String(i)).length >= 3) &&
+          dePlancha.every((x) => x.dolor <= 3 && !x.punzante);
+        if (mantiene) cuenta.mantieneTrasDescarga++;
+        previa = { objetivo, cumplio: cumplio || mantiene };
         // El resumen al terminar: nunca pasa la cota, y el texto es lo que pasa.
         const resumen = sugerirCarga(
           plancha,
@@ -960,11 +975,11 @@ describe("la cadena por segundos con alternativas, ejercicio repetido y cortes, 
           reloj + 2 * MIN_MS,
         );
         const segMax = resumen.segMax ?? 0;
-        expect(segMax).toBeLessThanOrEqual(Math.min(60, objetivo + (cumplio ? 5 : 0)));
+        expect(segMax).toBeLessThanOrEqual(Math.min(60, objetivo + (previa.cumplio ? 5 : 0)));
         const cota = cotaSegundos(plancha, hist, ctx(puestos[0]?.rango ?? { repsMin: 30, repsMax: 45 }).rutina);
         expect(cota?.objetivo).toBe(objetivo);
-        expect(cota?.tope).toBe(objetivo + (cumplio ? 5 : 0));
-        if (segMax === objetivo && !cumplio) cuenta.acotadaPorCota++;
+        expect(cota?.tope).toBe(objetivo + (previa.cumplio ? 5 : 0));
+        if (segMax === objetivo && !previa.cumplio) cuenta.acotadaPorCota++;
         const sube = /sube de (\d+) a (\d+) s/.exec(resumen.explicacion);
         if (sube !== null) {
           expect(Number(sube[1])).toBe(objetivo);
@@ -972,7 +987,8 @@ describe("la cadena por segundos con alternativas, ejercicio repetido y cortes, 
         }
         if (segMax > objetivo) {
           expect(sube).not.toBeNull();
-          expect(cumplio).toBe(true);
+          expect(previa.cumplio).toBe(true);
+          if (!cumplio) cuenta.subeTrasDescarga++;
           expect(frenoAhora([])).toBe(false);
         }
         if (resumen.explicacion.startsWith("mismo tope") && !vieja) expect(segMax).toBe(objetivo);
@@ -1001,6 +1017,12 @@ describe("la cadena por segundos con alternativas, ejercicio repetido y cortes, 
     expect(cuenta.retomadas).toBeGreaterThan(100);
     expect(cuenta.exportadas).toBeGreaterThan(300);
     expect(cuenta.acotadaPorCota).toBeGreaterThan(500);
+    // D149: hay descargas que el oráculo deja mantener la subida. Desde la revisión crítica del PR #339 un corte del patrón
+    // alrededor de la descarga también la hace perder y estas cadenas tienen cortes del core en muchas sesiones, así que
+    // casi nunca sube después de una descarga: el camino que sube lo cubren TST-F6-166 y TST-F6-170. Lo que sube nunca
+    // pasa lo que el oráculo permite.
+    expect(cuenta.mantieneTrasDescarga).toBeGreaterThan(5);
+    expect(cuenta.subeTrasDescarga).toBeLessThanOrEqual(cuenta.mantieneTrasDescarga);
   });
 });
 

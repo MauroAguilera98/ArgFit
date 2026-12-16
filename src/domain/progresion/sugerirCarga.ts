@@ -250,59 +250,125 @@ function cotaDe(
   soloConPuesto = false,
 ): CotaSegundos | null {
   for (let k = sesiones.length - 1; k >= 0; k--) {
-    // D143 `[SUPUESTO D143]`: en una sesión de transición la foto de una plancha está en reps (50 a 90 no es "90 s"): su
-    // objetivo es el rango por defecto en segundos (`fotoEnSegundos`) y no deja subir, así que su cota nunca pasa de 45 s.
-    const sesion = fotoEnSegundos(sesiones[k] as Sesion);
-    // #246: solo una sesión de fuerza fija la cota; la foto de una de movilidad o de postura no es un objetivo por segundos.
-    if (sesion.tipo !== "fuerza") continue;
-    const todas = propiasDeSesion.get(sesion.id) ?? [];
-    // D143: una sesión de antes con el ejercicio en repeticiones no fija la cota (su foto está en reps): primera vez.
-    if (!sesionEnSegundosPara(sesion, id, todas)) continue;
-    const trabajo = todas.filter((s) => !s.calentamiento);
-    const puestos = sesion.fotoPlan.flatMap((e, i) => (e.ejercicioId === id ? [i] : []));
-    if (soloConPuesto && puestos.length === 0) continue;
-    const guardado = sesion.objetivosAlternativa?.find((o) => o.ejercicioId === id);
-    const enOtroPuesto = trabajo.some((s) => !puestos.includes(posicionYNumero(s).posicion));
-    const enLaFoto = puestos.length === 0 ? null : Math.min(...puestos.map((i) => sesion.fotoPlan[i]?.repsMax ?? 0));
-    const hechos = trabajo.flatMap((s) => (validasIds.has(s.id) && s.segundos !== null ? [s.segundos] : []));
-    // Sin objetivo guardado, el máximo hecho solo vale con la sesión terminada: en la sesión en curso (retomada) es un
-    // dato a medias, y la tarjeta sigue con lo que mostró al elegirla.
-    const comoAlternativa =
-      guardado !== undefined
-        ? guardado.repsMax
-        : enOtroPuesto && hechos.length > 0 && terminada(sesion)
-          ? Math.max(...hechos)
-          : null;
-    const candidatos = [enLaFoto, comoAlternativa].filter((x): x is number => x !== null && Number.isInteger(x));
-    if (candidatos.length === 0) continue;
-    if (rutina !== null && rutina.creadaEn > sesion.inicio) return null;
-    const objetivo = Math.min(...candidatos);
-    const enPuesto = (i: number) => trabajo.filter((s) => posicionYNumero(s).posicion === i);
-    const planificadas = puestos.reduce((n, i) => n + (sesion.fotoPlan[i]?.series ?? 0), 0);
-    let motivo: MotivoCota;
-    if (!terminada(sesion)) motivo = "en-curso";
-    else if (sesion.descarga === true) motivo = "descarga";
-    else if (deTransicion(sesion, id)) motivo = "transicion";
-    else if (puestos.length === 0) motivo = "alternativa-fuera";
-    else if (guardado !== undefined || enOtroPuesto) motivo = "alternativa";
-    else if (!todas.every(dolorLeve)) motivo = "dolor";
-    else {
-      const planes = puestos.map((i) => ({ n: sesion.fotoPlan[i]?.series ?? 0, plan: enPuesto(i) }));
-      const completas = planificadas > 0 && planes.every((p) => p.plan.length >= p.n);
-      const planTodas = planes.flatMap((p) => p.plan.slice(0, p.n));
-      if (completas && !planTodas.every((s) => validasIds.has(s.id))) motivo = "plan-invalido";
-      else if (completas && planTodas.every((s) => s.segundos !== null && s.segundos >= objetivo)) motivo = "sube";
-      else motivo = "no-llega";
-    }
+    const c = cotaDeSesion(id, sesiones[k] as Sesion, propiasDeSesion, validasIds, soloConPuesto);
+    if (c === null) continue;
+    if (rutina !== null && rutina.creadaEn > c.sesion.inicio) return null;
+    const { sesion, objetivo, motivo, planificadas } = c;
+    // D149 (REQ-F6-02, REQ-F6-17), decisión de Mauro ("Mantener la subida"): si la última sesión con el ejercicio fue de
+    // descarga y la descarga mantuvo la subida de la última sesión normal, la cota es ese mismo objetivo + 5 s.
+    const mantiene = motivo === "descarga" && subidaMantenida(id, sesiones, k, c, propiasDeSesion, validasIds, rutina);
     return {
       sesionId: sesion.id,
       objetivo,
-      tope: motivo === "sube" ? objetivo + SALTO_SEGUNDOS : objetivo,
-      motivo,
+      tope: motivo === "sube" || mantiene ? objetivo + SALTO_SEGUNDOS : objetivo,
+      motivo: mantiene ? "sube" : motivo,
       planificadas,
     };
   }
   return null;
+}
+
+/** El objetivo mostrado de un ejercicio por segundos en una sesión y por qué esa sesión deja subir o no (`cotaDe`). */
+type CotaDeSesion = {
+  sesion: Sesion;
+  objetivo: number;
+  motivo: MotivoCota;
+  /** El motivo sin mirar si la sesión fue de descarga (D149). */
+  motivoSinDescarga: MotivoCota;
+  /** Todas las series planificadas de todos sus puestos se hicieron y son válidas. */
+  completa: boolean;
+  planificadas: number;
+};
+
+function cotaDeSesion(
+  id: string,
+  original: Sesion,
+  propiasDeSesion: ReadonlyMap<string, readonly Serie[]>,
+  validasIds: ReadonlySet<string>,
+  soloConPuesto: boolean,
+): CotaDeSesion | null {
+  // D143 `[SUPUESTO D143]`: en una sesión de transición la foto de una plancha está en reps (50 a 90 no es "90 s"): su
+  // objetivo es el rango por defecto en segundos (`fotoEnSegundos`) y no deja subir, así que su cota nunca pasa de 45 s.
+  const sesion = fotoEnSegundos(original);
+  // #246: solo una sesión de fuerza fija la cota; la foto de una de movilidad o de postura no es un objetivo por segundos.
+  if (sesion.tipo !== "fuerza") return null;
+  const todas = propiasDeSesion.get(sesion.id) ?? [];
+  // D143: una sesión de antes con el ejercicio en repeticiones no fija la cota (su foto está en reps): primera vez.
+  if (!sesionEnSegundosPara(sesion, id, todas)) return null;
+  const trabajo = todas.filter((s) => !s.calentamiento);
+  const puestos = sesion.fotoPlan.flatMap((e, i) => (e.ejercicioId === id ? [i] : []));
+  if (soloConPuesto && puestos.length === 0) return null;
+  const guardado = sesion.objetivosAlternativa?.find((o) => o.ejercicioId === id);
+  const enOtroPuesto = trabajo.some((s) => !puestos.includes(posicionYNumero(s).posicion));
+  const enLaFoto = puestos.length === 0 ? null : Math.min(...puestos.map((i) => sesion.fotoPlan[i]?.repsMax ?? 0));
+  const hechos = trabajo.flatMap((s) => (validasIds.has(s.id) && s.segundos !== null ? [s.segundos] : []));
+  // Sin objetivo guardado, el máximo hecho solo vale con la sesión terminada: en la sesión en curso (retomada) es un
+  // dato a medias, y la tarjeta sigue con lo que mostró al elegirla.
+  const comoAlternativa =
+    guardado !== undefined
+      ? guardado.repsMax
+      : enOtroPuesto && hechos.length > 0 && terminada(sesion)
+        ? Math.max(...hechos)
+        : null;
+  const candidatos = [enLaFoto, comoAlternativa].filter((x): x is number => x !== null && Number.isInteger(x));
+  if (candidatos.length === 0) return null;
+  const objetivo = Math.min(...candidatos);
+  const enPuesto = (i: number) => trabajo.filter((s) => posicionYNumero(s).posicion === i);
+  const planificadas = puestos.reduce((n, i) => n + (sesion.fotoPlan[i]?.series ?? 0), 0);
+  const planes = puestos.map((i) => ({ n: sesion.fotoPlan[i]?.series ?? 0, plan: enPuesto(i) }));
+  const completas = planificadas > 0 && planes.every((p) => p.plan.length >= p.n);
+  const planTodas = planes.flatMap((p) => p.plan.slice(0, p.n));
+  const validas = planTodas.every((s) => validasIds.has(s.id));
+  let motivoSinDescarga: MotivoCota;
+  if (deTransicion(sesion, id)) motivoSinDescarga = "transicion";
+  else if (puestos.length === 0) motivoSinDescarga = "alternativa-fuera";
+  else if (guardado !== undefined || enOtroPuesto) motivoSinDescarga = "alternativa";
+  else if (!todas.every(dolorLeve)) motivoSinDescarga = "dolor";
+  else if (completas && !validas) motivoSinDescarga = "plan-invalido";
+  else if (completas && planTodas.every((s) => s.segundos !== null && s.segundos >= objetivo))
+    motivoSinDescarga = "sube";
+  else motivoSinDescarga = "no-llega";
+  const motivo: MotivoCota = !terminada(sesion)
+    ? "en-curso"
+    : sesion.descarga === true
+      ? "descarga"
+      : motivoSinDescarga;
+  return { sesion, objetivo, motivo, motivoSinDescarga, completa: completas && validas, planificadas };
+}
+
+/**
+ * D149 (REQ-F6-02, REQ-F6-17), decisión de Mauro ("Mantener la subida"): la garantía única por segundos deja +5 s después
+ * de una o más sesiones de descarga solo si, yendo hacia atrás desde la de descarga en `k`, todas las sesiones con el
+ * ejercicio hasta la última normal son de descarga, terminadas, con el ejercicio en su puesto del plan, el mismo objetivo,
+ * todas las series planificadas hechas y válidas y dolor leve (0 a 3, sin punzante) en todas sus series, y esa última
+ * normal deja subir (`sube`) con el mismo objetivo. Es solo la cota: lo demás que pide mantener la subida (bajadas, dolor
+ * del patrón, sesión mala, reloj) lo decide `subidaTrasDescarga` en la sugerencia, que nunca pasa la cota.
+ */
+function subidaMantenida(
+  id: string,
+  sesiones: readonly Sesion[],
+  k: number,
+  ultimaDescarga: CotaDeSesion,
+  propiasDeSesion: ReadonlyMap<string, readonly Serie[]>,
+  validasIds: ReadonlySet<string>,
+  rutina: ContextoCarga["rutina"],
+): boolean {
+  const descargaSirve = (c: CotaDeSesion) =>
+    c.objetivo === ultimaDescarga.objetivo &&
+    c.completa &&
+    (c.motivoSinDescarga === "sube" || c.motivoSinDescarga === "no-llega");
+  if (!descargaSirve(ultimaDescarga)) return false;
+  for (let j = k - 1; j >= 0; j--) {
+    const c = cotaDeSesion(id, sesiones[j] as Sesion, propiasDeSesion, validasIds, false);
+    if (c === null) continue;
+    if (rutina !== null && rutina.creadaEn > c.sesion.inicio) return false;
+    if (c.motivo === "descarga") {
+      if (!descargaSirve(c)) return false;
+      continue;
+    }
+    return c.motivo === "sube" && c.objetivo === ultimaDescarga.objetivo;
+  }
+  return false;
 }
 
 /**
@@ -513,6 +579,168 @@ function rangoVigente(
   );
 }
 
+/**
+ * D149 (REQ-F6-02, REQ-F6-17), decisión de Mauro ("Mantener la subida", 2026-12-16): por qué la descarga hizo perder la
+ * subida que la última sesión normal había ganado (para el texto, REQ-F6-15).
+ */
+type MotivoPerdida =
+  | "dolor"
+  | "incompleta"
+  | "invalida"
+  | "sin-rir"
+  | "mala"
+  | "alternativa"
+  | "reloj"
+  | "cambio"
+  | "normal"
+  | "rutina"
+  | "bajada";
+
+/**
+ * D149: `decisora` es la última sesión normal que cuenta, que había ganado la subida y la mantiene a través de las
+ * sesiones de descarga que le siguen; `perdida`, por qué la descarga la hizo perder. null: no hay subida ganada que la
+ * descarga pueda mantener o perder (rige lo de siempre).
+ */
+type TrasDescarga = { decisora: RegistroEjercicio } | { perdida: MotivoPerdida } | null;
+
+/** D149 `[SUPUESTO D149, lo decide Mauro]`: con 14 días o más sin el ejercicio la subida guardada se pierde (sin escalón). */
+const DIAS_PIERDE_GUARDADA = 14;
+
+/** El instante más nuevo de una sesión: su inicio o la última serie confirmada del ejercicio. */
+const ultimoInstanteDe = (sesion: Sesion, series: readonly Serie[]): number =>
+  Math.max(sesion.inicio, ...series.map((x) => x.confirmadaEn));
+
+/**
+ * D149 (REQ-F6-02, REQ-F6-17), decisión de Mauro ("Mantener la subida", 2026-12-16): la descarga no hace perder una
+ * subida ya ganada. Si después de la última sesión normal que cuenta del ejercicio (`decisora`) solo hubo sesiones de
+ * descarga con el ejercicio, la decisión de subir se toma con la `decisora`, siempre que:
+ * - la `decisora` habilite la subida con su propio rango (la condición de siempre o la de la serie más pesada);
+ * - cada sesión terminada posterior con alguna serie del ejercicio sea de descarga (la primera, siempre: si no, la subida
+ *   ya le tocó a esa sesión normal y rige lo de siempre), cuente (`regs`) y no tenga nada que hoy frena una subida: dolor
+ *   que corta en el patrón (PAR-34, también la ilegible; por segundos es el mismo que el dolor de más de 3), una serie
+ *   planificada fuera de rango, series planificadas sin hacer, el ejercicio como alternativa, `[SUPUESTO D149]` RIR sin
+ *   anotar, una sesión mala (PAR-36) o una fecha anterior a la de la `decisora` (reloj);
+ * - `[SUPUESTO D149]` cada descarga use la misma carga (base y top set) y el mismo rango que la `decisora` (por segundos,
+ *   el mismo tope: el mínimo es el del día);
+ * - no corresponda ninguna bajada: dos malas sesiones hasta la `decisora`, un desbloqueo posterior a ella, 14 días o más
+ *   sin el ejercicio entre esas sesiones o hasta ahora (`[SUPUESTO D149]` sin el escalón del patrón) o una semana que
+ *   empezó con una bajada (D28);
+ * - la rutina no se haya editado después de la `decisora` (editar la rutina vuelve al rango de la rutina).
+ * Se usa una sola vez: una sesión normal posterior con el ejercicio que no cuenta la gasta (`normal`), y una que cuenta
+ * pasa a ser la `decisora`, sin descarga detrás.
+ */
+function subidaTrasDescarga(e: {
+  ejercicio: EjercicioCarga;
+  regs: readonly RegistroEjercicio[];
+  sesiones: readonly Sesion[];
+  propiasDeSesion: ReadonlyMap<string, readonly Serie[]>;
+  validasIds: ReadonlySet<string>;
+  cortePatron: (sesionId: string) => boolean;
+  /** Dolor del patrón alrededor de la descarga: un corte en cualquier sesión del patrón posterior a la `decisora`, con o sin
+   * el ejercicio, o el freno por dolor (PAR-34) que ya regía en la `decisora`. */
+  dolorAlrededor: (decisora: Sesion) => boolean;
+  dosMalasEn: (lista: readonly RegistroEjercicio[]) => boolean;
+  contexto: ContextoCarga;
+  rirExigido: number;
+  diasSinEjercicio: number;
+  bajadaEnSemana: boolean;
+}): TrasDescarga {
+  const { ejercicio, regs } = e;
+  let k = regs.length - 1;
+  while (k >= 0 && (regs[k] as RegistroEjercicio).sesion.descarga === true) k--;
+  const decisora = regs[k];
+  if (decisora === undefined || decisora.rango === null) return null;
+  const id = ejercicio.id;
+  // Las sesiones terminadas posteriores con alguna serie del ejercicio (como `conSeries`): una sesión sin series de un
+  // ejercicio no cuenta para él, como siempre.
+  const posteriores = ordenarSesiones(
+    e.sesiones.filter(
+      (x) => terminada(x) && compararSesiones(x, decisora.sesion) > 0 && (e.propiasDeSesion.get(x.id)?.length ?? 0) > 0,
+    ),
+  );
+  // Sin descarga justo después de la `decisora`, rige lo de siempre: la subida ya le tocó a esa sesión normal.
+  if (posteriores[0]?.descarga !== true) return null;
+  const rango = decisora.rango;
+  const base = baseDe(decisora);
+  const habilita =
+    cumple(ejercicio, decisora, base, rango.max, e.rirExigido) ||
+    motivoMasPesada(ejercicio, decisora, rango.max, e.rirExigido) === "sube";
+  if (!habilita) return null;
+  const perdida = (motivo: MotivoPerdida): TrasDescarga => ({ perdida: motivo });
+  // Revisión crítica del PR #339: un corte del patrón en una sesión de la descarga sin este ejercicio, o un freno por
+  // dolor que ya regía en la `decisora`, también hacen perder la subida (si no, las descargas limpias vencían el freno).
+  if (e.dolorAlrededor(decisora.sesion)) return perdida("dolor");
+  if (e.contexto.rutina !== null && e.contexto.rutina.creadaEn > decisora.sesion.inicio) return perdida("rutina");
+  if (e.dosMalasEn(regs.slice(0, k + 1))) return perdida("bajada");
+  if (e.contexto.desbloqueos.some((d) => d.ejercicioId === id && d.fecha > decisora.sesion.inicio))
+    return perdida("bajada");
+  const instanteDecisora = ultimoInstanteDe(decisora.sesion, decisora.todas);
+  let anterior = decisora.sesion;
+  for (const x of posteriores) {
+    if (x.descarga !== true) return perdida("normal");
+    if (diasEntre(anterior.diaLogico, x.diaLogico) >= DIAS_PIERDE_GUARDADA) return perdida("bajada");
+    anterior = x;
+    const todas = e.propiasDeSesion.get(x.id) ?? [];
+    // PAR-34: un corte (dolor de 4 o más, punzante o ilegible) en el patrón; por segundos, lo mismo que no tener dolor leve.
+    if (e.cortePatron(x.id) || todas.some(hayCorteDolor) || (ejercicio.modo === "segundos" && !todas.every(dolorLeve)))
+      return perdida("dolor");
+    const instante = ultimoInstanteDe(x, todas);
+    if (!Number.isFinite(instante) || !Number.isFinite(instanteDecisora) || x.inicio < instanteDecisora)
+      return perdida("reloj");
+    const r = regs.find((y) => y.sesion.id === x.id);
+    if (r === undefined) {
+      const trabajo = todas.filter((y) => !y.calentamiento);
+      if (trabajo.some((y) => !e.validasIds.has(y.id))) return perdida("invalida");
+      return perdida(x.fotoPlan.some((f) => f.ejercicioId === id) ? "incompleta" : "alternativa");
+    }
+    if (r.comoAlternativa || r.planificadas === null) return perdida("alternativa");
+    if (r.planInvalida) return perdida("invalida");
+    if (r.planificadas <= 0 || r.plan.length < r.planificadas) return perdida("incompleta");
+    if (ejercicio.modo !== "segundos" && r.plan.some((y) => y.rir === null)) return perdida("sin-rir");
+    if (esMalaSesion(r.trabajo, r.rango?.min ?? null, ejercicio.modo)) return perdida("mala");
+    const mismaCarga =
+      ejercicio.modo !== "kg" || (baseDe(r) === base && topDe(ejercicio, r) === topDe(ejercicio, decisora));
+    // Por segundos el tope es uno solo por ejercicio y el mínimo es el del día (D142): alcanza con el mismo tope.
+    const mismoMin = ejercicio.modo === "segundos" || r.rango?.min === rango.min;
+    if (!mismaCarga || r.rango === null || !mismoMin || r.rango.max !== rango.max) return perdida("cambio");
+  }
+  if (e.diasSinEjercicio >= DIAS_PIERDE_GUARDADA || e.bajadaEnSemana) return perdida("bajada");
+  return { decisora };
+}
+
+/** D149 (REQ-F6-15): el texto cuando la descarga hizo perder la subida de antes, con el motivo verdadero. */
+function textoPerdida(motivo: MotivoPerdida, cargaTxt: string, misma: string): string {
+  const fin = "así que no se mantiene la subida de antes de la descarga.";
+  switch (motivo) {
+    case "dolor":
+      return `${cargaTxt}${misma}: hubo dolor que frena la subida (de 4 o más, punzante o que no se puede leer) en este ejercicio o en su patrón, en la descarga o justo antes, ${fin}`;
+    case "incompleta":
+      return `${cargaTxt}${misma}: en la semana de descarga no hiciste todas las series planificadas de este ejercicio, ${fin}`;
+    case "invalida":
+      return `${cargaTxt}${misma}: en la semana de descarga una de las series planificadas tiene datos fuera de rango y quedó para revisar, ${fin}`;
+    case "sin-rir":
+      return `${cargaTxt}${misma}: en la semana de descarga una serie no tiene el RIR anotado, ${fin}`;
+    case "mala":
+      return `${cargaTxt}${misma}: en la semana de descarga una serie terminó con RIR 0 o debajo del mínimo del rango, ${fin}`;
+    case "alternativa":
+      return `${cargaTxt}${misma}: en la semana de descarga hiciste este ejercicio fuera de su puesto del plan, ${fin}`;
+    case "reloj":
+      return `${cargaTxt}${misma}: la fecha de tu sesión de descarga es anterior a la de tu última sesión normal; revisá el reloj, ${fin}`;
+    case "cambio":
+      return `${cargaTxt}${misma}: en la semana de descarga usaste otra carga u otro rango que en tu última sesión normal, ${fin}`;
+    case "normal":
+      return `${cargaTxt}${misma}: la subida de antes de la descarga era para la primera sesión normal con este ejercicio, y esa ya pasó.`;
+    case "rutina":
+      return `${cargaTxt}${misma}: editaste la rutina después de tu última sesión normal, ${fin}`;
+    default:
+      return `${cargaTxt}${misma}: después de tu última sesión normal correspondió una bajada (por días sin el ejercicio, dos malas sesiones o un desbloqueo), ${fin}`;
+  }
+}
+
+/** D149 (REQ-F6-15): lo que se suma al texto de una subida que viene de la sesión anterior a la descarga. */
+export const TEXTO_SUBIDA_GUARDADA =
+  "Viene de tu última sesión antes de la descarga: la descarga no te hace perder la subida.";
+
 export function sugerirCarga(
   ejercicio: EjercicioCarga,
   historial: HistorialPatron,
@@ -679,53 +907,6 @@ function calcular(
   const base = sinCarga ? null : baseDe(ultima);
   let referencia = sinCarga ? null : baseDe(refReg);
   const rirExigido = topes.rir;
-  const seriesPlan = ultima.plan;
-  // `cumpleTodas`: la condición de siempre (todas las series con la carga base). D139: con series de distinta carga
-  // también sube si la más pesada llega (`masPesada`), pero solo por la doble progresión, sobre la base y dentro de los
-  // topes de siempre: el rango, el menor salto y el salto con menos reps siguen pidiendo `cumpleTodas`.
-  // D142 `[SUPUESTO D142]` (REQ-F6-02): por segundos, una sesión más nueva que `ultima` con series de este ejercicio que
-  // no entró en `regs` (sus planificadas, todas fuera de PAR-40) no da la base, pero si tuvo dolor de más de 3, punzante
-  // o ilegible en cualquier serie del ejercicio el tope no sube: sin esto se subía con la sesión anterior. La opción que
-  // sube menos. Usa la misma regla de dolor leve que la subida (D142, decisión de Mauro "Hasta 3": hasta 3 sin punzante
-  // no frena). Con reps o kg no cambia nada (ahí el dolor de 1 a 3 tampoco frena la subida).
-  const dolorPosterior =
-    ejercicio.modo === "segundos" &&
-    conSeries.some((x) => compararSesiones(x.sesion, ultima.sesion) > 0 && !x.todas.every(dolorLeve));
-  const cumpleTodas =
-    !sinSubirPorCota && !dolorPosterior && cumple(ejercicio, ultima, base ?? 0, rango.max, rirExigido);
-  const motivoPesada = motivoMasPesada(ejercicio, ultima, rango.max, rirExigido);
-  const cumpleSubida = cumpleTodas || motivoPesada === "sube";
-  // D142: por segundos, todas las series planificadas llegaron al tope pero hubo dolor de más de 3 (o punzante, o
-  // ilegible) en alguna serie del ejercicio en la sesión: en una planificada (`dolorEnPlan`) o solo en el calentamiento o una extra. Con el freno por
-  // dolor en curso la regla es la del freno, como antes; si no, la misma carga con el dolor como motivo.
-  const conDolorAlTope =
-    ejercicio.modo === "segundos" &&
-    !sinSubirPorCota &&
-    !cumpleTodas &&
-    planCompleto(ultima) &&
-    ultima.plan.every((s) => s.segundos !== null && s.segundos >= rango.max) &&
-    !sesionConDolorLeve(ultima);
-  const dolorEnPlan = ultima.plan.some((s) => !dolorLeve(s));
-  /**
-   * D139: por qué no sube una sesión con series de distinta carga, para el texto (REQ-F6-15). A los motivos de
-   * `motivoMasPesada` se suman: `tope` (`[SUPUESTO D139]` el paso pasa el tope por sesión o el semanal), `sin-paso` (el
-   * ejercicio no tiene paso) y `maximo` (la suba pasaría los 500 kg de PAR-40). null con series rectas.
-   */
-  let motivoTexto: MotivoTexto | null = motivoPesada === null || motivoPesada === "sube" ? null : motivoPesada;
-  // Series casi iguales (menos de la tolerancia, p. ej. kg y lb mezclados) que llegaron todas al tope: no es una sesión
-  // de distinta carga y la regla de siempre pide la misma carga exacta, así que no sube (la opción que sube menos). El
-  // texto dice por qué (REQ-F6-15).
-  const cargasPlan = seriesPlan.map((s) => s.carga);
-  const casiIguales =
-    ejercicio.modo === "kg" &&
-    motivoPesada === null &&
-    !cumpleTodas &&
-    planCompleto(ultima) &&
-    new Set(cargasPlan).size > 1 &&
-    seriesPlan.every((s) => s.rir !== null && s.rir >= rirExigido && s.reps !== null && s.reps >= rango.max)
-      ? { desde: Math.min(...cargasPlan), hasta: Math.max(...cargasPlan) }
-      : null;
-
   // Paso 6: freno por dolor del patrón (se lee en todas las series, de cualquier sesión, también válidas o no).
   // [SUPUESTO] Un ejercicio con dolor que no está en `contexto.patrones` frena todos los patrones mientras dure la
   // ventana (fail-closed) y `datos.dolorSinPatron` lo indica.
@@ -823,6 +1004,82 @@ function calcular(
     const bajadaSemana = bajadaGanadora(correspondenSemana.filter((b) => b.carga < baseP));
     if (bajadaSemana !== null) referencia = Math.min(referencia, bajadaSemana.carga);
   }
+  // D149 (REQ-F6-02, REQ-F6-17), decisión de Mauro ("Mantener la subida"): la descarga no hace perder una subida ya
+  // ganada. `decide` es la sesión con la que se decide subir: la última normal que cuenta si la descarga mantuvo su
+  // subida (`guardada`), si no `ultima`, como siempre. La base, los días, la semana y las bajadas siguen saliendo de
+  // `ultima`; con `perdida` no se sube.
+  const cortesPorSesion = new Set(porSesion.filter((x) => x.series.some(hayCorteDolor)).map((x) => x.sesion.id));
+  const trasDescarga = subidaTrasDescarga({
+    ejercicio,
+    regs,
+    sesiones: historial.sesiones,
+    propiasDeSesion,
+    validasIds,
+    cortePatron: (id) => cortesPorSesion.has(id),
+    dolorAlrededor: (d) =>
+      porSesion.some((x) => compararSesiones(x.sesion, d) > 0 && x.series.some(hayCorteDolor)) ||
+      frenoPorDolor(terminadasP.filter((x) => compararSesiones(x.sesion, d) <= 0)),
+    dosMalasEn,
+    contexto,
+    rirExigido: topes.rir,
+    diasSinEjercicio,
+    bajadaEnSemana,
+  });
+  const guardada = trasDescarga !== null && "decisora" in trasDescarga ? trasDescarga.decisora : null;
+  const perdida = trasDescarga !== null && "perdida" in trasDescarga ? trasDescarga.perdida : null;
+  const decide = guardada ?? ultima;
+  const seriesPlan = decide.plan;
+  // `cumpleTodas`: la condición de siempre (todas las series con la carga base). D139: con series de distinta carga
+  // también sube si la más pesada llega (`masPesada`), pero solo por la doble progresión, sobre la base y dentro de los
+  // topes de siempre: el rango, el menor salto y el salto con menos reps siguen pidiendo `cumpleTodas`.
+  // D142 `[SUPUESTO D142]` (REQ-F6-02): por segundos, una sesión más nueva que `ultima` con series de este ejercicio que
+  // no entró en `regs` (sus planificadas, todas fuera de PAR-40) no da la base, pero si tuvo dolor de más de 3, punzante
+  // o ilegible en cualquier serie del ejercicio el tope no sube: sin esto se subía con la sesión anterior. La opción que
+  // sube menos. Usa la misma regla de dolor leve que la subida (D142, decisión de Mauro "Hasta 3": hasta 3 sin punzante
+  // no frena). Con reps o kg no cambia nada (ahí el dolor de 1 a 3 tampoco frena la subida).
+  const dolorPosterior =
+    ejercicio.modo === "segundos" &&
+    conSeries.some((x) => compararSesiones(x.sesion, ultima.sesion) > 0 && !x.todas.every(dolorLeve));
+  const cumpleTodas =
+    !sinSubirPorCota &&
+    !dolorPosterior &&
+    perdida === null &&
+    cumple(ejercicio, decide, base ?? 0, rango.max, rirExigido);
+  const motivoDecide = motivoMasPesada(ejercicio, decide, rango.max, rirExigido);
+  // D149: con la subida perdida en la descarga no se sube (el texto lo dice `perdida`).
+  const motivoPesada = perdida !== null && motivoDecide === "sube" ? "descarga" : motivoDecide;
+  const cumpleSubida = cumpleTodas || motivoPesada === "sube";
+  // D142: por segundos, todas las series planificadas llegaron al tope pero hubo dolor de más de 3 (o punzante, o
+  // ilegible) en alguna serie del ejercicio en la sesión: en una planificada (`dolorEnPlan`) o solo en el calentamiento o una extra. Con el freno por
+  // dolor en curso la regla es la del freno, como antes; si no, la misma carga con el dolor como motivo.
+  const conDolorAlTope =
+    ejercicio.modo === "segundos" &&
+    !sinSubirPorCota &&
+    !cumpleTodas &&
+    planCompleto(ultima) &&
+    ultima.plan.every((s) => s.segundos !== null && s.segundos >= rango.max) &&
+    !sesionConDolorLeve(ultima);
+  const dolorEnPlan = ultima.plan.some((s) => !dolorLeve(s));
+  /**
+   * D139: por qué no sube una sesión con series de distinta carga, para el texto (REQ-F6-15). A los motivos de
+   * `motivoMasPesada` se suman: `tope` (`[SUPUESTO D139]` el paso pasa el tope por sesión o el semanal), `sin-paso` (el
+   * ejercicio no tiene paso) y `maximo` (la suba pasaría los 500 kg de PAR-40). null con series rectas.
+   */
+  let motivoTexto: MotivoTexto | null = motivoPesada === null || motivoPesada === "sube" ? null : motivoPesada;
+  // Series casi iguales (menos de la tolerancia, p. ej. kg y lb mezclados) que llegaron todas al tope: no es una sesión
+  // de distinta carga y la regla de siempre pide la misma carga exacta, así que no sube (la opción que sube menos). El
+  // texto dice por qué (REQ-F6-15).
+  const cargasPlan = seriesPlan.map((s) => s.carga);
+  const casiIguales =
+    ejercicio.modo === "kg" &&
+    motivoPesada === null &&
+    !cumpleTodas &&
+    planCompleto(decide) &&
+    new Set(cargasPlan).size > 1 &&
+    seriesPlan.every((s) => s.rir !== null && s.rir >= rirExigido && s.reps !== null && s.reps >= rango.max)
+      ? { desde: Math.min(...cargasPlan), hasta: Math.max(...cargasPlan) }
+      : null;
+
   // D138 (paso 8): si en esta semana la persona usó la carga de un salto con menos reps, el tope de la semana para este
   // ejercicio pasa a ser `máx(⌊referencia × (1 + tope semanal)⌋, carga del salto)` hasta el lunes, exacto: la carga del
   // salto no se multiplica por el tope, `referencia` no cambia y ninguna sugerencia (ni el aviso de REQ-F6-03) la pasa.
@@ -1062,6 +1319,8 @@ function calcular(
         dolorPosterior,
         comoAlternativa: ultima.comoAlternativa && ultima.planificadas !== null,
         rir0EnMalas,
+        guardada: guardada !== null,
+        perdida,
       }),
     datos: {
       base,
@@ -1175,6 +1434,10 @@ type DatosTexto = {
   rir0EnMalas: boolean;
   /** D142: por segundos, en la última sesión estaba en el plan y además se hizo como alternativa en otro puesto. */
   comoAlternativa: boolean;
+  /** D149: la subida viene de la última sesión normal antes de la descarga, que la descarga no hizo perder. */
+  guardada: boolean;
+  /** D149: por qué la descarga hizo perder la subida de antes, o null. */
+  perdida: MotivoPerdida | null;
 };
 
 /** Motivos del texto con series de distinta carga (D139). */
@@ -1217,6 +1480,14 @@ function textoPesada(d: DatosTexto, cargaTxt: string, unidad: string): string {
 }
 
 function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): string {
+  const texto = explicarRegla(ejercicio, regla, d);
+  // D149 (REQ-F6-15): una subida que viene de la sesión anterior a la descarga lo dice.
+  const subida =
+    regla === "doble-progresion" || regla === "salto-minimo" || regla === "salto-menos-reps" || regla === "sube-rango";
+  return d.guardada && subida ? `${texto} ${TEXTO_SUBIDA_GUARDADA}` : texto;
+}
+
+function explicarRegla(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): string {
   const unidad = ejercicio.modo === "segundos" ? "s" : "reps";
   const cargaTxt = d.carga === null ? "" : `${kgTexto(d.carga)} kg: `;
   // D142: por segundos la condición es llegar con dolor leve (0 a 3, sin punzante), no el RIR. Sin carga, lo que no cambia es el tope ("mismo
@@ -1280,6 +1551,7 @@ function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): 
     case "sin-plan":
       return `${cargaTxt}${misma}: la última sesión no tenía este ejercicio en el plan, así que no se sube.`;
     default:
+      if (d.perdida !== null) return textoPerdida(d.perdida, cargaTxt, misma);
       if (d.trasDescarga)
         return `${cargaTxt}${misma}: la última sesión fue de descarga, y una sesión de descarga no sube la carga.`;
       if (d.casiIguales !== null)
