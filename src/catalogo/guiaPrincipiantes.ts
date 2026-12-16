@@ -68,8 +68,13 @@ export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
               },
               { termino: "Carga", texto: "El peso que movés en el ejercicio." },
               {
-                termino: "Aumento de peso",
-                texto: "Cuánto sube la carga cuando la app te propone más, según tu equipo.",
+                termino: "Salto de peso",
+                texto:
+                  "Lo menos que podés sumar de una vez con tu equipo. Lo ves y lo cambiás en la ficha de cada ejercicio.",
+              },
+              {
+                termino: "Peso más liviano",
+                texto: "La carga más chica que tenés para un ejercicio, también en su ficha.",
               },
               {
                 termino: "Descanso",
@@ -122,7 +127,7 @@ export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
     id: "patrones",
     titulo: "Patrones de movimiento",
     resumen: "Los tipos de movimiento de fuerza y algunos ejemplos.",
-    revisionProfesional: false,
+    revisionProfesional: true,
     secciones: [
       {
         bloques: [
@@ -216,7 +221,7 @@ export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
             tipo: "lista",
             items: [
               "Entrená 2 o 3 días por semana, con rutinas de cuerpo completo.",
-              "La primera vez en un ejercicio, la app te sugiere la carga más liviana de tu equipo. Ajustala para terminar todas las series con RIR 3 o más.",
+              "La primera vez en un ejercicio, la app te sugiere una carga para empezar: el peso más liviano de tu equipo, o el 60 % de tu 1RM estimado si hiciste el test de fuerza. Ajustala para terminar todas las series con RIR 3 o más.",
               'Antes de un ejercicio nuevo, mirá en su ficha "Cómo se hace" y "Errores comunes".',
               "Hacé cada repetición controlada, sin rebotes ni tirones.",
               "Respetá el descanso entre series: la app lo cuenta por vos.",
@@ -292,8 +297,9 @@ export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
             tipo: "lista",
             items: [
               "Todas las series llegan al número de arriba del rango con RIR 2 o más: la sesión siguiente propone más carga.",
-              "Sube de a 2,5 kg en los ejercicios de piernas y de a 1,25 kg en los de la parte de arriba, o el menor aumento de tu equipo.",
-              "Nunca más de 5 % por sesión. Si en la semana pasaría el 10 %, te avisa y te pide confirmar.",
+              "Sube de a un salto de peso: el de cada ejercicio, que ves en su ficha.",
+              "Por sesión sube hasta 5 %. Si el menor salto de tu equipo pasa ese 5 %, primero te pide más repeticiones; con todas las series en 15 puede subir hasta 10 %. A veces te propone más peso con menos repeticiones.",
+              "Si escribís a mano una carga que en la semana pasa el 10 %, te avisa y te pide confirmar.",
               "Con series de distinto peso, decide la más pesada.",
               "En los ejercicios por segundos no hay RIR: al llegar al tope sin dolor suman 5 segundos, hasta 60. Después te propone una variante más difícil.",
             ],
@@ -307,8 +313,8 @@ export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
             tipo: "lista",
             items: [
               "Si en 2 sesiones seguidas quedás debajo del rango o con RIR 0, la carga baja un 10 %.",
-              "Si pasaron 14 días o más sin hacer un ejercicio, vuelve con menos carga: cuanto más larga la pausa, más baja.",
-              "Con dolor, la carga de ese patrón no sube por 2 sesiones.",
+              "Si pasaron 14 días o más sin hacer un ejercicio, vuelve con menos carga: cuanto más larga la pausa, más baja. Con 14 a 27 días no baja si entrenaste ese patrón en los últimos 13 días.",
+              "Con dolor de 4 o más, o punzante, la carga de ese patrón no sube por 2 sesiones.",
             ],
           },
         ],

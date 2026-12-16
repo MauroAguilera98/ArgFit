@@ -11,7 +11,7 @@ import fuente from "../../catalogo/guiaPrincipiantes.ts?raw";
 import { TEXTOS_FICHA } from "../../catalogo/textosFicha";
 import { CORTES_RANGO } from "../../domain/atributos";
 import { hayCorteDolor, PORCENTAJE_MALA_SESION } from "../../domain/progresion/bajadas";
-import { SALTO_SEGUNDOS, TOPE_SEGUNDOS, TOPES } from "../../domain/progresion/topes";
+import { SALTO_SEGUNDOS, TOPE_SALTO_MINIMO, TOPE_SEGUNDOS, TOPES } from "../../domain/progresion/topes";
 import type { Serie } from "../../domain/tipos";
 import { PUNTOS_RANGO } from "../../ui/Rango";
 import { TEXTO_RIR } from "../sesion/Serie";
@@ -134,7 +134,7 @@ describe("guía para empezar (REQ-F2-21, DES-F2-10)", () => {
 
   it("TST-F2-084 los apartados de salud son borrador y sus números son los de las reglas", () => {
     const deSalud = APARTADOS_GUIA.filter((a) => a.revisionProfesional).map((a) => a.id);
-    expect(deSalud).toEqual(["primeros-pasos", "dolor", "carga"]);
+    expect(deSalud).toEqual(["patrones", "primeros-pasos", "dolor", "carga"]);
     expect(fuente).toContain("[SUPUESTO] textos borrador: revisión profesional antes del lanzamiento (PAR-45)");
 
     // "Dolor y cuándo parar" dice lo mismo que "Cuándo parar" en la ficha de cada ejercicio de fuerza.
@@ -147,11 +147,12 @@ describe("guía para empezar (REQ-F2-21, DES-F2-10)", () => {
     expect(dolor).toMatch(/Con dolor de 4 o más, o punzante, corta el ejercicio/);
     expect(dolor).toMatch(/Con dolor de 7 o más/);
 
-    // "Cómo sube la carga" con los topes de PAR-32, PAR-33, PAR-36, PAR-44 y D142.
+    // "Cómo sube la carga" con los topes de PAR-32, PAR-33, PAR-36, PAR-47, D108 y D142.
     const carga = textoDe(apartado("carga"));
     expect(carga).toContain(`con RIR ${TOPES.normal.rir} o más`);
-    expect(carga).toContain(`Nunca más de ${TOPES.normal.sesion / 10} % por sesión`);
-    expect(carga).toContain(`pasaría el ${TOPES.normal.semana / 10} %`);
+    expect(carga).toContain(`Por sesión sube hasta ${TOPES.normal.sesion / 10} %`);
+    expect(carga).toContain(`puede subir hasta ${TOPE_SALTO_MINIMO.normal / 10} %`);
+    expect(carga).toContain(`en la semana pasa el ${TOPES.normal.semana / 10} %`);
     expect(carga).toContain(`la carga baja un ${PORCENTAJE_MALA_SESION} %`);
     expect(carga).toContain(`suman ${SALTO_SEGUNDOS} segundos, hasta ${TOPE_SEGUNDOS}`);
     expect(TOPES.estricto.sesion * 2).toBe(TOPES.normal.sesion);
