@@ -1,4 +1,4 @@
-// REQ-F5-10 · REQ-F6-04 · REQ-F6-05 · REQ-F5-16 · REQ-F2-03 · TST-F5-021 · TST-F5-022 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F2-05 · TST-F5-068 · TASK-F5-14 · TASK-D1-06 · DES-D4-44 · TASK-D4-62 · TASK-D4-64 · TASK-D4-74
+// REQ-F5-10 · REQ-F6-04 · REQ-F6-05 · REQ-F5-16 · REQ-F2-03 · TST-F5-021 · TST-F5-022 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F2-05 · TST-F5-068 · TASK-F5-14 · TASK-D1-06 · DES-D4-44 · TASK-D4-62 · TASK-D4-64 · TASK-D4-74 · TST-F6-135 · TASK-D3-20
 // El dolor en la serie (DES-F5-01): 1 toque abre la escala de 0 a 10, 1 toque elige, "punzante" es 1 más. Con 4 o más o
 // punzante el ejercicio se corta: la pantalla pregunta la zona y ofrece la alternativa, pero nunca un botón para seguir.
 // El valor elegido de la escala usa los colores del tema por `aria-pressed` (`--acento` y `--sobre-acento`, con contraste
@@ -106,6 +106,11 @@ export type ResultadoZona = {
   alternativa: EjercicioBase | null;
   /** La zona no estaba declarada en el perfil: se ofrece declararla (D38). */
   zonaNoDeclarada: boolean;
+  /**
+   * D145: con la zona elegida el ejercicio quedó bloqueado (la sesión anterior tuvo dolor de 4 o más en la misma zona):
+   * se sugiere consultar a un profesional con el mismo texto de siempre. Ausente = no.
+   */
+  sugerirProfesional?: boolean;
 };
 
 type PropsCorte = {
@@ -130,6 +135,7 @@ export function CorteDolor(p: PropsCorte) {
   const [noDeclarada, setNoDeclarada] = useState(false);
   const [declarada, setDeclarada] = useState(false);
   const [fallo, setFallo] = useState(false);
+  const [profesionalPorZona, setProfesionalPorZona] = useState(false);
   const ocupado = useRef(false);
   // Solo al abrir (sesión retomada con la zona ya guardada): la función de la pantalla cambia en cada dibujo.
   const buscar = useRef(p.alBuscarAlternativa);
@@ -156,6 +162,7 @@ export function CorteDolor(p: PropsCorte) {
       setZona(z);
       setAlternativa(r.alternativa);
       setNoDeclarada(r.zonaNoDeclarada && z !== ZONA_OTRA);
+      setProfesionalPorZona(r.sugerirProfesional === true);
     } catch {
       setFallo(true); // sin detalle: ni la zona ni el dolor van a un mensaje de error
     } finally {
@@ -167,7 +174,7 @@ export function CorteDolor(p: PropsCorte) {
     // DES-D4-44: tarjeta de aviso del tema con borde y franja del color de alerta; sigue a la vista entera, sin plegables.
     <section aria-label="Ejercicio cortado por dolor" className="aviso aviso-dolor">
       <p className="aviso-dolor-titulo">Cortamos este ejercicio por el dolor.</p>
-      {p.sugerirProfesional && (
+      {(p.sugerirProfesional || profesionalPorZona) && (
         <p role="status">
           Si el dolor sigue o vuelve, consultá a un profesional de la salud antes de volver a este ejercicio.
         </p>

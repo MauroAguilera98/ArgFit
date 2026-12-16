@@ -1,3 +1,4 @@
+// REQ-F6-05 · TST-F6-135 · TASK-D3-20
 // REQ-F6-02 · TST-F6-130 · TASK-D3-19
 // REQ-F9-04 · TST-F9-064 · TASK-D2-09
 // REQ-F5-03 · REQ-F5-04 · REQ-F5-09 · TST-F5-007 · TST-F5-008 · TST-F5-018 · TST-F5-104 · TST-F9-016 · TASK-F5-24 · DES-D1-02
@@ -195,10 +196,13 @@ export function crearServiciosSesion(a: {
       }
     },
     asignarZona: async (serie, zona) => {
-      await asignarZonaDolor(ctx, serie.id, zona);
+      // D145: con la zona elegida se vuelve a mirar el dolor repetido en la misma zona; el bloqueo, si toca, ya quedó
+      // escrito cuando se busca la alternativa.
+      const { bloqueado } = await asignarZonaDolor(ctx, serie.id, zona, Date.now());
       return {
         alternativa: await alternativaDe(base.db, perfil, serie, zona),
         zonaNoDeclarada: zona !== ZONA_OTRA && !zonasDeclaradas(perfil.zonasSensibles).includes(zona),
+        sugerirProfesional: bloqueado,
       };
     },
     alternativa: (serie) => alternativaDe(base.db, perfil, serie, serie.zonaDolor),

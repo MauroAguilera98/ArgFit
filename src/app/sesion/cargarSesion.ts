@@ -1,3 +1,4 @@
+// REQ-F6-05 · TST-F6-138 · TASK-D3-20
 // REQ-F6-02 · TST-F6-130 · TASK-D3-19
 // REQ-F5-27 · TST-F5-112 · TASK-F5-26
 // REQ-F6-02 · TST-F6-110 · TST-F6-113 · TST-F6-114 · TST-F6-116 · TST-F6-118 · TST-F6-120 · TASK-D3-18
@@ -31,7 +32,7 @@ import {
 import { ejerciciosDeLaSemana, esSemanaDeDescarga } from "../../domain/descarga";
 import { alternativaPara } from "../../domain/disponible";
 import { mejorUnoRm } from "../../domain/marcaNueva";
-import { desbloqueosDe } from "../../domain/progresion/dolor";
+import { desbloqueosDe, zonasDolorRepetido } from "../../domain/progresion/dolor";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
 import { rangoDeLaFoto } from "../../domain/progresion/topeVigente";
 import {
@@ -46,9 +47,11 @@ import { ejerciciosDeHoy } from "../../domain/rutinaPropia";
 import { diaLogico, semanaDe, sumarDias } from "../../domain/tiempo";
 import {
   type ContextoCarga,
+  type DiaLogico,
   type EjercicioBase,
   type EjercicioDeRutina,
   type EjercicioPlanificado,
+  ordenarSesiones,
   posicionYNumero,
   type Serie,
   type Sesion,
@@ -72,20 +75,43 @@ export type Entorno = { perfil: Perfil; aptitudes: EstadoInicio["aptitudes"] };
  * ahí sale, sin guardar nada más, en qué zonas no declaradas dolió hace poco. Quedan unos días de más; el corte de 14 días
  * lo hace `zonasDolorVigentes`.
  */
-async function leerSeriesConZonaReciente(db: ArgFitDb, ahora: number): Promise<Serie[]> {
+async function leerSeriesConZonaReciente(
+  db: ArgFitDb,
+  ahora: number,
+): Promise<{ conZona: Serie[]; repetidas: DolorZona[] }> {
   const desde = sumarDias(diaLogico(ahora), -(DIAS_ESTRICTOS_DOLOR_ZONA + 2));
   const recientes = await db.sesiones.where("diaLogico").aboveOrEqual(desde).toArray();
-  if (recientes.length === 0) return [];
+  if (recientes.length === 0) return { conZona: [], repetidas: [] };
   const series = await db.series
     .where("sesionId")
     .anyOf(recientes.map((x) => x.id))
     .toArray();
-  return series.filter((x) => x.zonaDolor !== null);
+  // D145: la sesión terminada con series anterior a las de estos días, por si su par cae dentro de los 14 días.
+  const anterior = await sesionAnteriorConSeries(db, desde);
+  const repetidas = zonasDolorRepetido(
+    anterior === null ? recientes : [anterior.sesion, ...recientes],
+    anterior === null ? series : [...anterior.series, ...series],
+  );
+  return { conZona: series.filter((x) => x.zonaDolor !== null), repetidas };
+}
+
+/** D145: la última sesión terminada con al menos una serie de antes del día `desde`, con sus series (o `null`). */
+async function sesionAnteriorConSeries(
+  db: ArgFitDb,
+  desde: DiaLogico,
+): Promise<{ sesion: Sesion; series: Serie[] } | null> {
+  const previas = ordenarSesiones(await db.sesiones.where("diaLogico").below(desde).toArray()).reverse();
+  for (const sesion of previas) {
+    if (sesion.estado !== "completa" && sesion.estado !== "incompleta") continue;
+    const series = await db.series.where("sesionId").equals(sesion.id).toArray();
+    if (series.length > 0) return { sesion, series };
+  }
+  return null;
 }
 
 /** Lo liviano: plan, tests, bloqueos, ajustes y ejercicios propios. El historial (sesiones y series) se lee aparte. */
 export async function leerEntorno(db: ArgFitDb, ahora: number) {
-  const [tests, confirmaciones, propios, ajustes, bloqueados, vigente, recientes, descargas] = await Promise.all([
+  const [tests, confirmaciones, propios, ajustes, bloqueados, vigente, zona, descargas] = await Promise.all([
     leerTests(db),
     db.confirmaciones.toArray(),
     db.ejerciciosPropios.toArray(),
@@ -95,6 +121,7 @@ export async function leerEntorno(db: ArgFitDb, ahora: number) {
     leerSeriesConZonaReciente(db, ahora),
     leerDescargas(db),
   ]);
+  const { conZona: recientes, repetidas } = zona;
   const fichas: readonly EjercicioBase[] = [...BIBLIOTECA, ...propios.map(propioComoFicha)];
   const sesiones: Sesion[] = [];
   const series: Serie[] = [];
@@ -105,6 +132,8 @@ export async function leerEntorno(db: ArgFitDb, ahora: number) {
     sesiones,
     series,
     recientes,
+    /** D145: zonas con dolor de 4 o más en 2 sesiones seguidas; se evitan 14 días (`adaptarDia`). */
+    repetidas,
     tests,
     confirmaciones,
     propios,
