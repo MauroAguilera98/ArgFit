@@ -1,9 +1,10 @@
 // REQ-F9-06 · TST-F9-013 · TST-F9-014 · TST-F9-015 · TASK-D2-06 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-060 · TST-F1-066 · TASK-F1-08
+// REQ-F9-15 · TST-F9-070 · TST-F9-071 · TASK-D2-10
 // Migraciones del esquema (DES-D2-05). Cada versión nueva suma su `migrarAeN` pura y su fixture `fixtures/e<N>.json`.
 import Dexie, { type Transaction } from "dexie";
 
 /** Esquema vigente. Subirlo exige: su `migrarAeN` en `MIGRACIONES`, su `db.version(N)` en `db.ts` y su fixture. */
-export const ESQUEMA_ACTUAL = 2;
+export const ESQUEMA_ACTUAL = 3;
 
 /**
  * Datos de un archivo exportado: una lista de filas por tabla, con la forma de **esa** versión del esquema.
@@ -164,8 +165,57 @@ export const migrarAe2: Migracion = (datos) => {
   return salida;
 };
 
+// ---------------------------------------------------------------------------------------------------------------
+// Migración 3 (DES-D2-11, D146): datos mínimos. Sin la edad exacta del perfil ni el motivo de pausa como texto libre.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** El rango de PAR-48 (18) y el tope de tipeo de F1 (100). Mismos valores que `EDAD_MIN` y `EDAD_MAX` del dominio. */
+const EDAD_MIN = 18;
+const EDAD_MAX = 100;
+/** Los códigos de motivo de una pausa (`MOTIVOS_PAUSA` de `domain/tipos.ts`), escritos acá sin importar del dominio. */
+const MOTIVOS = ["", "viaje", "lesion", "enfermedad", "otro"];
+const OTRO = "otro";
+
+/**
+ * El perfil sin `edad`: con una edad entera de 18 a 100 lleva `mayorDeEdad: true`; con otra (una fila dañada) queda sin la
+ * marca y la app vuelve a pedir la edad. Sin `edad`, la misma fila.
+ */
+function perfilSinEdad(p: Record<string, unknown>): Record<string, unknown> {
+  if (!Object.hasOwn(p, "edad")) return p;
+  const { edad, ...resto } = p;
+  const valida = Number.isInteger(edad) && (edad as number) >= EDAD_MIN && (edad as number) <= EDAD_MAX;
+  return valida ? { ...resto, mayorDeEdad: true } : resto;
+}
+
+/**
+ * El motivo de una pausa como código: vacío queda vacío ("Sin motivo") y un código queda igual; cualquier otro texto pasa a
+ * "otro", sin conservarlo `[SUPUESTO D146]`. Sin texto (una fila dañada), "Sin motivo".
+ */
+const motivoComoCodigo = (motivo: unknown): string =>
+  typeof motivo !== "string" ? "" : MOTIVOS.includes(motivo) ? motivo : OTRO;
+
+/**
+ * `migrarAe3` (DES-D2-11, D146), pura: datos del esquema 2 → esquema 3. El perfil cambia `edad` por `mayorDeEdad: true`
+ * (sin guardar el número) y cada pausa guarda su motivo como código; pone `meta.esquema` en 3. No toca nada más, no toca la
+ * entrada ni cambia la cantidad de filas, y aplicada otra vez no cambia nada.
+ */
+export const migrarAe3: Migracion = (datos) => {
+  const salida: DatosPorTabla = { ...datos };
+  const { perfil, pausas, meta } = datos;
+  if (perfil !== undefined) salida.perfil = mapearFilas(perfil, perfilSinEdad);
+  if (pausas !== undefined) {
+    salida.pausas = mapearFilas(pausas, (p) => conCampo(p, "motivo", motivoComoCodigo(p.motivo)));
+  }
+  if (meta !== undefined) {
+    const nueva = mapearFilas(meta, (f) => (f.clave === "esquema" ? conCampo(f, "valor", 3) : f));
+    const conEsquema = nueva.some((f) => esRegistro(f) && f.clave === "esquema");
+    salida.meta = conEsquema ? nueva : [...nueva, { clave: "esquema", valor: 3 }];
+  }
+  return salida;
+};
+
 /** `MIGRACIONES[N]` lleva de N−1 a N. La versión 1 es el punto de partida: no tiene migración. */
-export const MIGRACIONES: Readonly<Record<number, Migracion>> = { 2: migrarAe2 };
+export const MIGRACIONES: Readonly<Record<number, Migracion>> = { 2: migrarAe2, 3: migrarAe3 };
 
 /** Encadena las migraciones de `desde` a `hasta` (la importación y el upgrade usan esta misma cadena). */
 export function migrarHasta(

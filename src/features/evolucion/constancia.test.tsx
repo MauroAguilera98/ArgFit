@@ -36,7 +36,13 @@ const sesion = (id: string, dia: string, tipo: Sesion["tipo"] = "fuerza"): Sesio
 
 describe("mapa de constancia (REQ-F10-11, DES-F10-04)", () => {
   it("TST-F10-032 una semana en pausa lleva su franja detrás de los días, la leyenda y el texto para el lector", () => {
-    const pausa = { id: "p", semanaDesde: "2026-11-16", semanaHasta: "2026-11-16", motivo: "", terminoAntes: false };
+    const pausa = {
+      id: "p",
+      semanaDesde: "2026-11-16",
+      semanaHasta: "2026-11-16",
+      motivo: "" as const,
+      terminoAntes: false,
+    };
     const datos = constancia([], VIERNES, undefined, [pausa]);
     const { container } = render(<Constancia datos={datos} sesionesDelDia={() => []} propios={[]} />);
     const franjas = [...container.querySelectorAll(".constancia-pausa")];

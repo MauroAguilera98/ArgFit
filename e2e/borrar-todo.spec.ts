@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-007 · TST-F9-008 · TASK-D2-04 · TASK-D2-05 · REQ-F1-01 · TST-F1-032 · TST-F1-048 · TASK-F1-05 · TST-F9-024 · TST-F9-026 · TASK-F9-04 · REQ-F1-17 · TST-F1-059 · TASK-F1-08 · TASK-D4-53 · DES-D4-36 · REQ-F1-06 · TST-F1-101 · TASK-F1-15 · TASK-D1-08
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-007 · TST-F9-008 · TASK-D2-04 · TASK-D2-05 · REQ-F1-01 · TST-F1-032 · TST-F1-048 · TASK-F1-05 · TST-F9-024 · TST-F9-026 · TASK-F9-04 · REQ-F1-17 · TST-F1-059 · TASK-F1-08 · TASK-D4-53 · DES-D4-36 · REQ-F1-06 · TST-F1-101 · TASK-F1-15 · TASK-D1-08 · REQ-F9-15 · TST-F9-074 · TASK-D2-10
 import { type Download, expect, type Page, test } from "@playwright/test";
 
 test.use({ viewport: { width: 360, height: 740 } });
@@ -65,15 +65,18 @@ test("TST-F9-001 TST-F9-002 TST-F9-024 exportar son 3 toques desde la pantalla p
   await page.getByRole("button", { name: "Exportar", exact: true }).click(); // toque 3
   const archivo = await descarga;
   expect(descargas).toBe(1);
-  // DES-D2-08: la app exporta con el esquema actual (2).
-  expect(archivo.suggestedFilename()).toMatch(/^argfit-datos-e2-\d{4}-\d{2}-\d{2}\.json$/);
+  // DES-D2-08: la app exporta con el esquema actual (3, DES-D2-11).
+  expect(archivo.suggestedFilename()).toMatch(/^argfit-datos-e3-\d{4}-\d{2}-\d{2}\.json$/);
   const contenido = JSON.parse(await textoDe(archivo)) as {
     formato: string;
     esquema: number;
     datos: Record<string, unknown[]>;
   };
-  expect(contenido).toMatchObject({ formato: "argfit", esquema: 2 });
+  expect(contenido).toMatchObject({ formato: "argfit", esquema: 3 });
   expect(contenido.datos.perfil).toHaveLength(1);
+  // D146: el perfil lleva la marca de mayor de edad, nunca el número que se escribió.
+  expect(contenido.datos.perfil?.[0]).toMatchObject({ mayorDeEdad: true });
+  expect(contenido.datos.perfil?.[0]).not.toHaveProperty("edad");
   // D75: la confirmación lleva el nombre real del archivo y vuelve a Mis datos.
   const exportado = page.getByRole("status").filter({ hasText: "Datos exportados" });
   await expect(exportado).toContainText(archivo.suggestedFilename());

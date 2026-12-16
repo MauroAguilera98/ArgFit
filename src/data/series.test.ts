@@ -34,7 +34,7 @@ const T0 = new Date(2026, 11, 2, 10, 0, 0).getTime();
 const perfil = (): Perfil => ({
   id: "yo",
   avisoAceptado: { version: "1", fecha: T0 },
-  edad: 30,
+  mayorDeEdad: true,
   objetivo: "fuerza",
   experiencia: "intermedio",
   lugar: "gimnasio",
@@ -771,7 +771,7 @@ describe("reps de cada lado (REQ-F5-27)", () => {
     const serie = serieBase(1, { reps: 8, porLado: { izq: 10, der: 8 } });
     await guardarSerie(ctx, datos(serie));
     expect(await db.series.get(serie.id)).toEqual(serie);
-    expect(db.verno).toBe(2);
+    expect(db.verno).toBe(3); // la versión de hoy (D146 la subió a 3 por otra cosa): las reps por lado no la cambian
   });
 
   it("TST-F5-116 sin anotar los lados la fila queda como siempre, sin el campo", async () => {

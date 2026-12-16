@@ -1136,7 +1136,7 @@ describe("editar una rutina que otra pestaña eliminó (REQ-F4-25)", () => {
   const perfilCompleto: NonNullable<EstadoInicio["perfil"]> = {
     id: "yo",
     avisoAceptado: { version: "1", fecha: Date.now() - 30 * 86_400_000 },
-    edad: 30,
+    mayorDeEdad: true,
     objetivo: "fuerza",
     sexo: "hombre",
     trabajoSentado: false,
@@ -2088,7 +2088,7 @@ describe("valor inicial de la pregunta del refuerzo desde la ruta (REQ-F4-36, DE
   const perfilCompleto = (trabajoSentado: boolean): NonNullable<EstadoInicio["perfil"]> => ({
     id: "yo",
     avisoAceptado: { version: "1", fecha: Date.now() - 30 * 86_400_000 },
-    edad: 30,
+    mayorDeEdad: true,
     objetivo: "fuerza",
     sexo: "hombre",
     trabajoSentado,

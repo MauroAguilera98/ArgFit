@@ -114,7 +114,7 @@ describe("guardado por medición (DES-F3-01)", () => {
 const perfilDe = (o: Partial<Perfil> = {}): Perfil => ({
   id: "yo",
   avisoAceptado: { version: "1", fecha: 1 },
-  edad: 30,
+  mayorDeEdad: true,
   objetivo: "equilibrado",
   experiencia: "intermedio",
   lugar: "gimnasio",

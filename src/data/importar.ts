@@ -1,4 +1,5 @@
 // REQ-F2-20 · TST-F2-076 · TASK-D3-19
+// REQ-F9-15 · TST-F9-072 · TST-F9-073 · TASK-D2-10
 // REQ-F6-02 · TST-F6-118 · TASK-D3-18
 // REQ-F5-27 · TST-F5-120 · TASK-F5-25 · DES-F5-08
 // REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04 · REQ-F4-36 · TST-F4-139 · TASK-F4-30 · TST-F1-102 · TASK-F1-15 · REQ-F9-14 · TST-F9-039 · TST-F9-041 · TST-F9-043 · TST-F9-045 · TST-F9-049 · TST-F9-053 · TST-F9-054 · TST-F9-055 · TST-F9-056 · TST-F9-057 · TST-F9-058 · TST-F9-059 · TASK-D2-08
@@ -17,6 +18,8 @@ import {
   admiteAproximacion,
   CAMPOS_PERFIL,
   type CampoPerfil,
+  EDAD_MAX,
+  EDAD_MIN,
   HORA_ENTRENAMIENTO,
   NIVELES,
   OBJETIVOS,
@@ -29,7 +32,7 @@ import { reconstruirPuntajes } from "../domain/puntajes";
 import { modoDe, REPS_MAX, SEGUNDOS_MAX } from "../domain/rutinaPropia";
 import { semanaDe } from "../domain/tiempo";
 import type { Atributo, ClaveMeta, ModoEjercicio, Serie } from "../domain/tipos";
-import { type FilasPorTabla, NOMBRES_TABLAS, type NombreTabla } from "../domain/tipos";
+import { type FilasPorTabla, MOTIVOS_PAUSA, NOMBRES_TABLAS, type NombreTabla } from "../domain/tipos";
 import { UNIDADES_CATALOGO } from "../domain/unidadesCatalogo";
 import { dolorValido, motivosInvalidos } from "../domain/validacion";
 import { NIVEL_MAXIMO } from "../domain/xp";
@@ -126,13 +129,18 @@ const planificado = objeto({ ejercicioId: texto, series: entero, repsMin: entero
 
 type Campos<T> = { [K in keyof T]-?: P };
 
-/** Forma de cada tabla del esquema actual (DES-D2-01, DES-D2-08). Un campo nuevo en `tipos.ts` obliga a declararlo acá. */
-const FORMA_V2: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
+/**
+ * Forma de cada tabla del esquema actual (DES-D2-01, DES-D2-08, DES-D2-11). Un campo nuevo en `tipos.ts` obliga a
+ * declararlo acá.
+ */
+const FORMA_V3: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
   meta: { clave: texto, valor: libre },
   perfil: {
     id: uno("yo"),
     avisoAceptado: objeto({ version: texto, fecha: numero }),
-    edad: numero,
+    // D146: solo la marca, siempre `true`; la edad exacta no se guarda. Un archivo del esquema 3 con otro valor (o sin la
+    // marca) se rechaza entero.
+    mayorDeEdad: (v) => v === true,
     objetivo: texto,
     experiencia: texto,
     lugar: texto,
@@ -266,7 +274,18 @@ const FORMA_V2: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
     puntaje: numero,
     datos: mapaDe(numero),
   },
+  // D146: en el esquema 3 el motivo es uno de los códigos ("" sin motivo), nunca texto libre; lo controla `validarRangos`.
   pausas: { id: texto, semanaDesde: texto, semanaHasta: texto, motivo: texto, terminoAntes: booleano },
+};
+
+/**
+ * Forma del esquema 2: la del actual con la edad exacta del perfil (un número, su rango lo controla `validarActual`) en vez
+ * de la marca. El motivo de pausa era texto libre (D146: la migración 3 lo pasa a un código).
+ */
+const { mayorDeEdad: _marca, ...PERFIL_SIN_MARCA } = FORMA_V3.perfil;
+const FORMA_V2: { [T in NombreTabla]: Record<string, P> } = {
+  ...FORMA_V3,
+  perfil: { ...PERFIL_SIN_MARCA, edad: numero },
 };
 
 /**
@@ -335,8 +354,10 @@ function validarForma(datos: DatosPorTabla, formas: { [T in NombreTabla]: Record
 
 /** Forma del esquema 1. */
 export const validarFormaV1: Validador = (datos) => validarForma(datos, FORMA_V1);
-/** Forma del esquema 2 (el actual). */
+/** Forma del esquema 2. */
 export const validarFormaV2: Validador = (datos) => validarForma(datos, FORMA_V2);
+/** Forma del esquema 3 (el actual). */
+export const validarFormaV3: Validador = (datos) => validarForma(datos, FORMA_V3);
 
 const entre = (v: unknown, min: number, max: number) => typeof v === "number" && v >= min && v <= max;
 
@@ -351,7 +372,7 @@ const enteroEntre = (v: unknown, min: number, max: number) => Number.isInteger(v
  * de la app puede producir se rechaza.
  */
 /** Versión del esquema que se valida: cambia el vocabulario de las zonas y los campos del perfil (DES-D2-08). */
-type VersionEsquema = 1 | 2;
+type VersionEsquema = 1 | 2 | 3;
 
 /** Las 7 zonas del esquema 1, con la combinada (antes de D113). */
 const ZONAS_V1: readonly string[] = [
@@ -370,7 +391,7 @@ const esZonaDe = (version: VersionEsquema) => (z: string) => zonasDe(version).in
  * anterior, que esos hechos conservan (DES-D2-08) y lee `zonasDe` del dominio.
  */
 const esZonaDeHecho = (version: VersionEsquema) => (z: string) =>
-  esZonaDe(version)(z) || (version === 2 && z === ZONA_CODO_MUNECA_ANTERIOR);
+  esZonaDe(version)(z) || (version >= 2 && z === ZONA_CODO_MUNECA_ANTERIOR);
 
 const zonasDeCalentamientoValidas = (zonas: readonly string[]): boolean =>
   zonas.length > 0 &&
@@ -432,7 +453,7 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema, ahora: num
     // D90 y D91: cada respuesta del perfil tiene que ser una de las que la app escribe (`validarRespuesta`), o vacía
     // si el perfil está a medio armar (`PERFIL_VACIO`). Con otro texto la app no reconocería a un principiante ni
     // una zona sensible, y dejaría de aplicar sus cuidados.
-    // El aviso aceptado del perfil, como el de `meta.inicio` (`avisoPermitido`): `guardarEdad` crea el perfil con el aviso del
+    // El aviso aceptado del perfil, como el de `meta.inicio` (`avisoPermitido`): `guardarMayorDeEdad` crea el perfil con el aviso del
     // inicio y `aceptarAviso` lo pisa con la versión y la hora del reloj; la app nunca escribe un perfil sin aviso. Es una
     // tabla: con otro valor se rechaza el archivo (TASK-D2-08).
     if (!avisoPermitido(p.avisoAceptado, ahora)) rango("perfil", p.id, "avisoAceptado");
@@ -448,7 +469,7 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema, ahora: num
     // Zonas: sin responder (`[]`), solo "ninguna", o zonas de la biblioteca; "ninguna" nunca va mezclada.
     const sinZonas = p.zonasSensibles.length === 1 && p.zonasSensibles[0] === ZONA_NINGUNA;
     if (!sinZonas && !p.zonasSensibles.every(esZona)) rango("perfil", p.id, "zonasSensibles");
-    if (version === 2) {
+    if (version >= 2) {
       // D114: condiciones sin responder (`[]`, la pregunta respondida se saca del inicio) o, como las guarda
       // `responderPerfil`, "ninguna" o ids de la lista. D115: horario vacío o "HH:MM" de 00:00 a 23:59.
       const condiciones = p.condiciones ?? [];
@@ -480,7 +501,7 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema, ahora: num
     // D92: las zonas de carga alta son las que la app guarda (`guardarPropio`): solo "ninguna", o zonas de
     // la biblioteca; nunca vacías. Con otro texto el ejercicio no se marcaría para quien tiene esa zona sensible.
     const zonasValidas =
-      version === 2
+      version >= 2
         ? zonasPropioValidas(e.zonasCargaAlta)
         : e.zonasCargaAlta.length > 0 &&
           ((e.zonasCargaAlta.length === 1 && e.zonasCargaAlta[0] === ZONA_NINGUNA) || e.zonasCargaAlta.every(esZona));
@@ -630,7 +651,10 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema, ahora: num
     if (m.id !== `${m.diaLogico}:${m.misionId}`) rango("misiones", m.id, "id");
     if (m.hechaEn < 0) rango("misiones", m.id, "hechaEn");
   }
-  for (const p of datos.pausas as { id: string; semanaDesde: string; semanaHasta: string }[]) {
+  for (const p of datos.pausas as { id: string; semanaDesde: string; semanaHasta: string; motivo: string }[]) {
+    // D146: desde el esquema 3 el motivo es uno de los códigos que guarda la app; texto libre rechaza el archivo. En los
+    // esquemas 1 y 2 era texto libre: la migración 3 lo pasa a "otro" sin conservarlo.
+    if (version >= 3 && !(MOTIVOS_PAUSA as readonly string[]).includes(p.motivo)) rango("pausas", p.id, "motivo");
     if (!diaValido(p.semanaDesde)) rango("pausas", p.id, "semanaDesde");
     if (!diaValido(p.semanaHasta) || p.semanaHasta < p.semanaDesde) rango("pausas", p.id, "semanaHasta");
   }
@@ -649,7 +673,7 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema, ahora: num
  * así que solo esa se exige.
  */
 function validarActual(datos: DatosPorTabla, version: VersionEsquema, ahora = Date.now()): void {
-  validarForma(datos, version === 1 ? FORMA_V1 : FORMA_V2);
+  validarForma(datos, version === 1 ? FORMA_V1 : version === 2 ? FORMA_V2 : FORMA_V3);
   for (const tabla of NOMBRES_TABLAS) {
     const vistos = new Set<string>();
     for (const fila of datos[tabla] as Record<string, unknown>[]) {
@@ -712,10 +736,12 @@ function validarActual(datos: DatosPorTabla, version: VersionEsquema, ahora = Da
       throw new ErrorImportacion("ARGFIT-D2-RANGO", { tabla: "tests", id: t.id, campo: "pesoCorporal" });
     }
   }
-  for (const p of datos.perfil as { id: string; edad: number }[]) {
-    if (!Number.isInteger(p.edad) || !entre(p.edad, 18, 100)) {
-      throw new ErrorImportacion("ARGFIT-D2-RANGO", { tabla: "perfil", id: p.id, campo: "edad" });
-    }
+  // Esquemas 1 y 2: la edad exacta, de 18 a 100 (la migración 3 la cambia por la marca, D146). En el 3 la forma exige
+  // `mayorDeEdad: true` y la edad no puede venir: la app no la guarda, y si entrara quedaría guardada.
+  for (const p of datos.perfil as { id: string; edad?: unknown }[]) {
+    const fuera =
+      version <= 2 ? !Number.isInteger(p.edad) || !entre(p.edad, EDAD_MIN, EDAD_MAX) : Object.hasOwn(p, "edad");
+    if (fuera) throw new ErrorImportacion("ARGFIT-D2-RANGO", { tabla: "perfil", id: p.id, campo: "edad" });
   }
   for (const a of datos.ajustesEjercicio as {
     ejercicioId: string;
@@ -746,11 +772,17 @@ function validarActual(datos: DatosPorTabla, version: VersionEsquema, ahora = Da
 
 /** Todo lo de arriba con la forma y el vocabulario del esquema 1 (un archivo viejo, antes de migrarlo). */
 export const validarActualV1: Validador = (datos, ahora) => validarActual(datos, 1, ahora);
-/** Todo lo de arriba con el esquema 2 (D113 a D115): lo que queda después de migrar, y un archivo nuevo. */
+/** Todo lo de arriba con el esquema 2 (D113 a D115): un archivo de antes de D146, antes de migrarlo. */
 export const validarActualV2: Validador = (datos, ahora) => validarActual(datos, 2, ahora);
+/** Todo lo de arriba con el esquema 3 (D146): lo que queda después de migrar, y un archivo nuevo. */
+export const validarActualV3: Validador = (datos, ahora) => validarActual(datos, 3, ahora);
 
 /** El validador de cada versión del esquema: ids, referencias y rangos, con la forma y el vocabulario de esa versión. */
-export const VALIDADORES: Readonly<Record<number, Validador>> = { 1: validarActualV1, 2: validarActualV2 };
+export const VALIDADORES: Readonly<Record<number, Validador>> = {
+  1: validarActualV1,
+  2: validarActualV2,
+  3: validarActualV3,
+};
 
 /**
  * Tamaño máximo del archivo: 50 MB `[SUPUESTO]` (TASK-D2-08). Un año de datos pesa ≈ 1,5 MB, así que alcanza para más de
@@ -903,7 +935,7 @@ const avisoPermitido = (aviso: unknown, ahora: number): aviso is { version: unkn
  * La fecha de alta para recalcular los puntajes (Disciplina mide desde ella, DES-D3-02): la del aviso del `meta.inicio` del
  * archivo si es válida (`fechaDeAvisoValida`), aunque el inicio se descarte por la versión del aviso (TASK-D2-08). Si el
  * inicio no trae una fecha válida (otra fecha, aviso nulo, sin aviso o sin inicio), la del aviso aceptado del perfil, ya
- * validado en `validarRangos`: `guardarEdad` crea el perfil con el mismo aviso del inicio y `aceptarAviso` pisa los dos
+ * validado en `validarRangos`: `guardarMayorDeEdad` crea el perfil con el mismo aviso del inicio y `aceptarAviso` pisa los dos
  * juntos, así en un respaldo de la app las dos fechas son la misma. La suciedad de `meta` no cambia ninguna tabla. Sin
  * ninguna de las dos (sin perfil), null.
  */
@@ -942,7 +974,7 @@ const igualAlVacio = (valor: unknown, vacio: unknown): boolean =>
   Array.isArray(vacio) ? Array.isArray(valor) && valor.length === 0 : valor === vacio;
 
 /**
- * Si el perfil del archivo respalda la pregunta `c` como respondida (TASK-D2-08). `guardarEdad` crea el perfil con
+ * Si el perfil del archivo respalda la pregunta `c` como respondida (TASK-D2-08). `guardarMayorDeEdad` crea el perfil con
  * `PERFIL_VACIO` y `responderPerfil` guarda una respuesta solo si pasa `validarRespuesta`: el valor de `PERFIL_VACIO` de un
  * campo es "sin responder" cuando no es una respuesta válida (objetivo, nivel y lugar vacíos, equipo, zonas y condiciones
  * vacíos, 0 días, 0 minutos). Donde el valor vacío también es una respuesta (sexo y horario vacíos, "no" a trabajar

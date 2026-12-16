@@ -1,4 +1,5 @@
 // REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · TST-F1-036 · TASK-D1-05 · REQ-F1-24 · TST-F1-118 · TASK-F1-18
+// REQ-F9-15 · TST-F9-071 · TASK-D2-10
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -29,7 +30,7 @@ const TODAS = [
 const perfil = (o: Partial<Perfil> = {}): Perfil => ({
   id: "yo",
   avisoAceptado: { version: AVISO_VERSION, fecha: 1 },
-  edad: 30,
+  mayorDeEdad: true,
   objetivo: "fuerza",
   experiencia: "intermedio",
   lugar: "gimnasio",
@@ -52,6 +53,11 @@ const completo = (o: Partial<EstadoInicio> = {}): EstadoInicio => ({
   recomendacionVista: null,
   ...o,
 });
+/** Un perfil como lo deja la migración 3 con una edad que no era de 18 a 100: sin la marca y sin el número. */
+const sinMarca = (): Perfil => {
+  const { mayorDeEdad: _marca, ...resto } = perfil();
+  return resto as Perfil;
+};
 const conSi = { id: "apt-si", fecha: 2, respuestas: [true], vistoBuenoMedico: false };
 
 const casos: [string, EstadoInicio][] = [
@@ -66,6 +72,8 @@ const casos: [string, EstadoInicio][] = [
   ["perfil sin responder", completo({ respondidas: [] })],
   ["perfil a medias", completo({ respondidas: TODAS.slice(0, 4) })],
   ["aptitud vencida", completo({ aptitudVencida: true })],
+  // Un perfil que la migración 3 dejó sin la marca (tenía una edad inválida): se vuelve a pedir la edad (D146).
+  ["perfil sin la marca", completo({ perfil: sinMarca() })],
 ];
 
 describe("inicioPideAlgo (REQ-F1-01, REQ-F1-06, REQ-F1-11)", () => {
@@ -82,7 +90,7 @@ describe("inicioPideAlgo (REQ-F1-01, REQ-F1-06, REQ-F1-11)", () => {
   it.each(casos)("TST-F1-036 equivale a lo que muestra Inicio: %s", (_nombre, estado) => {
     const servicios: ServiciosInicio = {
       aceptarAviso: vi.fn(),
-      guardarEdad: vi.fn(),
+      guardarMayorDeEdad: vi.fn(),
       guardarAptitud: vi.fn(),
       marcarRecomendacionVista: vi.fn(),
       responderPerfil: vi.fn(),
@@ -105,7 +113,7 @@ describe("la aptitud vencida en el inicio (REQ-F1-24, TASK-F1-18)", () => {
   it("TST-F1-118 con la aptitud vencida Inicio muestra el cuestionario de aptitud en vez de la app", () => {
     const servicios: ServiciosInicio = {
       aceptarAviso: vi.fn(),
-      guardarEdad: vi.fn(),
+      guardarMayorDeEdad: vi.fn(),
       guardarAptitud: vi.fn(),
       marcarRecomendacionVista: vi.fn(),
       responderPerfil: vi.fn(),
@@ -119,5 +127,24 @@ describe("la aptitud vencida en el inicio (REQ-F1-24, TASK-F1-18)", () => {
     );
     expect(screen.getByRole("heading", { name: "Antes de entrenar" })).toBeInTheDocument();
     expect(screen.queryByText("HIJOS")).toBeNull();
+  });
+});
+
+describe("un perfil sin la marca de mayor de edad (D146, REQ-F9-15)", () => {
+  it("TST-F9-071 el inicio no está completo y Inicio vuelve a preguntar la edad, con los demás datos intactos", () => {
+    const estado = completo({ perfil: sinMarca() });
+    expect(inicioPideAlgo(estado)).toBe(true);
+    expect(inicioCompleto(estado)).toBe(false);
+    const servicios: ServiciosInicio = {
+      aceptarAviso: vi.fn(),
+      guardarMayorDeEdad: vi.fn(),
+      guardarAptitud: vi.fn(),
+      marcarRecomendacionVista: vi.fn(),
+      responderPerfil: vi.fn(),
+    };
+    render(createElement(Inicio, { estado, servicios, conResumenInicial: false }, createElement("p", null, "HIJOS")));
+    expect(screen.getByLabelText(/tu edad/i)).toBeInTheDocument();
+    expect(screen.queryByText("HIJOS")).toBeNull();
+    expect(servicios.guardarMayorDeEdad).not.toHaveBeenCalled();
   });
 });

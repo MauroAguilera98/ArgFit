@@ -1,4 +1,5 @@
 // REQ-F9-14 · TST-F9-056 · TASK-D2-08 · REQ-F1-24 · TST-F1-115 · TST-F1-116 · TST-F1-119 · TST-F1-120 · TST-F1-121 · TASK-F1-18
+// REQ-F9-15 · TST-F9-067 · TST-F9-068 · TASK-D2-10
 // REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-005 · TST-F1-010 · TST-F1-017 · TST-F1-019 · REQ-F1-07 · TST-F1-020 · TST-F1-021 · TASK-F1-01 · TASK-F1-02 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TASK-F1-11 · TST-F1-102 · TST-F1-104 · TASK-F1-15
 // Escrituras y lecturas del inicio (DES-F1-01, DES-F1-02, DES-F1-03). Todo pasa por `escribir()`; cada respuesta se
 // guarda en su propia transacción junto con la marca de "respondida" (nunca un perfil a medias marcado como listo).
@@ -102,7 +103,7 @@ export async function aceptarAviso(db: ArgFitDb, generacion: number, version: st
 }
 
 /**
- * Las respuestas con que `guardarEdad` crea el perfil, antes de responder nada. La importación las usa para sacar del inicio
+ * Las respuestas con que `guardarMayorDeEdad` crea el perfil, antes de responder nada. La importación las usa para sacar del inicio
  * una pregunta marcada como respondida cuyo campo sigue en este valor sin ser una respuesta válida (TASK-D2-08).
  */
 export const PERFIL_VACIO = {
@@ -120,16 +121,28 @@ export const PERFIL_VACIO = {
   unidades: "kg" as const,
 };
 
-/** Guarda la edad y crea el perfil con el aviso. Sin aviso aceptado o con una edad fuera de 18 a 100, no guarda nada. */
-export async function guardarEdad(db: ArgFitDb, generacion: number, edad: number, _fecha: Instante): Promise<void> {
+/**
+ * Con una edad de 18 a 100, crea el perfil con el aviso o, si ya existe, le pone la marca `mayorDeEdad` (D146, REQ-F9-15).
+ * La edad se recibe solo para validarla: no se guarda en ninguna tabla (si un perfil viejo todavía la tuviera, se saca).
+ * Sin aviso aceptado o con una edad fuera de 18 a 100, no guarda nada.
+ */
+export async function guardarMayorDeEdad(
+  db: ArgFitDb,
+  generacion: number,
+  edad: number,
+  _fecha: Instante,
+): Promise<void> {
   if (!Number.isInteger(edad) || edad < EDAD_MIN || edad > EDAD_MAX) throw new RangeError("ARGFIT-F1-EDAD");
   await escribir(db, [db.perfil], { generacion }, async () => {
     const meta = await leerMeta(db);
     if (meta.aviso === null) throw new Error("ARGFIT-F1-AVISO");
     const perfil = await db.perfil.get("yo");
-    await db.perfil.put(
-      perfil === undefined ? { id: "yo", avisoAceptado: meta.aviso, edad, ...PERFIL_VACIO } : { ...perfil, edad },
-    );
+    if (perfil === undefined) {
+      await db.perfil.put({ id: "yo", avisoAceptado: meta.aviso, mayorDeEdad: true, ...PERFIL_VACIO });
+      return;
+    }
+    const { edad: _vieja, ...resto } = perfil as Perfil & { edad?: unknown };
+    await db.perfil.put({ ...resto, mayorDeEdad: true });
   });
 }
 

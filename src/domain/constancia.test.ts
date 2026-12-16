@@ -101,7 +101,7 @@ describe("semanas en pausa en la constancia (REQ-F10-11)", () => {
     id: `pausa-${semanaDesde}`,
     semanaDesde,
     semanaHasta,
-    motivo: "",
+    motivo: "" as const,
     terminoAntes: false,
   });
 

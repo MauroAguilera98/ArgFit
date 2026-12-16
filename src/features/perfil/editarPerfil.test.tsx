@@ -1,4 +1,5 @@
 // REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-10 · TST-F1-071 · TASK-D4-47 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · TASK-D4-51 · TASK-D4-53 · TST-F1-083 · TST-F1-084 · DES-D4-36 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TST-F1-097 · TASK-F1-14 · DES-F1-08 · TASK-D4-61 · REQ-F1-03 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15 · TASK-D4-74
+// REQ-F9-15 · TST-F9-068 · TASK-D2-10
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -17,7 +18,7 @@ const SI_MAREOS = [false, false, false, false, true, false, false];
 const perfilBase = (o: Partial<Perfil> = {}): Perfil => ({
   id: "yo",
   avisoAceptado: { version: "1", fecha: 1 },
-  edad: 30,
+  mayorDeEdad: true,
   objetivo: "equilibrado",
   experiencia: "intermedio",
   lugar: "gimnasio",
@@ -40,7 +41,7 @@ const aptitud = (id: string, respuestas: boolean[], vistoBuenoMedico = false): A
 });
 const servicios = (o: Partial<ServiciosPerfil> = {}): ServiciosPerfil => ({
   responder: vi.fn().mockResolvedValue(undefined),
-  guardarEdad: vi.fn().mockResolvedValue(undefined),
+  guardarMayorDeEdad: vi.fn().mockResolvedValue(undefined),
   sacarZonas: vi.fn().mockResolvedValue(undefined),
   confirmarVistoBueno: vi.fn().mockResolvedValue(undefined),
   guardarAptitud: vi.fn().mockResolvedValue(undefined),
@@ -219,24 +220,41 @@ describe("editar datos del perfil (REQ-F1-07)", () => {
       expect(ejercicioPorId(id)?.cargaAltaPara).toContain("lumbar");
   });
 
-  it("TST-F1-022 al editar la edad y escribir 16 se rechaza y se conserva la anterior", async () => {
+  it("TST-F1-022 TST-F9-068 al editar la edad y escribir 16 se rechaza y se conserva la marca de mayor de edad", async () => {
     const s = servicios();
     render(<EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={s} />);
     cambiar("edad");
     fireEvent.change(screen.getByLabelText("Tu edad"), { target: { value: "16" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
     expect(screen.getByRole("alert")).toHaveTextContent("18 a 100");
-    expect(s.guardarEdad).not.toHaveBeenCalled();
-    expect(screen.getByText("Edad").closest("li")).toHaveTextContent("30");
+    expect(s.guardarMayorDeEdad).not.toHaveBeenCalled();
+    expect(screen.getByText("Edad").closest("li")).toHaveTextContent("Mayor de edad");
   });
 
-  it("TST-F1-022 una edad válida se guarda por el servicio", async () => {
+  it("TST-F9-068 la edad se muestra como 'Mayor de edad', sin número, y el campo para cambiarla arranca vacío", () => {
+    const s = servicios();
+    render(<EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={s} />);
+    const fila = screen.getByText("Edad").closest("li");
+    expect(fila).toHaveTextContent("Mayor de edad");
+    expect(fila?.textContent ?? "").not.toMatch(/\d/);
+    cambiar("edad");
+    expect(screen.getByLabelText("Tu edad")).toHaveValue("");
+    // Fuera de formato, 0 o 101: el mismo mensaje de siempre y no se llama al servicio.
+    for (const valor of ["", "0", "101", "25,5"]) {
+      fireEvent.change(screen.getByLabelText("Tu edad"), { target: { value: valor } });
+      fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+      expect(screen.getByRole("alert")).toHaveTextContent("La edad va de 18 a 100 años.");
+    }
+    expect(s.guardarMayorDeEdad).not.toHaveBeenCalled();
+  });
+
+  it("TST-F1-022 TST-F9-068 una edad válida va al servicio, que guarda solo la marca", async () => {
     const s = servicios();
     render(<EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={s} />);
     cambiar("edad");
     fireEvent.change(screen.getByLabelText("Tu edad"), { target: { value: "31" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
-    await waitFor(() => expect(s.guardarEdad).toHaveBeenCalledWith(31));
+    await waitFor(() => expect(s.guardarMayorDeEdad).toHaveBeenCalledWith(31));
   });
 
   it("TST-F1-023 cambiar las unidades a lb guarda solo `unidades` por el mismo camino del cuestionario", async () => {

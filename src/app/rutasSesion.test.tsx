@@ -50,7 +50,7 @@ type Perfil = NonNullable<EstadoInicio["perfil"]>;
 const perfil = (o: Partial<Perfil> = {}): Perfil => ({
   id: "yo",
   avisoAceptado: { version: "1", fecha: HOY },
-  edad: 30,
+  mayorDeEdad: true,
   objetivo: "fuerza",
   experiencia: "intermedio",
   lugar: "gimnasio",

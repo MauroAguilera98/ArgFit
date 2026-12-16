@@ -1375,7 +1375,7 @@ describe("misiones escondidas y XP por bloque, por el camino real (REQ-F8-11, DE
         perfil: {
           id: "yo",
           avisoAceptado: { version: "1", fecha: 1 },
-          edad: 30,
+          mayorDeEdad: true,
           objetivo: "fuerza",
           experiencia: "intermedio",
           lugar: "gimnasio",
@@ -1447,7 +1447,7 @@ describe("misiones escondidas y XP por bloque, por el camino real (REQ-F8-11, DE
         perfil: {
           id: "yo",
           avisoAceptado: { version: "1", fecha: 1 },
-          edad: 30,
+          mayorDeEdad: true,
           objetivo: "fuerza",
           experiencia: "intermedio",
           lugar: "gimnasio",
@@ -1507,7 +1507,7 @@ describe("misiones escondidas y XP por bloque, por el camino real (REQ-F8-11, DE
           perfil: {
             id: "yo",
             avisoAceptado: { version: "1", fecha: 1 },
-            edad: 30,
+            mayorDeEdad: true,
             objetivo: "fuerza",
             experiencia: "intermedio",
             lugar: "gimnasio",
@@ -1883,7 +1883,7 @@ describe("terminar con una sola lectura del historial (TASK-F5-22)", () => {
         perfil: {
           id: "yo",
           avisoAceptado: { version: "1", fecha: 1 },
-          edad: 30,
+          mayorDeEdad: true,
           objetivo: "fuerza",
           experiencia: "intermedio",
           lugar: "gimnasio",

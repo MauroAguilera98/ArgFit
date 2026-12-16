@@ -52,7 +52,7 @@ const AHORA = local(2026, 12, 3);
 const perfil = (): Perfil => ({
   id: "yo",
   avisoAceptado: { version: "1", fecha: local(2026, 1, 1) },
-  edad: 30,
+  mayorDeEdad: true,
   objetivo: "fuerza",
   experiencia: "intermedio",
   lugar: "gimnasio",

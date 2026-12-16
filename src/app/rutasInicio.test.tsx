@@ -16,7 +16,7 @@ vi.mock("../features/inicio/Inicio", async (importarOriginal) => {
 
 import { AVISO_VERSION } from "../catalogo/aviso";
 import { crearDb, leerGeneracion, NOMBRE_BASE } from "../data/db";
-import { aceptarAviso, guardarAptitud, guardarEdad, leerEstadoInicio, responderPerfil } from "../data/inicio";
+import { aceptarAviso, guardarAptitud, guardarMayorDeEdad, leerEstadoInicio, responderPerfil } from "../data/inicio";
 import { empezarSesion } from "../data/sesiones";
 import { ultimaAptitud } from "../domain/aptitud";
 import { ZONA_NINGUNA } from "../domain/puedeEntrenar";
@@ -37,7 +37,7 @@ async function sembrar(completo: boolean, comoHombre = false, aptitudEn = Date.n
   const g = await leerGeneracion(db);
   if (completo) {
     await aceptarAviso(db, g, AVISO_VERSION, 1);
-    await guardarEdad(db, g, 30, 1);
+    await guardarMayorDeEdad(db, g, 30, 1);
     // TASK-F1-18: por omisión, una respuesta de hoy (reloj fijo); la del instante 1 (1970) ya venció.
     await guardarAptitud(db, g, [false, false, false, false, false, false, false], aptitudEn, "a", comoHombre);
     const r = [

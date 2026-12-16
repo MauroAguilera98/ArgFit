@@ -1,4 +1,5 @@
 // REQ-F9-14 · TST-F9-055 · TST-F9-057 · TASK-D2-08
+// REQ-F9-15 · TST-F9-069 · TASK-D2-10
 // REQ-F8-01 · REQ-F8-02 · REQ-F8-07 · REQ-F7-12 · REQ-F11-01 · TST-F8-003 · TST-F8-004 · TST-F8-005 · TST-F8-006 · TST-F8-018 · TST-F5-017 · TST-F7-030 · TST-F7-031 · TST-F11-002 · TASK-F8-01 · TASK-F7-01 · TASK-F11-01 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F8-11 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TASK-F8-04 · TASK-D1-07
 // REQ-F5-09 · TST-F5-104 · TASK-F5-22
 // Escrituras y lecturas del progreso (D2): lista de misiones de cada día, misiones cumplidas, y las marcas del festejo y de
@@ -23,7 +24,7 @@ import type { Marca } from "../domain/personaje";
 import { hayCorteDolor } from "../domain/progresion/bajadas";
 import { ZONA_OTRA, zonasDolorNoDeclaradas, zonasDolorVigentes } from "../domain/progresion/zonas";
 import { sugerirRetest } from "../domain/retest";
-import { terminarPausaAntes, validarPausa } from "../domain/semana";
+import { esMotivoPausa, terminarPausaAntes, validarPausa } from "../domain/semana";
 import { diaLogico, diasEntre, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
 import type { DiaLogico, Instante, MisionesDia, Pausa, Sesion } from "../domain/tipos";
 import type { MisionCumplida } from "../domain/xp";
@@ -430,6 +431,8 @@ export function guardarPausa(
   p: Pick<Pausa, "id" | "semanaDesde" | "semanaHasta" | "motivo">,
   ahora: Instante,
 ): Promise<void> {
+  // D146: el motivo es uno de los códigos (o "" sin motivo), nunca texto libre.
+  if (!esMotivoPausa(p.motivo)) return Promise.reject(new RangeError("ARGFIT-F8-MOTIVO"));
   return escribir(db, [db.pausas], { generacion }, async () => {
     const r = validarPausa(p, await db.pausas.toArray(), ahora);
     if (!r.ok) throw new ErrorPausa(r.motivo);

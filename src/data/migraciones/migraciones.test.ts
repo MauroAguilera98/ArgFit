@@ -1,3 +1,4 @@
+// REQ-F9-15 · TST-F9-070 · TST-F9-071 · TASK-D2-10
 // REQ-F9-06 · TST-F9-013 · TST-F9-014 · TST-F9-015 · TASK-D2-06 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-060 · TST-F1-066 · TASK-F1-08
 import "fake-indexeddb/auto";
 import Dexie from "dexie";
@@ -15,6 +16,7 @@ import {
   MIGRACIONES,
   type Migracion,
   migrarAe2,
+  migrarAe3,
   migrarDentroDelUpgrade,
   migrarHasta,
 } from "./index";
@@ -77,12 +79,13 @@ function abrirComoV2(nombre: string, migracion: Migracion) {
   return db;
 }
 
-/** Base de prueba "versión 3" sobre una base que ya está en la 2: mismo esquema y un upgrade con la migración dada. */
-function abrirComoV3(nombre: string, migracion: Migracion) {
+/** Base de prueba "versión 4" sobre una base que ya está en la 3 (la app de hoy): mismo esquema y un upgrade con la migración dada. */
+function abrirComoV4(nombre: string, migracion: Migracion) {
   const db = registrar(new Dexie(nombre));
   db.version(1).stores({ ...ESQUEMA_V1 });
   db.version(2).stores({});
-  db.version(3)
+  db.version(3).stores({});
+  db.version(4)
     .stores({})
     .upgrade((tx) => migrarDentroDelUpgrade(tx, migracion));
   return db;
@@ -201,7 +204,7 @@ describe("migrarAeN en cadena (REQ-F9-06)", () => {
     }
     // e1 → 2: las tablas que la migración 2 no toca quedan iguales, fila por fila (DES-D2-08).
     const e1 = fixture(1);
-    const migrado1 = migrarHasta(e1.datos, 1);
+    const migrado1 = migrarHasta(e1.datos, 1, 2);
     for (const tabla of NOMBRES_TABLAS.filter((t) => !["meta", "perfil", "ejerciciosPropios", "sesiones"].includes(t)))
       expect(migrado1[tabla], tabla).toEqual(e1.datos[tabla]);
   });
@@ -385,13 +388,13 @@ describe("upgrade real con fake-indexeddb (DES-D2-05)", () => {
     const nombre = nombreNuevo();
     await sembrarV1(nombre, e1.datos);
 
-    // La pestaña vieja es la app de hoy (versión 2); la nueva, una versión 3 de prueba.
+    // La pestaña vieja es la app de hoy (versión 3); la nueva, una versión 4 de prueba.
     const pestanaVieja = registrar(crearDb(nombre));
     let avisos = 0;
     alCambiarVersion(pestanaVieja, () => avisos++);
     await pestanaVieja.open();
 
-    const pestanaNueva = abrirComoV3(nombre, aV2);
+    const pestanaNueva = abrirComoV4(nombre, aV2);
     await pestanaNueva.open(); // migra: la vieja recibe versionchange
     expect(avisos).toBe(1);
     expect(pestanaVieja.isOpen()).toBe(false);
@@ -533,32 +536,35 @@ describe("migrarAe2 (DES-D2-08)", () => {
 
   it("TST-F1-059 está en la cadena: importar o abrir datos del esquema 1 pasa por migrarAe2", () => {
     expect(MIGRACIONES[2]).toBe(migrarAe2);
-    expect(ESQUEMA_ACTUAL).toBe(2);
-    expect(migrarHasta(v1ConCombinada(), 1)).toEqual(migrarAe2(v1ConCombinada()));
+    expect(migrarHasta(v1ConCombinada(), 1, 2)).toEqual(migrarAe2(v1ConCombinada()));
+    // Y después la 3 (D146): un archivo del esquema 1 pasa por las dos, en orden.
+    expect(migrarHasta(v1ConCombinada(), 1)).toEqual(migrarAe3(migrarAe2(v1ConCombinada())));
   });
 });
 
-describe("upgrade real de la versión 1 a la 2 (DES-D2-08)", () => {
-  it("TST-F1-059 una base v1 con la zona combinada en todos los lugares abre con la app en la versión 2, separada, sin perder ni duplicar filas", async () => {
+describe("upgrade real de la versión 1 a la actual (DES-D2-08, DES-D2-11)", () => {
+  it("TST-F1-059 una base v1 con la zona combinada en todos los lugares abre con la app en la versión actual, separada, sin perder ni duplicar filas", async () => {
     const v1 = v1ConCombinada();
     const nombre = nombreNuevo();
     await sembrarV1(nombre, v1);
 
     const db = registrar(crearDb(nombre));
     await abrirBase(db);
-    expect(db.verno).toBe(2);
+    expect(db.verno).toBe(ESQUEMA_ACTUAL);
     const leido: ArchivoDatos["datos"] = {};
     for (const tabla of NOMBRES_TABLAS) leido[tabla] = await db.table(tabla).toArray();
-    // Lo mismo que la migración pura, tabla por tabla (sin importar el orden en que las devuelve IndexedDB).
-    expect(canonico(leido)).toEqual(canonico(migrarAe2(v1)));
+    // Lo mismo que la cadena pura (2 y después 3), tabla por tabla (sin importar el orden en que las devuelve IndexedDB).
+    expect(canonico(leido)).toEqual(canonico(migrarHasta(v1, 1)));
     for (const tabla of NOMBRES_TABLAS) expect(leido[tabla]?.length, tabla).toBe(v1[tabla]?.length);
     expect((await db.perfil.get("yo"))?.zonasSensibles).toEqual(["hombro", "codo", "muñeca", "rodilla"]);
     expect((await db.perfil.get("yo")) as unknown as Record<string, unknown>).toMatchObject({
       seriesAproximacion: true,
       condiciones: [],
       horaEntrenamiento: "",
+      mayorDeEdad: true,
     });
-    expect((await db.meta.get("esquema"))?.valor).toBe(2);
+    expect(await db.perfil.get("yo")).not.toHaveProperty("edad");
+    expect((await db.meta.get("esquema"))?.valor).toBe(ESQUEMA_ACTUAL);
   });
 
   it("TST-F1-060 si el upgrade falla a mitad, la base queda en la versión 1 con la zona combinada y la app ofrece exportar los datos tal como estaban", async () => {
@@ -584,11 +590,159 @@ describe("upgrade real de la versión 1 a la 2 (DES-D2-08)", () => {
     expect(filaDe(exportables, "perfil").zonasSensibles).toContain(COMBINADA);
   });
 
-  it("TST-F1-059 una base nueva nace en la versión 2 con meta.esquema = 2, sin pasar por la migración", async () => {
+  it("TST-F1-059 una base nueva nace en la versión actual (3) con meta.esquema = 3, sin pasar por la migración", async () => {
     const db = registrar(crearDb(nombreNuevo()));
     await abrirBase(db);
-    expect(db.verno).toBe(2);
-    expect((await db.meta.get("esquema"))?.valor).toBe(2);
+    expect(db.verno).toBe(3);
+    expect((await db.meta.get("esquema"))?.valor).toBe(3);
     expect((await db.meta.toArray()).map((f) => f.clave).sort()).toEqual(["esquema", "generacion"]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Migración 3 (DES-D2-11, D146): sin la edad exacta del perfil ni el motivo de pausa como texto libre.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Datos del esquema 2 (e2) con una pausa por cada caso de motivo y un campo que el código no conoce en el perfil. */
+function v2ConMotivos(): ArchivoDatos["datos"] {
+  const e2 = structuredClone(fixture(2).datos);
+  const perfil = e2.perfil?.[0] as Record<string, unknown>;
+  perfil.seriesAproximacion = true; // campo opcional: la migración no lo pierde
+  const base = e2.pausas?.[0] as Record<string, unknown>;
+  e2.pausas = [
+    { ...base, id: "p-texto", motivo: "Me operé la rodilla, vuelvo en marzo" },
+    { ...base, id: "p-vacio", motivo: "" },
+    { ...base, id: "p-codigo", motivo: "viaje" },
+    { ...base, id: "p-mayuscula", motivo: "Viaje" },
+  ];
+  return e2;
+}
+
+/** Siembra una base en la versión 2 (con el esquema de producción de las versiones 1 y 2) y la deja cerrada. */
+async function sembrarV2(nombre: string, datos: ArchivoDatos["datos"]) {
+  const db = new Dexie(nombre);
+  db.version(1).stores({ ...ESQUEMA_V1 });
+  db.version(2).stores({ ...ESQUEMA_V1 });
+  await db.open();
+  await db.transaction("rw", db.tables, async () => {
+    for (const t of db.tables) {
+      await t.clear();
+      await t.bulkAdd(datos[t.name] ?? []);
+    }
+  });
+  db.close();
+}
+
+describe("migrarAe3 (DES-D2-11, D146)", () => {
+  it("TST-F9-070 cambia la edad del perfil por la marca de mayor de edad, sin el número, y cada motivo de pausa por su código", () => {
+    const v2 = v2ConMotivos();
+    const antes = structuredClone(v2);
+    const despues = migrarAe3(v2);
+    expect(v2).toEqual(antes); // no toca la entrada
+    const perfil = filaDe(despues, "perfil");
+    expect(perfil.mayorDeEdad).toBe(true);
+    expect(perfil).not.toHaveProperty("edad");
+    // Ningún otro campo del perfil cambia (también el opcional que el código no lista).
+    const { edad: _edad, ...restoAntes } = filaDe(antes, "perfil");
+    const { mayorDeEdad: _marca, ...restoDespues } = perfil;
+    expect(restoDespues).toEqual(restoAntes);
+    // El texto libre pasa a "otro" sin conservarlo; vacío sigue "Sin motivo"; un código queda igual.
+    const motivos = Object.fromEntries(
+      (despues.pausas as { id: string; motivo: string }[]).map((p) => [p.id, p.motivo] as const),
+    );
+    expect(motivos).toEqual({ "p-texto": "otro", "p-vacio": "", "p-codigo": "viaje", "p-mayuscula": "otro" });
+    expect(JSON.stringify(despues)).not.toContain("rodilla, vuelvo");
+    expect(metaDe(despues, "esquema")).toBe(3);
+    // Las demás tablas quedan iguales, fila por fila, y ninguna cambia de cantidad.
+    for (const tabla of NOMBRES_TABLAS) {
+      expect(despues[tabla]?.length, tabla).toBe(antes[tabla]?.length);
+      if (!["meta", "perfil", "pausas"].includes(tabla)) expect(despues[tabla], tabla).toEqual(antes[tabla]);
+    }
+    // Las demás filas de meta, también.
+    const sinEsquema = (d: ArchivoDatos["datos"]) =>
+      (d.meta as { clave: string }[]).filter((f) => f.clave !== "esquema");
+    expect(sinEsquema(despues)).toEqual(sinEsquema(antes));
+  });
+
+  it("TST-F9-070 lo migrado desde el fixture e2 pasa la validación del esquema 3 y es el e3, salvo el motivo de la pausa", () => {
+    const migrado = migrarHasta(fixture(2).datos, 2);
+    expect(() => VALIDADORES[3]?.(migrado)).not.toThrow();
+    const e3 = fixture(3).datos;
+    expect({ ...migrado, pausas: [] }).toEqual({ ...e3, pausas: [] });
+    // e2 trae "Gripe" (texto libre): pasa a "otro"; el e3, hecho con la app nueva, eligió "enfermedad".
+    expect((migrado.pausas as { motivo: string }[]).map((p) => p.motivo)).toEqual(["otro"]);
+    expect(JSON.stringify(migrado)).not.toContain('"edad"');
+  });
+
+  it("TST-F9-071 con una edad que no es de 18 a 100 (una fila dañada) se borra el número y no se pone la marca: la app vuelve a pedir la edad", () => {
+    for (const edad of [17, 101, 25.5, "30", null]) {
+      const v2 = v2ConMotivos();
+      filaDe(v2, "perfil").edad = edad;
+      const perfil = filaDe(migrarAe3(v2), "perfil");
+      expect(perfil, String(edad)).not.toHaveProperty("edad");
+      expect(perfil, String(edad)).not.toHaveProperty("mayorDeEdad");
+    }
+    // Un motivo que no es texto (dañado) queda "Sin motivo".
+    const v2 = v2ConMotivos();
+    filaDe(v2, "pausas").motivo = 7;
+    expect(filaDe(migrarAe3(v2), "pausas").motivo).toBe("");
+  });
+
+  it("TST-F9-070 es idempotente: aplicarla otra vez no cambia nada y sobre el e3 no reescribe ninguna tabla salvo meta", () => {
+    const una = migrarAe3(v2ConMotivos());
+    const dos = migrarAe3(una);
+    expect(dos).toEqual(una);
+    for (const tabla of NOMBRES_TABLAS) expect(dos[tabla], tabla).toBe(una[tabla]);
+    const e3 = fixture(3).datos;
+    expect(migrarAe3(e3)).toEqual(e3);
+    expect(MIGRACIONES[3]).toBe(migrarAe3);
+    expect(ESQUEMA_ACTUAL).toBe(3);
+  });
+});
+
+describe("upgrade real de la versión 2 a la 3 (DES-D2-11, D146)", () => {
+  it("TST-F9-070 una base v2 abre con la app en la versión 3 con la marca, sin la edad ni el texto libre, y sin perder ni duplicar filas", async () => {
+    const v2 = v2ConMotivos();
+    const nombre = nombreNuevo();
+    await sembrarV2(nombre, v2);
+
+    const db = registrar(crearDb(nombre));
+    await abrirBase(db);
+    expect(db.verno).toBe(3);
+    const leido: ArchivoDatos["datos"] = {};
+    for (const tabla of NOMBRES_TABLAS) leido[tabla] = await db.table(tabla).toArray();
+    expect(canonico(leido)).toEqual(canonico(migrarAe3(v2)));
+    for (const tabla of NOMBRES_TABLAS) expect(leido[tabla]?.length, tabla).toBe(v2[tabla]?.length);
+    const perfil = (await db.perfil.get("yo")) as unknown as Record<string, unknown>;
+    expect(perfil.mayorDeEdad).toBe(true);
+    expect(perfil).not.toHaveProperty("edad");
+    expect((await db.pausas.toArray()).map((p) => p.motivo).sort()).toEqual(["", "otro", "otro", "viaje"]);
+    expect((await db.meta.get("esquema"))?.valor).toBe(3);
+  });
+
+  it("TST-F9-071 si el upgrade a la 3 falla a mitad, la base queda en la versión 2 con todo como estaba y se ofrece exportarla", async () => {
+    const v2 = v2ConMotivos();
+    const nombre = nombreNuevo();
+    await sembrarV2(nombre, v2);
+    // La migración real, y después un id repetido en `tests`: la escritura falla con perfil y pausas ya reescritos.
+    const rota: Migracion = (datos) => {
+      const m = migrarAe3(datos);
+      return { ...m, tests: [...(m.tests ?? []), ...(m.tests ?? []).slice(0, 1)] };
+    };
+    const resultado = await abrirConRespaldo(async () => {
+      const db = registrar(new Dexie(nombre));
+      db.version(1).stores({ ...ESQUEMA_V1 });
+      db.version(2).stores({});
+      db.version(3)
+        .stores({})
+        .upgrade((tx) => migrarDentroDelUpgrade(tx, rota));
+      await db.open();
+      return db;
+    }, nombre);
+    expect(resultado.estado).toBe("migracion-fallida");
+    if (resultado.estado !== "migracion-fallida") return;
+    registrar(resultado.respaldo);
+    expect(resultado.respaldo.verno).toBe(2);
+    expect(canonico(await leerTodoDinamico(resultado.respaldo))).toEqual(canonico(v2)); // nada migrado ni perdido
   });
 });

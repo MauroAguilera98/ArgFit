@@ -20,7 +20,7 @@ import {
   aceptarAviso,
   confirmarVistoBueno,
   guardarAptitud,
-  guardarEdad,
+  guardarMayorDeEdad,
   leerAptitudVencida,
   leerEstadoInicio,
   marcarRecomendacionVista,
@@ -50,32 +50,35 @@ describe("aviso y edad (REQ-F1-01, REQ-F1-02, REQ-F1-12)", () => {
   });
 
   it("TST-F1-002 sin aceptar el aviso no se guarda la edad ni nada del perfil", async () => {
-    await expect(guardarEdad(db, gen, 30, 6_000)).rejects.toThrow();
+    await expect(guardarMayorDeEdad(db, gen, 30, 6_000)).rejects.toThrow();
     expect(await db.perfil.count()).toBe(0);
     expect((await leerEstadoInicio(db)).aviso).toBeNull();
   });
 
-  it("TST-F1-005 con 17 años no se crea ningún perfil ni respuesta; con 18 sí, con el aviso y la edad", async () => {
+  it("TST-F1-005 TST-F9-067 con 17 años no se crea ningún perfil ni respuesta; con 18 sí, con el aviso y la marca de mayor de edad, sin el número", async () => {
     await aceptarAviso(db, gen, "1", 5_000);
-    await expect(guardarEdad(db, gen, 17, 6_000)).rejects.toThrow();
-    for (const edad of [0, 101, 25.5, Number.NaN]) await expect(guardarEdad(db, gen, edad, 6_000)).rejects.toThrow();
+    await expect(guardarMayorDeEdad(db, gen, 17, 6_000)).rejects.toThrow();
+    for (const edad of [0, 101, 25.5, Number.NaN])
+      await expect(guardarMayorDeEdad(db, gen, edad, 6_000)).rejects.toThrow();
     expect(await db.perfil.count()).toBe(0);
     expect(await db.aptitud.count()).toBe(0);
-    await guardarEdad(db, gen, 18, 6_000);
+    await guardarMayorDeEdad(db, gen, 18, 6_000);
     const p = (await leerEstadoInicio(db)).perfil;
-    expect(p?.edad).toBe(18);
+    expect(p?.mayorDeEdad).toBe(true);
+    // D146: la edad exacta no está en ninguna fila de ninguna tabla.
+    expect(p).not.toHaveProperty("edad");
     expect(p?.avisoAceptado).toEqual({ version: "1", fecha: 5_000 });
   });
 
   it("TST-F1-003 una versión nueva del aviso se acepta sin borrar ningún dato anterior", async () => {
     await aceptarAviso(db, gen, "1", 5_000);
-    await guardarEdad(db, gen, 30, 6_000);
+    await guardarMayorDeEdad(db, gen, 30, 6_000);
     await responderPerfil(db, gen, { campo: "objetivo", valor: "fuerza" });
     await aceptarAviso(db, gen, "2", 9_000);
     const e = await leerEstadoInicio(db);
     expect(e.aviso).toEqual({ version: "2", fecha: 9_000 });
     expect(e.perfil?.avisoAceptado).toEqual({ version: "2", fecha: 9_000 });
-    expect(e.perfil?.edad).toBe(30);
+    expect(e.perfil?.mayorDeEdad).toBe(true);
     expect(e.perfil?.objetivo).toBe("fuerza");
     expect(e.respondidas).toEqual(["objetivo"]);
   });
@@ -89,7 +92,7 @@ describe("aviso y edad (REQ-F1-01, REQ-F1-02, REQ-F1-12)", () => {
 describe("aptitud y visto bueno (REQ-F1-03, REQ-F1-04)", () => {
   async function conPerfil() {
     await aceptarAviso(db, gen, "1", 5_000);
-    await guardarEdad(db, gen, 30, 6_000);
+    await guardarMayorDeEdad(db, gen, 30, 6_000);
   }
 
   it("TST-F1-007 con 7 'no' queda una fila de aptitud y el modo prudente apagado", async () => {
@@ -219,7 +222,7 @@ describe("aptitud y visto bueno (REQ-F1-03, REQ-F1-04)", () => {
 describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06)", () => {
   async function conPerfil() {
     await aceptarAviso(db, gen, "1", 5_000);
-    await guardarEdad(db, gen, 30, 6_000);
+    await guardarMayorDeEdad(db, gen, 30, 6_000);
   }
 
   it("TST-F1-017 cada respuesta se guarda al tocar, con las anteriores intactas, y queda en 'respondidas'", async () => {
@@ -227,7 +230,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06)", () => {
     await responderPerfil(db, gen, { campo: "objetivo", valor: "fuerza" });
     await responderPerfil(db, gen, { campo: "dias", valor: 3 });
     const e = await leerEstadoInicio(db);
-    expect(e.perfil).toMatchObject({ objetivo: "fuerza", diasPorSemana: 3, edad: 30 });
+    expect(e.perfil).toMatchObject({ objetivo: "fuerza", diasPorSemana: 3, mayorDeEdad: true });
     expect(e.respondidas).toEqual(["objetivo", "dias"]);
   });
 
@@ -272,7 +275,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06)", () => {
 describe("condiciones y horario guardados (REQ-F1-18, REQ-F1-19)", () => {
   const conPerfil = async () => {
     await aceptarAviso(db, gen, "1", 5_000);
-    await guardarEdad(db, gen, 30, 6_000);
+    await guardarMayorDeEdad(db, gen, 30, 6_000);
   };
 
   it("TST-F1-062 TST-F1-070 un perfil nuevo nace sin condiciones respondidas y sin horario", async () => {
@@ -324,7 +327,7 @@ describe("condiciones y horario guardados (REQ-F1-18, REQ-F1-19)", () => {
 describe("preferencia de series de aproximación (REQ-F1-16, DES-F1-05)", () => {
   async function conPerfil() {
     await aceptarAviso(db, gen, "1", 5_000);
-    await guardarEdad(db, gen, 30, 6_000);
+    await guardarMayorDeEdad(db, gen, 30, 6_000);
   }
 
   it("TST-F1-053 el nivel intermedio con la casilla marcada se guarda en una sola respuesta, con la preferencia en sí", async () => {
@@ -402,7 +405,7 @@ describe("preferencia de series de aproximación (REQ-F1-16, DES-F1-05)", () => 
 describe("minutos por sesión a medida (REQ-F1-22, DES-F1-08)", () => {
   async function conPerfil() {
     await aceptarAviso(db, gen, "1", 5_000);
-    await guardarEdad(db, gen, 30, 6_000);
+    await guardarMayorDeEdad(db, gen, 30, 6_000);
   }
 
   it("TST-F1-094 'Personalizado' con 90 guarda 90 y marca 'minutos' como respondida; 20 y 180 también se guardan", async () => {
@@ -440,7 +443,7 @@ describe("la aptitud vence: 8 semanas sin entrenar o un año (REQ-F1-24, TASK-F1
 
   async function conAptitud(fecha: number, respuestas = NO, id = "apt-vieja") {
     await aceptarAviso(db, gen, "1", fecha);
-    await guardarEdad(db, gen, 30, fecha);
+    await guardarMayorDeEdad(db, gen, 30, fecha);
     await guardarAptitud(db, gen, respuestas, fecha, id);
   }
   /** Una sesión como la deja la app; `n` días lógicos atrás. */

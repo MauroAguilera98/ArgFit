@@ -28,7 +28,7 @@ import type { Aptitud, Perfil } from "./tipos";
 const perfil = (o: Partial<Perfil> = {}): Perfil => ({
   id: "yo",
   avisoAceptado: { version: AVISO_VERSION, fecha: 1_000 },
-  edad: 30,
+  mayorDeEdad: true,
   objetivo: "",
   experiencia: "",
   lugar: "",
@@ -112,9 +112,13 @@ describe("puedeEntrenar (REQ-F1-06, DES-F1-03)", () => {
     expect(faltaParaEntrenar(dañado, [aptitud()])).toEqual(["aviso"]);
   });
 
-  it("TST-F1-018 una edad menor de 18 en el perfil (dato raro) tampoco habilita", () => {
-    expect(puedeEntrenar(perfil({ edad: 17 }), [aptitud()])).toBe(false);
-    expect(faltaParaEntrenar(perfil({ edad: 17 }), [aptitud()])).toEqual(["edad"]);
+  it("TST-F1-018 TST-F9-071 un perfil sin la marca de mayor de edad (dato raro) tampoco habilita: falta la edad", () => {
+    const sinMarca = { ...perfil(), mayorDeEdad: undefined } as unknown as Perfil; // fuera del tipo
+    expect(puedeEntrenar(sinMarca, [aptitud()])).toBe(false);
+    expect(faltaParaEntrenar(sinMarca, [aptitud()])).toEqual(["edad"]);
+    // Una edad vieja suelta en la fila no la reemplaza: cuenta solo la marca (D146).
+    const conEdadVieja = { ...sinMarca, edad: 30 } as unknown as Perfil;
+    expect(faltaParaEntrenar(conEdadVieja, [aptitud()])).toEqual(["edad"]);
   });
 
   it("TST-F1-104 la última aptitud sin la pregunta de embarazo y el sexo en 'mujer' o sin decir: falta la aptitud", () => {

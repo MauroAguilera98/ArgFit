@@ -29,7 +29,7 @@ const EJERCICIOS = ["press-banca", "sentadilla", "remo", "peso-muerto"] as const
 const perfil = (): Perfil => ({
   id: "yo",
   avisoAceptado: { version: "1", fecha: HOY - 400 * DIA },
-  edad: 30,
+  mayorDeEdad: true,
   objetivo: "fuerza",
   experiencia: "intermedio",
   lugar: "gimnasio",

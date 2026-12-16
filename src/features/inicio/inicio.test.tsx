@@ -46,7 +46,7 @@ afterEach(cleanup);
 const perfilBase = (o: Partial<PerfilGuardado> = {}): PerfilGuardado => ({
   id: "yo",
   avisoAceptado: { version: AVISO_VERSION, fecha: 1 },
-  edad: 30,
+  mayorDeEdad: true,
   objetivo: "",
   experiencia: "",
   lugar: "",
@@ -118,8 +118,9 @@ function Arnes({
         aviso: { version: AVISO_VERSION, fecha: 1 },
         perfil: x.perfil === null ? null : { ...x.perfil, avisoAceptado: { version: AVISO_VERSION, fecha: 1 } },
       })),
-    guardarEdad: async (edad) =>
-      setE((x) => ({ ...x, perfil: x.perfil === null ? perfilBase({ edad }) : { ...x.perfil, edad } })),
+    // Como `data/inicio.ts`: solo la marca, nunca el número (D146).
+    guardarMayorDeEdad: async () =>
+      setE((x) => ({ ...x, perfil: x.perfil === null ? perfilBase() : { ...x.perfil, mayorDeEdad: true } })),
     // Como `data/inicio.ts`: la fila nueva queda como la última y lleva `sinEmbarazo` solo si la pregunta no estuvo.
     guardarAptitud: async (respuestas, id, sinEmbarazo) =>
       setE((x) => ({
@@ -234,11 +235,11 @@ describe("aviso de salud y términos (REQ-F1-01, REQ-F1-12)", () => {
   });
 
   it("TST-F1-002 sin aceptar el aviso, la app no muestra ninguna otra pantalla ni guarda nada del perfil", () => {
-    const guardarEdad = vi.fn();
-    render(<Arnes servicios={{ guardarEdad }} />);
+    const guardarMayorDeEdad = vi.fn();
+    render(<Arnes servicios={{ guardarMayorDeEdad }} />);
     expect(screen.getByRole("heading", { name: AVISO.titulo })).toBeInTheDocument();
     expect(screen.queryByLabelText(/tu edad/i)).toBeNull();
-    expect(guardarEdad).not.toHaveBeenCalled();
+    expect(guardarMayorDeEdad).not.toHaveBeenCalled();
   });
 
   it("TST-F1-001 aceptar pasa a la pregunta de edad", async () => {
@@ -578,7 +579,7 @@ describe("la recomendación médica se repite hasta tocar Seguir (REQ-F1-03, TST
     });
   const servicios = (o: Partial<ServiciosInicio> = {}): ServiciosInicio => ({
     aceptarAviso: vi.fn(),
-    guardarEdad: vi.fn(),
+    guardarMayorDeEdad: vi.fn(),
     guardarAptitud: vi.fn(),
     responderPerfil: vi.fn(),
     marcarRecomendacionVista: vi.fn(),

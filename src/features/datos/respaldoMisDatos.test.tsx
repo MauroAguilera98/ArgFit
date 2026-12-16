@@ -1,4 +1,5 @@
 // REQ-F9-14 · TST-F9-047 · TST-F9-048 · TST-F9-050 · TST-F9-051 · TST-F9-052 · TASK-D2-08
+// REQ-F9-15 · TST-F9-073 · TASK-D2-10
 // @vitest-environment jsdom
 // Mis datos y el respaldo importable (REQ-F9-14): el aviso cuando el archivo exportado pasa el tope de la importación y
 // el motivo de una importación rechazada en palabras de la persona, con el código para soporte aparte.
@@ -143,6 +144,8 @@ const ESPERADO: Readonly<Record<string, "ms" | "fs" | "mp" | "fp">> = {
   "series.zonaDolor": "fs",
   "tests.pesoCorporal": "ms",
   "perfil.edad": "fs",
+  "perfil.mayorDeEdad": "fs",
+  "pausas.motivo": "ms",
   "perfil.avisoAceptado": "ms",
   "perfil.diasPorSemana": "mp",
   "perfil.minutosPorSesion": "mp",
@@ -210,6 +213,10 @@ describe("el motivo concuerda en género y número con el dato (REQ-F9-14)", () 
     const de = (codigo: string, tabla: string, campo?: string) =>
       mensajeDeImportacion(new ErrorImportacion(codigo as never, { tabla, id: "x", campo }));
     expect(de("ARGFIT-D2-DUPLICADO", "sesiones")).toContain("Una sesión está repetida.");
+    // D146 (TST-F9-073): la marca y el motivo de una pausa se dicen en palabras, sin el valor del archivo.
+    expect(de("ARGFIT-D2-FORMA", "perfil", "mayorDeEdad")).toContain("La marca de mayor de edad de tu perfil");
+    expect(de("ARGFIT-D2-RANGO", "pausas", "motivo")).toContain("El motivo de una pausa");
+    expect(de("ARGFIT-D2-RANGO", "perfil", "edad")).toContain("Tu edad");
     expect(de("ARGFIT-D2-FORMA", "series")).toContain("Una serie está incompleta o tiene un dato de otro tipo.");
     expect(de("ARGFIT-D2-DUPLICADO", "misionesDia")).toContain("Las misiones de un día están repetidas.");
     expect(de("ARGFIT-D2-MIGRACION-ARCHIVO", "puntajesMedidos")).toContain(

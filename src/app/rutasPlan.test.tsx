@@ -19,7 +19,7 @@ import { ImportarRutinaRuta, MisRutinasRuta, PlanRuta, RutinaPropiaRuta, useServ
 const perfil: Perfil = {
   id: "yo",
   avisoAceptado: { version: "1", fecha: 1 },
-  edad: 30,
+  mayorDeEdad: true,
   objetivo: "fuerza",
   experiencia: "intermedio",
   lugar: "gimnasio",
