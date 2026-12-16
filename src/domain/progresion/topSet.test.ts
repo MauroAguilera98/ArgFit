@@ -225,7 +225,7 @@ describe("D141: el top set tiene su propia sugerencia (REQ-F6-01)", () => {
     }
   });
 
-  it("TST-F6-097 [SUPUESTO D141] con una bajada (pausa, dos malas sesiones o desbloqueo) no hay sugerencia del top set: una sola carga, como antes", () => {
+  it("TST-F6-097 con una bajada (pausa, dos malas sesiones o desbloqueo) no hay sugerencia del top set: una sola carga, como antes", () => {
     const vieja = local(2026, 10, 30, 18); // 33 días antes: −20 %
     const pausa = sugerir(sesion("vie", vieja, [TOP, BACK]));
     expect(pausa.regla).toBe("bajada-pausa");
@@ -258,7 +258,7 @@ describe("D141: el top set tiene su propia sugerencia (REQ-F6-01)", () => {
     expect(vuelta.topSet).toBeUndefined();
   });
 
-  describe("TST-F6-097 [SUPUESTO D141] la bajada corresponde aunque las livianas ya estén en la carga mínima (barra de 20 kg): tampoco hay top set", () => {
+  describe("TST-F6-097 la bajada corresponde aunque las livianas ya estén en la carga mínima (barra de 20 kg): tampoco hay top set", () => {
     const minimo = ejercicio({ cargaMinima: 2000 });
     const top40: Def = { kg: 40, reps: 10, rir: 2 };
     const top60: Def = { kg: 60, reps: 10, rir: 2 };

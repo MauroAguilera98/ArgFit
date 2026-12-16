@@ -241,7 +241,7 @@ describe("D141 en la sesión siguiente: precarga, aproximaciones y aviso por tip
     fireEvent.click(screen.getByRole("button", { name: "RIR 3" }));
     hecha();
     await screen.findByRole("form", { name: "Serie 2 de 3" });
-    // `[SUPUESTO D141]` La serie del medio no es del top set: tiene el tope de las livianas (80 kg + 10 % = 88 kg), como
+    // D141 (Mauro, "Okey a las tres"): La serie del medio no es del top set: tiene el tope de las livianas (80 kg + 10 % = 88 kg), como
     // antes de D141, así que 92,5 kg piden confirmar. Lo decide Mauro.
     escribirCarga("92,5");
     hecha();
