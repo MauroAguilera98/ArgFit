@@ -1,4 +1,4 @@
-// REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · TST-F1-036 · TASK-D1-05 · REQ-F1-23 · TST-F1-112 · TASK-F1-17
+// REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · TST-F1-036 · TASK-D1-05 · REQ-F1-24 · TST-F1-118 · TASK-F1-18
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -93,8 +93,8 @@ describe("inicioPideAlgo (REQ-F1-01, REQ-F1-06, REQ-F1-11)", () => {
   });
 });
 
-describe("la aptitud vencida en el inicio (REQ-F1-23, TASK-F1-17)", () => {
-  it("TST-F1-112 con la aptitud vencida falta la aptitud, el inicio la pide y no está completo; sin la marca, no", () => {
+describe("la aptitud vencida en el inicio (REQ-F1-24, TASK-F1-18)", () => {
+  it("TST-F1-118 con la aptitud vencida falta la aptitud, el inicio la pide y no está completo; sin la marca, no", () => {
     expect(faltaAptitud(completo({ aptitudVencida: true }))).toBe(true);
     expect(inicioPideAlgo(completo({ aptitudVencida: true }))).toBe(true);
     expect(inicioCompleto(completo({ aptitudVencida: true }))).toBe(false);
@@ -102,7 +102,7 @@ describe("la aptitud vencida en el inicio (REQ-F1-23, TASK-F1-17)", () => {
     expect(faltaAptitud(completo())).toBe(false);
   });
 
-  it("TST-F1-112 con la aptitud vencida Inicio muestra el cuestionario de aptitud en vez de la app", () => {
+  it("TST-F1-118 con la aptitud vencida Inicio muestra el cuestionario de aptitud en vez de la app", () => {
     const servicios: ServiciosInicio = {
       aceptarAviso: vi.fn(),
       guardarEdad: vi.fn(),

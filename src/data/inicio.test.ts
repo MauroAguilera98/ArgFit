@@ -1,5 +1,5 @@
 // REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-06 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-005 · TST-F1-010 · TST-F1-011 · TST-F1-017 · TST-F1-019 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · TST-F1-102 · TST-F1-104 · TASK-F1-15
-// REQ-F1-23 · TST-F1-109 · TST-F1-110 · TST-F1-111 · TST-F1-113 · TST-F1-115 · TASK-F1-17
+// REQ-F1-24 · TST-F1-115 · TST-F1-116 · TST-F1-117 · TST-F1-119 · TST-F1-121 · TASK-F1-18
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { APTITUD_EMBARAZO } from "../catalogo/aviso";
@@ -432,7 +432,7 @@ describe("minutos por sesión a medida (REQ-F1-22, DES-F1-08)", () => {
   });
 });
 
-describe("la aptitud vence: 8 semanas sin entrenar o un año (REQ-F1-23, TASK-F1-17)", () => {
+describe("la aptitud vence: 8 semanas sin entrenar o un año (REQ-F1-24, TASK-F1-18)", () => {
   /** El reloj fijo de los tests: miércoles 16/12/2026, 12:00 de Buenos Aires. */
   const AHORA = Date.now();
   const hace = (n: number) => AHORA - n * 86_400_000;
@@ -470,7 +470,7 @@ describe("la aptitud vence: 8 semanas sin entrenar o un año (REQ-F1-23, TASK-F1
     return faltaParaEntrenar(e.perfil, e.aptitudes, "1", await leerAptitudVencida(db)).includes("aptitud");
   };
 
-  it("TST-F1-109 la última sesión de fuerza terminada hace 55 días no pide el cuestionario; hace 56, sí", async () => {
+  it("TST-F1-115 la última sesión de fuerza terminada hace 55 días no pide el cuestionario; hace 56, sí", async () => {
     await conAptitud(hace(200));
     await sesion(55);
     expect(await leerAptitudVencida(db)).toBe(false);
@@ -481,7 +481,7 @@ describe("la aptitud vence: 8 semanas sin entrenar o un año (REQ-F1-23, TASK-F1
     expect(await pide()).toBe(true);
   });
 
-  it("TST-F1-109 solo cuenta la fuerza terminada: una movilidad de ayer o una fuerza que se carga después no la renuevan", async () => {
+  it("TST-F1-115 solo cuenta la fuerza terminada: una movilidad de ayer o una fuerza que se carga después no la renuevan", async () => {
     await conAptitud(hace(200));
     await sesion(60);
     await sesion(1, "movilidad");
@@ -492,7 +492,7 @@ describe("la aptitud vence: 8 semanas sin entrenar o un año (REQ-F1-23, TASK-F1
     expect(await leerAptitudVencida(db)).toBe(false);
   });
 
-  it("TST-F1-109 sin ninguna sesión se cuenta desde la respuesta: 55 días no, 56 sí", async () => {
+  it("TST-F1-115 sin ninguna sesión se cuenta desde la respuesta: 55 días no, 56 sí", async () => {
     await conAptitud(hace(55));
     expect(await leerAptitudVencida(db)).toBe(false);
     await guardarAptitud(db, gen, NO, hace(56), "apt-otra");
@@ -503,7 +503,7 @@ describe("la aptitud vence: 8 semanas sin entrenar o un año (REQ-F1-23, TASK-F1
     expect(await leerAptitudVencida(db)).toBe(true);
   });
 
-  it("TST-F1-110 entrenando seguido, una respuesta de hace 364 días no pide nada y una de hace 365, sí", async () => {
+  it("TST-F1-116 entrenando seguido, una respuesta de hace 364 días no pide nada y una de hace 365, sí", async () => {
     await conAptitud(hace(364));
     await sesion(1);
     expect(await leerAptitudVencida(db)).toBe(false);
@@ -513,7 +513,7 @@ describe("la aptitud vence: 8 semanas sin entrenar o un año (REQ-F1-23, TASK-F1
     expect(await pide()).toBe(true);
   });
 
-  it("TST-F1-111 responder de nuevo guarda una fila nueva con su fecha, conserva la anterior y deja entrenar; un sí prende el modo prudente", async () => {
+  it("TST-F1-117 responder de nuevo guarda una fila nueva con su fecha, conserva la anterior y deja entrenar; un sí prende el modo prudente", async () => {
     await conAptitud(hace(400));
     await sesion(3);
     expect(await leerAptitudVencida(db)).toBe(true);
@@ -530,7 +530,7 @@ describe("la aptitud vence: 8 semanas sin entrenar o un año (REQ-F1-23, TASK-F1
     expect(modoPrudenteActivo(e.aptitudes)).toBe(true);
   });
 
-  it("TST-F1-113 con una sesión en curso (de fuerza o de movilidad) no se pide: una sesión empezada no se corta", async () => {
+  it("TST-F1-119 con una sesión en curso (de fuerza o de movilidad) no se pide: una sesión empezada no se corta", async () => {
     await conAptitud(hace(400));
     await sesion(0, "fuerza", "en curso");
     expect(await leerAptitudVencida(db)).toBe(false);
@@ -544,7 +544,7 @@ describe("la aptitud vence: 8 semanas sin entrenar o un año (REQ-F1-23, TASK-F1
     expect(await leerAptitudVencida(db)).toBe(true);
   });
 
-  it("TST-F1-115 con el reloj atrasado cuenta la hora efectiva (meta.maxAhora), no la del dispositivo", async () => {
+  it("TST-F1-121 con el reloj atrasado cuenta la hora efectiva (meta.maxAhora), no la del dispositivo", async () => {
     await conAptitud(hace(60));
     await sesion(60);
     // El dispositivo dice que es hace 10 días: con esa hora son 50 días y no vencería.

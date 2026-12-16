@@ -1,4 +1,4 @@
-// REQ-F1-23 · TST-F1-114 · TASK-F1-17
+// REQ-F1-24 · TST-F1-120 · TASK-F1-18
 // REQ-F6-02 · TST-F6-118 · TASK-D3-18
 // REQ-F9-14 · TST-F9-044 · TST-F9-056 · TASK-D2-08
 // REQ-F5-27 · TST-F5-119 · TST-F5-120 · TASK-F5-25
@@ -2149,7 +2149,7 @@ describe("reps de cada lado en la copia de los datos (REQ-F5-27)", () => {
   });
 });
 
-describe("un respaldo con una aptitud vieja (REQ-F1-23, TASK-F1-17)", () => {
+describe("un respaldo con una aptitud vieja (REQ-F1-24, TASK-F1-18)", () => {
   type FilaAptitud = { id: string; fecha: number };
   const DIA = 86_400_000;
   /** El fixture con todas sus respuestas de aptitud corridas para que la última sea de hace `dias` días. */
@@ -2161,18 +2161,18 @@ describe("un respaldo con una aptitud vieja (REQ-F1-23, TASK-F1-17)", () => {
     return JSON.stringify(a);
   };
 
-  it("TST-F1-114 importar un respaldo con la última respuesta de hace más de un año pide el cuestionario, sin borrar las respuestas", async () => {
+  it("TST-F1-120 importar un respaldo con la última respuesta de hace más de un año pide el cuestionario, sin borrar las respuestas", async () => {
     await importarTexto(db, conAptitudDeHace(400));
     expect(await db.aptitud.count()).toBe((archivoFixture().datos.aptitud as FilaAptitud[]).length);
     expect(await leerAptitudVencida(db, AHORA)).toBe(true);
   });
 
-  it("TST-F1-114 con la última respuesta de hace 364 días y sesiones recientes, el respaldo importado no la pide", async () => {
+  it("TST-F1-120 con la última respuesta de hace 364 días y sesiones recientes, el respaldo importado no la pide", async () => {
     await importarTexto(db, conAptitudDeHace(364));
     expect(await leerAptitudVencida(db, AHORA)).toBe(false);
   });
 
-  it("TST-F1-114 con la última sesión de fuerza del respaldo de hace 56 días o más, la pide al volver a entrenar", async () => {
+  it("TST-F1-120 con la última sesión de fuerza del respaldo de hace 56 días o más, la pide al volver a entrenar", async () => {
     await importarTexto(db, conAptitudDeHace(100));
     // El fixture entrena hasta el 27/11/2026: el 22/1/2027 son 56 días sin entrenar.
     expect(await leerAptitudVencida(db, new Date(2027, 0, 21, 12).getTime())).toBe(false);

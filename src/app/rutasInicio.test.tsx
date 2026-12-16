@@ -1,5 +1,5 @@
 // REQ-F1-01 · REQ-F1-06 · TST-F1-036 · TASK-D1-05 · REQ-F1-03 · TST-F1-104 · TASK-F1-15
-// REQ-F1-23 · TST-F1-111 · TST-F1-112 · TST-F1-113 · TASK-F1-17
+// REQ-F1-24 · TST-F1-117 · TST-F1-118 · TST-F1-119 · TASK-F1-18
 // @vitest-environment jsdom
 // La app completa sobre una base real (fake-indexeddb): quien ya terminó el inicio no baja el chunk de `Inicio` (PAR-62).
 // Se observa la carga con un `vi.mock` del módulo que cuenta cuántas veces se evaluó.
@@ -38,7 +38,7 @@ async function sembrar(completo: boolean, comoHombre = false, aptitudEn = Date.n
   if (completo) {
     await aceptarAviso(db, g, AVISO_VERSION, 1);
     await guardarEdad(db, g, 30, 1);
-    // TASK-F1-17: por omisión, una respuesta de hoy (reloj fijo); la del instante 1 (1970) ya venció.
+    // TASK-F1-18: por omisión, una respuesta de hoy (reloj fijo); la del instante 1 (1970) ya venció.
     await guardarAptitud(db, g, [false, false, false, false, false, false, false], aptitudEn, "a", comoHombre);
     const r = [
       { campo: "objetivo", valor: "fuerza" },
@@ -136,7 +136,7 @@ describe("cambiar el sexo en Mi perfil con la app completa (TASK-F1-15, escenari
   });
 });
 
-describe("la aptitud vencida en la app completa (REQ-F1-23, TASK-F1-17)", () => {
+describe("la aptitud vencida en la app completa (REQ-F1-24, TASK-F1-18)", () => {
   const DIA = 86_400_000;
   const leer = async () => {
     const db = crearDb(NOMBRE_BASE);
@@ -151,7 +151,7 @@ describe("la aptitud vencida en la app completa (REQ-F1-23, TASK-F1-17)", () => 
     fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
   }
 
-  it("TST-F1-112 con la respuesta de hace más de un año la app pide el cuestionario, también por un enlace directo a la sesión y al recargar", async () => {
+  it("TST-F1-118 con la respuesta de hace más de un año la app pide el cuestionario, también por un enlace directo a la sesión y al recargar", async () => {
     await sembrar(true, false, Date.now() - 400 * DIA);
     window.history.pushState({}, "", "/sesion");
     const { unmount } = render(<Rutas />);
@@ -165,7 +165,7 @@ describe("la aptitud vencida en la app completa (REQ-F1-23, TASK-F1-17)", () => 
     expect(screen.queryByRole("heading", { name: "Tu plan" })).toBeNull();
   });
 
-  it("TST-F1-111 al responder de nuevo se guarda otra fila con su fecha, la anterior sigue y vuelve el plan", async () => {
+  it("TST-F1-117 al responder de nuevo se guarda otra fila con su fecha, la anterior sigue y vuelve el plan", async () => {
     const vieja = Date.now() - 400 * DIA;
     await sembrar(true, false, vieja);
     window.history.pushState({}, "", "/");
@@ -181,7 +181,7 @@ describe("la aptitud vencida en la app completa (REQ-F1-23, TASK-F1-17)", () => 
     expect(ultimaAptitud(e.aptitudes)?.fecha).toBeGreaterThanOrEqual(Date.now() - 60_000);
   });
 
-  it("TST-F1-113 con una sesión de fuerza en curso no se pide: la sesión sigue a la vista", async () => {
+  it("TST-F1-119 con una sesión de fuerza en curso no se pide: la sesión sigue a la vista", async () => {
     await sembrar(true, false, Date.now() - 400 * DIA);
     const db = crearDb(NOMBRE_BASE);
     await db.open();

@@ -1,4 +1,4 @@
-// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TASK-F1-07 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08 · TST-F1-101 · TST-F1-104 · TASK-F1-15 · TASK-D1-07 · REQ-F1-23 · TST-F1-112 · TASK-F1-17
+// REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TASK-F1-07 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08 · TST-F1-101 · TST-F1-104 · TASK-F1-15 · TASK-D1-07 · REQ-F1-24 · TST-F1-118 · TASK-F1-18
 // Qué falta para entrenar, parseo de la edad y validación de las respuestas del cuestionario (DES-F1-02, DES-F1-03).
 // Funciones puras. Las zonas sensibles se guardan como `[]` (sin responder), `["ninguna"]` o la lista de zonas.
 import { AVISO_VERSION } from "../catalogo/aviso";
@@ -66,7 +66,7 @@ type AptitudMinima = Pick<Aptitud, "id" | "fecha" | "sinEmbarazo">;
 /**
  * Lo que falta para entrenar, en el orden en que se pide: aviso vigente, edad, cuestionario de aptitud, zonas. La aptitud
  * falta sin ninguna respuesta, si la última se dio sin la pregunta de embarazo y con el sexo de ahora se muestra
- * (TASK-F1-15), o si la última venció (`aptitudVencida`, TASK-F1-17: 8 semanas sin entrenar o un año; lo calcula quien lee
+ * (TASK-F1-15), o si la última venció (`aptitudVencida`, TASK-F1-18: 8 semanas sin entrenar o un año; lo calcula quien lee
  * los datos, con la hora efectiva): la misma regla que `faltaAptitud` del inicio, que es adonde lleva lo que falta.
  */
 export function faltaParaEntrenar(
@@ -92,7 +92,7 @@ export function faltaParaEntrenar(
 
 /**
  * Falsa mientras falten aviso vigente, edad, una fila de aptitud (o la pregunta de embarazo pendiente, TASK-F1-15, o una
- * respuesta vigente, TASK-F1-17) o la respuesta de zonas (REQ-F1-06).
+ * respuesta vigente, TASK-F1-18) o la respuesta de zonas (REQ-F1-06).
  */
 export function puedeEntrenar(
   perfil: PerfilMinimo | null | undefined,

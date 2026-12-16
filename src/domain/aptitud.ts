@@ -1,6 +1,6 @@
-// REQ-F1-03 · REQ-F1-05 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15 · REQ-F1-23 · TST-F1-109 · TST-F1-110 · TST-F1-114 · TASK-F1-17
+// REQ-F1-03 · REQ-F1-05 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15 · REQ-F1-24 · TST-F1-115 · TST-F1-116 · TST-F1-120 · TASK-F1-18
 // Qué preguntas del cuestionario de aptitud se muestran según el sexo del perfil (TASK-F1-15) y cuándo vence la última
-// respuesta (TASK-F1-17, D144). Funciones puras.
+// respuesta (TASK-F1-18, D144). Funciones puras.
 // La pregunta de embarazo se oculta solo con "hombre": con "mujer", "prefiero no decirlo" o sin cargar (salteado) se
 // muestra, que es lo más seguro. La respuesta guardada sigue teniendo las 7 en el mismo orden; la oculta va en `false` y
 // la fila lleva `sinEmbarazo: true`. Si el sexo deja de ser "hombre", falta esa pregunta: se deriva de lo guardado (la
@@ -63,7 +63,7 @@ function diaContable(instante: Instante): DiaLogico | null {
 }
 
 /**
- * ¿Venció la última respuesta de aptitud (D144, REQ-F1-23)? Vence si pasaron `DIAS_VIGENCIA_APTITUD` días lógicos desde
+ * ¿Venció la última respuesta de aptitud (D144, REQ-F1-24)? Vence si pasaron `DIAS_VIGENCIA_APTITUD` días lógicos desde
  * esa respuesta, o `DIAS_SIN_ENTRENAR_APTITUD` desde lo último entre esa respuesta y la última sesión de fuerza terminada
  * (`ultimoEntreno`, su día lógico; null si no hay ninguna). `ahora` es la hora efectiva (`máx(ahora, maxAhora)`), así un
  * reloj atrasado no la estira. Sin respuesta no vence (falta, que es otra cosa); una fecha que no se puede contar o que
