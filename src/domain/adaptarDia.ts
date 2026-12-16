@@ -1,4 +1,4 @@
-// REQ-F6-10 · REQ-F6-04 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TASK-F5-04 · TASK-D1-06
+// REQ-F6-10 · REQ-F6-04 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TASK-F5-04 · TASK-D1-06 · REQ-F6-05 · TST-F6-137 · TASK-D3-20
 // Chequeo del día y sesión adaptada (DES-D3-04, PAR-46). Función pura: con 4 o más en una zona, la sesión deja afuera los
 // ejercicios de carga alta para esa zona (los cambia por su alternativa o, si no hay, salen) y suma movilidad suave filtrada
 // por todas las zonas declaradas; con 7 o más propone descansar. La sesión adaptada da la XP normal.
@@ -27,6 +27,11 @@ export type EntornoAdaptar = {
   biblioteca?: readonly EjercicioBase[];
   /** Zonas no declaradas en las que dolió hace poco (D38): se evitan durante 14 días desde la serie. */
   zonasDolor?: readonly DolorZona[];
+  /**
+   * D145: zonas con dolor de 4 o más en 2 sesiones seguidas (`zonasDolorRepetido`), declaradas o no. Mientras sigan dentro
+   * de los 14 días se evitan como una zona del chequeo con 4 o más, sin importar lo que se marque hoy.
+   */
+  zonasDolorRepetido?: readonly DolorZona[];
   /** Instante de hoy, para contar los 14 días. Sin él, todo dolor de `zonasDolor` cuenta como reciente (fail-closed). */
   ahora?: number;
 };
@@ -64,12 +69,14 @@ export function adaptarDia(
   const valores = propias.map((z) => ({ zona: z, dolor: dolorDe(chequeo[z]) }));
   // Sin `ahora` no se pueden contar los 14 días: todo dolor de `zonasDolor` cuenta como reciente (fail-closed).
   const delDolor = entorno.zonasDolor ?? [];
-  const extras = (
-    entorno.ahora === undefined ? delDolor.map((d) => d.zona) : zonasDolorVigentes(delDolor, entorno.ahora)
-  ).filter((z) => !propias.includes(z));
+  const vigentes = (lista: readonly DolorZona[]) =>
+    entorno.ahora === undefined ? lista.map((d) => d.zona) : zonasDolorVigentes(lista, entorno.ahora);
+  // D145: las del dolor repetido en la misma zona se evitan también si están declaradas (sin mirar el chequeo de hoy).
+  const repetidas = vigentes(entorno.zonasDolorRepetido ?? []);
+  const extras = [...new Set([...vigentes(delDolor), ...repetidas])].filter((z) => !propias.includes(z));
   const declaradas = [...new Set([...propias, ...extras])];
   const zonasAEvitar = [
-    ...new Set([...valores.filter((v) => v.dolor >= DOLOR_ADAPTAR).map((v) => v.zona), ...extras]),
+    ...new Set([...valores.filter((v) => v.dolor >= DOLOR_ADAPTAR).map((v) => v.zona), ...extras, ...repetidas]),
   ].sort();
   const proponerDescanso = valores.some((v) => v.dolor >= DOLOR_DESCANSO);
   if (zonasAEvitar.length === 0) {

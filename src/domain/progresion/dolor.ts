@@ -1,3 +1,4 @@
+// REQ-F6-05 · TST-F6-131 · TST-F6-132 · TST-F6-133 · TST-F6-134 · TST-F6-136 · TST-F6-137 · TASK-D3-20
 // REQ-F6-04 · REQ-F6-05 · TST-F6-010 · TST-F6-011 · TST-F6-012 · TST-F6-013 · TST-F6-014 · TST-F6-045 · TST-F6-046 · TST-F6-015 · TASK-D3-05 · TASK-D1-06
 // Dolor, bloqueos y desbloqueos (DES-D3-04). Funciones puras. El freno por patrón (sin subidas en las 2 sesiones
 // siguientes) vive en `bajadas.ts` / `sugerirCarga.ts` y se reutiliza: acá solo se decide qué pasa con el ejercicio.
@@ -6,13 +7,17 @@ import type { Bloqueo, Confirmacion, Desbloqueo, EjercicioBase, Serie, Sesion } 
 import { ordenarSeries, ordenarSesiones } from "../tipos";
 import { dolorValido } from "../validacion";
 import { hayCorteDolor } from "./bajadas";
+import { type DolorZona, ZONA_OTRA, zonasDe } from "./zonas";
 
 /** Tipo de la confirmación que desbloquea un ejercicio (PAR-35). [SUPUESTO] el nombre lo fija F6; acá se lee, no se crea. */
 export const CONFIRMACION_DESBLOQUEO = "desbloqueo";
 
 /** Dolor de 7 o más: bloquea de entrada (PAR-35). */
 const DOLOR_BLOQUEO = 7;
-/** Dolor de 4 o más en 2 sesiones seguidas del mismo ejercicio bloquea (PAR-35). */
+/**
+ * Dolor de 4 o más en 2 sesiones seguidas bloquea (PAR-35): en el mismo ejercicio, o en la misma zona aunque sea en
+ * ejercicios distintos (D145).
+ */
 const DOLOR_REPETIDO = 4;
 
 const dolorDesde = (s: Pick<Serie, "dolor">, minimo: number) => dolorValido(s.dolor) && s.dolor >= minimo;
@@ -73,6 +78,72 @@ function sesionesDelEjercicio(
     .filter((x) => x.series.length > 0);
 }
 
+/**
+ * D145: las zonas en las que la serie tuvo dolor de 4 o más (PAR-35). Sin zona o con "otra zona" no se sabe dónde fue, así
+ * que no cruza con otro ejercicio `[SUPUESTO D145]`; la zona anterior "codo y muñeca" cuenta para las dos (`zonasDe`).
+ */
+const zonasAltas = (s: Pick<Serie, "dolor" | "zonaDolor">): string[] =>
+  s.zonaDolor === null || s.zonaDolor === ZONA_OTRA || !dolorDesde(s, DOLOR_REPETIDO) ? [] : zonasDe(s.zonaDolor);
+
+type SesionConSeries = { sesion: Sesion; series: Serie[] };
+
+/** D145: las sesiones con al menos una serie (de cualquier ejercicio), en el orden fijo, con sus series. */
+function sesionesConSeries(sesiones: readonly Sesion[], series: readonly Serie[]): SesionConSeries[] {
+  const ordenadas = ordenarSeries(series, sesiones);
+  return ordenarSesiones(sesiones)
+    .map((sesion) => ({ sesion, series: ordenadas.filter((s) => s.sesionId === sesion.id) }))
+    .filter((x) => x.series.length > 0);
+}
+
+/** D145: alguna serie de la sesión tuvo dolor de 4 o más en alguna de esas zonas. */
+const altaEnZona = (x: SesionConSeries | undefined, zonas: readonly string[]): boolean =>
+  x?.series.some((s) => zonasAltas(s).some((z) => zonas.includes(z))) === true;
+
+/**
+ * D145 (Mauro: "Por zona"): la serie tuvo dolor de 4 o más en una zona conocida y la sesión terminada vecina (la regla de
+ * vecina de siempre, pero entre todas las sesiones con series y no solo las del ejercicio) tuvo dolor de 4 o más en la
+ * misma zona, en cualquier ejercicio. `[SUPUESTO D145]` una sesión sin ninguna serie no corta la seguidilla.
+ */
+function vecinaAltaEnZona(serie: Serie, sesiones: readonly Sesion[], series: readonly Serie[]): boolean {
+  const zonas = zonasAltas(serie);
+  if (zonas.length === 0) return false;
+  const lista = sesionesConSeries(sesiones, series);
+  const i = lista.findIndex((x) => x.sesion.id === serie.sesionId);
+  const previas = lista.filter(
+    (x, j) =>
+      terminada(x.sesion) && (i >= 0 ? j < i : x.sesion.inicio < serie.confirmadaEn) && x.sesion.id !== serie.sesionId,
+  );
+  const siguiente = i >= 0 ? lista[i + 1] : undefined;
+  return (
+    altaEnZona(previas[previas.length - 1], zonas) ||
+    (siguiente !== undefined && terminada(siguiente.sesion) && altaEnZona(siguiente, zonas))
+  );
+}
+
+/**
+ * D145: las zonas con dolor de 4 o más en 2 sesiones terminadas seguidas (entre las que tienen series), aunque sea en
+ * ejercicios distintos, con la fecha de la última de esas series. Mientras sigan dentro de los 14 días
+ * (`zonasDolorVigentes`, `[SUPUESTO D145]` el mismo plazo que D38) se evitan como las zonas del chequeo del día con 4 o
+ * más: los ejercicios de carga alta para ellas no se proponen. Sin zona o con "otra zona" no cuentan. Sale de lo ya
+ * guardado: no hay un dato nuevo que guardar.
+ */
+export function zonasDolorRepetido(sesiones: readonly Sesion[], series: readonly Serie[]): DolorZona[] {
+  const lista = sesionesConSeries(sesiones, series).filter((x) => terminada(x.sesion));
+  const ultimas = new Map<string, number>();
+  lista.forEach((x, j) => {
+    const anterior = lista[j - 1];
+    if (anterior === undefined) return;
+    const deEsta = new Set(x.series.flatMap(zonasAltas));
+    const comunes = new Set(anterior.series.flatMap(zonasAltas).filter((z) => deEsta.has(z)));
+    for (const s of [...anterior.series, ...x.series]) {
+      for (const zona of zonasAltas(s).filter((z) => comunes.has(z))) {
+        ultimas.set(zona, Math.max(ultimas.get(zona) ?? s.confirmadaEn, s.confirmadaEn));
+      }
+    }
+  });
+  return [...ultimas].map(([zona, fecha]) => ({ zona, fecha })).sort((a, b) => (a.zona < b.zona ? -1 : 1));
+}
+
 /** La serie recién confirmada: qué pasa con el ejercicio (PAR-34 y PAR-35). */
 export function reaccionDolor(serie: Serie, historial: HistorialDolor, entorno: EntornoDolor): ReaccionDolor {
   const cortar = hayCorteDolor(serie);
@@ -89,8 +160,12 @@ export function reaccionDolor(serie: Serie, historial: HistorialDolor, entorno: 
   const vecinaAlta =
     previas[previas.length - 1]?.alto === true ||
     (siguiente !== undefined && terminada(siguiente.sesion) && siguiente.alto);
+  // D145: también la misma zona en la sesión vecina, aunque sea otro ejercicio. Con la zona todavía sin anotar (se pregunta
+  // después de confirmar), no cruza acá: lo vuelve a mirar `asignarZonaDolor` con la zona elegida.
   const bloquear =
-    dolorIlegible(serie) || dolorDesde(serie, DOLOR_BLOQUEO) || (dolorDesde(serie, DOLOR_REPETIDO) && vecinaAlta);
+    dolorIlegible(serie) ||
+    dolorDesde(serie, DOLOR_BLOQUEO) ||
+    (dolorDesde(serie, DOLOR_REPETIDO) && (vecinaAlta || vecinaAltaEnZona(serie, historial.sesiones, series)));
   if (!cortar && !bloquear) {
     return {
       cortar: false,

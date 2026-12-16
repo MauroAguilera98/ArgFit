@@ -1,3 +1,4 @@
+// REQ-F6-05 · TST-F6-137 · TASK-D3-20
 // REQ-F5-01 · REQ-F5-04 · TST-F5-001 · TST-F5-007 · TST-F5-008 · TST-F9-016 · TASK-F5-24 · DES-D1-02
 // REQ-F6-02 · TST-F6-110 · TST-F6-113 · TST-F5-133 · TASK-D3-18
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-110 · TASK-F5-23
@@ -569,6 +570,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         bloqueados: v.entorno.bloqueados,
         biblioteca: v.entorno.fichas,
         zonasDolor: zonasDolorDe(v.entorno, zonas),
+        zonasDolorRepetido: v.entorno.repetidas,
         ahora: v.entorno.ahora,
       });
     // REQ-F5-26: entrando directo no se vio la previa, así que la línea de la descarga va acá, pero solo si el chequeo se

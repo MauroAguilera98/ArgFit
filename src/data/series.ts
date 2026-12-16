@@ -1,6 +1,7 @@
 // REQ-F5-03 · REQ-F5-04 · TST-F5-008 · REQ-F5-05 · REQ-F5-07 · REQ-F5-13 · TST-F5-005 · TST-F5-006 · TST-F5-009 · TST-F5-010 · TST-F5-014 · TST-F5-015 · TST-F5-027 · TST-F5-028 · TASK-D2-02 · TASK-D1-06
 // REQ-F7-06 · TST-F7-048 · TST-F7-050 · TASK-F7-05
 // REQ-F5-15 · TST-F5-105 · TASK-F5-22
+// REQ-F6-05 · TST-F6-131 · TST-F6-135 · TASK-D3-20
 // Guardar, editar y borrar series (DES-D2-02): una serie = una transacción con el bloqueo que cause, la confirmación de
 // sobre-tope, los puntajes medidos de ese día en adelante y `meta.maxAhora`. Todo pasa por `escribir()`.
 import Dexie from "dexie";
@@ -14,10 +15,12 @@ import {
   type ReaccionDolor,
   reaccionDolor,
 } from "../domain/progresion/dolor";
+import { ZONA_OTRA } from "../domain/progresion/zonas";
 import { type HechosPuntajes, reescribirDesde } from "../domain/puntajes";
 import { inicioDeDia } from "../domain/semana";
 import { diasEntre, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
 import type { Atributo, DiaLogico, EjercicioBase, Instante, ModoCarga, Serie, Sesion } from "../domain/tipos";
+import { ordenarSesiones } from "../domain/tipos";
 import { motivosInvalidos, RANGOS } from "../domain/validacion";
 import { type Candado, ErrorCandado, type LocksLike, NOMBRE_LOCK_ESCRITURA } from "./candado";
 import type { ArgFitDb } from "./db";
@@ -244,6 +247,42 @@ export const atributosDe = (sesion: Sesion | undefined): Atributo[] =>
     ? ["fuerza", "disciplina"]
     : ["fuerza"];
 
+const terminada = (s: Sesion) => s.estado === "completa" || s.estado === "incompleta";
+
+/**
+ * D145: las sesiones vecinas de la de la serie con sus series, para cruzar el dolor por zona entre ejercicios: la última
+ * terminada anterior con al menos una serie y la primera posterior con al menos una serie (la misma vecina que mira
+ * `reaccionDolor`). Solo con dolor de 4 o más en una zona conocida; si no, no lee nada.
+ */
+async function vecinasPorZona(db: ArgFitDb, serie: Serie): Promise<{ sesiones: Sesion[]; series: Serie[] }> {
+  if (serie.zonaDolor === null || serie.zonaDolor === ZONA_OTRA || !(serie.dolor >= 4))
+    return { sesiones: [], series: [] };
+  const todas = ordenarSesiones(await db.sesiones.toArray());
+  const i = todas.findIndex((x) => x.id === serie.sesionId);
+  const conSeries = async (x: Sesion) => db.series.where("sesionId").equals(x.id).toArray();
+  const sesiones: Sesion[] = [];
+  const series: Serie[] = [];
+  const anteriores = todas.filter((x, j) =>
+    i >= 0 ? j < i : x.inicio < serie.confirmadaEn && x.id !== serie.sesionId,
+  );
+  for (const x of anteriores.reverse()) {
+    if (!terminada(x)) continue;
+    const propias = await conSeries(x);
+    if (propias.length === 0) continue;
+    sesiones.push(x);
+    series.push(...propias);
+    break;
+  }
+  for (const x of i >= 0 ? todas.slice(i + 1) : []) {
+    const propias = await conSeries(x);
+    if (propias.length === 0) continue;
+    sesiones.push(x);
+    series.push(...propias);
+    break;
+  }
+  return { sesiones, series };
+}
+
 /**
  * Qué pasa con el ejercicio tras esta serie, con el historial de ese ejercicio y los bloqueos vigentes (PAR-34, PAR-35).
  * Lee solo lo que la regla necesita (TASK-F5-22): sin corte por dolor (`hayCorteDolor` falso) la reacción es la nula y no
@@ -268,14 +307,19 @@ async function reaccionDe(db: ArgFitDb, serie: Serie, ejercicios: readonly Ejerc
       .toArray(),
   ]);
   const ids = [...new Set([...series.map((s) => s.sesionId), serie.sesionId])].sort();
-  const sesiones = (await db.sesiones.bulkGet(ids)).filter((s): s is Sesion => s !== undefined);
+  const [delEjercicio, porZona] = await Promise.all([
+    db.sesiones.bulkGet(ids).then((l) => l.filter((s): s is Sesion => s !== undefined)),
+    vecinasPorZona(db, serie),
+  ]);
+  const sesiones = [...delEjercicio, ...porZona.sesiones.filter((x) => !ids.includes(x.id))];
+  const deOtros = porZona.series.filter((x) => x.ejercicioId !== serie.ejercicioId);
   const desbloqueos = desbloqueosDe(confirmaciones);
   const bloqueados = [...new Set(bloqueos.map((b) => b.ejercicioId))].filter(
     (id) => estadoEjercicio(id, bloqueos, desbloqueos) === "bloqueado",
   );
   return reaccionDolor(
     serie,
-    { sesiones, series },
+    { sesiones, series: [...series, ...deOtros] },
     {
       zonasDeclaradas: zonasDeclaradas(perfil?.zonasSensibles ?? []),
       perfil: { lugar: perfil?.lugar ?? "", equipo: perfil?.equipo ?? [] },
@@ -285,10 +329,16 @@ async function reaccionDe(db: ArgFitDb, serie: Serie, ejercicios: readonly Ejerc
   );
 }
 
-/** El bloqueo usa el id de su serie y solo se agrega si no existe: su fecha es la de la primera escritura (DES-D3-04). */
+/**
+ * El bloqueo usa el id de su serie y solo se agrega si no existe: su fecha es la de la primera escritura (DES-D3-04). Nunca
+ * queda antes de un desbloqueo ya guardado de ese ejercicio: un desbloqueo hecho con el reloj adelantado no anula un
+ * bloqueo nuevo (TST-F6-139).
+ */
 async function escribirBloqueo(db: ArgFitDb, serie: Serie, reaccion: ReaccionDolor, ahora: Instante): Promise<void> {
   if (!reaccion.bloquear || (await db.bloqueos.get(serie.id)) !== undefined) return;
-  await db.bloqueos.put({ id: serie.id, ejercicioId: serie.ejercicioId, fecha: ahora });
+  const desbloqueo = await db.confirmaciones.get(`${CONFIRMACION_DESBLOQUEO}:${serie.ejercicioId}`);
+  const fecha = desbloqueo !== undefined && desbloqueo.fecha >= ahora ? desbloqueo.fecha + 1 : ahora;
+  await db.bloqueos.put({ id: serie.id, ejercicioId: serie.ejercicioId, fecha });
 }
 
 /**
@@ -387,16 +437,31 @@ export async function borrarSerie(c: Contexto, id: string, ahora: Instante): Pro
   );
 }
 
-/** La zona del dolor se agrega después de confirmar la serie, con otra escritura (DES-D2-02). */
-export async function asignarZonaDolor(c: Contexto, id: string, zona: string): Promise<void> {
+/**
+ * La zona del dolor se agrega después de confirmar la serie, con otra escritura (DES-D2-02). D145: al confirmar la serie
+ * la zona todavía no se sabía, así que acá se vuelve a mirar la regla con la zona elegida: si la sesión vecina tuvo dolor
+ * de 4 o más en la misma zona (en cualquier ejercicio), el bloqueo del ejercicio se agrega en esta misma transacción, con
+ * el id de la serie y la fecha de esta escritura, solo si no existe (como al confirmarla). Devuelve si la serie tiene su
+ * bloqueo: con él se sugiere consultar a un profesional.
+ */
+export async function asignarZonaDolor(
+  c: Contexto,
+  id: string,
+  zona: string,
+  ahora: Instante = Date.now(),
+): Promise<{ bloqueado: boolean }> {
   const { db, generacion } = c;
   if (zona.trim() === "") throw new ErrorSerie("ARGFIT-D2-SERIE-INVALIDA");
-  await conLockDeEscritura(c, () =>
+  return conLockDeEscritura(c, () =>
     escribir(db, tablasSerie(db), { generacion }, async () => {
       const existente = await db.series.get(id);
       if (existente === undefined) throw new ErrorSerie("ARGFIT-D2-SERIE-NO-EXISTE");
       await exigirSesion(c, existente.sesionId, false);
-      await db.series.put({ ...existente, zonaDolor: zona });
+      const nueva: Serie = { ...existente, zonaDolor: zona };
+      await db.series.put(nueva);
+      // La alternativa no hace falta acá (la busca la pantalla): solo se decide el bloqueo.
+      await escribirBloqueo(db, nueva, await reaccionDe(db, nueva, []), ahora);
+      return { bloqueado: (await db.bloqueos.get(id)) !== undefined };
     }),
   );
 }
