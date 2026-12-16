@@ -1,12 +1,13 @@
 // REQ-F6-02 · REQ-F5-01 · TST-F6-110 · TST-F5-132 · TST-F5-133 · TASK-D3-18 · TASK-D3-23
 // REQ-F6-02 · TST-F6-112 · TST-F6-113 · TST-F6-114 · TST-F6-116 · TST-F6-118 · TST-F6-119 · TST-F6-120 · TST-F5-134 · TASK-D3-18
+// REQ-F6-02 · REQ-F6-17 · TST-F6-112 · TASK-D3-24
 // REQ-F6-02 · REQ-F5-01 · TST-F6-121 · TST-F6-122 · TST-F6-123 · TST-F6-124 · TST-F6-125 · TST-F6-126 · TST-F5-135 · TASK-D3-18
 // D142 `[SUPUESTO D142]` de punta a punta, con la base de verdad: el tope vigente de un ejercicio por segundos queda en la
 // foto del plan al empezar la sesión (`fotoDelPlan`, la que usa "Empezar"). El texto "el tope del rango sube de X a Y s"
 // del resumen es lo que usa la sesión siguiente, la cadena avanza 45 → 50 → 55 → 60 → variante de a una subida por sesión
 // que cumple, las bajadas bajan ese tope vigente, y la tarjeta muestra el objetivo sin precargarlo en la primera serie.
 // La alternativa por dolor no hereda el tope subido del ejercicio cortado (TST-F6-113), y una sesión de descarga entre
-// medio deja el tope donde estaba aunque el resumen anterior haya dicho que subía (TST-F6-112, como con kg en main).
+// medio no hace perder la subida que anunció el resumen anterior (TST-F6-112, D149, como con kg).
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -298,8 +299,8 @@ describe("la previa muestra lo mismo que la tarjeta (REQ-F5-01, D142)", () => {
   });
 });
 
-describe("una descarga entre medio deja el tope donde estaba (REQ-F6-02, D142)", () => {
-  it("TST-F6-112 normal que llega al tope → descarga → normal: el resumen dijo 'sube de 45 a 50 s' y la siguiente a la descarga sigue en 45", async () => {
+describe("una descarga entre medio no hace perder la subida ganada (REQ-F6-02, REQ-F6-17, D149)", () => {
+  it("TST-F6-112 normal que llega al tope → descarga → normal: el resumen dijo 'sube de 45 a 50 s' y la siguiente a la descarga usa 50 (D149)", async () => {
     await rutinaDeHoy();
     // Tres semanas seguidas, una sesión por semana: la del medio es de descarga (con la mitad de las series).
     const t1 = Date.now() - 15 * DIA_MS;
@@ -314,7 +315,7 @@ describe("una descarga entre medio deja el tope donde estaba (REQ-F6-02, D142)",
     expect(r1.explicacion).toBe(
       "el tope del rango sube de 45 a 50 s porque llegaste a 45 s en las 3 series, sin dolor de más de 3 ni punzante en ninguna serie de este ejercicio.",
     );
-    // Descarga: no sube (REQ-F6-17), así que su foto queda en 45 y no en los 50 que anunció el resumen.
+    // Descarga: no sube (REQ-F6-17), así que su foto queda en 45.
     const f2 = await fotoAl(t2);
     expect(f2.repsMax).toBe(45);
     const descarga = { ...f2, series: 2 };
@@ -322,16 +323,17 @@ describe("una descarga entre medio deja el tope donde estaba (REQ-F6-02, D142)",
     const r2 = await resumenAl(t2 + 3_600_000, descarga);
     expect(r2.regla).toBe("descarga");
     expect(r2.explicacion).toBe("mismo tope: es tu semana de descarga, con la mitad de las series.");
-    // Después de la descarga: la última sesión es la de descarga, que nunca habilita una subida (como con kg en main).
+    // Después de la descarga: la descarga no hace perder la subida (D149, Mauro: "Mantener la subida"). La primera
+    // sesión normal usa los 50 s que anunció el resumen de antes de la descarga, y el texto dice de dónde viene.
     const f3 = await fotoAl(t3);
-    expect(f3.repsMax).toBe(45);
+    expect(f3.repsMax).toBe(50);
     const r3 = await resumenAl(t3, f3);
     expect(r3.explicacion).toBe(
-      "mismo tope: la última sesión fue de descarga, y una sesión de descarga no sube la carga.",
+      "el tope del rango sube de 45 a 50 s porque llegaste a 45 s en las 3 series, sin dolor de más de 3 ni punzante en ninguna serie de este ejercicio. Viene de tu última sesión antes de la descarga: la descarga no te hace perder la subida.",
     );
-    // La cadena sigue desde ahí: la normal que llega a 45 sin dolor sube a 50.
-    await sesionTerminada("normal-3", t3, f3, [45, 45, 45]);
-    expect((await fotoAl(Date.now())).repsMax).toBe(50);
+    // La cadena sigue desde ahí: la normal que llega a 50 sin dolor sube a 55.
+    await sesionTerminada("normal-3", t3, f3, [50, 50, 50]);
+    expect((await fotoAl(Date.now())).repsMax).toBe(55);
   });
 });
 
