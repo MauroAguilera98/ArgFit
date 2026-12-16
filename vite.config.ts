@@ -32,8 +32,34 @@ function iconoProvisorio(): Plugin {
 const entorno = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 const VERSION_BUILD = entorno.ARGFIT_VERSION?.trim() || `${entorno.npm_package_version ?? "0.0.0"}-dev`;
 
+// TASK-D1-08 (DES-D1-05): `vite preview`, donde corren los e2e, responde con las cabeceras que Cloudflare toma del bloque
+// `/*` de `public/_headers` (CSP con `frame-ancestors`, X-Frame-Options, nosniff y Referrer-Policy). Así los e2e prueban la
+// app, el service worker y la descarga de ilustraciones con la misma política que la publicada. Sin @types/node: `node:fs`
+// se importa con un tipo mínimo.
+type LeerArchivo = (ruta: URL, codificacion: "utf8") => string;
+const MODULO_FS: string = "node:fs";
+const { readFileSync } = (await import(/* @vite-ignore */ MODULO_FS)) as { readFileSync: LeerArchivo };
+
+/** Las cabeceras del bloque `/*` de un archivo `_headers` de Cloudflare (sin comentarios ni líneas vacías). */
+function cabecerasDeTodo(texto: string): Record<string, string> {
+  const cabeceras: Record<string, string> = {};
+  let enTodo = false;
+  for (const linea of texto.split(/\r?\n/)) {
+    if (linea.trim() === "" || linea.trimStart().startsWith("#")) continue;
+    if (!/^\s/.test(linea)) {
+      enTodo = linea.trim() === "/*";
+      continue;
+    }
+    const dosPuntos = linea.indexOf(":");
+    if (enTodo && dosPuntos > 0) cabeceras[linea.slice(0, dosPuntos).trim()] = linea.slice(dosPuntos + 1).trim();
+  }
+  return cabeceras;
+}
+const CABECERAS_PUBLICADAS = cabecerasDeTodo(readFileSync(new URL("./public/_headers", import.meta.url), "utf8"));
+
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(VERSION_BUILD) },
+  preview: { headers: CABECERAS_PUBLICADAS },
   plugins: [
     react(),
     cspSoloEnBuild(),
@@ -75,6 +101,11 @@ export default defineConfig({
     environment: "node",
     // TASK-D4-01: sin esto Vitest entrega vacío el CSS, y el test de contraste lee tema.css como texto.
     css: true,
-    include: ["src/**/*.test.{ts,tsx}"],
+    // TASK-D1-08: también los tests de los scripts de Node (`scripts/*.test.mjs`).
+    include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.mjs"],
+    // TASK-D1-08 (DES-D1-01): zona horaria y reloj fijos, para que el resultado no dependa de la máquina ni del día.
+    // Buenos Aires no tiene horario de verano; los tests de viajes y cambios de hora la cambian con `vi.stubEnv("TZ", …)`.
+    env: { TZ: "America/Argentina/Buenos_Aires" },
+    setupFiles: ["./vitest.setup.ts"],
   },
 });
