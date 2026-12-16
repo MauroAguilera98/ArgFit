@@ -86,8 +86,13 @@ async function leerSeriesConZonaReciente(
     .where("sesionId")
     .anyOf(recientes.map((x) => x.id))
     .toArray();
-  // D145: la sesión terminada con series anterior a las de estos días, por si su par cae dentro de los 14 días.
-  const anterior = await sesionAnteriorConSeries(db, desde);
+  // D145: la sesión terminada con series anterior a las de estos días, por si su par cae dentro de los 14 días. Solo hace
+  // falta si la primera sesión terminada con series de estos días tuvo dolor de 4 o más con una zona anotada.
+  const primera = ordenarSesiones(recientes).find(
+    (x) => (x.estado === "completa" || x.estado === "incompleta") && series.some((t) => t.sesionId === x.id),
+  );
+  const conZonaAlta = (t: Serie) => t.sesionId === primera?.id && t.zonaDolor !== null && t.dolor >= 4;
+  const anterior = series.some(conZonaAlta) ? await sesionAnteriorConSeries(db, desde) : null;
   const repetidas = zonasDolorRepetido(
     anterior === null ? recientes : [anterior.sesion, ...recientes],
     anterior === null ? series : [...anterior.series, ...series],
