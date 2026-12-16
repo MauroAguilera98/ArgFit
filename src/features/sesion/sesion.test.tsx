@@ -6,6 +6,7 @@
 // TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-60 · TASK-D4-74 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
 // REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15
 // REQ-F5-03 · REQ-F5-05 · REQ-F5-13 · TST-F5-100 · TST-F5-101 · TST-F5-102 · TST-F5-103 · TASK-F5-22
+// REQ-F5-13 · TST-F5-136 · TST-F5-137 · TST-F5-138 · TASK-D2-09
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -16,6 +17,7 @@ import { TEXTOS_FICHA } from "../../catalogo/textosFicha";
 import { ejercicioCarga } from "../../data/ajustes";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../../data/baseDePrueba";
 import { ErrorCandado } from "../../data/candado";
+import { ErrorGuardado } from "../../data/escribir";
 import { asignarZonaDolor, guardarSerie, idDeSerie } from "../../data/series";
 import { empezarSesion } from "../../data/sesiones";
 import { adaptarDia } from "../../domain/adaptarDia";
@@ -24,6 +26,7 @@ import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { Ejercicio, EjercicioBase, Serie, Sesion as SesionGuardada } from "../../domain/tipos";
 import { cargaEscrita, PASO_VISTA, parsearCentesimas } from "../../domain/unidades";
 import css from "../../ui/tema.css?raw";
+import { MENSAJE_SERIE_SIN_ESPACIO, MENSAJE_SIN_ESPACIO } from "../errorGuardar";
 import { ChequeoZonas } from "./ChequeoZonas";
 import { Movilidad } from "./Movilidad";
 import { PasoAPaso } from "./PasoAPaso";
@@ -3159,6 +3162,103 @@ describe('"Hecha" sin esperar lo guardado (TASK-F5-22)', () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_OTRA_PESTANA);
     expect(screen.queryByText(/^Serie 1: /)).toBeNull();
     expect(screen.getByText("Serie 1 de 3")).toBeInTheDocument();
+  });
+
+  /** El aviso de sin espacio dice qué no se guardó, por qué y qué hacer (REQ-F5-13, TASK-D2-09). */
+  const esAvisoSinEspacio = (aviso: HTMLElement, queNo: RegExp, reintentar: RegExp) => {
+    expect(aviso).toHaveTextContent(queNo);
+    expect(aviso).toHaveTextContent(/este dispositivo se quedó sin espacio/);
+    expect(aviso).toHaveTextContent(/Liberá espacio/);
+    expect(aviso).toHaveTextContent(reintentar);
+    expect(aviso).toHaveTextContent(/exportá un respaldo desde Mis datos/);
+    expect(aviso).not.toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+  };
+  /** Una falla de espacio como la deja Dexie: la `QuotaExceededError` adentro de un `AbortError`. */
+  const cuotaEnvuelta = () =>
+    Object.assign(new Error("AbortError"), {
+      name: "AbortError",
+      inner: new DOMException("lleno", "QuotaExceededError"),
+    });
+
+  it("TST-F5-136 sin espacio, la serie que ya se veía hecha vuelve sin guardar con el aviso en palabras (también envuelto)", async () => {
+    for (const falla of [new ErrorGuardado("ARGFIT-D2-SIN-ESPACIO"), cuotaEnvuelta()]) {
+      const sesion = await abrirSesion();
+      const real = (await servicios()).guardar;
+      const { guardar, pendientes } = guardarDemorado(real);
+      const { unmount } = render(<Sesion datos={datos(sesion)} servicios={await servicios({ guardar })} />);
+      escribir(/^Carga/, "62,5");
+      elegirRir(1);
+      fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+      expect(await screen.findByText(/^Serie 1: /)).toBeInTheDocument();
+      pendientes[0]?.falla(falla);
+      const aviso = await screen.findByRole("alert");
+      expect(aviso).toHaveTextContent(MENSAJE_SERIE_SIN_ESPACIO);
+      esAvisoSinEspacio(aviso, /^Esta serie no se guardó/, /tocá "Hecha" de nuevo/);
+      expect(screen.queryByText(/^Serie 1: /)).toBeNull();
+      expect(screen.getByLabelText(/^Carga/)).toHaveValue("62,5");
+      expect(await guardadas()).toHaveLength(0);
+      unmount();
+    }
+  });
+
+  it("TST-F5-136 sin espacio, una serie con dolor 5 (que espera lo guardado) avisa igual y no figura hecha", async () => {
+    const sesion = await abrirSesion();
+    const guardar = vi.fn(async () => {
+      throw new ErrorGuardado("ARGFIT-D2-SIN-ESPACIO");
+    });
+    render(<Sesion datos={datos(sesion)} servicios={await servicios({ guardar })} />);
+    escribir(/^Carga/, "60");
+    elegirRir();
+    marcarDolor(5);
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    const aviso = await screen.findByRole("alert");
+    esAvisoSinEspacio(aviso, /^Esta serie no se guardó/, /tocá "Hecha" de nuevo/);
+    expect(screen.queryByText(/^Serie 1: /)).toBeNull();
+    expect(screen.getByRole("button", { name: /^Marcar dolor, ahora 5/ })).toBeInTheDocument();
+  });
+
+  it("TST-F5-137 con la base cerrada el aviso es el general, sin hablar de espacio", async () => {
+    const sesion = await abrirSesion();
+    const guardar = vi.fn(async () => {
+      throw new ErrorGuardado("ARGFIT-D2-BASE-CERRADA");
+    });
+    render(<Sesion datos={datos(sesion)} servicios={await servicios({ guardar })} />);
+    escribir(/^Carga/, "60");
+    elegirRir();
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    const aviso = await screen.findByRole("alert");
+    expect(aviso).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(aviso).not.toHaveTextContent(/espacio/);
+    expect(screen.queryByText(/^Serie 1: /)).toBeNull();
+  });
+
+  it("TST-F5-138 sin espacio, tildar el calentamiento o terminar la sesión de fuerza avisa en palabras y la sesión sigue", async () => {
+    const sesion = await abrirSesion();
+    const sinEspacio = new ErrorGuardado("ARGFIT-D2-SIN-ESPACIO");
+    const marcar = vi.fn(async () => {
+      throw sinEspacio;
+    });
+    const terminar = vi.fn(async () => {
+      throw sinEspacio;
+    });
+    const paso = { clave: "Calentamiento-0", ejercicioId: PRESS.id, nombre: "Paso uno", segundos: 30 };
+    render(
+      <Sesion
+        datos={datos(sesion, [], {
+          bloques: [{ titulo: "Calentamiento", pasos: [paso, { ...paso, clave: "Calentamiento-1" }] }],
+        })}
+        servicios={await servicios({ marcar, terminar })}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Listo: Paso uno" }));
+    const aviso = await screen.findByRole("alert");
+    expect(aviso).toHaveTextContent(MENSAJE_SIN_ESPACIO);
+    esAvisoSinEspacio(aviso, /^No se guardó/, /probá de nuevo/);
+    fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
+    fireEvent.click(screen.getByRole("button", { name: "Terminar sesión" }));
+    await waitFor(() => expect(terminar).toHaveBeenCalledTimes(1));
+    esAvisoSinEspacio(await screen.findByRole("alert"), /^No se guardó/, /probá de nuevo/);
+    expect(screen.getByRole("button", { name: "Hecha" })).toBeInTheDocument();
   });
 
   it("TST-F5-103 cinco toques de 'Hecha' en 300 ms guardan 1 serie y la serie 2 sigue lista, sin guardar", async () => {

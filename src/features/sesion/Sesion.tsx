@@ -1,6 +1,7 @@
 // REQ-F6-02 · TST-F6-120 · TASK-D3-18
 // REQ-F5-27 · TST-F5-112 · TST-F5-113 · TST-F5-114 · TST-F5-121 · TASK-F5-26
 // REQ-F5-03 · REQ-F5-05 · REQ-F5-13 · TST-F5-100 · TST-F5-101 · TST-F5-102 · TST-F5-103 · TASK-F5-22
+// REQ-F5-13 · TST-F5-136 · TST-F5-138 · TASK-D2-09
 // REQ-F1-08 · REQ-F5-07 · TST-F5-015 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F5-12 · REQ-F5-16 · TST-F5-001 · TST-F5-014 · TST-F5-021 · TST-F5-025 · TST-F5-026 · TASK-F5-01 · REQ-F2-03 · TASK-F2-05 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-064 · TASK-F5-13 · DES-F5-05 · TST-F5-065 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · REQ-F5-24 · TST-F5-070 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-52 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082 · DES-D4-44 · TASK-D4-62
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-109 · TST-F5-110 · TST-F5-111 · TASK-F5-23
 // REQ-F5-01 · REQ-F5-02 · TST-F5-128 · TST-F5-129 · TST-F5-130 · TST-F5-131 · TASK-D3-18
@@ -19,7 +20,7 @@ import { seriesConMarca } from "../../domain/marcaNueva";
 import { hayCorteDolor } from "../../domain/progresion/bajadas";
 import type { ReaccionDolor } from "../../domain/progresion/dolor";
 import { cargaDeSerie, esSerieTop, topeSemanaDeSerie } from "../../domain/progresion/topSet";
-import { admiteAproximacion, MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
+import { admiteAproximacion } from "../../domain/puedeEntrenar";
 import {
   type BarraDiscos,
   type Centesimas,
@@ -34,6 +35,7 @@ import {
 import { mostrarCarga } from "../../domain/unidades";
 import { tipoPesoDe } from "../../ui/EtiquetaPeso";
 import { IconoTilde } from "../../ui/Iconos";
+import { mensajeDeGuardar } from "../errorGuardar";
 import { boton, lista, pantalla } from "../estilos";
 import { Aproximacion } from "./Aproximacion";
 import { leerAvisoDescanso, prepararSonido } from "./avisoDescanso";
@@ -239,7 +241,8 @@ export function Sesion({ datos, servicios }: Props) {
     return guardado === null ? null : { n: 0, seg: guardado.total, retomar: guardado };
   });
   const [resumen, setResumen] = useState<DatosResumen | null>(null);
-  const [fallo, setFallo] = useState(false);
+  // El aviso de una escritura de la sesión que falló (tildar o terminar): sin espacio, en palabras (TASK-D2-09).
+  const [fallo, setFallo] = useState<string | null>(null);
   const terminando = useRef(false);
   // Qué cortes piden consultar a un profesional, según lo guardado: así el aviso no depende de la reacción de esta carga.
   const [profesional, setProfesional] = useState<Record<string, boolean>>({});
@@ -397,10 +400,10 @@ export function Sesion({ datos, servicios }: Props) {
     setMarcas(nuevas);
     try {
       await servicios.marcar(nuevas);
-    } catch {
+    } catch (e) {
       marcasVigentes.current = antes;
       setMarcas(antes);
-      setFallo(true);
+      setFallo(mensajeDeGuardar(e));
     }
   }
 
@@ -420,7 +423,7 @@ export function Sesion({ datos, servicios }: Props) {
     if (terminando.current) return; // un doble toque no cierra dos veces
     terminando.current = true;
     cerrando.current = true;
-    setFallo(false);
+    setFallo(null);
     try {
       // Primero, la serie que se está guardando detrás (TASK-F5-22). Si falló, no se cierra: la serie volvió sin guardar y
       // su aviso ya está a la vista (REQ-F5-13); la sesión sigue como estaba.
@@ -436,11 +439,11 @@ export function Sesion({ datos, servicios }: Props) {
       const datosResumen = await servicios.terminar();
       borrarDescanso();
       setResumen(datosResumen);
-    } catch {
+    } catch (e) {
       // La sesión no se cerró: vuelve a valer lo que diga el candado.
       cerrando.current = false;
       setDuena(duenaDeAfuera.current);
-      setFallo(true);
+      setFallo(mensajeDeGuardar(e));
     } finally {
       terminando.current = false;
     }
@@ -809,7 +812,7 @@ export function Sesion({ datos, servicios }: Props) {
           )}
         </div>
       )}
-      {fallo && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
+      {fallo !== null && <p role="alert">{fallo}</p>}
       <p>
         {/* DES-D4-35: mientras quedan series, "Terminar sesión" va con borde para no competir con "Hecha"; con todo hecho
             o en la etapa del cierre pasa a ser la acción principal. */}

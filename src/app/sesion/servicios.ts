@@ -1,4 +1,5 @@
 // REQ-F6-02 · TST-F6-130 · TASK-D3-19
+// REQ-F9-04 · TST-F9-064 · TASK-D2-09
 // REQ-F5-03 · REQ-F5-04 · REQ-F5-09 · TST-F5-007 · TST-F5-008 · TST-F5-018 · TST-F5-104 · TST-F9-016 · TASK-F5-24 · DES-D1-02
 // REQ-F6-01 · REQ-F6-15 · TST-F6-091 · TST-F6-099 · TASK-D3-17
 // REQ-F6-02 · TST-F6-113 · TST-F6-118 · TST-F6-120 · TASK-D3-18
@@ -13,6 +14,7 @@
 import { nombreDe, zonasDeclaradas } from "../../catalogo/biblioteca";
 import { type Candado, entornoDelNavegador } from "../../data/candado";
 import type { ArgFitDb } from "../../data/db";
+import { pedirPersistenciaAlTerminar } from "../../data/persistencia";
 import { type Hechos, hechosTrasTerminar, leerHechos } from "../../data/progreso";
 import { leerRutinaVigente } from "../../data/rutinas";
 import { asignarZonaDolor, type Contexto, ErrorSerie, guardarSerie } from "../../data/series";
@@ -263,6 +265,8 @@ export function crearServiciosSesion(a: {
       // El candado se suelta recién con el resumen listo (en el `finally`, también si las próximas cargas fallan): soltarlo
       // antes mostraba un instante el aviso de "otra pestaña" con "Terminar" desactivado.
       window.dispatchEvent(new Event(EVENTO_SESION_TERMINADA));
+      // Si el navegador no garantizó que no borra los datos, se le vuelve a pedir (REQ-F9-04, TASK-D2-09), sin esperar.
+      pedirPersistenciaAlTerminar(base.db, base.generacion);
       // La sesión ya está cerrada: si lo que sigue falla, el resumen se muestra igual, sin las próximas cargas (o sin la XP).
       const despues = await hechosDespues(base.db, antes, terminada);
       const xp = xpDespues(antes, despues);
