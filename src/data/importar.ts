@@ -1,3 +1,4 @@
+// REQ-F6-02 · TST-F6-118 · TASK-D3-18
 // REQ-F5-27 · TST-F5-120 · TASK-F5-25 · DES-F5-08
 // REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04 · REQ-F4-36 · TST-F4-139 · TASK-F4-30 · TST-F1-102 · TASK-F1-15 · REQ-F9-14 · TST-F9-039 · TST-F9-041 · TST-F9-043 · TST-F9-045 · TST-F9-049 · TST-F9-053 · TST-F9-054 · TST-F9-055 · TST-F9-056 · TST-F9-057 · TST-F9-058 · TST-F9-059 · TASK-D2-08
 // Importar (DES-D2-04): leer, validar con el esquema del archivo, migrar en memoria, validar con el esquema actual,
@@ -210,6 +211,8 @@ const FORMA_V2: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
     cargadaDespues: booleano,
     // REQ-F6-17: la marca de una sesión de descarga. Otra cosa que no sea un booleano rechaza el archivo entero.
     descarga: opcional(booleano),
+    // D142: el objetivo por segundos de una alternativa por dolor. Otra forma rechaza el archivo entero.
+    objetivosAlternativa: opcional(listaDe(objeto({ ejercicioId: texto, repsMin: entero, repsMax: entero }))),
   },
   series: {
     id: texto,
@@ -543,6 +546,7 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema, ahora: num
     fotoPlan: Planificado[];
     chequeoZonas: string[];
     descarga?: boolean;
+    objetivosAlternativa?: { ejercicioId: string; repsMin: number; repsMax: number }[];
   }[]) {
     // REQ-F6-17: solo una sesión de fuerza puede ser de descarga; la marca en otra es un dato incoherente (D27).
     if (s.descarga === true && s.tipo !== "fuerza") rango("sesiones", s.id, "descarga");
@@ -552,6 +556,18 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema, ahora: num
     if (s.inicio < 0) rango("sesiones", s.id, "inicio");
     if (s.creadaEn < 0) rango("sesiones", s.id, "creadaEn");
     if (!s.fotoPlan.every((e) => enFotoValido(s, e))) rango("sesiones", s.id, "fotoPlan");
+    // D142: el objetivo de una alternativa por segundos lee la progresión como tope: de 1 a 600 s (lo que admite la
+    // rutina, REQ-F4-03), el mínimo no pasa del tope y uno solo por ejercicio, como lo guarda la app. Con otro dato el
+    // tope saldría de un valor que nadie vio.
+    const objetivos = s.objetivosAlternativa ?? [];
+    if (
+      !objetivos.every(
+        (o) =>
+          enteroEntre(o.repsMin, 1, SEGUNDOS_MAX) && enteroEntre(o.repsMax, 1, SEGUNDOS_MAX) && o.repsMin <= o.repsMax,
+      ) ||
+      new Set(objetivos.map((o) => o.ejercicioId)).size < objetivos.length
+    )
+      rango("sesiones", s.id, "objetivosAlternativa");
   }
   for (const s of datos.series as { id: string; confirmadaEn: number; zonaDolor: string | null }[]) {
     if (s.confirmadaEn < 0) rango("series", s.id, "confirmadaEn");

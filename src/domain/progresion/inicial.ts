@@ -1,4 +1,5 @@
 // REQ-F6-14 · REQ-F6-15 · TST-F6-038 · TST-F6-047 · TST-F6-048 · TST-F6-049 · TST-F6-050 · TASK-D3-04
+// REQ-F6-14 · TST-F6-117 · TASK-D3-18
 // Carga inicial de la primera vez en un ejercicio (D20, PAR-59, DES-D3-03 paso 2). Función pura.
 import type { Centesimas, ContextoCarga, EjercicioCarga, Sugerencia } from "../tipos";
 import { RANGOS } from "../validacion";
@@ -84,8 +85,11 @@ export function cargaInicial(e: EjercicioCarga, c: ContextoCarga): Sugerencia {
     return {
       ...comunes,
       carga: null,
+      // D142 (REQ-F6-02): por segundos no se pide RIR, así que el texto no lo nombra.
       explicacion:
-        "Primera vez en este ejercicio: sin carga en kg. Ajustalo para terminar todas las series con 3 o más de RIR.",
+        e.modo === "segundos"
+          ? "Primera vez en este ejercicio: sin carga en kg."
+          : "Primera vez en este ejercicio: sin carga en kg. Ajustalo para terminar todas las series con 3 o más de RIR.",
     };
   }
   const o = origen(e, c);

@@ -217,9 +217,12 @@ export function cumplidasSolas(ids: readonly string[], dia: DiaLogico, h: Hechos
   // El chequeo de dolor que adaptó la sesión no impide cumplirla (TST-F8-006): se cuenta la sesión hecha, adaptada o no.
   const fuerza = fuerzaHechaDelDia(dia, h);
   const conMarcas = (clavesDe: readonly string[] | undefined) => conTodasLasMarcas(fuerza, clavesDe);
-  // M04: alguna sesión hecha del día con todas sus series de trabajo con RIR.
+  // M04: alguna sesión hecha del día con todas sus series de trabajo con RIR. D142 (TST-F8-036): las series por segundos
+  // no piden RIR y no cuentan (ni para cumplirla ni para impedirla); con solo series por segundos no hay RIR que anotar.
   const conRir = fuerza.some((f) => {
-    const propias = h.series.filter((x) => x.sesionId === f.id && !x.calentamiento);
+    const propias = h.series.filter(
+      (x) => x.sesionId === f.id && !x.calentamiento && !(x.reps === null && x.segundos !== null),
+    );
     return propias.length > 0 && propias.every((x) => x.rir !== null);
   });
   const salida: IdMision[] = [];

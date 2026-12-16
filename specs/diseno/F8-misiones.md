@@ -1,12 +1,12 @@
 ---
-version: 0.6.0
+version: 0.7.0
 ---
 
 # F8 · Misiones (diseño)
 
 Estado: **aprobado por Mauro (2026-12-02, con D28 a D41 respondidas: todas a).** Deriva de `specs/requisitos/F8-misiones-racha.md` 0.1.1 y de `specs/01-alcance.md` 0.9.0 (PAR-04, PAR-06, PAR-50, PAR-52, PAR-55). La racha, la semana cumplida y las pausas están en D3 (DES-D3-07); las fechas y los ids sin duplicados, en D2 (DES-D2-07). Lote 2 de la Fase 3.
 
-Changelog: 0.6.0 (2026-12-12) DES-F8-03, pedido de Mauro ("Cambiá 4,5 y 6 y fijate si hay alguno que no sea necesario (porque se da por entendido) y sacalo si ocupa espacio / da ruido visual"): los motivos del resumen de cierre dicen por qué la sesión no suma y que el entrenamiento queda guardado. 0.5.0 (2026-12-09) D130: nombres nuevos ("Refuerzo de postura" y "Estiramientos") en M03 y en la explicación de la XP por bloque; M03 sigue escondida y con la regla anterior. 0.4.0 (2026-12-08) D124: DES-F8-03, misiones escondidas, XP por bloque y XP en el resumen de cierre. 0.3.2 (2026-12-02) OK de Mauro: ejemplo de dolor 8 alineado con D41 (M13 · M12 · M16). 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: M01 pide una sesión hecha; M20 con la misma regla que la sugerencia de re-test (con descarte); zonas de M02 y M14 y lista con dolor de 7 o más según D41 (recomendada). 0.2.1 (2026-12-02) Segunda revisión crítica: M02 nombra la zona más débil (TST-F8-001); el chequeo con 7 o más conserva las misiones ya cumplidas. 0.2.0 (2026-12-02) Correcciones de la revisión crítica: las 3 misiones del día se calculan con hechos anteriores a ese día y se guardan; así un test o un cambio de perfil posterior no cambia misiones ya cumplidas. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.7.0 (2026-12-13) DES-F8-01 (D142, TASK-D3-18): M04 cuenta solo las series de trabajo por reps o con carga; las series por segundos (reps vacías y segundos anotados) no piden RIR y no cuentan, y una sesión con solo series por segundos no la cumple (TST-F8-036). 0.6.0 (2026-12-12) DES-F8-03, pedido de Mauro ("Cambiá 4,5 y 6 y fijate si hay alguno que no sea necesario (porque se da por entendido) y sacalo si ocupa espacio / da ruido visual"): los motivos del resumen de cierre dicen por qué la sesión no suma y que el entrenamiento queda guardado. 0.5.0 (2026-12-09) D130: nombres nuevos ("Refuerzo de postura" y "Estiramientos") en M03 y en la explicación de la XP por bloque; M03 sigue escondida y con la regla anterior. 0.4.0 (2026-12-08) D124: DES-F8-03, misiones escondidas, XP por bloque y XP en el resumen de cierre. 0.3.2 (2026-12-02) OK de Mauro: ejemplo de dolor 8 alineado con D41 (M13 · M12 · M16). 0.3.1 (2026-12-02) OK de Mauro; D28 a D41 respondidas (a). 0.3.0 (2026-12-02) Tercera revisión crítica: M01 pide una sesión hecha; M20 con la misma regla que la sugerencia de re-test (con descarte); zonas de M02 y M14 y lista con dolor de 7 o más según D41 (recomendada). 0.2.1 (2026-12-02) Segunda revisión crítica: M02 nombra la zona más débil (TST-F8-001); el chequeo con 7 o más conserva las misiones ya cumplidas. 0.2.0 (2026-12-02) Correcciones de la revisión crítica: las 3 misiones del día se calculan con hechos anteriores a ese día y se guardan; así un test o un cambio de perfil posterior no cambia misiones ya cumplidas. 0.1.0 (2026-12-02) primer borrador.
 
 ## DES-F8-01 · Lista fija de misiones
 
@@ -19,7 +19,7 @@ Cada misión vale 20 XP (PAR-04) dentro del tope de 250 por día (PAR-06). "Sola
 | M01 | Completá la sesión de hoy | Día de entrenamiento | Sola: una sesión de fuerza hecha ese día (D3, reglas comunes) |
 | M02 | Hacé el calentamiento con movilidad de {zona más débil del test} ("de hoy" sin test) | Día de entrenamiento | Sola: marcar todo el calentamiento |
 | M03 | Terminá con el refuerzo de postura | Día de entrenamiento con cierre (REQ-F4-05) | Sola: marcar todo el cierre |
-| M04 | Anotá el RIR de todas tus series | Día de entrenamiento sin cierre | Sola: todas las series de trabajo del día con RIR |
+| M04 | Anotá el RIR de todas tus series | Día de entrenamiento sin cierre | Sola: todas las series de trabajo del día con RIR, sin contar las series por segundos, que no lo piden (D142); con solo series por segundos no se cumple |
 | M10 | Caminá 20 minutos | Descanso | 1 toque |
 | M11 | Hacé tu sesión de movilidad de hoy | Descanso con sesión de movilidad propuesta (DES-F4-03) | Sola: terminar esa sesión |
 | M12 | Revisá tu postura contra la pared, 2 minutos | Descanso | 1 toque |

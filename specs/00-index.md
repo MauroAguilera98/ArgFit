@@ -1,30 +1,30 @@
 ---
-version: 0.1.228
+version: 0.1.233
 ---
 
 # Mapa de specs
 
 | Archivo | Fase | Versión | Estado |
 |---|---|---|---|
-| `specs/01-alcance.md` | 1 Alcance y reglas | 0.62.0 | aprobado |
+| `specs/01-alcance.md` | 1 Alcance y reglas | 0.66.0 | aprobado |
 | `specs/requisitos/F1-inicio-perfil.md` | 2 Requisitos | 0.28.0 | aprobado |
-| `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.16.0 | aprobado |
+| `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.24.0 | aprobado |
 | `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.38.0 | aprobado |
 | `specs/requisitos/F3-evaluacion.md` | 2 Requisitos | 0.14.0 | aprobado |
 | `specs/requisitos/F4-plan-semanal.md` | 2 Requisitos | 0.45.0 | aprobado |
-| `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.35.0 | aprobado |
+| `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.41.0 | aprobado |
 | `specs/requisitos/F7-personaje.md` | 2 Requisitos | 0.15.0 | aprobado |
-| `specs/requisitos/F8-misiones-racha.md` | 2 Requisitos | 0.10.0 | aprobado |
+| `specs/requisitos/F8-misiones-racha.md` | 2 Requisitos | 0.11.0 | aprobado |
 | `specs/requisitos/F9-mis-datos.md` | 2 Requisitos | 0.9.7 | aprobado |
 | `specs/requisitos/F10-evolucion.md` | 2 Requisitos | 0.25.0 | aprobado |
 | `specs/requisitos/F11-logros.md` | 2 Requisitos | 0.3.0 | aprobado |
 | `specs/requisitos/F12-suscripcion-cuentas.md` | 2 Requisitos (post-MVP) | 0.6.0 | aprobado |
 | `specs/diseno/D1-arquitectura.md` | 3 Diseño | 0.9.1 | aprobado |
-| `specs/diseno/D2-datos.md` | 3 Diseño | 0.12.7 | aprobado |
+| `specs/diseno/D2-datos.md` | 3 Diseño | 0.13.0 | aprobado |
 | `specs/diseno/F4-plan.md` | 3 Diseño | 0.23.1 | aprobado |
-| `specs/diseno/F5-registro.md` | 3 Diseño | 0.15.1 | aprobado |
-| `specs/diseno/F8-misiones.md` | 3 Diseño | 0.6.0 | aprobado |
-| `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.19.2 | aprobado |
+| `specs/diseno/F5-registro.md` | 3 Diseño | 0.19.0 | aprobado |
+| `specs/diseno/F8-misiones.md` | 3 Diseño | 0.7.0 | aprobado |
+| `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.28.0 | aprobado |
 | `specs/diseno/F1-inicio.md` | 3 Diseño | 0.10.1 | aprobado |
 | `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.20.0 | aprobado |
 | `specs/diseno/F3-evaluacion.md` | 3 Diseño | 0.10.0 | aprobado |
@@ -32,8 +32,8 @@ version: 0.1.228
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.3.0 | aprobado |
 | `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.78.0 | aprobado |
-| `specs/tareas/00-lotes.md` | 4 Tareas | 0.161.0 | aprobado |
-| `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.15.6 | aprobado |
+| `specs/tareas/00-lotes.md` | 4 Tareas | 0.165.0 | aprobado |
+| `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.25.0 | aprobado |
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.11.0 | aprobado |
 | `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.19.0 | aprobado |
 | `specs/tareas/F3-evaluacion-tareas.md` | 4 Tareas | 0.8.0 | aprobado |

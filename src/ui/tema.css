@@ -6003,6 +6003,12 @@ summary.desplegable.pista {
   color: var(--texto-suave);
 }
 
+/* D142 (DES-F5-01): por segundos, el objetivo de hoy (el tope vigente) debajo del título, sin precargarlo en la serie. */
+.objetivo-segundos {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
 /* DES-D1-06: al pasar de ejercicio el foco va al título por código; el título no es algo que se toque y no lleva el
    recuadro de foco. Los botones y campos lo siguen mostrando con el teclado. */
 .ejercicio-titulo[tabindex="-1"]:focus,

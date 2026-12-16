@@ -1,3 +1,4 @@
+// REQ-F6-02 · TST-F6-118 · TASK-D3-18
 // REQ-F9-14 · TST-F9-044 · TST-F9-056 · TASK-D2-08
 // REQ-F5-27 · TST-F5-119 · TST-F5-120 · TASK-F5-25
 // REQ-F4-36 · TST-F4-139 · TASK-F4-30 · REQ-F1-03 · TST-F1-102 · TST-F1-104 · TASK-F1-15
@@ -1222,6 +1223,68 @@ describe("importar (DES-D2-04)", () => {
       campo: "descarga",
     });
     expect(await db.series.count()).toBe(antes);
+  });
+
+  it("TST-F6-118 el objetivo guardado de una alternativa por segundos se importa; con datos fuera de rango o repetido, no", async () => {
+    const archivo = clonar();
+    const sesion = primera(archivo, "sesiones");
+    sesion.objetivosAlternativa = [{ ejercicioId: "P-lateral", repsMin: 20, repsMax: 30 }];
+    await importarTexto(db, JSON.stringify(archivo));
+    expect((await db.sesiones.get(String(sesion.id)))?.objetivosAlternativa).toEqual([
+      { ejercicioId: "P-lateral", repsMin: 20, repsMax: 30 },
+    ]);
+    const malos: [unknown, string][] = [
+      [[{ ejercicioId: "P-lateral", repsMin: 40, repsMax: 30 }], "ARGFIT-D2-RANGO"],
+      [[{ ejercicioId: "P-lateral", repsMin: 0, repsMax: 30 }], "ARGFIT-D2-RANGO"],
+      [[{ ejercicioId: "P-lateral", repsMin: 20, repsMax: 601 }], "ARGFIT-D2-RANGO"],
+      [
+        [
+          { ejercicioId: "P-lateral", repsMin: 20, repsMax: 30 },
+          { ejercicioId: "P-lateral", repsMin: 20, repsMax: 25 },
+        ],
+        "ARGFIT-D2-RANGO",
+      ],
+      [[{ ejercicioId: "P-lateral", repsMin: 20, repsMax: 30.5 }], "ARGFIT-D2-FORMA"],
+      [{ ejercicioId: "P-lateral" }, "ARGFIT-D2-FORMA"],
+    ];
+    for (const [valor, codigo] of malos) {
+      const otro = clonar();
+      primera(otro, "sesiones").objetivosAlternativa = valor;
+      await expect(importarTexto(db, JSON.stringify(otro))).rejects.toMatchObject({
+        codigo,
+        tabla: "sesiones",
+        campo: "objetivosAlternativa",
+      });
+    }
+  });
+
+  it("TST-F6-123 un ejercicio por segundos de más de 100 s (hasta 600, como la rutina) se importa en la rutina, la foto y el objetivo; por reps, no", async () => {
+    type Ej = { ejercicioId: string; series: number; repsMin: number; repsMax: number };
+    const conSegundos = (repsMax: number, deReps = false) => {
+      const a = clonar();
+      const propio = (a.datos.ejerciciosPropios as { id: string; modo: string }[]).find((p) => p.modo === "segundos");
+      if (propio === undefined) throw new Error("el fixture no trae un propio por segundos");
+      const id = deReps ? "sentadilla-barra" : propio.id;
+      const version = primera(a, "versionesRutina") as { dias: { ejercicios: Ej[] }[] };
+      const sesion = primera(a, "sesiones") as { fotoPlan: Ej[]; objetivosAlternativa?: unknown };
+      Object.assign(version.dias[0]?.ejercicios[0] ?? {}, { ejercicioId: id, repsMin: 60, repsMax });
+      Object.assign(sesion.fotoPlan[0] ?? {}, { ejercicioId: id, repsMin: 60, repsMax });
+      if (!deReps) sesion.objetivosAlternativa = [{ ejercicioId: id, repsMin: 60, repsMax }];
+      return { a, id, sesionId: String((sesion as unknown as { id: string }).id) };
+    };
+    const bien = conSegundos(120);
+    await importarTexto(db, JSON.stringify(bien.a));
+    expect((await db.sesiones.get(bien.sesionId))?.objetivosAlternativa).toEqual([
+      { ejercicioId: bien.id, repsMin: 60, repsMax: 120 },
+    ]);
+    expect((await db.sesiones.get(bien.sesionId))?.fotoPlan[0]?.repsMax).toBe(120);
+    await importarTexto(db, JSON.stringify(conSegundos(600).a));
+    await expect(importarTexto(db, JSON.stringify(conSegundos(601).a))).rejects.toMatchObject({
+      codigo: "ARGFIT-D2-RANGO",
+    });
+    await expect(importarTexto(db, JSON.stringify(conSegundos(120, true).a))).rejects.toMatchObject({
+      codigo: "ARGFIT-D2-RANGO",
+    });
   });
 
   it("TST-F6-063 una sesión marcada como de descarga se importa con la marca; sin la marca queda normal", async () => {

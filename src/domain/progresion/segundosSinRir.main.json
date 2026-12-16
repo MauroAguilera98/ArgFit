@@ -1,0 +1,2086 @@
+[
+  [12000, "doble-progresion", 9, 11, null, null, "120 kg: +5 kg porque hiciste las 2 series de 11 con RIR 2."],
+  [
+    null,
+    "sube-rango",
+    8,
+    13,
+    null,
+    null,
+    "el tope del rango sube a 13 reps porque hiciste las 2 series de 11 reps con RIR 2."
+  ],
+  [
+    8250,
+    "misma-carga",
+    5,
+    11,
+    null,
+    null,
+    "82,5 kg: misma carga: todavía no hiciste las 1 series al tope (11 reps) con RIR 2 o más."
+  ],
+  [
+    11000,
+    "misma-carga",
+    8,
+    14,
+    null,
+    null,
+    "110 kg: misma carga: todavía no hiciste las 2 series al tope (14 reps) con RIR 2 o más."
+  ],
+  [
+    5000,
+    "freno-dolor",
+    9,
+    11,
+    null,
+    null,
+    "50 kg: misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube."
+  ],
+  [
+    11250,
+    "descarga",
+    5,
+    9,
+    null,
+    null,
+    "112,5 kg: misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso."
+  ],
+  [
+    6125,
+    "misma-carga",
+    5,
+    8,
+    null,
+    null,
+    "61,25 kg: misma carga: todavía no hiciste las 3 series al tope (8 reps) con RIR 3 o más."
+  ],
+  [10350, "doble-progresion", 5, 9, null, null, "103,5 kg: +1 kg porque hiciste las 3 series de 9 con RIR 2."],
+  [
+    14000,
+    "descarga",
+    9,
+    14,
+    null,
+    null,
+    "140 kg: misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso."
+  ],
+  [
+    13750,
+    "misma-carga",
+    8,
+    10,
+    null,
+    null,
+    "137,5 kg: misma carga: todavía no hiciste las 3 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "sube-rango",
+    9,
+    15,
+    null,
+    "mas-dificil",
+    "el tope del rango sube a 15 reps porque hiciste las 2 series de 15 reps con RIR 2. Ya estás en 15 reps: probá una variante del mismo patrón."
+  ],
+  [
+    null,
+    "misma-carga",
+    5,
+    7,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 3 series al tope (7 reps) con RIR 2 o más."
+  ],
+  [10250, "bajada-pausa", 5, 8, null, null, "102,5 kg: −10 % porque pasaron 25 días sin hacer este ejercicio."],
+  [null, "bajada-pausa", 6, 6, null, null, "−20 % porque pasaron 32 días sin hacer este ejercicio."],
+  [
+    15000,
+    "sube-rango",
+    5,
+    10,
+    null,
+    null,
+    "150 kg: el tope del rango sube a 10 reps porque subir 0 kg pasaría el tope por sesión (2,5 %) o el semanal (5 %)."
+  ],
+  [
+    8500,
+    "misma-carga",
+    6,
+    10,
+    null,
+    null,
+    "85 kg: misma carga: todavía no hiciste las 4 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [
+    10250,
+    "misma-carga",
+    7,
+    12,
+    null,
+    null,
+    "102,5 kg: misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [3375, "bajada-pausa", 10, 14, null, null, "33,75 kg: −10 % porque pasaron 27 días sin hacer este ejercicio."],
+  [14600, "doble-progresion", 5, 11, null, null, "146 kg: +1 kg porque hiciste las 2 series de 11 con RIR 2."],
+  [8400, "bajada-pausa", 9, 14, null, null, "84 kg: −20 % porque pasaron 33 días sin hacer este ejercicio."],
+  [
+    null,
+    "sube-rango",
+    10,
+    15,
+    null,
+    "mas-dificil",
+    "el tope del rango sube a 15 reps porque hiciste las 2 series de 15 reps con RIR 2. Ya estás en 15 reps: probá una variante del mismo patrón."
+  ],
+  [
+    14750,
+    "misma-carga",
+    7,
+    13,
+    null,
+    null,
+    "147,5 kg: misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [
+    10250,
+    "misma-carga",
+    7,
+    9,
+    null,
+    null,
+    "102,5 kg: misma carga: todavía no hiciste las 4 series al tope (9 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "misma-carga",
+    5,
+    9,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 2 series al tope (9 reps) con RIR 3 o más."
+  ],
+  [null, "bajada-pausa", 5, 10, null, null, "−10 % porque pasaron 22 días sin hacer este ejercicio."],
+  [
+    14000,
+    "descarga",
+    5,
+    11,
+    null,
+    null,
+    "140 kg: misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso."
+  ],
+  [
+    10450,
+    "freno-dolor",
+    10,
+    14,
+    null,
+    null,
+    "104,5 kg: misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube."
+  ],
+  [
+    13250,
+    "misma-carga",
+    7,
+    12,
+    null,
+    null,
+    "132,5 kg: misma carga: todavía no hiciste las 3 series al tope (12 reps) con RIR 3 o más."
+  ],
+  [
+    7000,
+    "misma-carga",
+    10,
+    13,
+    null,
+    null,
+    "70 kg: misma carga: todavía no hiciste las 2 series al tope (13 reps) con RIR 2 o más."
+  ],
+  [
+    11350,
+    "descarga",
+    5,
+    8,
+    null,
+    null,
+    "113,5 kg: misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso."
+  ],
+  [
+    5950,
+    "misma-carga",
+    10,
+    15,
+    null,
+    null,
+    "59,5 kg: misma carga: todavía no hiciste las 2 series al tope (15 reps) con RIR 2 o más."
+  ],
+  [
+    15500,
+    "misma-carga",
+    7,
+    9,
+    null,
+    null,
+    "155 kg: misma carga: todavía no hiciste las 4 series al tope (9 reps) con RIR 3 o más."
+  ],
+  [
+    11250,
+    "misma-carga",
+    10,
+    15,
+    null,
+    null,
+    "112,5 kg: misma carga: todavía no hiciste las 4 series al tope (15 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "misma-carga",
+    10,
+    14,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 3 series al tope (14 reps) con RIR 3 o más."
+  ],
+  [
+    9500,
+    "misma-carga",
+    10,
+    13,
+    null,
+    null,
+    "95 kg: misma carga: todavía no hiciste las 3 series al tope (13 reps) con RIR 2 o más."
+  ],
+  [
+    3500,
+    "freno-dolor",
+    10,
+    14,
+    null,
+    null,
+    "35 kg: misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube."
+  ],
+  [
+    13000,
+    "misma-carga",
+    7,
+    10,
+    null,
+    null,
+    "130 kg: misma carga: todavía no hiciste las 3 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [null, "bajada-pausa", 8, 8, null, null, "−20 % porque pasaron 31 días sin hacer este ejercicio."],
+  [
+    null,
+    "sube-rango",
+    5,
+    13,
+    null,
+    null,
+    "el tope del rango sube a 13 reps porque hiciste las 2 series de 11 reps con RIR 2."
+  ],
+  [
+    null,
+    "freno-dolor",
+    7,
+    9,
+    null,
+    null,
+    "misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube."
+  ],
+  [
+    3000,
+    "misma-carga",
+    7,
+    11,
+    null,
+    null,
+    "30 kg: misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [null, "bajada-pausa", 10, 11, null, null, "−20 % porque pasaron 37 días sin hacer este ejercicio."],
+  [5600, "bajada-pausa", 6, 9, null, null, "56 kg: −10 % porque pasaron 14 días sin hacer este ejercicio."],
+  [
+    null,
+    "misma-carga",
+    8,
+    12,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 2 series al tope (12 reps) con RIR 2 o más."
+  ],
+  [
+    9000,
+    "misma-carga",
+    5,
+    10,
+    null,
+    null,
+    "90 kg: misma carga: todavía no hiciste las 4 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [15500, "doble-progresion", 8, 13, null, null, "155 kg: +5 kg porque hiciste las 2 series de 13 con RIR 2."],
+  [
+    2250,
+    "misma-carga",
+    5,
+    10,
+    null,
+    null,
+    "22,5 kg: misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [
+    9750,
+    "misma-carga",
+    9,
+    12,
+    null,
+    null,
+    "97,5 kg: misma carga: todavía no hiciste las 2 series al tope (12 reps) con RIR 2 o más."
+  ],
+  [
+    11250,
+    "misma-carga",
+    10,
+    16,
+    null,
+    null,
+    "112,5 kg: misma carga: todavía no hiciste las 4 series al tope (16 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "misma-carga",
+    8,
+    13,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 4 series al tope (13 reps) con RIR 3 o más."
+  ],
+  [
+    15000,
+    "descarga",
+    9,
+    13,
+    null,
+    null,
+    "150 kg: misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso."
+  ],
+  [
+    3250,
+    "misma-carga",
+    10,
+    14,
+    null,
+    null,
+    "32,5 kg: misma carga: todavía no hiciste las 4 series al tope (14 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "descarga",
+    10,
+    16,
+    null,
+    null,
+    "misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso."
+  ],
+  [
+    11500,
+    "misma-carga",
+    8,
+    11,
+    null,
+    null,
+    "115 kg: misma carga: todavía no hiciste las 2 series al tope (11 reps) con RIR 2 o más."
+  ],
+  [4700, "doble-progresion", 9, 13, null, null, "47 kg: +2 kg porque hiciste las 3 series de 13 con RIR 2."],
+  [
+    3500,
+    "misma-carga",
+    7,
+    9,
+    null,
+    null,
+    "35 kg: misma carga: todavía no hiciste las 1 series al tope (9 reps) con RIR 2 o más."
+  ],
+  [12750, "doble-progresion", 8, 10, null, null, "127,5 kg: +5 kg porque hiciste las 3 series de 10 con RIR 2."],
+  [14250, "doble-progresion", 10, 16, null, null, "142,5 kg: +5 kg porque hiciste las 2 series de 16 con RIR 2."],
+  [
+    7500,
+    "misma-carga",
+    10,
+    13,
+    null,
+    null,
+    "75 kg: misma carga: todavía no hiciste las 3 series al tope (13 reps) con RIR 2 o más."
+  ],
+  [
+    14500,
+    "freno-dolor",
+    5,
+    7,
+    null,
+    null,
+    "145 kg: misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube."
+  ],
+  [11800, "bajada-pausa", 7, 9, null, null, "118 kg: −10 % porque pasaron 20 días sin hacer este ejercicio."],
+  [
+    7750,
+    "sube-rango",
+    10,
+    14,
+    null,
+    null,
+    "77,5 kg: el tope del rango sube a 14 reps porque subir 0 kg pasaría el tope por sesión (5 %) o el semanal (10 %)."
+  ],
+  [
+    null,
+    "freno-dolor",
+    10,
+    14,
+    null,
+    null,
+    "misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube."
+  ],
+  [
+    10750,
+    "misma-carga",
+    9,
+    13,
+    null,
+    null,
+    "107,5 kg: misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [7000, "bajada-pausa", 7, 12, null, null, "70 kg: −20 % porque pasaron 35 días sin hacer este ejercicio."],
+  [
+    6000,
+    "misma-carga",
+    6,
+    10,
+    null,
+    null,
+    "60 kg: misma carga: todavía no hiciste las 4 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [
+    4600,
+    "misma-carga",
+    8,
+    14,
+    null,
+    null,
+    "46 kg: misma carga: todavía no hiciste las 4 series al tope (14 reps) con RIR 3 o más."
+  ],
+  [
+    null,
+    "sube-rango",
+    6,
+    14,
+    null,
+    null,
+    "el tope del rango sube a 14 reps porque hiciste las 2 series de 12 reps con RIR 2."
+  ],
+  [
+    9000,
+    "misma-carga",
+    8,
+    12,
+    null,
+    null,
+    "90 kg: misma carga: todavía no hiciste las 4 series al tope (12 reps) con RIR 2 o más."
+  ],
+  [
+    10500,
+    "misma-carga",
+    9,
+    15,
+    null,
+    null,
+    "105 kg: misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [
+    10750,
+    "misma-carga",
+    5,
+    10,
+    null,
+    null,
+    "107,5 kg: misma carga: todavía no hiciste las 3 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [
+    3375,
+    "bajada-mala-sesion",
+    9,
+    15,
+    null,
+    null,
+    "33,75 kg: −10 % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (9 reps) o terminaron con RIR 0."
+  ],
+  [
+    14000,
+    "misma-carga",
+    9,
+    12,
+    null,
+    null,
+    "140 kg: misma carga: todavía no hiciste las 3 series al tope (12 reps) con RIR 2 o más."
+  ],
+  [
+    6750,
+    "misma-carga",
+    7,
+    10,
+    null,
+    null,
+    "67,5 kg: misma carga: todavía no hiciste las 3 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [
+    8250,
+    "misma-carga",
+    6,
+    10,
+    null,
+    null,
+    "82,5 kg: misma carga: todavía no hiciste las 2 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "sube-rango",
+    7,
+    15,
+    null,
+    null,
+    "el tope del rango sube a 15 reps porque hiciste las 2 series de 13 reps con RIR 2."
+  ],
+  [11700, "doble-progresion", 8, 12, null, null, "117 kg: +2 kg porque hiciste las 2 series de 12 con RIR 2."],
+  [
+    null,
+    "misma-carga",
+    6,
+    12,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 2 series al tope (12 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "misma-carga",
+    5,
+    11,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 2 series al tope (11 reps) con RIR 2 o más."
+  ],
+  [
+    10750,
+    "misma-carga",
+    10,
+    12,
+    null,
+    null,
+    "107,5 kg: misma carga: todavía no hiciste las 3 series al tope (12 reps) con RIR 3 o más."
+  ],
+  [
+    null,
+    "freno-dolor",
+    5,
+    10,
+    null,
+    null,
+    "misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube."
+  ],
+  [
+    12750,
+    "misma-carga",
+    6,
+    9,
+    null,
+    null,
+    "127,5 kg: misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [6000, "bajada-pausa", 10, 16, null, null, "60 kg: −20 % porque pasaron 35 días sin hacer este ejercicio."],
+  [
+    null,
+    "misma-carga",
+    8,
+    10,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 2 series al tope (10 reps) con RIR 3 o más."
+  ],
+  [
+    12500,
+    "bajada-mala-sesion",
+    9,
+    13,
+    null,
+    null,
+    "125 kg: −10 % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (9 reps) o terminaron con RIR 0."
+  ],
+  [
+    8000,
+    "bajada-mala-sesion",
+    9,
+    15,
+    null,
+    null,
+    "80 kg: −10 % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (9 reps) o terminaron con RIR 0."
+  ],
+  [
+    5250,
+    "misma-carga",
+    5,
+    11,
+    null,
+    null,
+    "52,5 kg: misma carga: todavía no hiciste las 3 series al tope (11 reps) con RIR 2 o más."
+  ],
+  [null, "bajada-pausa", 10, 12, null, null, "−10 % porque pasaron 18 días sin hacer este ejercicio."],
+  [
+    4000,
+    "misma-carga",
+    6,
+    12,
+    null,
+    null,
+    "40 kg: misma carga: todavía no hiciste las 2 series al tope (12 reps) con RIR 3 o más."
+  ],
+  [
+    null,
+    "bajada-mala-sesion",
+    10,
+    15,
+    null,
+    null,
+    "−10 % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (10 reps) o terminaron con RIR 0."
+  ],
+  [
+    12750,
+    "misma-carga",
+    5,
+    8,
+    null,
+    null,
+    "127,5 kg: misma carga: todavía no hiciste las 4 series al tope (8 reps) con RIR 2 o más."
+  ],
+  [
+    13500,
+    "misma-carga",
+    6,
+    9,
+    null,
+    null,
+    "135 kg: misma carga: todavía no hiciste las 3 series al tope (9 reps) con RIR 2 o más."
+  ],
+  [8700, "doble-progresion", 8, 12, null, null, "87 kg: +1 kg porque hiciste las 4 series de 12 con RIR 2."],
+  [
+    6500,
+    "descarga",
+    9,
+    13,
+    null,
+    null,
+    "65 kg: misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso."
+  ],
+  [
+    9250,
+    "freno-dolor",
+    10,
+    15,
+    null,
+    null,
+    "92,5 kg: misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube."
+  ],
+  [
+    9500,
+    "bajada-mala-sesion",
+    9,
+    14,
+    null,
+    null,
+    "95 kg: −10 % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (9 reps) o terminaron con RIR 0."
+  ],
+  [11125, "doble-progresion", 8, 14, null, null, "111,25 kg: +1,25 kg porque hiciste las 2 series de 14 con RIR 2."],
+  [null, "bajada-pausa", 6, 11, null, null, "−10 % porque pasaron 15 días sin hacer este ejercicio."],
+  [7200, "doble-progresion", 5, 9, null, null, "72 kg: +2 kg porque hiciste las 3 series de 9 con RIR 2."],
+  [
+    12500,
+    "misma-carga",
+    5,
+    8,
+    null,
+    null,
+    "125 kg: misma carga: todavía no hiciste las 3 series al tope (8 reps) con RIR 3 o más."
+  ],
+  [11400, "bajada-pausa", 6, 12, null, null, "114 kg: −10 % porque pasaron 21 días sin hacer este ejercicio."],
+  [1750, "bajada-pausa", 7, 9, null, null, "17,5 kg: −10 % porque pasaron 26 días sin hacer este ejercicio."],
+  [
+    2000,
+    "misma-carga",
+    9,
+    15,
+    null,
+    null,
+    "20 kg: misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [
+    13250,
+    "misma-carga",
+    5,
+    7,
+    null,
+    null,
+    "132,5 kg: misma carga: todavía no hiciste las 1 series al tope (7 reps) con RIR 2 o más."
+  ],
+  [
+    3750,
+    "misma-carga",
+    7,
+    11,
+    null,
+    null,
+    "37,5 kg: misma carga: todavía no hiciste las 4 series al tope (11 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "misma-carga",
+    7,
+    9,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 3 series al tope (9 reps) con RIR 2 o más."
+  ],
+  [4000, "bajada-pausa", 10, 14, null, null, "40 kg: −20 % porque pasaron 33 días sin hacer este ejercicio."],
+  [
+    6500,
+    "misma-carga",
+    6,
+    8,
+    null,
+    null,
+    "65 kg: misma carga: todavía no hiciste las 2 series al tope (8 reps) con RIR 2 o más."
+  ],
+  [
+    9750,
+    "misma-carga",
+    5,
+    7,
+    null,
+    null,
+    "97,5 kg: misma carga: todavía no hiciste las 3 series al tope (7 reps) con RIR 3 o más."
+  ],
+  [
+    14500,
+    "freno-dolor",
+    9,
+    14,
+    null,
+    null,
+    "145 kg: misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube."
+  ],
+  [
+    null,
+    "misma-carga",
+    5,
+    11,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 2 series al tope (11 reps) con RIR 2 o más."
+  ],
+  [8000, "bajada-pausa", 5, 9, null, null, "80 kg: −20 % porque pasaron 32 días sin hacer este ejercicio."],
+  [
+    4600,
+    "misma-carga",
+    5,
+    11,
+    null,
+    null,
+    "46 kg: misma carga: todavía no hiciste las 3 series al tope (11 reps) con RIR 2 o más."
+  ],
+  [
+    10250,
+    "misma-carga",
+    8,
+    13,
+    null,
+    null,
+    "102,5 kg: misma carga: todavía no hiciste las 4 series al tope (13 reps) con RIR 2 o más."
+  ],
+  [
+    8250,
+    "misma-carga",
+    7,
+    10,
+    null,
+    null,
+    "82,5 kg: misma carga: todavía no hiciste las 2 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [6250, "doble-progresion", 5, 11, null, null, "62,5 kg: +2,5 kg porque hiciste las 2 series de 11 con RIR 2."],
+  [6150, "doble-progresion", 7, 13, null, null, "61,5 kg: +2 kg porque hiciste las 4 series de 13 con RIR 2."],
+  [
+    null,
+    "misma-carga",
+    9,
+    12,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 4 series al tope (12 reps) con RIR 3 o más."
+  ],
+  [6500, "bajada-pausa", 7, 12, null, null, "65 kg: −10 % porque pasaron 20 días sin hacer este ejercicio."],
+  [
+    null,
+    "sube-rango",
+    9,
+    15,
+    null,
+    null,
+    "el tope del rango sube a 15 reps porque hiciste las 3 series de 14 reps con RIR 2."
+  ],
+  [
+    null,
+    "misma-carga",
+    7,
+    12,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 3 series al tope (12 reps) con RIR 3 o más."
+  ],
+  [1750, "bajada-pausa", 6, 11, null, null, "17,5 kg: −20 % porque pasaron 34 días sin hacer este ejercicio."],
+  [
+    null,
+    "misma-carga",
+    10,
+    16,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 3 series al tope (16 reps) con RIR 3 o más."
+  ],
+  [
+    4250,
+    "misma-carga",
+    9,
+    12,
+    null,
+    null,
+    "42,5 kg: misma carga: todavía no hiciste las 2 series al tope (12 reps) con RIR 3 o más."
+  ],
+  [
+    6000,
+    "sube-rango",
+    8,
+    14,
+    null,
+    null,
+    "60 kg: el tope del rango sube a 14 reps porque subir 0 kg pasaría el tope por sesión (5 %) o el semanal (10 %)."
+  ],
+  [null, "bajada-pausa", 7, 12, null, null, "−10 % porque pasaron 22 días sin hacer este ejercicio."],
+  [
+    null,
+    "misma-carga",
+    5,
+    10,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 4 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [null, "bajada-pausa", 10, 11, null, null, "−20 % porque pasaron 40 días sin hacer este ejercicio."],
+  [2025, "bajada-pausa", 5, 10, null, null, "20,25 kg: −10 % porque pasaron 22 días sin hacer este ejercicio."],
+  [
+    null,
+    "misma-carga",
+    8,
+    13,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 3 series al tope (13 reps) con RIR 3 o más."
+  ],
+  [
+    9250,
+    "misma-carga",
+    7,
+    13,
+    null,
+    null,
+    "92,5 kg: misma carga: todavía no hiciste las 4 series al tope (13 reps) con RIR 2 o más."
+  ],
+  [4500, "bajada-pausa", 6, 9, null, null, "45 kg: −20 % porque pasaron 39 días sin hacer este ejercicio."],
+  [
+    14250,
+    "misma-carga",
+    7,
+    12,
+    null,
+    null,
+    "142,5 kg: misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [
+    13500,
+    "bajada-mala-sesion",
+    10,
+    14,
+    null,
+    null,
+    "135 kg: −10 % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (10 reps) o terminaron con RIR 0."
+  ],
+  [11500, "doble-progresion", 9, 12, null, null, "115 kg: +2,5 kg porque hiciste las 3 series de 12 con RIR 2."],
+  [
+    14650,
+    "misma-carga",
+    10,
+    13,
+    null,
+    null,
+    "146,5 kg: misma carga: todavía no hiciste las 2 series al tope (13 reps) con RIR 2 o más."
+  ],
+  [9000, "bajada-pausa", 7, 10, null, null, "90 kg: −10 % porque pasaron 24 días sin hacer este ejercicio."],
+  [
+    null,
+    "misma-carga",
+    7,
+    13,
+    null,
+    null,
+    "misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [
+    null,
+    "misma-carga",
+    7,
+    12,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 4 series al tope (12 reps) con RIR 2 o más."
+  ],
+  [
+    9750,
+    "misma-carga",
+    7,
+    12,
+    null,
+    null,
+    "97,5 kg: misma carga: todavía no hiciste las 2 series al tope (12 reps) con RIR 3 o más."
+  ],
+  [
+    8500,
+    "misma-carga",
+    8,
+    14,
+    null,
+    null,
+    "85 kg: misma carga: todavía no hiciste las 4 series al tope (14 reps) con RIR 3 o más."
+  ],
+  [
+    5500,
+    "misma-carga",
+    9,
+    13,
+    null,
+    null,
+    "55 kg: misma carga: todavía no hiciste las 4 series al tope (13 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "sube-rango",
+    5,
+    11,
+    null,
+    null,
+    "el tope del rango sube a 11 reps porque hiciste las 2 series de 9 reps con RIR 2."
+  ],
+  [
+    10500,
+    "misma-carga",
+    10,
+    16,
+    null,
+    null,
+    "105 kg: misma carga: todavía no hiciste las 3 series al tope (16 reps) con RIR 2 o más."
+  ],
+  [
+    3000,
+    "misma-carga",
+    5,
+    11,
+    null,
+    null,
+    "30 kg: misma carga: todavía no hiciste las 2 series al tope (11 reps) con RIR 2 o más."
+  ],
+  [13000, "doble-progresion", 10, 13, null, null, "130 kg: +2,5 kg porque hiciste las 3 series de 13 con RIR 2."],
+  [
+    3625,
+    "misma-carga",
+    9,
+    12,
+    null,
+    null,
+    "36,25 kg: misma carga: todavía no hiciste las 1 series al tope (12 reps) con RIR 2 o más."
+  ],
+  [
+    3750,
+    "freno-dolor",
+    5,
+    11,
+    null,
+    null,
+    "37,5 kg: misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube."
+  ],
+  [
+    5750,
+    "misma-carga",
+    5,
+    11,
+    null,
+    null,
+    "57,5 kg: misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [
+    12250,
+    "misma-carga",
+    10,
+    13,
+    null,
+    null,
+    "122,5 kg: misma carga: todavía no hiciste las 3 series al tope (13 reps) con RIR 3 o más."
+  ],
+  [9000, "bajada-pausa", 10, 12, null, null, "90 kg: −20 % porque pasaron 36 días sin hacer este ejercicio."],
+  [
+    3450,
+    "misma-carga",
+    7,
+    9,
+    null,
+    null,
+    "34,5 kg: misma carga: todavía no hiciste las 3 series al tope (9 reps) con RIR 2 o más."
+  ],
+  [null, "bajada-pausa", 6, 8, null, null, "−20 % porque pasaron 35 días sin hacer este ejercicio."],
+  [
+    10500,
+    "misma-carga",
+    9,
+    11,
+    null,
+    null,
+    "105 kg: misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [
+    null,
+    "misma-carga",
+    6,
+    12,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 3 series al tope (12 reps) con RIR 2 o más."
+  ],
+  [
+    3000,
+    "descarga",
+    8,
+    12,
+    null,
+    null,
+    "30 kg: misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso."
+  ],
+  [
+    null,
+    "misma-carga",
+    9,
+    11,
+    null,
+    null,
+    "misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [2250, "bajada-pausa", 6, 10, null, null, "22,5 kg: −20 % porque pasaron 40 días sin hacer este ejercicio."],
+  [
+    8250,
+    "misma-carga",
+    8,
+    10,
+    null,
+    null,
+    "82,5 kg: misma carga: todavía no hiciste las 4 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [
+    14250,
+    "misma-carga",
+    9,
+    12,
+    null,
+    null,
+    "142,5 kg: misma carga: todavía no hiciste las 3 series al tope (12 reps) con RIR 3 o más."
+  ],
+  [
+    11500,
+    "misma-carga",
+    7,
+    11,
+    null,
+    null,
+    "115 kg: misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [
+    11750,
+    "descarga",
+    7,
+    11,
+    null,
+    null,
+    "117,5 kg: misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso."
+  ],
+  [
+    9000,
+    "misma-carga",
+    7,
+    10,
+    null,
+    null,
+    "90 kg: misma carga: todavía no hiciste las 4 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "misma-carga",
+    5,
+    11,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 4 series al tope (11 reps) con RIR 3 o más."
+  ],
+  [12200, "bajada-pausa", 5, 11, null, null, "122 kg: −10 % porque pasaron 18 días sin hacer este ejercicio."],
+  [
+    10750,
+    "misma-carga",
+    8,
+    14,
+    null,
+    null,
+    "107,5 kg: misma carga: todavía no hiciste las 4 series al tope (14 reps) con RIR 2 o más."
+  ],
+  [
+    11250,
+    "misma-carga",
+    6,
+    9,
+    null,
+    null,
+    "112,5 kg: misma carga: todavía no hiciste las 2 series al tope (9 reps) con RIR 3 o más."
+  ],
+  [
+    null,
+    "sube-rango",
+    7,
+    11,
+    null,
+    null,
+    "el tope del rango sube a 11 reps porque hiciste las 2 series de 9 reps con RIR 2."
+  ],
+  [
+    14750,
+    "misma-carga",
+    7,
+    10,
+    null,
+    null,
+    "147,5 kg: misma carga: todavía no hiciste las 4 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "bajada-mala-sesion",
+    5,
+    6,
+    null,
+    null,
+    "−10 % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (5 reps) o terminaron con RIR 0."
+  ],
+  [14050, "doble-progresion", 8, 14, null, null, "140,5 kg: +1 kg porque hiciste las 3 series de 14 con RIR 2."],
+  [
+    2750,
+    "misma-carga",
+    6,
+    8,
+    null,
+    null,
+    "27,5 kg: misma carga: todavía no hiciste las 3 series al tope (8 reps) con RIR 3 o más."
+  ],
+  [
+    9250,
+    "misma-carga",
+    8,
+    12,
+    null,
+    null,
+    "92,5 kg: misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [
+    null,
+    "misma-carga",
+    10,
+    14,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 2 series al tope (14 reps) con RIR 2 o más."
+  ],
+  [9000, "bajada-pausa", 10, 15, null, null, "90 kg: −10 % porque pasaron 24 días sin hacer este ejercicio."],
+  [4000, "bajada-pausa", 5, 11, null, null, "40 kg: −20 % porque pasaron 29 días sin hacer este ejercicio."],
+  [
+    2250,
+    "misma-carga",
+    7,
+    9,
+    null,
+    null,
+    "22,5 kg: misma carga: todavía no hiciste las 4 series al tope (9 reps) con RIR 3 o más."
+  ],
+  [13000, "bajada-pausa", 6, 11, null, null, "130 kg: −10 % porque pasaron 21 días sin hacer este ejercicio."],
+  [
+    8750,
+    "misma-carga",
+    9,
+    15,
+    null,
+    null,
+    "87,5 kg: misma carga: todavía no hiciste las 4 series al tope (15 reps) con RIR 2 o más."
+  ],
+  [
+    13200,
+    "bajada-mala-sesion",
+    6,
+    10,
+    null,
+    null,
+    "132 kg: −10 % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (6 reps) o terminaron con RIR 0."
+  ],
+  [
+    14350,
+    "descarga",
+    9,
+    11,
+    null,
+    null,
+    "143,5 kg: misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso."
+  ],
+  [
+    8000,
+    "descarga",
+    7,
+    11,
+    null,
+    null,
+    "80 kg: misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso."
+  ],
+  [12875, "doble-progresion", 6, 8, null, null, "128,75 kg: +1,25 kg porque hiciste las 2 series de 8 con RIR 2."],
+  [6400, "bajada-pausa", 9, 15, null, null, "64 kg: −10 % porque pasaron 24 días sin hacer este ejercicio."],
+  [15200, "doble-progresion", 8, 10, null, null, "152 kg: +2 kg porque hiciste las 2 series de 10 con RIR 2."],
+  [
+    null,
+    "bajada-mala-sesion",
+    8,
+    11,
+    null,
+    null,
+    "−10 % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (8 reps) o terminaron con RIR 0."
+  ],
+  [
+    null,
+    "bajada-mala-sesion",
+    6,
+    9,
+    null,
+    null,
+    "−10 % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (6 reps) o terminaron con RIR 0."
+  ],
+  [
+    6250,
+    "misma-carga",
+    7,
+    10,
+    null,
+    null,
+    "62,5 kg: misma carga: todavía no hiciste las 3 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [
+    3875,
+    "freno-dolor",
+    7,
+    9,
+    null,
+    null,
+    "38,75 kg: misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube."
+  ],
+  [
+    6000,
+    "misma-carga",
+    10,
+    15,
+    null,
+    null,
+    "60 kg: misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [
+    null,
+    "misma-carga",
+    7,
+    12,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 3 series al tope (12 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "misma-carga",
+    8,
+    12,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 3 series al tope (12 reps) con RIR 2 o más."
+  ],
+  [null, "bajada-pausa", 9, 13, null, null, "−10 % porque pasaron 14 días sin hacer este ejercicio."],
+  [4200, "doble-progresion", 9, 13, null, null, "42 kg: +2 kg porque hiciste las 3 series de 13 con RIR 2."],
+  [
+    null,
+    "misma-carga",
+    10,
+    13,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 2 series al tope (13 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "descarga",
+    6,
+    9,
+    null,
+    null,
+    "misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso."
+  ],
+  [
+    14250,
+    "descarga",
+    8,
+    14,
+    null,
+    null,
+    "142,5 kg: misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso."
+  ],
+  [null, "bajada-pausa", 8, 11, null, null, "−20 % porque pasaron 36 días sin hacer este ejercicio."],
+  [8500, "bajada-pausa", 5, 10, null, null, "85 kg: −20 % porque pasaron 31 días sin hacer este ejercicio."],
+  [
+    11000,
+    "misma-carga",
+    8,
+    11,
+    null,
+    null,
+    "110 kg: misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [
+    7200,
+    "bajada-mala-sesion",
+    6,
+    12,
+    null,
+    null,
+    "72 kg: −10 % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (6 reps) o terminaron con RIR 0."
+  ],
+  [
+    3200,
+    "misma-carga",
+    10,
+    15,
+    null,
+    null,
+    "32 kg: misma carga: todavía no hiciste las 2 series al tope (15 reps) con RIR 3 o más."
+  ],
+  [
+    14250,
+    "misma-carga",
+    8,
+    13,
+    null,
+    null,
+    "142,5 kg: misma carga: todavía no hiciste las 3 series al tope (13 reps) con RIR 3 o más."
+  ],
+  [
+    null,
+    "misma-carga",
+    8,
+    11,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 3 series al tope (11 reps) con RIR 2 o más."
+  ],
+  [
+    10000,
+    "freno-dolor",
+    5,
+    7,
+    null,
+    null,
+    "100 kg: misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube."
+  ],
+  [
+    12500,
+    "misma-carga",
+    7,
+    10,
+    null,
+    null,
+    "125 kg: misma carga: todavía no hiciste las 3 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "freno-dolor",
+    5,
+    11,
+    null,
+    null,
+    "misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube."
+  ],
+  [
+    null,
+    "misma-carga",
+    6,
+    10,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 3 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "misma-carga",
+    6,
+    10,
+    null,
+    null,
+    "misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [
+    null,
+    "misma-carga",
+    6,
+    10,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 2 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [
+    6750,
+    "descarga",
+    6,
+    10,
+    null,
+    null,
+    "67,5 kg: misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso."
+  ],
+  [5200, "bajada-pausa", 5, 7, null, null, "52 kg: −10 % porque pasaron 21 días sin hacer este ejercicio."],
+  [
+    2250,
+    "misma-carga",
+    10,
+    13,
+    null,
+    null,
+    "22,5 kg: misma carga: todavía no hiciste las 2 series al tope (13 reps) con RIR 2 o más."
+  ],
+  [11200, "doble-progresion", 7, 9, null, null, "112 kg: +1 kg porque hiciste las 3 series de 9 con RIR 2."],
+  [
+    2375,
+    "bajada-mala-sesion",
+    5,
+    11,
+    null,
+    null,
+    "23,75 kg: −10 % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (5 reps) o terminaron con RIR 0."
+  ],
+  [
+    12625,
+    "freno-dolor",
+    7,
+    13,
+    null,
+    null,
+    "126,25 kg: misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube."
+  ],
+  [
+    12250,
+    "misma-carga",
+    10,
+    14,
+    null,
+    null,
+    "122,5 kg: misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [
+    12000,
+    "freno-dolor",
+    8,
+    10,
+    null,
+    null,
+    "120 kg: misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube."
+  ],
+  [
+    5600,
+    "descarga",
+    9,
+    13,
+    null,
+    null,
+    "56 kg: misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso."
+  ],
+  [
+    10500,
+    "misma-carga",
+    10,
+    13,
+    null,
+    null,
+    "105 kg: misma carga: todavía no hiciste las 4 series al tope (13 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "descarga",
+    8,
+    14,
+    null,
+    null,
+    "misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso."
+  ],
+  [
+    null,
+    "misma-carga",
+    10,
+    12,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 4 series al tope (12 reps) con RIR 3 o más."
+  ],
+  [
+    null,
+    "misma-carga",
+    7,
+    12,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 4 series al tope (12 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "misma-carga",
+    6,
+    8,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 3 series al tope (8 reps) con RIR 3 o más."
+  ],
+  [null, "bajada-pausa", 6, 10, null, null, "−20 % porque pasaron 39 días sin hacer este ejercicio."],
+  [
+    11250,
+    "misma-carga",
+    10,
+    16,
+    null,
+    null,
+    "112,5 kg: misma carga: todavía no hiciste las 4 series al tope (16 reps) con RIR 2 o más."
+  ],
+  [
+    11250,
+    "misma-carga",
+    5,
+    10,
+    null,
+    null,
+    "112,5 kg: misma carga: todavía no hiciste las 2 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [null, "bajada-pausa", 8, 9, null, null, "−20 % porque pasaron 31 días sin hacer este ejercicio."],
+  [null, "bajada-pausa", 9, 10, null, null, "−20 % porque pasaron 35 días sin hacer este ejercicio."],
+  [
+    null,
+    "misma-carga",
+    10,
+    13,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 3 series al tope (13 reps) con RIR 2 o más."
+  ],
+  [
+    2000,
+    "misma-carga",
+    7,
+    13,
+    null,
+    null,
+    "20 kg: misma carga: todavía no hiciste las 3 series al tope (13 reps) con RIR 3 o más."
+  ],
+  [9750, "bajada-pausa", 9, 15, null, null, "97,5 kg: −10 % porque pasaron 16 días sin hacer este ejercicio."],
+  [
+    12000,
+    "misma-carga",
+    10,
+    12,
+    null,
+    null,
+    "120 kg: misma carga: todavía no hiciste las 3 series al tope (12 reps) con RIR 2 o más."
+  ],
+  [
+    11000,
+    "misma-carga",
+    9,
+    13,
+    null,
+    null,
+    "110 kg: misma carga: todavía no hiciste las 2 series al tope (13 reps) con RIR 2 o más."
+  ],
+  [
+    4250,
+    "misma-carga",
+    9,
+    13,
+    null,
+    null,
+    "42,5 kg: misma carga: todavía no hiciste las 4 series al tope (13 reps) con RIR 2 o más."
+  ],
+  [
+    14000,
+    "freno-dolor",
+    7,
+    12,
+    null,
+    null,
+    "140 kg: misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube."
+  ],
+  [null, "bajada-pausa", 9, 12, null, null, "−20 % porque pasaron 33 días sin hacer este ejercicio."],
+  [10250, "bajada-pausa", 5, 11, null, null, "102,5 kg: −20 % porque pasaron 36 días sin hacer este ejercicio."],
+  [
+    13500,
+    "sube-rango",
+    10,
+    14,
+    null,
+    null,
+    "135 kg: el tope del rango sube a 14 reps porque subir 0 kg pasaría el tope por sesión (5 %) o el semanal (10 %)."
+  ],
+  [10750, "doble-progresion", 10, 13, null, null, "107,5 kg: +2,5 kg porque hiciste las 3 series de 13 con RIR 2."],
+  [
+    null,
+    "misma-carga",
+    8,
+    13,
+    null,
+    null,
+    "misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [7000, "bajada-pausa", 5, 7, null, null, "70 kg: −20 % porque pasaron 40 días sin hacer este ejercicio."],
+  [
+    11750,
+    "misma-carga",
+    9,
+    12,
+    null,
+    null,
+    "117,5 kg: misma carga: todavía no hiciste las 2 series al tope (12 reps) con RIR 3 o más."
+  ],
+  [11000, "bajada-pausa", 10, 13, null, null, "110 kg: −20 % porque pasaron 38 días sin hacer este ejercicio."],
+  [
+    5000,
+    "misma-carga",
+    7,
+    9,
+    null,
+    null,
+    "50 kg: misma carga: todavía no hiciste las 3 series al tope (9 reps) con RIR 2 o más."
+  ],
+  [
+    5750,
+    "misma-carga",
+    5,
+    10,
+    null,
+    null,
+    "57,5 kg: misma carga: todavía no hiciste las 4 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [
+    3750,
+    "misma-carga",
+    10,
+    14,
+    null,
+    null,
+    "37,5 kg: misma carga: todavía no hiciste las 3 series al tope (14 reps) con RIR 2 o más."
+  ],
+  [
+    14500,
+    "misma-carga",
+    10,
+    16,
+    null,
+    null,
+    "145 kg: misma carga: todavía no hiciste las 2 series al tope (16 reps) con RIR 2 o más."
+  ],
+  [
+    13875,
+    "misma-carga",
+    7,
+    9,
+    null,
+    null,
+    "138,75 kg: misma carga: todavía no hiciste las 4 series al tope (9 reps) con RIR 2 o más."
+  ],
+  [1500, "bajada-pausa", 6, 8, null, null, "15 kg: −10 % porque pasaron 15 días sin hacer este ejercicio."],
+  [
+    12500,
+    "misma-carga",
+    7,
+    11,
+    null,
+    null,
+    "125 kg: misma carga: todavía no hiciste las 2 series al tope (11 reps) con RIR 2 o más."
+  ],
+  [
+    3750,
+    "misma-carga",
+    8,
+    10,
+    null,
+    null,
+    "37,5 kg: misma carga: todavía no hiciste las 3 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [null, "bajada-pausa", 6, 10, null, null, "−10 % porque pasaron 17 días sin hacer este ejercicio."],
+  [
+    null,
+    "freno-dolor",
+    7,
+    12,
+    null,
+    null,
+    "misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube."
+  ],
+  [
+    null,
+    "bajada-mala-sesion",
+    6,
+    11,
+    null,
+    null,
+    "−10 % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (6 reps) o terminaron con RIR 0."
+  ],
+  [
+    null,
+    "misma-carga",
+    5,
+    11,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 4 series al tope (11 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "misma-carga",
+    6,
+    10,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 1 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [
+    13125,
+    "misma-carga",
+    9,
+    13,
+    null,
+    null,
+    "131,25 kg: misma carga: todavía no hiciste las 3 series al tope (13 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "misma-carga",
+    9,
+    12,
+    null,
+    null,
+    "misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ],
+  [1800, "bajada-pausa", 8, 10, null, null, "18 kg: −20 % porque pasaron 37 días sin hacer este ejercicio."],
+  [
+    6500,
+    "misma-carga",
+    7,
+    10,
+    null,
+    null,
+    "65 kg: misma carga: todavía no hiciste las 4 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [
+    2750,
+    "misma-carga",
+    7,
+    12,
+    null,
+    null,
+    "27,5 kg: misma carga: todavía no hiciste las 3 series al tope (12 reps) con RIR 2 o más."
+  ],
+  [9625, "doble-progresion", 8, 11, null, null, "96,25 kg: +1,25 kg porque hiciste las 2 series de 11 con RIR 3."],
+  [
+    9250,
+    "misma-carga",
+    9,
+    12,
+    null,
+    null,
+    "92,5 kg: misma carga: todavía no hiciste las 4 series al tope (12 reps) con RIR 2 o más."
+  ],
+  [2500, "bajada-pausa", 9, 13, null, null, "25 kg: −20 % porque pasaron 31 días sin hacer este ejercicio."],
+  [
+    null,
+    "misma-carga",
+    7,
+    10,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 1 series al tope (10 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "misma-carga",
+    9,
+    14,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 4 series al tope (14 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "sube-rango",
+    10,
+    15,
+    null,
+    null,
+    "el tope del rango sube a 15 reps porque hiciste las 4 series de 13 reps con RIR 2."
+  ],
+  [
+    null,
+    "freno-dolor",
+    6,
+    11,
+    null,
+    null,
+    "misma carga: hubo dolor en una de las últimas 2 sesiones de este patrón, así que por ahora no se sube."
+  ],
+  [
+    null,
+    "sube-rango",
+    6,
+    13,
+    null,
+    null,
+    "el tope del rango sube a 13 reps porque hiciste las 2 series de 11 reps con RIR 2."
+  ],
+  [
+    null,
+    "misma-carga",
+    10,
+    15,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 3 series al tope (15 reps) con RIR 3 o más."
+  ],
+  [
+    8250,
+    "sube-rango",
+    6,
+    11,
+    null,
+    null,
+    "82,5 kg: el tope del rango sube a 11 reps porque subir 0 kg pasaría el tope por sesión (5 %) o el semanal (10 %)."
+  ],
+  [
+    13500,
+    "descarga",
+    5,
+    7,
+    null,
+    null,
+    "135 kg: misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso."
+  ],
+  [
+    10750,
+    "sube-rango",
+    5,
+    10,
+    null,
+    null,
+    "107,5 kg: el tope del rango sube a 10 reps porque subir 0 kg pasaría el tope por sesión (2,5 %) o el semanal (5 %)."
+  ],
+  [
+    8500,
+    "sube-rango",
+    6,
+    10,
+    null,
+    null,
+    "85 kg: el tope del rango sube a 10 reps porque subir 0 kg pasaría el tope por sesión (5 %) o el semanal (10 %)."
+  ],
+  [
+    13500,
+    "descarga",
+    8,
+    10,
+    null,
+    null,
+    "135 kg: misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso."
+  ],
+  [2200, "bajada-pausa", 5, 11, null, null, "22 kg: −10 % porque pasaron 17 días sin hacer este ejercicio."],
+  [
+    null,
+    "misma-carga",
+    5,
+    8,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 2 series al tope (8 reps) con RIR 3 o más."
+  ],
+  [null, "bajada-pausa", 8, 9, null, null, "−20 % porque pasaron 34 días sin hacer este ejercicio."],
+  [10250, "bajada-pausa", 8, 12, null, null, "102,5 kg: −10 % porque pasaron 23 días sin hacer este ejercicio."],
+  [
+    null,
+    "sube-rango",
+    10,
+    16,
+    null,
+    "mas-dificil",
+    "el tope del rango sube a 16 reps porque hiciste las 2 series de 16 reps con RIR 2. Ya estás en 16 reps: probá una variante del mismo patrón."
+  ],
+  [
+    null,
+    "misma-carga",
+    10,
+    16,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 2 series al tope (16 reps) con RIR 3 o más."
+  ],
+  [
+    3250,
+    "sube-rango",
+    9,
+    15,
+    null,
+    null,
+    "32,5 kg: el tope del rango sube a 15 reps porque subir 5 kg pasaría el tope por sesión (5 %) o el semanal (10 %)."
+  ],
+  [
+    13250,
+    "misma-carga",
+    5,
+    9,
+    null,
+    null,
+    "132,5 kg: misma carga: todavía no hiciste las 4 series al tope (9 reps) con RIR 2 o más."
+  ],
+  [7500, "bajada-pausa", 5, 9, null, null, "75 kg: −10 % porque pasaron 17 días sin hacer este ejercicio."],
+  [3400, "bajada-pausa", 9, 14, null, null, "34 kg: −20 % porque pasaron 35 días sin hacer este ejercicio."],
+  [8000, "bajada-pausa", 10, 13, null, null, "80 kg: −10 % porque pasaron 26 días sin hacer este ejercicio."],
+  [
+    10000,
+    "misma-carga",
+    5,
+    8,
+    null,
+    null,
+    "100 kg: misma carga: todavía no hiciste las 4 series al tope (8 reps) con RIR 2 o más."
+  ],
+  [
+    7500,
+    "sube-rango",
+    7,
+    13,
+    null,
+    null,
+    "75 kg: el tope del rango sube a 13 reps porque subir 5 kg pasaría el tope por sesión (5 %) o el semanal (10 %)."
+  ],
+  [
+    8000,
+    "misma-carga",
+    8,
+    13,
+    null,
+    null,
+    "80 kg: misma carga: todavía no hiciste las 2 series al tope (13 reps) con RIR 3 o más."
+  ],
+  [null, "bajada-pausa", 10, 11, null, null, "−10 % porque pasaron 23 días sin hacer este ejercicio."],
+  [
+    null,
+    "misma-carga",
+    9,
+    12,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 3 series al tope (12 reps) con RIR 3 o más."
+  ],
+  [
+    14000,
+    "descarga",
+    10,
+    15,
+    null,
+    null,
+    "140 kg: misma carga: es tu semana de descarga, con la mitad de las series y el mismo peso."
+  ],
+  [
+    null,
+    "misma-carga",
+    8,
+    13,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 4 series al tope (13 reps) con RIR 2 o más."
+  ],
+  [
+    12250,
+    "misma-carga",
+    6,
+    12,
+    null,
+    null,
+    "122,5 kg: misma carga: todavía no hiciste las 3 series al tope (12 reps) con RIR 2 o más."
+  ],
+  [
+    13700,
+    "misma-carga",
+    10,
+    15,
+    null,
+    null,
+    "137 kg: misma carga: todavía no hiciste las 3 series al tope (15 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "misma-carga",
+    10,
+    12,
+    null,
+    null,
+    "misma carga: todavía no hiciste las 4 series al tope (12 reps) con RIR 2 o más."
+  ],
+  [
+    2750,
+    "misma-carga",
+    6,
+    9,
+    null,
+    null,
+    "27,5 kg: misma carga: todavía no hiciste las 4 series al tope (9 reps) con RIR 2 o más."
+  ],
+  [
+    13450,
+    "misma-carga",
+    8,
+    13,
+    null,
+    null,
+    "134,5 kg: misma carga: todavía no hiciste las 2 series al tope (13 reps) con RIR 2 o más."
+  ],
+  [
+    null,
+    "misma-carga",
+    6,
+    11,
+    null,
+    null,
+    "misma carga: la última sesión fue de descarga, y una sesión de descarga no sube la carga."
+  ]
+]

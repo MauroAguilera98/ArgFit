@@ -1,3 +1,4 @@
+// REQ-F5-01 · REQ-F6-02 · TST-F5-134 · TASK-D3-18
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30 · TST-F4-143 · TST-F4-144 · TST-F4-145 · TASK-D4-68 · REQ-F10-06 · TST-F10-044 · TASK-D2-07
 // REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TST-F4-020 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15 · REQ-F4-18 · TST-F4-072 · TASK-F4-12 · REQ-F4-25 · TST-F4-080 · TST-F4-082 · TASK-F4-13 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F4-30 · REQ-F4-31 · TST-F4-102 · TST-F4-104 · TST-F4-106 · TASK-F4-22 · TASK-F4-23 · DES-F4-11 · TASK-D4-53 · DES-D4-36 · TASK-D1-05 · REQ-F4-23 · TST-F4-146 · TST-F4-147 · TASK-D4-69 · DES-D4-46 · TASK-D4-73
 // Rutas del plan, la evaluación y el perfil (conexión de las pantallas con los datos). [SUPUESTO] Este archivo no está en
@@ -28,13 +29,14 @@ import {
 } from "../data/rutinas";
 import { ahoraEfectiva, leerRetestDescartado, leerTests } from "../data/tests";
 import { correspondeCierre, sumaRefuerzoPostura } from "../domain/calentamiento";
-import { diasPropuestos } from "../domain/dias";
+import { diasPropuestos, sesionDeHoy } from "../domain/dias";
 import { armarSemana } from "../domain/plan";
+import { objetivosDeLaSesion } from "../domain/progresion/topeVigente";
 import { aceptar as aplicarPropuesta, type PerfilRecomendaciones, type RutinaActual } from "../domain/recomendaciones";
 import { rutinaSinBloqueados } from "../domain/rutinaPropia";
 import { contarSemana, diasConMovilidadHecha, sesionHecha } from "../domain/semana";
 import { diaLogico, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
-import type { DiaLogico, EjercicioPropio, Perfil, TestFisico } from "../domain/tipos";
+import { type DiaLogico, type EjercicioPropio, ordenarSesiones, type Perfil, type TestFisico } from "../domain/tipos";
 import { pantalla } from "../features/estilos";
 import { ErrorEmpezar, TEXTO_SESION_HOY } from "../features/plan/errorEmpezar";
 import { Plan, type ServiciosPlan } from "../features/plan/Plan";
@@ -187,11 +189,65 @@ function diasConSesionHecha(hechos: Hechos | null | undefined, ahora: Parameters
     .map((x) => x.diaLogico);
 }
 
+/**
+ * D142 `[SUPUESTO D142]` (REQ-F5-01): el tope vigente de los ejercicios por segundos de la sesión de hoy, el mismo que
+ * guardaría "Empezar" (`fotoDelPlan`) y que muestran la previa y la tarjeta. Se lee aparte, sin frenar la pantalla: el
+ * historial se lee solo si hoy hay algún ejercicio por segundos. `undefined` mientras se lee.
+ */
+function useTopesSegundos(
+  base: Base,
+  estado: EstadoInicio,
+  ...cambios: readonly unknown[]
+): Record<string, number> | undefined {
+  const [topes, setTopes] = useState<Record<string, number> | undefined>(undefined);
+  const { perfil, aptitudes } = estado;
+  // `cambios` (la rutina vigente, la sesión de hoy y lo hecho, de `useLiveQuery`): con uno nuevo se vuelven a leer.
+  const [vigente, sesionHoy, hechos] = cambios;
+  useEffect(() => {
+    void [vigente, sesionHoy, hechos];
+    let vivo = true;
+    if (perfil === null) return;
+    (async () => {
+      const { conHistoria, fotoDelPlan, itemsDelDia, leerEntorno } = await import("./sesion/cargarSesion");
+      const ahora = await ahoraEfectiva(base.db);
+      const e = await leerEntorno(base.db, ahora);
+      const hoy = e.vigente === null ? null : sesionDeHoy(ahora, e.vigente.plan);
+      if (hoy === null) return vivo && setTopes({});
+      const items = itemsDelDia(e, perfil, hoy.indice);
+      const segundos = (id: string) => e.fichas.find((f) => f.id === id)?.paso === "segundos";
+      if (!items.some((i) => segundos(i.ejercicioId))) return vivo && setTopes({});
+      const leido = await conHistoria(
+        base.db,
+        e,
+        items.map((i) => i.ejercicioId),
+      );
+      const foto = fotoDelPlan(leido, { perfil, aptitudes }, items, ahora);
+      // Con la sesión de fuerza de hoy en curso o terminada, lo que se muestra es el objetivo de esa sesión (su foto y lo
+      // guardado al elegir una alternativa), no el tope de una sesión nueva: la en curso o, si no, la última de hoy.
+      const deHoy = ordenarSesiones(
+        leido.sesiones.filter((x) => x.tipo === "fuerza" && x.diaLogico === diaLogico(ahora)),
+      );
+      const sesionDeHoyGuardada = deHoy.find((x) => x.estado === "en curso") ?? deHoy[deHoy.length - 1];
+      const deLaSesion = sesionDeHoyGuardada === undefined ? {} : objetivosDeLaSesion(sesionDeHoyGuardada, segundos);
+      if (vivo)
+        setTopes({
+          ...Object.fromEntries(foto.filter((f) => segundos(f.ejercicioId)).map((f) => [f.ejercicioId, f.repsMax])),
+          ...deLaSesion,
+        });
+    })().catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [base, perfil, aptitudes, vigente, sesionHoy, hechos]);
+  return topes;
+}
+
 export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoInicio; avisos: ReactNode }) {
   const d = useDatos(base);
   // REQ-F4-17: las sesiones hechas y planificadas de esta semana, con la regla de F8 (contarSemana).
   const hechos = useHechosONulo(base);
   const perfil = estado.perfil;
+  const topesSegundos = useTopesSegundos(base, estado, d.vigente, d.sesionHoy, hechos);
   const servicios = useServiciosPlan(
     base,
     perfil ?? ({} as Perfil),
@@ -242,6 +298,7 @@ export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoI
     horario: perfil.horaEntrenamiento,
     // REQ-F6-17: la sesión de hoy con la mitad de las series si la semana es de descarga.
     enDescarga: hechos == null ? false : estadoDescarga(hechos, Date.now()).enCurso,
+    ...(topesSegundos === undefined ? {} : { topesSegundos }),
   };
   return (
     <Plan
