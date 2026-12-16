@@ -1,3 +1,4 @@
+// REQ-F1-23 · TST-F1-113 · TASK-F1-17 · DES-F1-11
 // REQ-F9-14 · TST-F9-058 · TASK-D2-08
 // REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-009 · TST-F9-010 · TST-F9-011 · TST-F9-012 · TASK-D2-04 · TASK-D2-05 · REQ-F9-08 · REQ-F9-09 · TASK-F9-01 · TASK-F9-02 · REQ-F1-13 · TST-F1-033 · TST-F1-085 · TASK-D4-04 · TASK-D4-54 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TASK-F9-04 · DES-D4-17 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-11 · TASK-F9-06 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · DES-D2-09 · TASK-D4-53 · DES-D4-36 · DES-D4-37 · TASK-D4-60 · TASK-D4-74 · REQ-F9-14 · TST-F9-047 · TST-F9-050 · TASK-D2-08
 // "Mis datos" (DES-D2-04, DES-D2-06, DES-D4-17): estado del almacenamiento, exportar con su aviso de datos de salud, importar
@@ -59,6 +60,8 @@ type Props = {
   inicial?: "borrar";
   /** Un aviso propio de la ruta, arriba de las tarjetas: "Mi reloj estaba mal" (REQ-F9-11). */
   aviso?: ReactNode;
+  /** "Ver el recorrido" (REQ-F1-23): pide el recorrido de bienvenida y lleva al Plan. Sin él, la tarjeta no se muestra. */
+  alVerRecorrido?: () => void;
 };
 
 type Pendiente =
@@ -226,7 +229,15 @@ const leerTexto = (archivo: File): Promise<string> =>
         lector.readAsText(archivo);
       });
 
-export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTerminar, inicial, aviso }: Props) {
+export function MisDatos({
+  persistencia,
+  servicios,
+  hayEnCurso = false,
+  alTerminar,
+  inicial,
+  aviso,
+  alVerRecorrido,
+}: Props) {
   const [pendiente, setPendiente] = useState<Pendiente | null>(inicial === "borrar" ? { tipo: "borrar" } : null);
   /** Archivo recién exportado (respaldo o planilla): solo se guarda cuando la entrega salió bien. */
   const [exportado, setExportado] = useState<{ nombre: string; planilla: boolean; muyGrande?: boolean } | null>(null);
@@ -653,6 +664,18 @@ export function MisDatos({ persistencia, servicios, hayEnCurso = false, alTermin
           </p>
         </section>
       </section>
+
+      {alVerRecorrido !== undefined && (
+        <section aria-labelledby="recorrido-ajustes" className="tarjeta mis-datos-tarjeta">
+          <h2 id="recorrido-ajustes">Recorrido</h2>
+          <p>Mirá de nuevo lo básico de la app, paso a paso, sobre tu plan.</p>
+          <p className="mis-datos-acciones">
+            <button type="button" onClick={alVerRecorrido}>
+              Ver el recorrido
+            </button>
+          </p>
+        </section>
+      )}
 
       <div className="tarjeta mis-datos-tarjeta">
         <AcercaDe version={VERSION_APP} urlReporte={URL_REPORTE} />

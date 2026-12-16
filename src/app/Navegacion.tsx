@@ -1,3 +1,4 @@
+// REQ-F1-23 · TST-F1-112 · TASK-F1-17 · DES-F1-11
 // REQ-F2-17 · TST-F2-051 · TASK-F2-16 · DES-F2-07
 // REQ-F4-31 · TST-F4-104 · TASK-F4-23 · TASK-D4-53 · DES-D4-36 · TASK-D4-54
 // REQ-F1-10 · TST-F1-027 · TASK-D4-02 · TASK-D4-14 · DES-D4-03 · TASK-D4-53 · DES-D4-36 · TASK-D4-54 · DES-D4-37
@@ -118,7 +119,14 @@ export function NavegacionInferior() {
     <nav className="nav-inferior" aria-label="Principal">
       {PESTANAS.map((p) => (
         // Tocar cualquier pestaña, la de la Biblioteca incluida, borra la búsqueda de la Biblioteca (REQ-F2-17).
-        <Link key={p.ruta} href={p.ruta} aria-current={activa === p.ruta ? "page" : undefined} onClick={borrarBusqueda}>
+        // `data-recorrido`: a qué pestaña apunta cada paso del recorrido de bienvenida (REQ-F1-23).
+        <Link
+          key={p.ruta}
+          href={p.ruta}
+          aria-current={activa === p.ruta ? "page" : undefined}
+          onClick={borrarBusqueda}
+          data-recorrido={p.ruta}
+        >
           {p.icono}
           {p.nombre}
         </Link>
