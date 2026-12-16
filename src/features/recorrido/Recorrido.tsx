@@ -1,11 +1,13 @@
-// REQ-F1-23 · TST-F1-109 · TST-F1-110 · TST-F1-111 · TST-F1-112 · TST-F1-113 · TST-F1-114 · TASK-F1-17 · DES-F1-11
+// REQ-F1-23 · TST-F1-109 · TST-F1-110 · TST-F1-111 · TST-F1-112 · TST-F1-113 · TST-F1-114 · TASK-F1-17 · DES-F1-11 · REQ-F2-21 · TST-F2-086 · TASK-F2-23 · DES-F2-10
 // Recorrido de bienvenida que señala la pantalla real (ADR 0009, DES-F1-11): una capa sobre toda la app con un hueco
 // sobre el elemento del paso y una burbuja con el texto. Hecho a mano, sin dependencias (ADR 0006). Es un diálogo modal:
 // el foco queda adentro y no se cierra con Escape ni tocando afuera (DES-D4-23); se sale con "Saltear" o "Listo".
+// En el último paso, "Ver Primeros pasos" cierra igual que "Listo" y abre ese apartado de la guía (DES-F2-10).
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useLocation } from "wouter";
 import { useFocoAtrapado } from "../../ui/foco";
-import { type Paso, pasosVisibles, rectDeObjetivo } from "./recorrido";
+import { type Paso, pasosVisibles, RUTA_PRIMEROS_PASOS, rectDeObjetivo } from "./recorrido";
 
 type Rect = { top: number; left: number; width: number; height: number };
 
@@ -22,6 +24,7 @@ export function Recorrido({ alTerminar }: { alTerminar: () => void }) {
   const [rect, setRect] = useState<Rect | null>(null);
   const [alto, setAlto] = useState(() => (typeof window === "undefined" ? 0 : window.innerHeight));
   const burbuja = useRef<HTMLElement>(null);
+  const [, navegar] = useLocation();
   useFocoAtrapado(burbuja, pasos !== null);
 
   // Un toque en la capa, fuera de la burbuja, no hace nada y tampoco le saca el foco a la burbuja.
@@ -125,6 +128,17 @@ export function Recorrido({ alTerminar }: { alTerminar: () => void }) {
           {indice > 0 && (
             <button type="button" onClick={() => setIndice(indice - 1)}>
               Atrás
+            </button>
+          )}
+          {ultimo && (
+            <button
+              type="button"
+              onClick={() => {
+                alTerminar();
+                navegar(RUTA_PRIMEROS_PASOS);
+              }}
+            >
+              Ver Primeros pasos
             </button>
           )}
           <button type="button" className="primario" onClick={() => (ultimo ? alTerminar() : setIndice(indice + 1))}>

@@ -1,4 +1,4 @@
-// REQ-F1-23 · TST-F1-109 · TST-F1-110 · TST-F1-112 · TST-F1-113 · TASK-F1-17 · DES-F1-11
+// REQ-F1-23 · TST-F1-109 · TST-F1-110 · TST-F1-112 · TST-F1-113 · TASK-F1-17 · DES-F1-11 · REQ-F2-21 · TST-F2-086 · TASK-F2-23
 // Recorrido de bienvenida (ADR 0009): cada paso marca su elemento real, a la vista, en el teléfono y en la compu.
 import { expect, type Page, test } from "@playwright/test";
 import { llegarAlPlan } from "./datos-generados";
@@ -130,4 +130,21 @@ test("TST-F1-112 en la compu, con la navegación a la izquierda, cada paso tambi
   await page.setViewportSize({ width: 1280, height: 800 });
   await llegarAlPlan(page);
   expect(await recorrerTodo(page)).toEqual(["bienvenida", "semana", "hoy", "biblioteca", "progreso", "ajustes"]);
+});
+
+test("TST-F2-086 en el último paso, Ver Primeros pasos lo cierra y abre ese apartado de la guía", async ({ page }) => {
+  await llegarAlPlan(page);
+  const dialogo = page.getByRole("dialog");
+  await expect(dialogo).toContainText("Paso 1 de 6");
+  for (let i = 1; i < 6; i++) {
+    await expect(page.getByRole("button", { name: "Ver Primeros pasos" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Siguiente" }).click();
+  }
+  await expect(dialogo).toContainText("Paso 6 de 6");
+  await page.getByRole("button", { name: "Ver Primeros pasos" }).click();
+  await expect(page).toHaveURL(/\/biblioteca\/guia\/primeros-pasos$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Primeros pasos en el gimnasio" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("link", { name: /Volver/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Guía para empezar" })).toBeVisible();
 });
