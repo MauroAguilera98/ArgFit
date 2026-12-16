@@ -1,4 +1,4 @@
-// REQ-F2-07 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06 · TASK-D4-52 · TASK-D4-61 · TASK-D4-73
+// REQ-F2-07 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06 · TASK-D4-52 · TASK-D4-61 · TASK-D4-73 · TST-F2-078 · TST-F2-079 · TASK-D4-78
 // Formulario del ejercicio propio (DES-F2-04): la pregunta de zonas es obligatoria, sin nada preseleccionado, y "Guardar"
 // señala lo que falta en vez de estar deshabilitado (patrón de DES-F1-01).
 import { type FormEvent, useId, useRef, useState } from "react";
@@ -25,6 +25,19 @@ const ZONAS_MOVILIDAD = [
   "muñecas",
   "cuello",
 ];
+
+/**
+ * REQ-F2-07 (hallazgo A3): el salto de peso en kg solo tiene sentido con carga externa, la misma condición con la que
+ * `propioComoFicha` le da kg al ejercicio. Por segundos o con peso corporal, el formulario no muestra ni pide kg.
+ */
+export const llevaCargaExterna = (modo: ModoEjercicio, equipo: string): boolean =>
+  modo === "reps" && equipo !== "peso corporal";
+
+/**
+ * `[SUPUESTO]` Sin carga externa se guarda el salto escrito si es válido o, si no, 2,5 kg: `paso` es obligatorio y la
+ * importación lo valida de 0,25 a 5 kg, pero las reglas de carga no lo leen en esos ejercicios (van en reps o segundos).
+ */
+export const PASO_SIN_CARGA = 250;
 
 function patronesDe(tipo: TipoSesion): readonly string[] {
   if (tipo === "fuerza") return [...PATRONES_FUERZA, "acondicionamiento"];
@@ -72,6 +85,7 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
     });
   const alternarNinguna = () => setZonas((previas) => (previas !== null && previas.length === 0 ? null : []));
   const marcadasDeclaradas = (zonas ?? []).filter((z) => zonasDeclaradas.includes(z));
+  const conCarga = llevaCargaExterna(modo, equipo);
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -82,9 +96,12 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
     if (limpio === "") faltan.add("nombre");
     else if (limpio.length > NOMBRE_PROPIO_MAX) errNombre = `El nombre va de 1 a ${NOMBRE_PROPIO_MAX} caracteres.`;
     const kg = parsearKg(pasoTexto);
-    const paso = validarPaso(kg);
+    const escrito = validarPaso(kg);
+    const paso = conCarga
+      ? escrito
+      : ({ ok: true, centesimas: escrito.ok ? escrito.centesimas : PASO_SIN_CARGA } as const);
     let errPaso: string | null = null;
-    if (pasoTexto.trim() === "") faltan.add("paso");
+    if (conCarga && pasoTexto.trim() === "") faltan.add("paso");
     else if (!paso.ok) errPaso = MENSAJE_PASO;
     if (zonas === null) faltan.add("zonas");
     setFalta(faltan);
@@ -131,7 +148,11 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
     ].filter((x): x is string => x !== null);
     return ids.length === 0 ? undefined : ids.join(" ");
   };
-  const resumen = [...falta].map((c) => (c === "paso" ? "salto de peso" : c)).join(", ");
+  // Un "falta" del salto de peso que ya no corresponde (pasó a peso corporal o a segundos) no se anuncia.
+  const resumen = [...falta]
+    .filter((c) => c !== "paso" || conCarga)
+    .map((c) => (c === "paso" ? "salto de peso" : c))
+    .join(", ");
 
   return (
     <main style={pantalla}>
@@ -208,28 +229,32 @@ export function EjercicioPropioForm({ zonasDeclaradas, alGuardar }: Props) {
             </label>
           ))}
         </fieldset>
-        <label style={{ display: "grid", gap: 4 }}>
-          Salto de peso (kg)
-          <span id={idAyudaPaso} className="ayuda-campo" aria-hidden="true">
-            Lo menos que podés sumar de una vez con tu equipo, de 0,25 a 5 kg. Por ejemplo, con discos de 1,25 kg, uno
-            de cada lado suma 2,5 kg.
-          </span>
-          <input
-            ref={refPaso}
-            style={campo}
-            aria-invalid={errorDe("paso") !== undefined}
-            aria-describedby={[idAyudaPaso, errorDe("paso")].filter(Boolean).join(" ")}
-            inputMode="decimal"
-            value={pasoTexto}
-            onChange={(e) => setPasoTexto(e.target.value)}
-            placeholder="de 0,25 a 5"
-          />
-        </label>
-        {aviso("paso")}
-        {errorPaso !== null && (
-          <p id={`${idBase}-paso-error`} role="alert">
-            {errorPaso}
-          </p>
+        {conCarga && (
+          <>
+            <label style={{ display: "grid", gap: 4 }}>
+              Salto de peso (kg)
+              <span id={idAyudaPaso} className="ayuda-campo" aria-hidden="true">
+                Lo menos que podés sumar de una vez con tu equipo, de 0,25 a 5 kg. Por ejemplo, con discos de 1,25 kg,
+                uno de cada lado suma 2,5 kg.
+              </span>
+              <input
+                ref={refPaso}
+                style={campo}
+                aria-invalid={errorDe("paso") !== undefined}
+                aria-describedby={[idAyudaPaso, errorDe("paso")].filter(Boolean).join(" ")}
+                inputMode="decimal"
+                value={pasoTexto}
+                onChange={(e) => setPasoTexto(e.target.value)}
+                placeholder="de 0,25 a 5"
+              />
+            </label>
+            {aviso("paso")}
+            {errorPaso !== null && (
+              <p id={`${idBase}-paso-error`} role="alert">
+                {errorPaso}
+              </p>
+            )}
+          </>
         )}
         <fieldset ref={refZonas} tabIndex={-1} className="grupo-campos" aria-describedby={errorDe("zonas")}>
           <legend>¿Carga mucho alguna de estas zonas?</legend>

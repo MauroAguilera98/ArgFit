@@ -1,3 +1,4 @@
+// REQ-F4-37 · TST-F4-149 · TASK-D4-78
 // REQ-F6-02 · TST-F6-129 · TST-F6-130 · TASK-D3-19
 // REQ-F5-01 · REQ-F6-02 · TST-F5-134 · TASK-D3-18
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30 · TST-F4-143 · TST-F4-144 · TST-F4-145 · TASK-D4-68 · REQ-F10-06 · TST-F10-044 · TASK-D2-07
@@ -47,6 +48,7 @@ import {
 } from "../domain/tipos";
 import { fotoEnSegundos, sesionEnSegundosPara } from "../domain/unidadesCatalogo";
 import { pantalla } from "../features/estilos";
+import { claveBorrador } from "../features/plan/borradorRutina";
 import { ErrorEmpezar, TEXTO_SESION_HOY } from "../features/plan/errorEmpezar";
 import { Plan, type ServiciosPlan } from "../features/plan/Plan";
 import { Cargando } from "../ui/Cargando";
@@ -511,6 +513,9 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
   return (
     <Suspense fallback={<Cargando />}>
       <RutinaPropia
+        claveBorrador={claveBorrador(
+          existente === undefined ? undefined : { rutinaId: existente.rutina.id, versionId: existente.version.id },
+        )}
         key={rutinaId ?? "nueva"}
         perfil={perfil}
         bloqueados={d.bloqueados}
