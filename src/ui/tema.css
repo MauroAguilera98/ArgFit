@@ -1,4 +1,4 @@
-/* REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TST-F1-033 · TASK-D4-01 · TASK-D4-12 · DES-D4-01 · DES-D4-02 · DES-D4-03 · REQ-F7-10 · TST-F7-040 · TST-F1-040 · TASK-F7-03 · DES-D4-15 · TST-F3-004 · TASK-D4-34 · DES-D4-06 · TST-F1-093 · TASK-F1-13 · TASK-F1-14 · DES-F1-08 · TASK-D4-71 · DES-D4-48 · REQ-F3-01 · REQ-F3-02 · TST-F3-045 · TST-F3-046 · TST-F3-047 · TASK-D4-76 · DES-D4-52 · REQ-F3-04 · TST-F3-048 · TST-F3-049 · TST-F3-050 · TASK-F3-10 · REQ-F5-27 · TST-F5-112 · TASK-F5-26 */
+/* REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TST-F1-033 · TASK-D4-01 · TASK-D4-12 · DES-D4-01 · DES-D4-02 · DES-D4-03 · REQ-F7-10 · TST-F7-040 · TST-F1-040 · TASK-F7-03 · DES-D4-15 · TST-F3-004 · TASK-D4-34 · DES-D4-06 · TST-F1-093 · TASK-F1-13 · TASK-F1-14 · DES-F1-08 · TASK-D4-71 · DES-D4-48 · REQ-F3-01 · REQ-F3-02 · TST-F3-045 · TST-F3-046 · TST-F3-047 · TASK-D4-76 · DES-D4-52 · REQ-F3-04 · TST-F3-048 · TST-F3-049 · TST-F3-050 · TASK-F3-10 · REQ-F5-27 · TST-F5-112 · TASK-F5-26 · REQ-F1-23 · TST-F1-112 · TASK-F1-17 · DES-F1-11 */
 /* Paleta del diseño de Mauro (D59): azul noche, azul argentino, amarillo sol, gris tiza y blanco. Claro por defecto,
    oscuro según el dispositivo; data-tema fuerza uno (DES-D4-04). Los pares de contraste AA se controlan en
    tema-contraste.test.ts, que lee este archivo. --marca es el color de las marcas de las guías de los tests: azul en el claro y
@@ -6391,6 +6391,91 @@ fieldset.panel-dias label.dias-movilidad-dia > input[type="checkbox"] {
     to {
       transform: translateY(-3px);
     }
+  }
+}
+
+/* REQ-F1-23 · DES-F1-11 (TASK-F1-17): recorrido de bienvenida. Una capa transparente sobre toda la app que no deja tocar
+   nada de abajo; el hueco oscurece el resto con su sombra y marca el elemento del paso. Arriba de la navegación (10) y de
+   las ventanas (20). Sin transiciones de posición: el hueco y la burbuja saltan de paso en paso (PV-25). */
+.recorrido-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+
+.recorrido-fondo-oscuro {
+  background: rgb(5 12 24 / 0.72);
+}
+
+.recorrido-hueco {
+  position: fixed;
+  border-radius: var(--radio);
+  outline: 3px solid var(--primario);
+  box-shadow: 0 0 0 200vmax rgb(5 12 24 / 0.72);
+  pointer-events: none;
+}
+
+.recorrido-burbuja {
+  position: fixed;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: min(100% - 32px, 420px);
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: var(--radio);
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: var(--sombra);
+  animation: recorrido-aparece 160ms ease-out;
+}
+
+.recorrido-burbuja:focus {
+  outline: none;
+}
+
+.recorrido-burbuja-centro {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.recorrido-cuenta {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.recorrido-burbuja h2 {
+  margin: 4px 0 8px;
+}
+
+.recorrido-burbuja p {
+  margin-bottom: 0;
+}
+
+.recorrido-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--espacio-botones);
+  margin-top: 16px;
+}
+
+.recorrido-acciones > button {
+  padding: 0 16px;
+}
+
+.recorrido-acciones > .recorrido-saltear {
+  margin-right: auto;
+}
+
+@keyframes recorrido-aparece {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 
