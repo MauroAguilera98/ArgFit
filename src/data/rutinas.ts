@@ -1,3 +1,4 @@
+// REQ-F2-20 · TST-F2-074 · TASK-D3-19
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TST-F4-139 · TASK-F4-30 · TASK-D1-07
 // REQ-F4-31 · TST-F4-104 · TASK-F4-23
 // REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · DES-D4-18
@@ -21,6 +22,7 @@ import { modoDe, NOMBRE_RUTINA_MAX, validarRutinaPropia } from "../domain/rutina
 import { inicioDeDia } from "../domain/semana";
 import { diaLogico, semanaDe, sumarDias } from "../domain/tiempo";
 import type { Confirmacion, EjercicioPropio, Instante, Plan, Rutina, Sesion, VersionRutina } from "../domain/tipos";
+import { UNIDADES_CATALOGO } from "../domain/unidadesCatalogo";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
 import { leerRutinaVigente } from "./lecturas";
@@ -124,6 +126,8 @@ export async function guardarRutina(db: ArgFitDb, generacion: number, e: Entrada
       creadaEn: e.ahora,
       dias: e.dias,
       ...refuerzoDe(e),
+      // D143: las unidades del catálogo con que se guarda (las planchas por segundos).
+      unidadesCatalogo: UNIDADES_CATALOGO,
     });
     if (!conPlan) return;
     // `plan` nuevo: conserva los días y movimientos del vigente si no se cambian; los días de semana los manda la pantalla.
@@ -226,6 +230,8 @@ export async function empezarRutina(db: ArgFitDb, generacion: number, e: Entrada
       dias: ultima.dias.map((d) => ({ ...d, ejercicios: d.ejercicios.map((x) => ({ ...x })) })),
       // Es la misma rutina: conserva su respuesta al refuerzo de postura (REQ-F4-36).
       ...refuerzoDe(ultima),
+      // `ultima` ya se leyó en las unidades vigentes (D143).
+      unidadesCatalogo: UNIDADES_CATALOGO,
     });
     await db.plan.put({
       id: e.planId,

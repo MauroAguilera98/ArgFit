@@ -656,3 +656,53 @@ describe("detalle de las sesiones de un día (REQ-F10-10)", () => {
     expect(h[1]?.minutos).toBeNull();
   });
 });
+
+describe("una plancha que pasó de repeticiones a segundos (REQ-F10-03, REQ-F10-09, D143)", () => {
+  /** 3 sesiones viejas en reps y 2 nuevas en segundos, sin carga (peso corporal). */
+  const plancha = (sesionId: string, dia: string, valor: number, enSegundos: boolean, n = 1, hora = 1): Serie =>
+    serieDe(sesionId, dia, "EJ-058", n, {
+      carga: 0,
+      cargaIngresada: 0,
+      reps: enSegundos ? null : valor,
+      segundos: enSegundos ? valor : null,
+      rir: enSegundos ? null : 2,
+      confirmadaEn: hora,
+    });
+  const mezcla = [
+    plancha("v1", "2026-11-02", 12, false),
+    plancha("v2", "2026-11-05", 14, false),
+    plancha("v3", "2026-11-09", 15, false),
+    plancha("n1", "2026-11-16", 30, true),
+    plancha("n2", "2026-11-19", 40, true),
+  ];
+
+  it("TST-F10-050 el gráfico usa solo los segundos (la medida de la serie más nueva), sin mezclar las reps viejas", () => {
+    const r = serieEjercicio(mezcla, "EJ-058", "kg", "todo", HOY);
+    expect(r.tipo).toBe("segundos");
+    expect(r.puntos.map((x) => [x.fecha, x.valor])).toEqual([
+      ["2026-11-16", 30],
+      ["2026-11-19", 40],
+    ]);
+    expect(resumenCarga(r)).toBe("De 30 a 40 s en 2 sesiones. Mejor marca: 40 s.");
+  });
+
+  it("TST-F10-050 negativo: sin series en segundos todavía, el gráfico sigue en repeticiones con las viejas", () => {
+    const r = serieEjercicio(mezcla.slice(0, 3), "EJ-058", "kg", "todo", HOY);
+    expect(r.tipo).toBe("reps");
+    expect(r.puntos.map((x) => x.valor)).toEqual([12, 14, 15]);
+  });
+
+  it("TST-F10-051 las series por grupo cuentan las de las dos medidas, cada una validada en la suya", () => {
+    const p = periodo(HOY, "3meses");
+    const conMezcla = seriesPorGrupo(mezcla, p);
+    const soloReps = seriesPorGrupo(
+      mezcla.map((s) => ({ ...s, reps: s.reps ?? 30, segundos: null })),
+      p,
+    );
+    expect(conMezcla).toEqual(soloReps);
+    expect(conMezcla.reduce((n, g) => (g.grupo === conMezcla[0]?.grupo ? n + g.series : n), 0)).toBe(5);
+    // Una serie en segundos fuera de rango (más de 600 s) no cuenta.
+    const fuera = seriesPorGrupo([...mezcla, plancha("n3", "2026-11-20", 601, true)], p);
+    expect(fuera).toEqual(conMezcla);
+  });
+});

@@ -1,8 +1,10 @@
+// REQ-F2-20 · TST-F2-074 · TASK-D3-19
 // REQ-F8-08 · REQ-F9-06 · TST-F8-019 · TST-F8-020 · TST-F9-014 · TASK-D2-01 · TASK-D2-03 · REQ-F1-17 · TST-F1-059 · TST-F1-060 · TASK-F1-08
 // Esquema de IndexedDB (DES-D2-01). Todas las tablas, con la clave y los índices del diseño. La versión 2 (DES-D2-08)
 // declara las mismas tablas, claves e índices y corre `migrarAe2`.
 import Dexie, { type Table } from "dexie";
 import type { FilasPorTabla, NombreTabla } from "../domain/tipos";
+import { versionEnUnidadesVigentes } from "../domain/unidadesCatalogo";
 import { ESQUEMA_ACTUAL, migrarAe2, migrarDentroDelUpgrade } from "./migraciones";
 
 export const NOMBRE_BASE = "argfit";
@@ -69,6 +71,12 @@ export class ArgFitDb extends Dexie {
     this.version(2)
       .stores({ ...ESQUEMA_V1 })
       .upgrade((tx) => migrarDentroDelUpgrade(tx, migrarAe2));
+    // D143 (REQ-F2-20): una versión de rutina guardada antes de que las planchas pasaran a segundos se lee con el rango
+    // por defecto en segundos en esas planchas. Lo guardado no se toca (sin migración): cada lectura la pone al día.
+    // Dexie llama al hook también con `undefined` cuando `get` no encuentra la fila: queda `undefined`.
+    this.versionesRutina.hook("reading", (fila?: FilasPorTabla["versionesRutina"]) =>
+      fila === undefined ? fila : versionEnUnidadesVigentes(fila),
+    );
     // Base nueva: esquema actual y generación 0 (la generación sube al importar o borrar todo, DES-D2-03). Dexie no corre
     // los upgrades al crear una base: nace directo con la última versión.
     this.on("populate", (tx) => {

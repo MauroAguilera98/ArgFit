@@ -1,6 +1,7 @@
 // REQ-F5-27 · TST-F5-112 · TST-F5-114 · TST-F5-122 · TASK-F5-25
 // REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-09 · TASK-F2-10 · TASK-F2-11 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TASK-D1-06 · TASK-D1-07
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20
+// REQ-F2-20 · TST-F2-072 · TST-F2-073 · TASK-D3-19 (D143: plancha frontal, plancha lateral y plancha de Copenhague, por segundos)
 // [SUPUESTO] textos borrador: revisión profesional antes del lanzamiento (PAR-45)
 // La biblioteca de 180 ejercicios como datos tipados (DES-F2-01). Tabla de la spec (D14); textos propios, generales y
 // prudentes: no son indicación médica. Las alternativas por zona son las de PAR-43 (aprobado por Mauro), en su orden, y después el resto del mismo patrón.
@@ -868,7 +869,7 @@ export const BIBLIOTECA: readonly EjercicioBase[] = [
     lugar: "gimnasio y casa",
     nivel: "principiante",
     cargaAltaPara: [],
-    paso: "reps",
+    paso: "segundos",
     cargaMinima: 0,
     alternativas: {},
   },
@@ -882,7 +883,7 @@ export const BIBLIOTECA: readonly EjercicioBase[] = [
     lugar: "gimnasio y casa",
     nivel: "principiante",
     cargaAltaPara: [],
-    paso: "reps",
+    paso: "segundos",
     cargaMinima: 0,
     alternativas: {},
   },
@@ -2815,7 +2816,7 @@ export const BIBLIOTECA: readonly EjercicioBase[] = [
     lugar: "gimnasio y casa",
     nivel: "principiante",
     cargaAltaPara: [],
-    paso: "reps",
+    paso: "segundos",
     cargaMinima: 0,
     alternativas: {},
   },

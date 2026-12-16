@@ -1,3 +1,4 @@
+// REQ-F2-20 · TST-F2-076 · TASK-D3-19
 // REQ-F6-02 · TST-F6-118 · TASK-D3-18
 // REQ-F5-27 · TST-F5-120 · TASK-F5-25 · DES-F5-08
 // REQ-F9-02 · REQ-F4-25 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TST-F4-082 · TASK-D2-04 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04 · REQ-F4-36 · TST-F4-139 · TASK-F4-30 · TST-F1-102 · TASK-F1-15 · REQ-F9-14 · TST-F9-039 · TST-F9-041 · TST-F9-043 · TST-F9-045 · TST-F9-049 · TST-F9-053 · TST-F9-054 · TST-F9-055 · TST-F9-056 · TST-F9-057 · TST-F9-058 · TST-F9-059 · TASK-D2-08
@@ -29,6 +30,7 @@ import { modoDe, REPS_MAX, SEGUNDOS_MAX } from "../domain/rutinaPropia";
 import { semanaDe } from "../domain/tiempo";
 import type { Atributo, ClaveMeta, ModoEjercicio, Serie } from "../domain/tipos";
 import { type FilasPorTabla, NOMBRES_TABLAS, type NombreTabla } from "../domain/tipos";
+import { UNIDADES_CATALOGO } from "../domain/unidadesCatalogo";
 import { dolorValido, motivosInvalidos } from "../domain/validacion";
 import { NIVEL_MAXIMO } from "../domain/xp";
 import { cargaMinimaGuardable, pasoGuardable, zonasPropioValidas } from "./ajustes";
@@ -185,6 +187,9 @@ const FORMA_V2: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
     ),
     // REQ-F4-36 (D130): sí o no, o ausente (sin elección). Otro tipo, también null, rechaza el archivo entero.
     refuerzoPostura: opcional(booleano),
+    // D143: las unidades del catálogo con que se guardó; ausente en los respaldos de antes. Un entero de 1 a
+    // `UNIDADES_CATALOGO`; otro tipo rechaza el archivo entero y otro número, por rango.
+    unidadesCatalogo: opcional(entero),
   },
   plan: {
     id: texto,
@@ -213,6 +218,8 @@ const FORMA_V2: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
     descarga: opcional(booleano),
     // D142: el objetivo por segundos de una alternativa por dolor. Otra forma rechaza el archivo entero.
     objetivosAlternativa: opcional(listaDe(objeto({ ejercicioId: texto, repsMin: entero, repsMax: entero }))),
+    // D143: como en `versionesRutina`.
+    unidadesCatalogo: opcional(entero),
   },
   series: {
     id: texto,
@@ -511,9 +518,17 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema, ahora: num
     e.repsMin <= e.repsMax;
   type DiaVersion = { ejercicios: (Planificado & { descansoSeg: number })[] };
   const versionesPorId = new Map<string, DiaVersion[]>();
-  for (const v of datos.versionesRutina as { id: string; creadaEn: number; dias: DiaVersion[] }[]) {
+  /** D143: sin marca (un respaldo de antes) o un entero de 1 a las unidades vigentes. */
+  const unidadesValidas = (u: number | undefined) => u === undefined || enteroEntre(u, 1, UNIDADES_CATALOGO);
+  for (const v of datos.versionesRutina as {
+    id: string;
+    creadaEn: number;
+    dias: DiaVersion[];
+    unidadesCatalogo?: number;
+  }[]) {
     versionesPorId.set(v.id, v.dias);
     if (v.creadaEn < 0) rango("versionesRutina", v.id, "creadaEn");
+    if (!unidadesValidas(v.unidadesCatalogo)) rango("versionesRutina", v.id, "unidadesCatalogo");
     for (const d of v.dias) {
       for (const e of d.ejercicios) {
         if (!ejercicioValido(e)) rango("versionesRutina", v.id, "ejercicios");
@@ -547,7 +562,9 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema, ahora: num
     chequeoZonas: string[];
     descarga?: boolean;
     objetivosAlternativa?: { ejercicioId: string; repsMin: number; repsMax: number }[];
+    unidadesCatalogo?: number;
   }[]) {
+    if (!unidadesValidas(s.unidadesCatalogo)) rango("sesiones", s.id, "unidadesCatalogo");
     // REQ-F6-17: solo una sesión de fuerza puede ser de descarga; la marca en otra es un dato incoherente (D27).
     if (s.descarga === true && s.tipo !== "fuerza") rango("sesiones", s.id, "descarga");
     // D95: el chequeo es `zona:dolor` por cada zona sensible, como lo guarda la app: zona de la biblioteca, dolor entero
