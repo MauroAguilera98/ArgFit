@@ -1,8 +1,11 @@
-// REQ-F1-23 · TST-F1-109 · TST-F1-110 · TST-F1-111 · TST-F1-112 · TST-F1-113 · TST-F1-114 · TASK-F1-17 · DES-F1-11
+// REQ-F1-23 · TST-F1-109 · TST-F1-110 · TST-F1-111 · TST-F1-112 · TST-F1-113 · TST-F1-114 · TASK-F1-17 · DES-F1-11 · REQ-F2-21 · TST-F2-086 · TASK-F2-23
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Router } from "wouter";
+import { memoryLocation } from "wouter/memory-location";
+import { apartadoPorId, rutaApartado } from "../../catalogo/guiaPrincipiantes";
 import { MisDatos, type ServiciosDatos } from "../datos/MisDatos";
 import { RecorridoDelPlan } from "./RecorridoDelPlan";
 import {
@@ -11,6 +14,7 @@ import {
   olvidarPedidoDeRecorrido,
   PASOS,
   pedirRecorrido,
+  RUTA_PRIMEROS_PASOS,
   recorridoPedido,
   recorridoVisto,
 } from "./recorrido";
@@ -256,5 +260,29 @@ describe("Recorrido en Tu plan (REQ-F1-23)", () => {
       </>,
     );
     expect(dialogo()).not.toBeNull();
+  });
+});
+
+describe("Ver Primeros pasos al final del recorrido (REQ-F2-21)", () => {
+  it("TST-F2-086: solo en el último paso; lo cierra como Listo y abre Primeros pasos de la guía", () => {
+    expect(RUTA_PRIMEROS_PASOS).toBe(rutaApartado("primeros-pasos"));
+    expect(apartadoPorId("primeros-pasos")?.titulo).toBe("Primeros pasos en el gimnasio");
+    const lugar = memoryLocation({ path: "/", record: true });
+    render(
+      <Router hook={lugar.hook}>
+        <Pantalla cajas={TODAS} />
+        <RecorridoDelPlan hayPlan sesiones={0} />
+      </Router>,
+    );
+    for (let i = 0; i < PASOS.length - 1; i++) {
+      expect(screen.queryByRole("button", { name: "Ver Primeros pasos" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+    }
+    const botones = screen.getAllByRole("button").map((b) => b.textContent);
+    expect(botones.slice(-2)).toEqual(["Ver Primeros pasos", "Listo"]);
+    fireEvent.click(screen.getByRole("button", { name: "Ver Primeros pasos" }));
+    expect(dialogo()).toBeNull();
+    expect(recorridoVisto()).toBe(true);
+    expect(lugar.history.at(-1)).toBe(RUTA_PRIMEROS_PASOS);
   });
 });
