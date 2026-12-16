@@ -173,12 +173,10 @@ describe('cambiosPorZonaEnCurso (D145, "También hoy", DES-D3-04)', () => {
   });
 
   it("TST-F6-153 nunca propone un bloqueado ni uno de carga alta para la zona evitada o una declarada", () => {
-    const r = cambiosPorZonaEnCurso(
-      puestos("EJ-008", "EJ-001", "EJ-007", "EJ-011"),
-      new Set([0]),
-      ["rodilla"],
-      { ...enCurso([], ["EJ-008", "EJ-006"]), evitar: ["lumbar"] },
-    );
+    const r = cambiosPorZonaEnCurso(puestos("EJ-008", "EJ-001", "EJ-007", "EJ-011"), new Set([0]), ["rodilla"], {
+      ...enCurso([], ["EJ-008", "EJ-006"]),
+      evitar: ["lumbar"],
+    });
     expect(r.map((c) => c.posicion)).toEqual([1, 2, 3]);
     for (const c of r) {
       expect(["EJ-008", "EJ-006"]).not.toContain(c.sustitutoId);
