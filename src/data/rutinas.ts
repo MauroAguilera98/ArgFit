@@ -1,4 +1,4 @@
-// REQ-F2-20 · TST-F2-074 · TASK-D3-19
+// REQ-F2-20 · TST-F2-074 · TST-F2-077 · TASK-D3-19
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TST-F4-139 · TASK-F4-30 · TASK-D1-07
 // REQ-F4-31 · TST-F4-104 · TASK-F4-23
 // REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · DES-D4-18
@@ -22,7 +22,7 @@ import { modoDe, NOMBRE_RUTINA_MAX, validarRutinaPropia } from "../domain/rutina
 import { inicioDeDia } from "../domain/semana";
 import { diaLogico, semanaDe, sumarDias } from "../domain/tiempo";
 import type { Confirmacion, EjercicioPropio, Instante, Plan, Rutina, Sesion, VersionRutina } from "../domain/tipos";
-import { UNIDADES_CATALOGO } from "../domain/unidadesCatalogo";
+import { UNIDADES_CATALOGO, versionEnUnidadesVigentes } from "../domain/unidadesCatalogo";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
 import { leerRutinaVigente } from "./lecturas";
@@ -208,8 +208,11 @@ export async function empezarRutina(db: ArgFitDb, generacion: number, e: Entrada
     const versiones = (await db.versionesRutina.where("rutinaId").equals(e.rutinaId).toArray()).sort(
       (a, b) => a.creadaEn - b.creadaEn || (a.id < b.id ? -1 : 1),
     );
-    const ultima = versiones[versiones.length - 1];
-    if (ultima === undefined) throw new RangeError("ARGFIT-F4-RUTINA");
+    const guardada = versiones[versiones.length - 1];
+    if (guardada === undefined) throw new RangeError("ARGFIT-F4-RUTINA");
+    // D143 (REQ-F2-20): la copia sale en las unidades vigentes y lleva la marca, aunque la lectura no haya pasado por el
+    // hook (una versión de antes con planchas en reps nunca se marca con sus reps).
+    const ultima = versionEnUnidadesVigentes(guardada);
     const propios = await db.ejerciciosPropios.toArray();
     const valida = validarRutinaPropia({ nombre: rutina.nombre, dias: ultima.dias }, (id) => modoDe(id, propios));
     if (!valida.ok) throw new RangeError("ARGFIT-F4-RUTINA");
@@ -230,7 +233,7 @@ export async function empezarRutina(db: ArgFitDb, generacion: number, e: Entrada
       dias: ultima.dias.map((d) => ({ ...d, ejercicios: d.ejercicios.map((x) => ({ ...x })) })),
       // Es la misma rutina: conserva su respuesta al refuerzo de postura (REQ-F4-36).
       ...refuerzoDe(ultima),
-      // `ultima` ya se leyó en las unidades vigentes (D143).
+      // D143: `ultima` está en las unidades vigentes: la versión nueva lleva la marca.
       unidadesCatalogo: UNIDADES_CATALOGO,
     });
     await db.plan.put({
@@ -291,8 +294,10 @@ export async function duplicarRutina(db: ArgFitDb, generacion: number, e: Entrad
     if (ya !== undefined) return ya.nombre;
     const rutina = await db.rutinas.get(e.rutinaId);
     if (rutina === undefined || rutina.origen !== "propia") throw new RangeError("ARGFIT-F4-RUTINA");
-    const ultima = await ultimaVersion(db, e.rutinaId);
-    if (ultima === undefined) throw new RangeError("ARGFIT-F4-RUTINA");
+    const guardada = await ultimaVersion(db, e.rutinaId);
+    if (guardada === undefined) throw new RangeError("ARGFIT-F4-RUTINA");
+    // D143 (REQ-F2-20): la copia sale en las unidades vigentes, como se lee el original.
+    const ultima = versionEnUnidadesVigentes(guardada);
     if ((await db.versionesRutina.get(e.versionId)) !== undefined) throw new RangeError("ARGFIT-F4-RUTINA");
     const nombre = nombreDeCopia(rutina.nombre);
     await db.rutinas.put({ id: e.nuevaRutinaId, nombre, origen: "propia" });
@@ -303,6 +308,8 @@ export async function duplicarRutina(db: ArgFitDb, generacion: number, e: Entrad
       dias: ultima.dias.map((d) => ({ ...d, ejercicios: d.ejercicios.map((x) => ({ ...x })) })),
       // La copia conserva la respuesta al refuerzo de postura de la original (REQ-F4-36).
       ...refuerzoDe(ultima),
+      // D143: conserva la marca de unidades. Sin ella se leía como de antes: la Copenhague de 10 a 15 s pasaba a 20 a 45.
+      unidadesCatalogo: UNIDADES_CATALOGO,
     });
     return nombre;
   });

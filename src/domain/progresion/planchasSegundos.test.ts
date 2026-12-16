@@ -1,7 +1,8 @@
 // REQ-F6-02 · TST-F6-127 · TST-F6-128 · TST-F6-129 · TASK-D3-19
 // D143: la plancha frontal, la plancha lateral y la de Copenhague pasan a segundos sin migrar lo guardado. La primera
 // sesión por segundos es la primera vez (las reps viejas nunca se leen como segundos), una sesión de movilidad no fija la
-// cota (#246) y una sesión de antes con series en segundos (la en curso al actualizar la app) cuenta, con su foto.
+// cota (#246) y una sesión de antes con series en segundos (la en curso al actualizar la app) cuenta, con el rango por
+// defecto como objetivo y sin dejar subir.
 import { describe, expect, it } from "vitest";
 import { diaLogico } from "../tiempo";
 import type { ContextoCarga, EjercicioCarga, Serie, Sesion, TipoSesion } from "../tipos";
@@ -128,13 +129,22 @@ describe("isométricos que pasaron a segundos (REQ-F6-02, D143)", () => {
     expect(cotaSegundos(plancha, comoFuerza, contexto.rutina)?.objetivo).toBe(10);
   });
 
-  it("TST-F6-129 una sesión sin marca con la plancha anotada en segundos (la en curso al actualizar) cuenta, con su foto", () => {
-    // [SUPUESTO D143] la opción que sube menos: la foto de 10 a 15 de esa sesión es su objetivo y las series de 15 s lo
-    // cumplen: sube a 20 s, no vuelve a 45.
+  it("TST-F6-129 una sesión sin marca con la plancha anotada en segundos (la en curso al actualizar) cuenta, con el rango por defecto", () => {
+    // [SUPUESTO D143] la opción que sube menos: esa sesión cuenta, pero su foto de 10 a 15 está en reps y nunca es un
+    // objetivo en segundos: su objetivo es el rango por defecto (45 s) y no deja subir, aunque las series lo cumplan.
     const puente = sesion("p1", local(2026, 12, 14), { min: 10, max: 15, seg: [15, 15, 15] });
     const h = juntar(viejas, puente);
-    expect(cotaSegundos(plancha, h, contexto.rutina)).toMatchObject({ sesionId: "p1", objetivo: 15, tope: 20 });
-    expect(sugerirCarga(plancha, h, contexto, AHORA).segMax).toBe(20);
+    expect(cotaSegundos(plancha, h, contexto.rutina)).toMatchObject({
+      sesionId: "p1",
+      objetivo: 45,
+      tope: 45,
+      motivo: "transicion",
+    });
+    expect(sugerirCarga(plancha, h, contexto, AHORA).segMax).toBeLessThanOrEqual(45);
+    const cumplida = juntar(viejas, sesion("p1", local(2026, 12, 14), { min: 10, max: 15, seg: [45, 45, 45] }));
+    const s = sugerirCarga(plancha, cumplida, contexto, AHORA);
+    expect(s.segMax).toBe(45);
+    expect(s.explicacion).toContain("todavía se medía por repeticiones");
   });
 
   it("TST-F6-129 un ejercicio por segundos que nunca fue por reps (propio) no mira la marca: una sesión sin ella cuenta", () => {
