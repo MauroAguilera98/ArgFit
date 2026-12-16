@@ -1,11 +1,14 @@
+// REQ-F4-37 · TST-F4-149 · TST-F4-150 · REQ-F4-23 · TST-F4-151 · TST-F4-152 · DES-F4-07 · TASK-D4-78
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30 · TASK-D4-60 · TASK-D4-69 · TST-F4-146 · TST-F4-147 · TASK-D4-73
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · TST-F4-128 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-20 · TST-F4-056 · TASK-F4-21 · TASK-D1-05 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-068 · TASK-F4-03 · TASK-F5-08 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
 // Creador de rutinas (DES-F4-05, DES-F4-07): empezar desde una división o personalizada, días con nombre y grupos musculares,
 // panel para añadir ejercicios sin salir y resumen fijo con "Guardar rutina". La UI muestra y pide; las reglas están en
 // `domain/creadorRutina.ts` y `domain/rutinaPropia.ts`. No pregunta los días de la semana: una rutina nueva usa los propuestos.
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { BIBLIOTECA, ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
+// Hallazgo A14: los errores van junto a su campo, lo armado sin guardar queda como borrador en la pestaña (REQ-F4-37) y
+// la confirmación y la fila de cada ejercicio viven en `creador/`.
+import { useEffect, useRef, useState } from "react";
+import { BIBLIOTECA, nombreDe } from "../../catalogo/biblioteca";
 import { HUECOS, type IdHueco } from "../../catalogo/plantillas";
 import {
   agregarDia,
@@ -40,7 +43,9 @@ import { NOMBRE_RUTINA_AL_AZAR, rutinaAlAzar } from "../../domain/rutinaAlAzar";
 import {
   agregarEjercicio,
   avisoDuracion,
+  type CampoEjercicio,
   cambiarEjercicio,
+  campoConError,
   type DiaRutina,
   marcasDeRutina,
   modoDe,
@@ -50,13 +55,13 @@ import {
   reemplazarControlado,
   reordenarEjercicio,
   sacarEjercicio,
-  validarEjercicioDeRutina,
 } from "../../domain/rutinaPropia";
-import type { Confirmacion, EjercicioDeRutina, EjercicioPropio } from "../../domain/tipos";
+import type { Confirmacion, EjercicioPropio } from "../../domain/tipos";
 import { IconoAtencion, IconoChevronAbajo, IconoFlechaAbajo, IconoFlechaArriba, IconoTacho } from "../../ui/Iconos";
-import { MarcaNivel } from "../../ui/MarcaNivel";
 import { propioComoFicha } from "../biblioteca/buscar";
-import { ImagenEjercicio } from "./ImagenEjercicio";
+import { type BorradorRutina, borrarBorrador, guardarBorrador, leerBorrador } from "./borradorRutina";
+import { AvisoConfirmar } from "./creador/AvisoConfirmar";
+import { FilaEjercicio, grupoDeFila, idValor } from "./creador/FilaEjercicio";
 import { PanelEjercicios } from "./PanelEjercicios";
 
 export type RutinaEditable = { nombre: string; dias: DiaRutina[] };
@@ -83,6 +88,11 @@ type Props = {
   alDesbloquear: (ejercicioId: string) => void | Promise<void>;
   /** Tiradas de 0 inclusive a 1 exclusive para "Armar al azar"; por defecto `Math.random` (los tests pasan una fija). */
   azar?: () => number;
+  /**
+   * De qué rutina es el borrador (REQ-F4-37, `claveBorrador`): con ella, lo armado sin guardar se conserva en la pestaña y
+   * se recupera al volver. Sin ella (los tests de siempre), el creador no guarda borrador.
+   */
+  claveBorrador?: string;
 };
 
 export const TEXTO_AL_AZAR =
@@ -91,59 +101,31 @@ export const TEXTO_AL_AZAR =
 const OPCIONES = BIBLIOTECA.filter((e) => e.tipo === "fuerza").sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 const nombre = (id: string, propios: readonly EjercicioPropio[]) => nombreDe(id, propios) ?? id;
 
-/** D76: la marca de nivel de una alternativa de la biblioteca; un ejercicio propio no tiene nivel y va sin marca. */
-function MarcaDeAlternativa({ id, experiencia }: { id: string; experiencia: string }) {
-  const ficha = ejercicioPorId(id);
-  if (ficha === undefined) return null;
-  return (
-    <>
-      {" "}
-      <MarcaNivel experiencia={experiencia} nivel={ficha.nivel} />
-    </>
-  );
-}
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 type Pendiente = { dia: number; ejercicioId: string; pos: number | null };
 
-/** Confirmación dentro de la tarjeta (AF-06, DES-D4-50): "Cancelar" va primero y recibe el foco al abrir; los dos botones
- *  van en una fila común. */
-function AvisoConfirmar({
-  etiqueta,
-  claseConfirmar,
-  textoConfirmar,
-  alConfirmar,
-  alCancelar,
-  children,
-}: {
-  etiqueta: string;
-  claseConfirmar: "primario" | "peligro";
-  textoConfirmar: string;
-  alConfirmar: () => void;
-  alCancelar: () => void;
-  children: ReactNode;
-}) {
-  const cancelar = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    cancelar.current?.focus();
-  }, []);
+/**
+ * El creador. "Descartar los cambios" (REQ-F4-37) borra el borrador y lo vuelve a montar de cero con la `key`, así todo
+ * su estado vuelve a como arrancó.
+ */
+export function RutinaPropia(props: Props) {
+  const [vez, setVez] = useState(0);
   return (
-    <div role="alertdialog" aria-label={etiqueta} className="creador-aviso">
-      {children}
-      <div className="fila-botones">
-        <button type="button" ref={cancelar} onClick={alCancelar}>
-          Cancelar
-        </button>
-        <button type="button" className={claseConfirmar} onClick={alConfirmar}>
-          {textoConfirmar}
-        </button>
-      </div>
-    </div>
+    <Creador
+      key={vez}
+      {...props}
+      enfocarNombre={vez > 0}
+      alDescartar={() => {
+        if (props.claveBorrador !== undefined) borrarBorrador(props.claveBorrador);
+        setVez((v) => v + 1);
+      }}
+    />
   );
 }
 
-export function RutinaPropia({
+function Creador({
   perfil,
   bloqueados,
   confirmaciones,
@@ -153,22 +135,35 @@ export function RutinaPropia({
   alGuardar,
   alDesbloquear,
   azar = Math.random,
-}: Props) {
+  claveBorrador,
+  enfocarNombre,
+  alDescartar,
+}: Props & { enfocarNombre: boolean; alDescartar: () => void }) {
   const creando = inicial === undefined;
+  // REQ-F4-37: lo armado sin guardar de esta misma rutina, si quedó en la pestaña; manda sobre lo inicial.
+  const [borrador] = useState(() => (claveBorrador === undefined ? null : leerBorrador(claveBorrador)));
+  const [desdePerfil] = useState(() => lugarInicial(perfil));
   // Lugar y equipo de esta rutina (REQ-F4-33): arrancan con el perfil, valen mientras se arma y no se guardan.
   // La nota "Arranca con lo que dice tu perfil" se va al tocar "Gimnasio" o "Casa" y no vuelve (REQ-F4-33).
-  const [lugarTocado, setLugarTocado] = useState(false);
-  const [lugar, setLugar] = useState<LugarRutina>(() => lugarInicial(perfil).lugar);
-  const [equipo, setEquipo] = useState<string[]>(() => lugarInicial(perfil).equipo);
+  const [lugarTocado, setLugarTocado] = useState(
+    () =>
+      borrador !== null &&
+      (borrador.lugar !== desdePerfil.lugar || borrador.equipo.join("|") !== desdePerfil.equipo.join("|")),
+  );
+  const [lugar, setLugar] = useState<LugarRutina>(borrador?.lugar ?? desdePerfil.lugar);
+  const [equipo, setEquipo] = useState<string[]>(borrador?.equipo ?? desdePerfil.equipo);
   const perfilLugar = perfilConLugar(perfil, lugar, equipo);
   const alternarEquipo = (e: string) =>
     setEquipo((actual) => (actual.includes(e) ? actual.filter((x) => x !== e) : [...actual, e]));
   // Refuerzo de postura (REQ-F4-36): siempre una de las dos respuestas marcada; "Armar al azar" y la división no la tocan.
-  const [refuerzo, setRefuerzo] = useState(refuerzoInicial);
-  const [nombreRutina, setNombreRutina] = useState(inicial?.nombre ?? "");
-  const [dias, setDiasEstado] = useState<DiaRutina[]>(inicial?.dias ?? []);
+  const [refuerzo, setRefuerzo] = useState(borrador?.refuerzo ?? refuerzoInicial);
+  const [nombreRutina, setNombreRutina] = useState(borrador?.nombre ?? inicial?.nombre ?? "");
+  const diasIniciales = borrador?.dias ?? inicial?.dias ?? [];
+  const [dias, setDiasEstado] = useState<DiaRutina[]>(diasIniciales);
   const diasRef = useRef(dias);
-  const [division, setDivision] = useState<Division | null>(null);
+  const [division, setDivision] = useState<Division | null>(
+    () => DIVISIONES.find((d) => d.id === borrador?.divisionId) ?? null,
+  );
   const [cambioDivision, setCambioDivision] = useState<{ destino: Division; perdidos: number } | null>(null);
   /** Aviso de "Armar al azar" con ejercicios cargados: cuántos se reemplazan (REQ-F4-27). */
   const [reemplazoAlAzar, setReemplazoAlAzar] = useState<number | null>(null);
@@ -185,7 +180,7 @@ export function RutinaPropia({
   const [abiertas, setAbiertas] = useState<readonly string[]>([]);
   // Días con la lista de ejercicios plegada, por posición (REQ-F4-35). Arrancan plegados los de una rutina que se edita.
   const [plegados, setPlegados] = useState<readonly number[]>(() =>
-    (inicial?.dias ?? []).flatMap((d, i) => (d.ejercicios.length > 0 ? [i] : [])),
+    creando ? [] : diasIniciales.flatMap((d, i) => (d.ejercicios.length > 0 ? [i] : [])),
   );
   const [pendiente, setPendiente] = useState<Pendiente | null>(null);
   const [desbloqueados, setDesbloqueados] = useState<readonly string[]>([]);
@@ -193,17 +188,48 @@ export function RutinaPropia({
   const [error, setError] = useState<string | null>(null);
   const [fallo, setFallo] = useState(false);
   const [guardando, setGuardando] = useState(false);
-  const [foco, setFoco] = useState<{ id: string; n: number } | null>(null);
+  const [foco, setFoco] = useState<{ id: string; n: number } | null>(() =>
+    enfocarNombre ? { id: idCampo.nombre, n: 0 } : null,
+  );
+  /** REQ-F4-23: el motivo que frena una fila (bloqueo por dolor al guardar), para mostrarlo junto a ese ejercicio. */
+  const [avisoFila, setAvisoFila] = useState<{ dia: number; pos: number; motivo: string } | null>(null);
   const volverA = useRef<number | null>(null);
+  const guardada = useRef(false);
 
   useEffect(() => {
     if (foco !== null) document.getElementById(foco.id)?.focus();
   }, [foco]);
 
+  // REQ-F4-37: lo armado se guarda en la pestaña en cada cambio; si vuelve a ser lo de arranque, no queda borrador.
+  const [deArranque] = useState(() =>
+    JSON.stringify({
+      nombre: inicial?.nombre ?? "",
+      lugar: desdePerfil.lugar,
+      equipo: desdePerfil.equipo,
+      refuerzo: refuerzoInicial,
+      divisionId: null,
+      dias: inicial?.dias ?? [],
+    }),
+  );
+  const armado = JSON.stringify({
+    nombre: nombreRutina,
+    lugar,
+    equipo,
+    refuerzo,
+    divisionId: division?.id ?? null,
+    dias,
+  });
+  useEffect(() => {
+    if (claveBorrador === undefined || guardada.current) return;
+    if (armado === deArranque) borrarBorrador(claveBorrador);
+    else guardarBorrador({ clave: claveBorrador, ...(JSON.parse(armado) as Omit<BorradorRutina, "clave">) });
+  }, [armado, deArranque, claveBorrador]);
+
   const aplicar = (nuevos: DiaRutina[]) => {
     diasRef.current = nuevos;
     setDiasEstado(nuevos);
     setError(null);
+    setAvisoFila(null);
     // Cualquier cambio de los días deja viejos los avisos de cambio de división y de rutina al azar: se vuelven a pedir
     // y a contar.
     setCambioDivision(null);
@@ -252,6 +278,14 @@ export function RutinaPropia({
   const errores = intentado ? erroresDelCreador(nombreRutina, dias, modos) : [];
   const errorDe = (campo: string, dia?: number) =>
     errores.find((e) => e.campo === campo && (dia === undefined || ("dia" in e && e.dia === dia)));
+
+  /** El campo al que va el foco: en un ejercicio, el valor que está mal (no siempre "Series"). */
+  const idDelError = (f: (typeof errores)[number]): string => {
+    if (f.campo !== "ejercicio") return f.id;
+    const e = diasRef.current[f.dia]?.ejercicios[f.posicion];
+    const campo = e === undefined ? null : campoConError(e, modos(e.ejercicioId));
+    return campo === null ? f.id : idValor(f.id, campo.campo);
+  };
 
   // --- división (REQ-F4-20) ---
   function elegirDivision(destino: Division) {
@@ -359,7 +393,8 @@ export function RutinaPropia({
       return ponerYCerrar(dia, () => r.dia);
     }
     if (r.requiereDesbloqueo) return setPendiente({ dia, ejercicioId: id, pos });
-    setError(r.motivo);
+    // REQ-F4-23: el cambio que no se puede hacer se dice junto a ese ejercicio.
+    setAvisoFila({ dia, pos, motivo: r.motivo });
   }
   async function confirmarDesbloqueo() {
     if (pendiente === null) return;
@@ -399,20 +434,32 @@ export function RutinaPropia({
     setError(null);
     setFallo(false);
     setIntentado(true);
+    setAvisoFila(null);
     const faltas = erroresDelCreador(nombreRutina, diasRef.current, modos);
     const primero = faltas[0];
     // Un error en un ejercicio de un día plegado: el día se despliega antes de llevar el foco al campo (REQ-F4-35).
     desplegar(...faltas.flatMap((f) => (f.campo === "ejercicio" ? [f.dia] : [])));
-    if (primero !== undefined) return setFoco((f) => ({ id: primero.id, n: (f?.n ?? 0) + 1 }));
+    if (primero !== undefined) return setFoco((f) => ({ id: idDelError(primero), n: (f?.n ?? 0) + 1 }));
     const rutinas = diasRef.current;
-    const sigueBloqueado = rutinas.flatMap((d) => d.ejercicios).find((e) => vigentes.includes(e.ejercicioId));
-    if (sigueBloqueado !== undefined)
-      return setError(
-        `${nombre(sigueBloqueado.ejercicioId, propios)} está bloqueado por dolor: cambialo o quitalo para guardar la rutina.`,
-      );
+    const bloqueo = rutinas
+      .flatMap((d, dia) => d.ejercicios.map((e, pos) => ({ dia, pos, id: e.ejercicioId })))
+      .find((x) => vigentes.includes(x.id));
+    if (bloqueo !== undefined) {
+      // REQ-F4-23 (hallazgo A14): junto a ese ejercicio, con su día desplegado y el foco en el motivo.
+      desplegar(bloqueo.dia);
+      setAvisoFila({
+        dia: bloqueo.dia,
+        pos: bloqueo.pos,
+        motivo: `${nombre(bloqueo.id, propios)} está bloqueado por dolor: cambialo o quitalo para guardar la rutina.`,
+      });
+      return setFoco((f) => ({ id: `${idCampo.ejercicio(bloqueo.dia, bloqueo.pos)}-aviso`, n: (f?.n ?? 0) + 1 }));
+    }
     setGuardando(true);
     try {
       await alGuardar({ nombre: nombreRutina.trim(), dias: rutinas, refuerzoPostura: refuerzo });
+      // REQ-F4-37: guardada, lo armado ya no es un borrador.
+      guardada.current = true;
+      if (claveBorrador !== undefined) borrarBorrador(claveBorrador);
     } catch {
       setFallo(true);
     } finally {
@@ -426,7 +473,7 @@ export function RutinaPropia({
     : [];
   const fuera = fueraDeLugar(rutinas, perfilLugar);
   const resumen = resumenDeRutina(rutinas);
-  const cambio = (dia: number, pos: number, k: keyof Omit<EjercicioDeRutina, "ejercicioId">, valor: string) =>
+  const cambio = (dia: number, pos: number, k: CampoEjercicio, valor: string) =>
     poner(dia, (d) => cambiarEjercicio(d, pos, { [k]: valor === "" ? 0 : Number(valor) }));
   const dePanel = panelDia === null ? undefined : rutinas[panelDia];
   const avisoDesbloqueo =
@@ -466,6 +513,17 @@ export function RutinaPropia({
     <main className={`creador${dePanel === undefined ? "" : " creador--con-panel"}`}>
       <div className="creador-contenido">
         <h1>{creando ? "Nueva rutina" : "Editar rutina"}</h1>
+        {borrador !== null && (
+          // REQ-F4-37: lo que se recuperó de la pestaña, con la salida para empezar de nuevo.
+          <div className="creador-aviso">
+            <p role="status">Seguís con la rutina que estabas armando.</p>
+            <div className="fila-botones">
+              <button type="button" onClick={alDescartar}>
+                Descartar los cambios
+              </button>
+            </div>
+          </div>
+        )}
         <label className="creador-campo">
           Nombre de la rutina
           <input
@@ -660,12 +718,13 @@ export function RutinaPropia({
                     value={rutina.nombre}
                     maxLength={MAX_NOMBRE_DIA}
                     aria-invalid={errorNombreDia !== undefined}
+                    aria-describedby={errorNombreDia === undefined ? undefined : `${idCampo.nombreDia(i)}-error`}
                     onChange={(ev) => poner(i, (d) => ({ ...d, nombre: ev.target.value }))}
                   />
                 </label>
               </div>
               {errorNombreDia !== undefined && (
-                <p role="alert" className="creador-error">
+                <p id={`${idCampo.nombreDia(i)}-error`} role="alert" className="creador-error">
                   <strong>{errorNombreDia.motivo}</strong>
                 </p>
               )}
@@ -779,126 +838,42 @@ export function RutinaPropia({
               {!plegado && (
                 <ul className="creador-ejercicios" id={`lista-ejercicios-${i}`}>
                   {rutina.ejercicios.map((e, pos) => {
-                    const v = validarEjercicioDeRutina(e, modos(e.ejercicioId));
-                    const marca = marcas.find((m) => m.ejercicioId === e.ejercicioId);
-                    const g = gruposDeId(e.ejercicioId);
                     const ficha = BIBLIOTECA.find((b) => b.id === e.ejercicioId);
-                    const parte = ficha === undefined ? null : parteDelCuerpo(ficha);
-                    const nom = nombre(e.ejercicioId, propios);
+                    const marca = marcas.find((m) => m.ejercicioId === e.ejercicioId);
                     return (
                       // La posición identifica la fila: el mismo ejercicio puede repetirse en un día.
-                      // biome-ignore lint/suspicious/noArrayIndexKey: filas editables ordenadas por posición
-                      <li key={pos} className="creador-ejercicio">
-                        <ImagenEjercicio
-                          id={e.ejercicioId}
-                          nombre={nom}
-                          abierta={abiertas.includes(`${i}:${pos}`)}
-                          alAlternar={() => alternarImagen(`${i}:${pos}`)}
-                          lateral={
-                            <span className="creador-ejercicio-grupo">
-                              {parte !== null
-                                ? `${ficha?.tipo === "postura" ? "Postura" : "Movilidad"} · ${parte}`
-                                : g === null
-                                  ? EJERCICIO_PROPIO
-                                  : g.principal}
-                            </span>
-                          }
-                        />
-                        <details className="creador-cambiar">
-                          <summary className="desplegable">Cambiar ejercicio</summary>
-                          <label>
-                            Ejercicio{" "}
-                            <select value={e.ejercicioId} onChange={(ev) => reemplazar(i, pos, ev.target.value)}>
-                              {!opcionesDelLugar.some((o) => o.id === e.ejercicioId) && (
-                                <option value={e.ejercicioId}>{nom}</option>
-                              )}
-                              {opcionesDelLugar.map((o) => (
-                                <option key={o.id} value={o.id}>
-                                  {o.nombre}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                        </details>
-                        {fuera.includes(e.ejercicioId) && (
-                          <p className="creador-nota creador-fuera-de-lugar">
-                            <IconoAtencion className="icono-atencion" /> No se puede hacer {textoLugar(lugar, equipo)}.
-                          </p>
+                      <FilaEjercicio
+                        // biome-ignore lint/suspicious/noArrayIndexKey: filas editables ordenadas por posición
+                        key={pos}
+                        idFila={idCampo.ejercicio(i, pos)}
+                        ejercicio={e}
+                        nombre={nombre(e.ejercicioId, propios)}
+                        modo={modos(e.ejercicioId)}
+                        grupo={grupoDeFila(
+                          ficha,
+                          ficha === undefined ? null : parteDelCuerpo(ficha),
+                          gruposDeId(e.ejercicioId),
                         )}
-                        {marca !== undefined && (
-                          <p role="note">
-                            <strong>Carga alta para {marca.zonas.join(", ")}.</strong>{" "}
-                            {marca.alternativa === null ? (
-                              "No hay una alternativa disponible."
-                            ) : (
-                              <>
-                                {`Alternativa sugerida: ${nombre(marca.alternativa, propios)}.`}
-                                <MarcaDeAlternativa id={marca.alternativa} experiencia={perfil.experiencia} />
-                              </>
-                            )}
-                          </p>
-                        )}
-                        <div className="creador-valores">
-                          {(
-                            [
-                              ["series", "Series"],
-                              ["repsMin", modos(e.ejercicioId) === "segundos" ? "Segundos mín." : "Reps mín."],
-                              ["repsMax", modos(e.ejercicioId) === "segundos" ? "Segundos máx." : "Reps máx."],
-                              ["descansoSeg", "Descanso (s)"],
-                            ] as const
-                          ).map(([k, etiqueta]) => (
-                            <label key={k}>
-                              {etiqueta}
-                              <input
-                                className="campo-ancho"
-                                id={k === "series" ? idCampo.ejercicio(i, pos) : undefined}
-                                type="text"
-                                inputMode="numeric"
-                                aria-invalid={!v.ok}
-                                value={e[k]}
-                                onChange={(ev) => {
-                                  // Un campo de texto admite letras: lo que no es un número no cambia el valor.
-                                  if (ev.target.value !== "" && Number.isNaN(Number(ev.target.value))) return;
-                                  cambio(i, pos, k, ev.target.value);
-                                }}
-                              />
-                            </label>
-                          ))}
-                        </div>
-                        {!v.ok && (
-                          <p role="alert" className="creador-error">
-                            <strong>{v.motivo}</strong>
-                          </p>
-                        )}
-                        <div className="creador-ejercicio-acciones">
-                          <button
-                            type="button"
-                            className="creador-icono"
-                            aria-label={`Subir ${nom}`}
-                            disabled={pos === 0}
-                            onClick={() => ponerYCerrar(i, (d) => reordenarEjercicio(d, pos, pos - 1))}
-                          >
-                            <IconoFlechaArriba />
-                          </button>
-                          <button
-                            type="button"
-                            className="creador-icono"
-                            aria-label={`Bajar ${nom}`}
-                            disabled={pos === rutina.ejercicios.length - 1}
-                            onClick={() => ponerYCerrar(i, (d) => reordenarEjercicio(d, pos, pos + 1))}
-                          >
-                            <IconoFlechaAbajo />
-                          </button>
-                          <button
-                            type="button"
-                            className="peligro creador-icono"
-                            aria-label={`Quitar ${nom}`}
-                            onClick={() => ponerYCerrar(i, (d) => sacarEjercicio(d, pos))}
-                          >
-                            <IconoTacho />
-                          </button>
-                        </div>
-                      </li>
+                        imagenAbierta={abiertas.includes(`${i}:${pos}`)}
+                        alAlternarImagen={() => alternarImagen(`${i}:${pos}`)}
+                        opciones={opcionesDelLugar}
+                        fueraDeLugar={
+                          fuera.includes(e.ejercicioId) ? `No se puede hacer ${textoLugar(lugar, equipo)}.` : null
+                        }
+                        marca={marca}
+                        nombreDe={(id) => nombre(id, propios)}
+                        experiencia={perfil.experiencia}
+                        aviso={
+                          avisoFila !== null && avisoFila.dia === i && avisoFila.pos === pos ? avisoFila.motivo : null
+                        }
+                        esPrimero={pos === 0}
+                        esUltimo={pos === rutina.ejercicios.length - 1}
+                        alReemplazar={(id) => reemplazar(i, pos, id)}
+                        alCambiarValor={(k, valor) => cambio(i, pos, k, valor)}
+                        alSubir={() => ponerYCerrar(i, (d) => reordenarEjercicio(d, pos, pos - 1))}
+                        alBajar={() => ponerYCerrar(i, (d) => reordenarEjercicio(d, pos, pos + 1))}
+                        alQuitar={() => ponerYCerrar(i, (d) => sacarEjercicio(d, pos))}
+                      />
                     );
                   })}
                 </ul>
@@ -908,12 +883,13 @@ export function RutinaPropia({
                 type="button"
                 className="primario"
                 aria-invalid={errorVacio !== undefined}
+                aria-describedby={errorVacio === undefined ? undefined : `${idCampo.anadir(i)}-error`}
                 onClick={() => abrirPanel(i)}
               >
                 Añadir ejercicios
               </button>
               {errorVacio !== undefined && (
-                <p role="alert" className="creador-error">
+                <p id={`${idCampo.anadir(i)}-error`} role="alert" className="creador-error">
                   <strong>{errorVacio.motivo}</strong>
                 </p>
               )}

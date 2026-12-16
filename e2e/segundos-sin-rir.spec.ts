@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F5-02 · REQ-F5-17 · TST-F5-111 · TST-F5-128 · TST-F5-129 · TST-F5-132 · TASK-D3-18 · TASK-D1-08
+// REQ-F5-01 · REQ-F5-02 · REQ-F5-17 · TST-F5-111 · TST-F5-128 · TST-F5-129 · TST-F5-132 · TASK-D3-18 · TASK-D1-08 · REQ-F2-07 · TST-F2-078 · TASK-D4-78
 // D142: a 360 px, en un ejercicio por segundos (uno propio "Por segundos" en una rutina propia) no aparece el RIR y la
 // tarjeta muestra el objetivo de hoy. La primera serie arranca sin segundos (Mauro, 2026-12-13: "Primera serie vacía"):
 // "Hecha" sin escribir no guarda y avisa; con los segundos escritos se guarda sin RIR, y la segunda arranca con ellos y se
@@ -18,7 +18,8 @@ test("TST-F5-111 a 360 px la primera serie por segundos arranca vacía, se guard
   await expect(page.getByRole("heading", { name: "Ejercicio propio" })).toBeVisible();
   await page.getByLabel("Nombre", { exact: true }).fill("Isométrico de prueba");
   await page.getByLabel("Por segundos").check();
-  await page.getByLabel(/^Salto de peso/).fill("1");
+  // REQ-F2-07 (hallazgo A3): con peso corporal y por segundos no hay salto de peso en kg para llenar.
+  await expect(page.getByLabel(/^Salto de peso/)).toHaveCount(0);
   await page.getByLabel("Ninguna", { exact: true }).check();
   await page.getByRole("button", { name: "Guardar" }).click();
   await expect(page).toHaveURL(/\/biblioteca$/);
