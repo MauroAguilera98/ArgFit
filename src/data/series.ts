@@ -329,10 +329,16 @@ async function reaccionDe(db: ArgFitDb, serie: Serie, ejercicios: readonly Ejerc
   );
 }
 
-/** El bloqueo usa el id de su serie y solo se agrega si no existe: su fecha es la de la primera escritura (DES-D3-04). */
+/**
+ * El bloqueo usa el id de su serie y solo se agrega si no existe: su fecha es la de la primera escritura (DES-D3-04). Nunca
+ * queda antes de un desbloqueo ya guardado de ese ejercicio: un desbloqueo hecho con el reloj adelantado no anula un
+ * bloqueo nuevo (TST-F6-139).
+ */
 async function escribirBloqueo(db: ArgFitDb, serie: Serie, reaccion: ReaccionDolor, ahora: Instante): Promise<void> {
   if (!reaccion.bloquear || (await db.bloqueos.get(serie.id)) !== undefined) return;
-  await db.bloqueos.put({ id: serie.id, ejercicioId: serie.ejercicioId, fecha: ahora });
+  const desbloqueo = await db.confirmaciones.get(`${CONFIRMACION_DESBLOQUEO}:${serie.ejercicioId}`);
+  const fecha = desbloqueo !== undefined && desbloqueo.fecha >= ahora ? desbloqueo.fecha + 1 : ahora;
+  await db.bloqueos.put({ id: serie.id, ejercicioId: serie.ejercicioId, fecha });
 }
 
 /**

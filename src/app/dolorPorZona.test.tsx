@@ -1,4 +1,4 @@
-// REQ-F6-05 · TST-F6-135 · TST-F6-137 · TST-F6-138 · TASK-D3-20
+// REQ-F6-05 · TST-F6-135 · TST-F6-137 · TST-F6-138 · TST-F6-139 · TASK-D3-20
 // D145: la zona del dolor se anota después de confirmar la serie, así que el cruce por zona se vuelve a mirar al anotarla
 // (el bloqueo queda escrito en esa misma escritura y se sugiere consultar a un profesional), y la sesión siguiente lee las
 // zonas con dolor repetido aunque la primera de las dos sesiones sea de hace más de 16 días.
@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
 import type { EstadoInicio } from "../data/inicio";
-import { guardarRutina } from "../data/rutinas";
+import { guardarRutina, leerBloqueados } from "../data/rutinas";
 import { asignarZonaDolor, type Contexto, guardarSerie, idDeSerie } from "../data/series";
 import { ZONA_OTRA } from "../domain/progresion/zonas";
 import { diaLogico, HORA_DE_CORTE } from "../domain/tiempo";
@@ -158,6 +158,50 @@ describe("la zona que se anota después de confirmar dispara el cruce (TST-F6-13
     fireEvent.click(screen.getByRole("button", { name: "rodilla" }));
     expect(await screen.findByText(/No hay una alternativa disponible/)).toBeTruthy();
     expect(screen.queryByText(PROFESIONAL)).toBeNull();
+  });
+});
+
+describe("un desbloqueo con el reloj adelantado no anula un bloqueo nuevo (TST-F6-139)", () => {
+  it("TST-F6-139 la estocada desbloqueada con fecha de mañana queda bloqueada otra vez al anotar rodilla hoy", async () => {
+    const ahora = Date.now();
+    await base.db.confirmaciones.put({
+      id: "desbloqueo:" + ESTOCADA,
+      tipo: "desbloqueo",
+      ejercicioId: ESTOCADA,
+      zona: null,
+      fecha: ahora + DIA,
+    });
+    const antes = sesion("antes", ahora - 3 * DIA);
+    await base.db.sesiones.put(antes);
+    await base.db.series.put(serie(antes, SENTADILLA, 5, "rodilla"));
+    const hoy = sesion("hoy", ahora - 10 * 60_000, "en curso");
+    await base.db.sesiones.put(hoy);
+    const s = serie(hoy, ESTOCADA, 5, null);
+    await guardarSerie(ctx, { serie: s, modo: "kg", ejercicios: BIBLIOTECA, ahora });
+    expect(await asignarZonaDolor(ctx, s.id, "rodilla", ahora)).toEqual({ bloqueado: true });
+    expect((await base.db.bloqueos.get(s.id))?.fecha).toBe(ahora + DIA + 1);
+    expect(await leerBloqueados(base.db)).toEqual([ESTOCADA]);
+  });
+
+  it("TST-F6-139 con un desbloqueo anterior, el bloqueo nuevo lleva la hora de la escritura", async () => {
+    const ahora = Date.now();
+    await base.db.confirmaciones.put({
+      id: "desbloqueo:" + ESTOCADA,
+      tipo: "desbloqueo",
+      ejercicioId: ESTOCADA,
+      zona: null,
+      fecha: ahora - DIA,
+    });
+    const antes = sesion("antes", ahora - 3 * DIA);
+    await base.db.sesiones.put(antes);
+    await base.db.series.put(serie(antes, SENTADILLA, 5, "rodilla"));
+    const hoy = sesion("hoy", ahora - 10 * 60_000, "en curso");
+    await base.db.sesiones.put(hoy);
+    const s = serie(hoy, ESTOCADA, 5, null);
+    await guardarSerie(ctx, { serie: s, modo: "kg", ejercicios: BIBLIOTECA, ahora });
+    await asignarZonaDolor(ctx, s.id, "rodilla", ahora);
+    expect((await base.db.bloqueos.get(s.id))?.fecha).toBe(ahora);
+    expect(await leerBloqueados(base.db)).toEqual([ESTOCADA]);
   });
 });
 
