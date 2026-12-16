@@ -1,4 +1,4 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TST-F6-064 · TASK-D3-13 · TASK-D3-14
+// REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TST-F6-064 · TASK-D3-13 · TASK-D3-14 · TASK-D3-24
 import { describe, expect, it } from "vitest";
 import {
   descargasDe,
@@ -236,12 +236,13 @@ describe("semana de descarga: la sesión (PAR-78)", () => {
     const durante = sugerirCarga(ejercicio, juntar(lunes, enCurso), contexto(), AHORA);
     expect(durante.carga).toBe(8000);
     expect(durante.datos.base).toBe(8000);
-    // Terminada, la última es la de descarga: no habilita la suba aunque la del lunes la hubiera habilitado.
+    // Terminada, la descarga no sube, pero tampoco hace perder la subida que ganó la del lunes (D149, Mauro: "Mantener la
+    // subida"): la primera sesión normal después la recibe.
     const hecha = registrar("mie", AHORA, series(2, 80, 10), { planificadas: 2, descarga: true });
     const despues = sugerirCarga(ejercicio, juntar(lunes, hecha), contexto(), local(2026, 12, 7, 9));
-    expect(despues.carga).toBe(8000);
-    expect(despues.regla).toBe("misma-carga");
-    expect(despues.explicacion).toContain("descarga");
+    expect(despues.carga).toBe(8250);
+    expect(despues.regla).toBe("doble-progresion");
+    expect(despues.explicacion).toContain("Viene de tu última sesión antes de la descarga");
     // Una mala sesión normal del lunes sigue contando para la bajada (PAR-36) al empezar la descarga.
     const mala1 = registrar("mala1", local(2026, 11, 25, 18), series(3, 80, 4));
     const mala2 = registrar("mala2", local(2026, 11, 30, 18), series(3, 80, 4));
@@ -408,7 +409,7 @@ describe("semana de descarga: pausa, descarga y vuelta (REQ-F6-17, DES-D3-09)", 
     expect(r.datos.referencia).toBe(7000);
   });
 
-  it("TST-F6-062 una descarga sin pausa vuelve a la misma carga y, aunque antes hubiera cumplido la subida, no sube", () => {
+  it("TST-F6-062 una descarga sin pausa vuelve a la misma carga y mantiene la subida que había ganado la normal anterior (D149)", () => {
     const antes = registrar("antes", local(2026, 11, 20, 18), series(3, 80, 8));
     const desc = registrar("desc", vuelta, series(2, 80, 8), { planificadas: 2, descarga: true });
     const r = sugerirCarga(ejercicio, juntar(antes, desc), contexto(), AHORA);
@@ -417,10 +418,10 @@ describe("semana de descarga: pausa, descarga y vuelta (REQ-F6-17, DES-D3-09)", 
     expect(r.datos.referencia).toBe(8000);
     expect(r.regla).toBe("misma-carga");
     expect(r.datos.bajadas).toEqual([]);
-    // La última es la de descarga: no habilita la suba que había ganado la normal anterior.
+    // La descarga no habilita una suba propia, pero no hace perder la que había ganado la normal anterior (D149).
     const alTope = registrar("tope", local(2026, 11, 20, 18), series(3, 80, 10));
     expect(sugerirCarga(ejercicio, alTope, contexto(), AHORA).carga).toBe(8250);
-    expect(sugerirCarga(ejercicio, juntar(alTope, desc), contexto(), AHORA).carga).toBe(8000);
+    expect(sugerirCarga(ejercicio, juntar(alTope, desc), contexto(), AHORA).carga).toBe(8250);
   });
 
   it("TST-F6-062 en la semana de descarga sin sesión marcada en curso (resumen o previa) no se sube", () => {
