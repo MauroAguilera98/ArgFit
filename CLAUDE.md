@@ -1,8 +1,8 @@
 # ArgFit
 
-<!-- CLAUDE.md 0.1.0 · 2026-12-01 · Lo que todo chat necesita siempre, y nada más (menos de 200 líneas).
+<!-- CLAUDE.md 0.1.1 · 2026-12-16 · Lo que todo chat necesita siempre, y nada más (menos de 200 líneas).
 Lo que vale para una carpeta va en .claude/rules/; los procedimientos, en .claude/skills/.
-Adaptado de Infiltown 1.1.0. Cambios: 0.1.0 (2026-12-01) primera versión, en revisión hasta el OK de Mauro. -->
+Adaptado de Infiltown 1.1.0. Cambios: 0.1.1 (2026-12-16) D150: el merge de un PR es el OK de Mauro para sus TASK críticas. 0.1.0 (2026-12-01) primera versión, en revisión hasta el OK de Mauro. -->
 
 Web app instalable (PWA) de Mauro para entrenar fuerza, movilidad y postura, con progresión estilo RPG (XP, niveles, atributos, misiones). Se especifica con Spec-Driven Development liviano. Equipo de una persona: Mauro decide, Claude (Fable) planifica y orquesta.
 
@@ -17,7 +17,7 @@ Web app instalable (PWA) de Mauro para entrenar fuerza, movilidad y postura, con
 
 ## Fase 5 (implementación), modo autónomo
 - Roles, esfuerzo, modo autónomo y checklists: `claude/agentes.md`. Loop de una TASK: skill `loop-implementacion`. Cierre: skill `cerrar-task`.
-- Las TASK no críticas se cierran solas; las críticas quedan "para revisar" hasta el OK de Mauro.
+- Las TASK no críticas se cierran solas; las críticas quedan "para revisar" hasta que Mauro mergea su PR: el merge es su OK (decisión de Mauro, 2026-12-16, D150, #279).
 - **Código crítico** = toca datos personales o de salud (perfil, lesiones, medidas, fotos, exportar y borrar), la persistencia local y sus migraciones, auth, sincronización, pagos, o las reglas de seguridad física (progresión de carga, topes, contraindicaciones, qué pasa si hay dolor).
 - **Siempre lo decide Mauro.** Frená y preguntá con opciones a/b/c cuando toque:
   - valores de PAR (XP, niveles, umbrales, topes de progresión), REQ, principios o el alcance
