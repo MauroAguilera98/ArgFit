@@ -1,4 +1,4 @@
-// REQ-F6-02 · REQ-F5-01 · TST-F6-110 · TST-F5-132 · TST-F5-133 · TASK-D3-18
+// REQ-F6-02 · REQ-F5-01 · TST-F6-110 · TST-F5-132 · TST-F5-133 · TASK-D3-18 · TASK-D3-23
 // REQ-F6-02 · TST-F6-112 · TST-F6-113 · TST-F6-114 · TST-F6-116 · TST-F6-118 · TST-F6-119 · TST-F6-120 · TST-F5-134 · TASK-D3-18
 // REQ-F6-02 · REQ-F5-01 · TST-F6-121 · TST-F6-122 · TST-F6-123 · TST-F6-124 · TST-F6-125 · TST-F6-126 · TST-F5-135 · TASK-D3-18
 // D142 `[SUPUESTO D142]` de punta a punta, con la base de verdad: el tope vigente de un ejercicio por segundos queda en la
@@ -185,8 +185,8 @@ describe("el tope vigente por segundos queda en la foto del plan (REQ-F6-02, D14
       { hechos: null, sube: true }, // 45 → 50
       { hechos: 48, sube: false }, // 50: no llega
       { hechos: null, sube: true }, // 50 → 55
-      { hechos: null, dolor: 2, sube: false }, // 55: llega con dolor
-      { hechos: null, sube: true }, // 55 → 60
+      { hechos: null, dolor: 2, sube: true }, // 55 → 60: llega con dolor 2, sube igual (decisión de Mauro, "Hasta 3")
+      { hechos: null, sube: false }, // 60: variante
       { hechos: null, sube: false }, // 60: variante
     ];
     const topes: number[] = [];
@@ -203,7 +203,7 @@ describe("el tope vigente por segundos queda en la foto del plan (REQ-F6-02, D14
         expect(resumen.regla).toBe("sube-rango");
         expect(siguiente.repsMax).toBe(foto.repsMax + 5);
         expect(resumen.explicacion).toBe(
-          `el tope del rango sube de ${foto.repsMax} a ${siguiente.repsMax} s porque llegaste a ${foto.repsMax} s en las 3 series, sin dolor en ninguna serie de este ejercicio.`,
+          `el tope del rango sube de ${foto.repsMax} a ${siguiente.repsMax} s porque llegaste a ${foto.repsMax} s en las 3 series, sin dolor de más de 3 ni punzante en ninguna serie de este ejercicio.`,
         );
       } else {
         expect(siguiente.repsMax).toBe(foto.repsMax);
@@ -212,11 +212,11 @@ describe("el tope vigente por segundos queda en la foto del plan (REQ-F6-02, D14
       expect(siguiente.repsMin).toBe(30);
       foto = siguiente;
     }
-    expect(topes).toEqual([45, 50, 50, 55, 55, 60]);
+    expect(topes).toEqual([45, 50, 50, 55, 60, 60]);
     const ultimo = await resumenAl(inicio(5) + 3_600_000, { ...DEL_PLAN, repsMax: 60 });
     expect(ultimo.variante?.criterio).toBe("mas-dificil");
     expect(ultimo.explicacion).toBe(
-      "llegaste al tope de 60 s en las 3 series, sin dolor en ninguna serie de este ejercicio: es el máximo (60 s), así que probá una variante más difícil del mismo patrón.",
+      "llegaste al tope de 60 s en las 3 series, sin dolor de más de 3 ni punzante en ninguna serie de este ejercicio: es el máximo (60 s), así que probá una variante más difícil del mismo patrón.",
     );
     // Nunca más de +5 s de una sesión a la otra, nunca más de 60 s.
     for (let i = 1; i < topes.length; i++) expect((topes[i] ?? 0) - (topes[i - 1] ?? 0)).toBeLessThanOrEqual(5);
@@ -312,7 +312,7 @@ describe("una descarga entre medio deja el tope donde estaba (REQ-F6-02, D142)",
     await sesionTerminada("normal-1", t1, f1, [45, 45, 45]);
     const r1 = await resumenAl(t1 + 3_600_000, f1);
     expect(r1.explicacion).toBe(
-      "el tope del rango sube de 45 a 50 s porque llegaste a 45 s en las 3 series, sin dolor en ninguna serie de este ejercicio.",
+      "el tope del rango sube de 45 a 50 s porque llegaste a 45 s en las 3 series, sin dolor de más de 3 ni punzante en ninguna serie de este ejercicio.",
     );
     // Descarga: no sube (REQ-F6-17), así que su foto queda en 45 y no en los 50 que anunció el resumen.
     const f2 = await fotoAl(t2);
@@ -718,7 +718,7 @@ describe("la alternativa por segundos guarda el objetivo que se mostró (REQ-F6-
     await empezar("s1", dia(0), [LATERAL_30], 1);
     await hacer("s1", dia(0), 0, LATERAL, [30, 30, 30]);
     expect((await terminar("s1", dia(0, 19)))[LATERAL]).toBe(
-      "el tope del rango sube de 30 a 35 s porque llegaste a 30 s en las 3 series, sin dolor en ninguna serie de este ejercicio.",
+      "el tope del rango sube de 30 a 35 s porque llegaste a 30 s en las 3 series, sin dolor de más de 3 ni punzante en ninguna serie de este ejercicio.",
     );
     // La plancha se corta con dolor 5 y se elige la lateral: con el corte en curso, freno, se muestra 30.
     await empezar("s2", dia(2), [PLANCHA_45], 0);
@@ -869,7 +869,7 @@ describe("el mismo ejercicio dos veces en un día: todos sus puestos tienen que 
     await hacer("s1", dia(0), 0, PLANCHA, [45, 45, 45]);
     await hacer("s1", dia(0, 18, 10), 1, PLANCHA, [30, 30, 30]);
     expect((await terminar("s1", dia(0, 19)))[PLANCHA]).toBe(
-      "mismo tope: todavía no hiciste las 6 series al tope (45 s) sin dolor en ninguna serie de este ejercicio.",
+      "mismo tope: todavía no hiciste las 6 series al tope (45 s) sin dolor de más de 3 ni punzante en ninguna serie de este ejercicio.",
     );
     expect(await topeAl(dia(2), item(PLANCHA, 30, 45))).toBe(45);
   });
@@ -880,7 +880,7 @@ describe("el mismo ejercicio dos veces en un día: todos sus puestos tienen que 
     await hacer("s1", dia(0), 0, PLANCHA, [45, 45, 45]);
     await hacer("s1", dia(0, 18, 10), 1, PLANCHA, [45, 45, 45]);
     expect((await terminar("s1", dia(0, 19)))[PLANCHA]).toBe(
-      "el tope del rango sube de 45 a 50 s porque llegaste a 45 s en las 6 series, sin dolor en ninguna serie de este ejercicio.",
+      "el tope del rango sube de 45 a 50 s porque llegaste a 45 s en las 6 series, sin dolor de más de 3 ni punzante en ninguna serie de este ejercicio.",
     );
     expect(await topeAl(dia(2), item(PLANCHA, 30, 45))).toBe(50);
     await empezar("s2", dia(2), DOS, 0);

@@ -1,3 +1,4 @@
+// REQ-F6-02 · TST-F6-101 · TST-F6-106 · TST-F6-160 · TST-F6-161 · TST-F6-162 · TST-F6-163 · TST-F6-164 · TASK-D3-23
 // REQ-F6-02 · TST-F6-127 · TST-F6-128 · TST-F6-129 · TST-F6-130 · TASK-D3-19
 // REQ-F6-01 · REQ-F6-02 · REQ-F6-03 · REQ-F6-12 · REQ-F6-15 · TST-F6-001 · TST-F6-002 · TST-F6-003 · TST-F6-004 · TST-F6-005 · TST-F6-006 · TST-F6-052 · TST-F6-007 · TST-F6-008 · TST-F6-009 · TST-F6-051 · TST-F6-034 · TST-F6-035 · TST-F6-040 · TST-F6-041 · TST-F6-018 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TST-F6-064 · TASK-D3-03 · TASK-D3-09 · TASK-D3-12 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TASK-D3-14 · REQ-F6-13 · TST-F6-068 · TST-F6-069 · TST-F6-070 · TST-F6-071 · TST-F6-072 · TASK-D3-15 · TST-F6-077 · TST-F6-078 · TST-F6-079 · TST-F6-080 · TST-F6-081 · TST-F6-082 · TST-F6-083 · TST-F6-084 · TST-F6-085 · TST-F6-086 · TST-F6-087 · TST-F6-088 · TST-F6-089 · TST-F6-090 · TASK-D3-16
 // REQ-F6-02 · TST-F6-109 · TST-F6-101 · TST-F6-102 · TST-F6-103 · TST-F6-104 · TST-F6-105 · TST-F6-114 · TST-F6-115 · TST-F6-116 · TST-F6-118 · TST-F6-119 · TST-F6-120 · TASK-D3-18
@@ -157,7 +158,7 @@ function registros(
 /**
  * D142 `[SUPUESTO D142]` (REQ-F6-02): el registro de una sesión de un ejercicio por segundos.
  * - Las planificadas son las de todos los puestos de la foto con este ejercicio: en cada puesto, las primeras N series de
- *   trabajo de ese puesto (N = las series de ese puesto). Para subir, todas tienen que llegar al tope sin dolor: con el
+ *   trabajo de ese puesto (N = las series de ese puesto). Para subir, todas tienen que llegar al tope con dolor leve: con el
  *   ejercicio dos veces en el día, el segundo puesto también cuenta.
  * - El tope es el de la foto (uno solo por ejercicio, `fotoDelPlan`), o el objetivo guardado al elegirlo como alternativa
  *   (`objetivosAlternativa`) si es menor: un solo objetivo por ejercicio en la sesión, el menor.
@@ -201,7 +202,7 @@ function registroSegundos(
 /**
  * D142 `[SUPUESTO D142]` (REQ-F6-02): por qué la última sesión con un ejercicio por segundos deja subir su tope o no.
  * `sube`: estaba en el plan, no se usó como alternativa, la sesión terminó, no fue de descarga y todas las series
- * planificadas de todos sus puestos (válidas) llegaron al objetivo sin dolor en ninguna serie del ejercicio. Si no, el
+ * planificadas de todos sus puestos (válidas) llegaron al objetivo con dolor leve (0 a 3, sin punzante) en toda serie del ejercicio. Si no, el
  * motivo por el que no sube (para el texto).
  */
 export type MotivoCota =
@@ -284,7 +285,7 @@ function cotaDe(
     else if (deTransicion(sesion, id)) motivo = "transicion";
     else if (puestos.length === 0) motivo = "alternativa-fuera";
     else if (guardado !== undefined || enOtroPuesto) motivo = "alternativa";
-    else if (!todas.every(sinDolor)) motivo = "dolor";
+    else if (!todas.every(dolorLeve)) motivo = "dolor";
     else {
       const planes = puestos.map((i) => ({ n: sesion.fotoPlan[i]?.series ?? 0, plan: enPuesto(i) }));
       const completas = planificadas > 0 && planes.every((p) => p.plan.length >= p.n);
@@ -331,13 +332,13 @@ function textoCota(c: CotaSegundos): string {
     case "alternativa":
       return "mismo tope: en tu última sesión también hiciste este ejercicio como alternativa en otro puesto, y una sesión así no sube el tope.";
     case "dolor":
-      return "mismo tope: en tu última sesión hubo dolor en una serie de este ejercicio; para subir no puede haber dolor en ninguna.";
+      return `mismo tope: en tu última sesión hubo dolor de más de ${DOLOR_LEVE_SEGUNDOS}, o punzante, en una serie de este ejercicio; para subir no puede haber ${DOLOR_QUE_FRENA} en ninguna.`;
     case "transicion":
       return `mismo tope: tu última sesión con este ejercicio empezó cuando todavía se medía por repeticiones, así que no sube de ${c.objetivo} s.`;
     case "plan-invalido":
       return "mismo tope: en tu última sesión una de las series planificadas tiene datos fuera de rango y quedó para revisar, y para subir tienen que valer todas.";
     default:
-      return `mismo tope: todavía no hiciste ${c.planificadas === 1 ? "la serie" : `las ${c.planificadas} series`} al tope (${c.objetivo} s) sin dolor en ninguna serie de este ejercicio.`;
+      return `mismo tope: todavía no hiciste ${c.planificadas === 1 ? "la serie" : `las ${c.planificadas} series`} al tope (${c.objetivo} s) sin ${DOLOR_QUE_FRENA} en ninguna serie de este ejercicio.`;
   }
 }
 
@@ -393,22 +394,33 @@ function planCompleto(r: RegistroEjercicio): boolean {
   return !(r.planificadas === null || r.planificadas <= 0 || r.planInvalida || r.plan.length < r.planificadas);
 }
 
-/**
- * D142 (REQ-F6-02): una serie por segundos sin dolor: dolor 0 (válido) y sin punzante. `[SUPUESTO D142]` "sin dolor" es
- * dolor 0, no "debajo del corte" (4): ante la duda, la opción que sube menos.
- */
-const sinDolor = (s: Serie): boolean => s.punzante !== true && dolorValido(s.dolor) && s.dolor === 0;
+/** D142, decisión de Mauro ("Hasta 3", 2026-12-16): el dolor más alto que todavía deja subir el tope por segundos. */
+export const DOLOR_LEVE_SEGUNDOS = 3;
 
 /**
- * D142 `[SUPUESTO D142]` (REQ-F6-02): ninguna serie del ejercicio en la sesión tuvo dolor, ni las planificadas ni las de
- * calentamiento ni las extras (tampoco una fuera de PAR-40): ante la duda, la opción que sube menos.
+ * D142 (REQ-F6-02), decisión de Mauro ("Hasta 3", 2026-12-16): una serie por segundos con dolor leve, que no frena la
+ * subida del tope: dolor válido de 0 a 3 y sin punzante. Un dolor que no es un entero de 0 a 10 cuenta como dolor
+ * (fail-closed), y de 4 en adelante además es un corte (PAR-34, `hayCorteDolor`).
  */
-const sesionSinDolor = (r: RegistroEjercicio): boolean => r.todas.every(sinDolor);
+const dolorLeve = (s: Serie): boolean => s.punzante !== true && dolorValido(s.dolor) && s.dolor <= DOLOR_LEVE_SEGUNDOS;
+
+/**
+ * D142 (REQ-F6-02), decisión de Mauro ("Hasta 3"): toda serie del ejercicio en la sesión tuvo dolor leve (0 a 3, sin
+ * punzante): las planificadas, las de calentamiento y las extras (también una fuera de PAR-40).
+ */
+const sesionConDolorLeve = (r: RegistroEjercicio): boolean => r.todas.every(dolorLeve);
+
+/**
+ * D142, decisión de Mauro ("Hasta 3"): cómo dicen los textos por segundos el dolor que frena la subida del tope ("sin
+ * dolor de más de 3 ni punzante en ninguna serie"). `[SUPUESTO]` texto borrador para la revisión profesional (PAR-45).
+ */
+const DOLOR_QUE_FRENA = `dolor de más de ${DOLOR_LEVE_SEGUNDOS} ni punzante`;
 
 /**
  * Condición de siempre (REQ-F6-01): todas las series planificadas con la carga base, al tope y con el RIR exigido. D142:
  * en los ejercicios por segundos no se pide RIR (ni se mira el que tenga guardado una serie vieja): alcanza con llegar al
- * tope de segundos en todas, sin dolor en ninguna serie del ejercicio en la sesión (`sesionSinDolor`).
+ * tope de segundos en todas, con dolor leve (0 a 3, sin punzante) en toda serie del ejercicio en la sesión
+ * (`sesionConDolorLeve`, D142, decisión de Mauro "Hasta 3").
  */
 function cumple(
   ejercicio: EjercicioCarga,
@@ -418,9 +430,9 @@ function cumple(
   rirExigido: number,
 ): boolean {
   if (!planCompleto(r)) return false;
-  if (ejercicio.modo === "segundos" && !sesionSinDolor(r)) return false;
+  if (ejercicio.modo === "segundos" && !sesionConDolorLeve(r)) return false;
   return r.plan.every((s) => {
-    if (ejercicio.modo === "segundos") return sinDolor(s) && s.segundos !== null && s.segundos >= max;
+    if (ejercicio.modo === "segundos") return dolorLeve(s) && s.segundos !== null && s.segundos >= max;
     if (s.rir === null || s.rir < rirExigido) return false;
     if (ejercicio.modo === "kg" && s.carga !== base) return false;
     return s.reps !== null && s.reps >= max;
@@ -672,18 +684,19 @@ function calcular(
   // también sube si la más pesada llega (`masPesada`), pero solo por la doble progresión, sobre la base y dentro de los
   // topes de siempre: el rango, el menor salto y el salto con menos reps siguen pidiendo `cumpleTodas`.
   // D142 `[SUPUESTO D142]` (REQ-F6-02): por segundos, una sesión más nueva que `ultima` con series de este ejercicio que
-  // no entró en `regs` (sus planificadas, todas fuera de PAR-40) no da la base, pero si tuvo dolor o punzante en
-  // cualquier serie del ejercicio el tope no sube: sin esto se subía con la sesión anterior diciendo "sin dolor". La
-  // opción que sube menos. Con reps o kg no cambia nada (ahí el dolor de 1 a 3 no frena la subida).
+  // no entró en `regs` (sus planificadas, todas fuera de PAR-40) no da la base, pero si tuvo dolor de más de 3, punzante
+  // o ilegible en cualquier serie del ejercicio el tope no sube: sin esto se subía con la sesión anterior. La opción que
+  // sube menos. Usa la misma regla de dolor leve que la subida (D142, decisión de Mauro "Hasta 3": hasta 3 sin punzante
+  // no frena). Con reps o kg no cambia nada (ahí el dolor de 1 a 3 tampoco frena la subida).
   const dolorPosterior =
     ejercicio.modo === "segundos" &&
-    conSeries.some((x) => compararSesiones(x.sesion, ultima.sesion) > 0 && !x.todas.every(sinDolor));
+    conSeries.some((x) => compararSesiones(x.sesion, ultima.sesion) > 0 && !x.todas.every(dolorLeve));
   const cumpleTodas =
     !sinSubirPorCota && !dolorPosterior && cumple(ejercicio, ultima, base ?? 0, rango.max, rirExigido);
   const motivoPesada = motivoMasPesada(ejercicio, ultima, rango.max, rirExigido);
   const cumpleSubida = cumpleTodas || motivoPesada === "sube";
-  // D142: por segundos, todas las series planificadas llegaron al tope pero hubo dolor (o punzante) en alguna serie del
-  // ejercicio en la sesión: en una planificada (`dolorEnPlan`) o solo en el calentamiento o una extra. Con el freno por
+  // D142: por segundos, todas las series planificadas llegaron al tope pero hubo dolor de más de 3 (o punzante, o
+  // ilegible) en alguna serie del ejercicio en la sesión: en una planificada (`dolorEnPlan`) o solo en el calentamiento o una extra. Con el freno por
   // dolor en curso la regla es la del freno, como antes; si no, la misma carga con el dolor como motivo.
   const conDolorAlTope =
     ejercicio.modo === "segundos" &&
@@ -691,8 +704,8 @@ function calcular(
     !cumpleTodas &&
     planCompleto(ultima) &&
     ultima.plan.every((s) => s.segundos !== null && s.segundos >= rango.max) &&
-    !sesionSinDolor(ultima);
-  const dolorEnPlan = ultima.plan.some((s) => !sinDolor(s));
+    !sesionConDolorLeve(ultima);
+  const dolorEnPlan = ultima.plan.some((s) => !dolorLeve(s));
   /**
    * D139: por qué no sube una sesión con series de distinta carga, para el texto (REQ-F6-15). A los motivos de
    * `motivoMasPesada` se suman: `tope` (`[SUPUESTO D139]` el paso pasa el tope por sesión o el semanal), `sin-paso` (el
@@ -1152,7 +1165,7 @@ type DatosTexto = {
   sinRir: number;
   /** D139: series casi iguales (menos de la tolerancia) que llegaron todas al tope, o null. */
   casiIguales: { desde: Centesimas; hasta: Centesimas } | null;
-  /** D142: por segundos, todas llegaron al tope pero hubo dolor en alguna serie del ejercicio en la sesión. */
+  /** D142: por segundos, todas llegaron al tope pero hubo dolor de más de 3 o punzante en alguna serie del ejercicio. */
   conDolorAlTope: boolean;
   /** D142: el dolor estuvo en una serie planificada (si no, solo en el calentamiento o una extra). */
   dolorEnPlan: boolean;
@@ -1206,7 +1219,7 @@ function textoPesada(d: DatosTexto, cargaTxt: string, unidad: string): string {
 function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): string {
   const unidad = ejercicio.modo === "segundos" ? "s" : "reps";
   const cargaTxt = d.carga === null ? "" : `${kgTexto(d.carga)} kg: `;
-  // D142: por segundos la condición es llegar sin dolor, no el RIR. Sin carga, lo que no cambia es el tope ("mismo
+  // D142: por segundos la condición es llegar con dolor leve (0 a 3, sin punzante), no el RIR. Sin carga, lo que no cambia es el tope ("mismo
   // tope:", no "misma carga:"), y "la serie" en singular con una sola serie planificada.
   const porSegundos = ejercicio.modo === "segundos";
   const misma = porSegundos ? "mismo tope" : "misma carga";
@@ -1222,15 +1235,16 @@ function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): 
     case "salto-menos-reps":
       return `${cargaTxt}+${kgTexto(d.paso)} kg, el menor salto de tu equipo, con menos reps (hasta ${d.nuevoMax}) para que el trabajo de cada serie no suba más del ${pct(d.sesion)} %, porque hiciste las ${d.series} series de ${d.logrado} o más con RIR ${d.rir}.`;
     case "sube-rango": {
-      // D142: por segundos nombra el tope alcanzado y el nuevo; sube solo sin dolor en ninguna serie del ejercicio.
+      // D142: por segundos nombra el tope alcanzado y el nuevo; sube solo sin dolor de más de 3 ni punzante en ninguna
+      // serie del ejercicio (decisión de Mauro, "Hasta 3").
       if (porSegundos && d.carga === null) {
         if (d.nuevoMax > d.max)
-          return `el tope del rango sube de ${d.max} a ${d.nuevoMax} s porque llegaste a ${d.max} s ${enLasSeries}, sin dolor en ninguna serie de este ejercicio.`;
-        return `llegaste al tope de ${d.max} s ${enLasSeries}, sin dolor en ninguna serie de este ejercicio: es el máximo (${d.nuevoMax} s), así que probá una variante más difícil del mismo patrón.`;
+          return `el tope del rango sube de ${d.max} a ${d.nuevoMax} s porque llegaste a ${d.max} s ${enLasSeries}, sin ${DOLOR_QUE_FRENA} en ninguna serie de este ejercicio.`;
+        return `llegaste al tope de ${d.max} s ${enLasSeries}, sin ${DOLOR_QUE_FRENA} en ninguna serie de este ejercicio: es el máximo (${d.nuevoMax} s), así que probá una variante más difícil del mismo patrón.`;
       }
       const motivo =
         d.carga === null
-          ? `hiciste las ${d.series} series de ${d.max} ${unidad} ${porSegundos ? "sin dolor" : `con RIR ${d.rir}`}`
+          ? `hiciste las ${d.series} series de ${d.max} ${unidad} ${porSegundos ? `sin ${DOLOR_QUE_FRENA}` : `con RIR ${d.rir}`}`
           : `subir ${kgTexto(d.paso)} kg pasaría el tope por sesión (${pct(d.sesion)} %) o el semanal (${pct(d.semana)} %)`;
       const fin = d.variante ? ` Ya estás en ${d.nuevoMax} ${unidad}: probá una variante del mismo patrón.` : "";
       return `${cargaTxt}el tope del rango sube a ${d.nuevoMax} ${unidad} porque ${motivo}.${fin}`;
@@ -1272,15 +1286,15 @@ function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): 
         return `${cargaTxt}misma carga: hiciste las ${d.series} series de ${d.max} con RIR ${d.rir}, pero con cargas apenas distintas (de ${kgTexto(d.casiIguales.desde)} a ${kgTexto(d.casiIguales.hasta)} kg), y para subir tienen que tener todas la misma carga.`;
       if (d.pesadas !== null) return textoPesada(d, cargaTxt, unidad);
       if (porSegundos && d.dolorPosterior)
-        return `${misma}: en tu última sesión hubo dolor en una serie de este ejercicio; para subir no puede haber dolor en ninguna.`;
+        return `${misma}: en tu última sesión hubo dolor de más de ${DOLOR_LEVE_SEGUNDOS}, o punzante, en una serie de este ejercicio; para subir no puede haber ${DOLOR_QUE_FRENA} en ninguna.`;
       if (porSegundos && d.conDolorAlTope)
         return d.dolorEnPlan
-          ? `${misma}: llegaste a ${d.max} ${unidad} ${enLasSeries}, pero con dolor${d.series === 1 ? "" : " en alguna"}; para subir no puede haber dolor en ninguna serie de este ejercicio.`
-          : `${misma}: llegaste a ${d.max} ${unidad} ${enLasSeries}, pero hubo dolor en el calentamiento o en una serie extra de este ejercicio; para subir no puede haber dolor en ninguna.`;
+          ? `${misma}: llegaste a ${d.max} ${unidad} ${enLasSeries}, pero con dolor de más de ${DOLOR_LEVE_SEGUNDOS} o punzante${d.series === 1 ? "" : " en alguna"}; para subir no puede haber ${DOLOR_QUE_FRENA} en ninguna serie de este ejercicio.`
+          : `${misma}: llegaste a ${d.max} ${unidad} ${enLasSeries}, pero hubo dolor de más de ${DOLOR_LEVE_SEGUNDOS} o punzante en el calentamiento o en una serie extra de este ejercicio; para subir no puede haber ${DOLOR_QUE_FRENA} en ninguna.`;
       if (porSegundos && d.comoAlternativa)
         return `${misma}: en tu última sesión también hiciste este ejercicio como alternativa en otro puesto, y una sesión así no sube el tope.`;
       if (porSegundos)
-        return `${misma}: todavía no hiciste ${d.series === 1 ? "la serie" : `las ${d.series} series`} al tope (${d.max} ${unidad}) sin dolor en ninguna serie de este ejercicio.`;
+        return `${misma}: todavía no hiciste ${d.series === 1 ? "la serie" : `las ${d.series} series`} al tope (${d.max} ${unidad}) sin ${DOLOR_QUE_FRENA} en ninguna serie de este ejercicio.`;
       return `${cargaTxt}misma carga: todavía no hiciste las ${d.series} series al tope (${d.max} ${unidad}) con RIR ${d.rir} o más.`;
   }
 }

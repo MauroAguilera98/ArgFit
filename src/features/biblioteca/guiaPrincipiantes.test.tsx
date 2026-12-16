@@ -1,4 +1,4 @@
-// REQ-F2-21 · TST-F2-080 · TST-F2-081 · TST-F2-082 · TST-F2-083 · TST-F2-084 · TST-F2-085 · TST-F2-087 · TASK-F2-23 · TASK-F2-24 · DES-F2-10
+// REQ-F2-21 · TST-F2-080 · TST-F2-081 · TST-F2-082 · TST-F2-083 · TST-F2-084 · TST-F2-085 · TST-F2-087 · TASK-F2-23 · TASK-F2-24 · TASK-D3-23 · DES-F2-10
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -17,6 +17,7 @@ import fuente from "../../catalogo/guiaPrincipiantes.ts?raw";
 import { TEXTOS_FICHA } from "../../catalogo/textosFicha";
 import { CORTES_RANGO } from "../../domain/atributos";
 import { hayCorteDolor, PORCENTAJE_MALA_SESION } from "../../domain/progresion/bajadas";
+import { DOLOR_LEVE_SEGUNDOS } from "../../domain/progresion/sugerirCarga";
 import { SALTO_SEGUNDOS, TOPE_SALTO_MINIMO, TOPE_SEGUNDOS, TOPES } from "../../domain/progresion/topes";
 import type { Serie } from "../../domain/tipos";
 import { PUNTOS_RANGO } from "../../ui/Rango";
@@ -161,6 +162,9 @@ describe("guía para empezar (REQ-F2-21, DES-F2-10)", () => {
     expect(carga).toContain(`en la semana pasa el ${TOPES.normal.semana / 10} %`);
     expect(carga).toContain(`la carga baja un ${PORCENTAJE_MALA_SESION} %`);
     expect(carga).toContain(`suman ${SALTO_SEGUNDOS} segundos, hasta ${TOPE_SEGUNDOS}`);
+    // D142, decisión de Mauro ("Hasta 3"): el dolor leve que no frena la subida por segundos es el de la regla.
+    expect(carga).toContain(`dolor de más de ${DOLOR_LEVE_SEGUNDOS} ni punzante`);
+    expect(carga).toContain(`un dolor leve, de 1 a ${DOLOR_LEVE_SEGUNDOS}, no lo frena`);
     expect(TOPES.estricto.sesion * 2).toBe(TOPES.normal.sesion);
     expect(TOPES.estricto.semana * 2).toBe(TOPES.normal.semana);
     expect(carga).toContain(`los topes son la mitad y para subir pide RIR ${TOPES.estricto.rir} o más`);
