@@ -225,12 +225,15 @@ function cotaDe(
   propiasDeSesion: ReadonlyMap<string, readonly Serie[]>,
   validasIds: ReadonlySet<string>,
   rutina: ContextoCarga["rutina"],
+  /** Solo las sesiones con el ejercicio en el plan (su propio puesto): la cadena desde su propio rango. */
+  soloConPuesto = false,
 ): CotaSegundos | null {
   for (let k = sesiones.length - 1; k >= 0; k--) {
     const sesion = sesiones[k] as Sesion;
     const todas = propiasDeSesion.get(sesion.id) ?? [];
     const trabajo = todas.filter((s) => !s.calentamiento);
     const puestos = sesion.fotoPlan.flatMap((e, i) => (e.ejercicioId === id ? [i] : []));
+    if (soloConPuesto && puestos.length === 0) continue;
     const guardado = sesion.objetivosAlternativa?.find((o) => o.ejercicioId === id);
     const enOtroPuesto = trabajo.some((s) => !puestos.includes(posicionYNumero(s).posicion));
     const enLaFoto = puestos.length === 0 ? null : Math.min(...puestos.map((i) => sesion.fotoPlan[i]?.repsMax ?? 0));
@@ -443,13 +446,24 @@ function minimoAlTope(modo: EjercicioCarga["modo"], r: { min: number; max: numbe
   return modo === "segundos" && r.min > r.max ? { min: r.max, max: r.max } : r;
 }
 
+/**
+ * `topePropio`: D142 `[SUPUESTO D142]` (REQ-F6-02), lo más que permite la regla desde el propio rango del ejercicio por
+ * segundos. Si la última sesión lo tuvo solo como alternativa (sin puesto propio) y `contexto.rutina` es su propio puesto
+ * (`rutinaPropia`), su objetivo de entonces no pasa de eso: la foto de su propio puesto no hereda el tope del puesto que
+ * reemplazó.
+ */
 function rangoVigente(
   ejercicio: EjercicioCarga,
   r: RegistroEjercicio,
   contexto: ContextoCarga,
+  topePropio: () => number | null,
 ): { min: number; max: number } {
   if (contexto.rutina !== null && contexto.rutina.creadaEn > r.sesion.inicio) {
     return minimoAlTope(ejercicio.modo, { min: contexto.rutina.repsMin, max: contexto.rutina.repsMax });
+  }
+  if (r.rango !== null && ejercicio.modo === "segundos" && r.planificadas === null && contexto.rutinaPropia === true) {
+    const propio = topePropio();
+    if (propio !== null && r.rango.max > propio) return minimoAlTope(ejercicio.modo, { min: r.rango.min, max: propio });
   }
   if (r.rango !== null) return r.rango;
   return minimoAlTope(
@@ -596,7 +610,23 @@ function calcular(
     if (cota === null || primera.segMax === null || primera.segMax <= cota.tope) return primera;
     return enLaCota(primera, cota, cota.tope);
   }
-  const vigente = rangoVigente(ejercicio, ultima, contexto);
+  /**
+   * D142 `[SUPUESTO D142]`: el tope desde el propio rango: el que deja la última sesión con el ejercicio en su propio
+   * puesto (`cotaDe` con `soloConPuesto`: su objetivo, +5 s si esa sesión deja subir) o, sin ella, el de su rutina.
+   */
+  const topePropio = (): number | null => {
+    if (contexto.rutina === null) return null;
+    const propia = cotaDe(
+      ejercicio.id,
+      ordenarSesiones(historial.sesiones),
+      propiasDeSesion,
+      validasIds,
+      contexto.rutina,
+      true,
+    );
+    return propia?.tope ?? contexto.rutina.repsMax;
+  };
+  const vigente = rangoVigente(ejercicio, ultima, contexto, topePropio);
   // D142: con la cota forzada, el tope vigente es el último objetivo mostrado (el mínimo nunca pasa del tope).
   const rango = forzada === null ? vigente : { min: Math.min(vigente.min, forzada.objetivo), max: forzada.objetivo };
   /** D142: la cota forzada viene de una sesión que no deja subir: no sube, diga lo que diga `ultima`. */

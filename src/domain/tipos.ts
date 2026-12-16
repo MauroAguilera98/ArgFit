@@ -378,6 +378,12 @@ export type ContextoCarga = {
   /** Rango de la rutina con la fecha de su versión, para cuando es más nueva que la última sesión. */
   rutina: { repsMin: number; repsMax: number; creadaEn: Instante } | null;
   /**
+   * D142 `[SUPUESTO D142]`: `rutina` es el rango del propio puesto del ejercicio (el plan del día), no el de un puesto que
+   * reemplaza como alternativa por dolor. Con `true`, por segundos, una última sesión donde fue solo alternativa no le
+   * deja más que su tope propio (TST-F6-126). Ausente = no se sabe: sin ese acote.
+   */
+  rutinaPropia?: boolean;
+  /**
    * Zonas no declaradas en las que dolió (4 o más o punzante) y el instante de la última serie (D38): durante 14 días
    * los ejercicios de carga alta para esa zona van en modo estricto. Se saca de las series guardadas.
    */

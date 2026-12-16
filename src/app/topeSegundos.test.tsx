@@ -1,6 +1,6 @@
 // REQ-F6-02 · REQ-F5-01 · TST-F6-110 · TST-F5-132 · TST-F5-133 · TASK-D3-18
 // REQ-F6-02 · TST-F6-112 · TST-F6-113 · TST-F6-114 · TST-F6-116 · TST-F6-118 · TST-F6-119 · TST-F6-120 · TST-F5-134 · TASK-D3-18
-// REQ-F6-02 · REQ-F5-01 · TST-F6-121 · TST-F6-122 · TST-F6-123 · TST-F6-124 · TST-F6-125 · TST-F5-135 · TASK-D3-18
+// REQ-F6-02 · REQ-F5-01 · TST-F6-121 · TST-F6-122 · TST-F6-123 · TST-F6-124 · TST-F6-125 · TST-F6-126 · TST-F5-135 · TASK-D3-18
 // D142 `[SUPUESTO D142]` de punta a punta, con la base de verdad: el tope vigente de un ejercicio por segundos queda en la
 // foto del plan al empezar la sesión (`fotoDelPlan`, la que usa "Empezar"). El texto "el tope del rango sube de X a Y s"
 // del resumen es lo que usa la sesión siguiente, la cadena avanza 45 → 50 → 55 → 60 → variante de a una subida por sesión
@@ -1176,6 +1176,94 @@ describe("el detalle del día con la sesión de hoy muestra el objetivo de esa s
     const hoy = await detalle();
     expect(await within(hoy).findByText("3 × 30 a 50")).toBeInTheDocument();
     expect(within(hoy).queryByText("3 × 30 a 45")).not.toBeInTheDocument();
+  });
+});
+
+describe("la alternativa por segundos sin historial no pasa de su propio tope en la rutina (REQ-F6-02, D142)", () => {
+  // `[SUPUESTO D142]` (TST-F6-126): un ejercicio por segundos sin historial elegido como alternativa toma el menor entre el
+  // tope del puesto que reemplaza y su propio tope en la rutina; su propio puesto nunca hereda más que lo que permite la
+  // regla desde su propio rango. Antes, la lateral en el puesto de 133 s mostraba 133 y el día B decía "20 a 133".
+  enCadaPaso();
+  const LARGO_133 = item(EMPUJE_LARGO, 30, 133);
+  const LATERAL_40 = item(LATERAL, 20, 40);
+  const estado = (): EstadoInicio => ({
+    aviso: null,
+    perfil,
+    aptitudes: [{ id: "apt-1", fecha: Date.now(), respuestas: Array(7).fill(false), vistoBuenoMedico: false }],
+    respondidas: [],
+    recomendacionVista: null,
+  });
+
+  /** Día A el jueves (el isométrico largo, 30 a 133 s) y día B el sábado (la lateral, 20 a 40 s): `dia(0)` y `dia(2)`. */
+  async function rutinaAyB() {
+    await conEmpujes();
+    await guardarRutina(db, base.generacion, {
+      rutina: { id: "r1", nombre: "Core", origen: "propia" },
+      versionId: "v1",
+      planId: "p1",
+      dias: [
+        { nombre: "Día A", ejercicios: [LARGO_133] },
+        { nombre: "Día B", ejercicios: [LATERAL_40] },
+      ],
+      diasSemana: [new Date(dia(0)).getDay(), new Date(dia(2)).getDay()],
+      ahora: dia(-40),
+    });
+  }
+
+  /** El día B: la foto que guarda "Empezar", la previa, la tarjeta y el detalle del día de la lateral dicen 20 a 40. */
+  async function diaBEn40() {
+    expect(await topeAl(dia(2), LATERAL_40)).toBe(40);
+    vi.setSystemTime(dia(2));
+    render(<SesionRuta base={base} estado={estado()} />);
+    const empezarB = await screen.findByRole("button", { name: "Empezar" });
+    const linea = screen.getAllByRole("listitem").find((li) => li.textContent?.startsWith("Mi plancha lateral"));
+    expect(linea).toHaveTextContent("Mi plancha lateral · 3 × 20 a 40");
+    expect(screen.queryByText(/20 a 133/)).not.toBeInTheDocument();
+    fireEvent.click(empezarB);
+    await screen.findByRole("heading", { name: "Sesión de fuerza" });
+    const saltear = screen.queryByRole("button", { name: "Saltear el calentamiento" });
+    if (saltear !== null) fireEvent.click(saltear);
+    expect(
+      await screen.findByRole("heading", { level: 2, name: /^Mi plancha lateral · 3 × 20 a 40$/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Objetivo de hoy: llegar a 40 s en cada serie, sin dolor.")).toBeInTheDocument();
+    const nueva = (await db.sesiones.toArray()).find((x) => x.estado === "en curso");
+    expect(nueva?.fotoPlan).toEqual([{ ejercicioId: LATERAL, series: 3, repsMin: 20, repsMax: 40 }]);
+  }
+
+  it("TST-F6-126 el día A la lateral sin historial en el puesto de 133 s muestra 40 (su tope en la rutina), no 133, y el día B dice 20 a 40", async () => {
+    await rutinaAyB();
+    await empezar("s1", dia(0), [LARGO_133], 0);
+    await hacer("s1", dia(0), 0, EMPUJE_LARGO, [60], { dolor: 6 });
+    const elegida = await elegir("s1", dia(0, 18, 10), 0, LATERAL);
+    expect(elegida.repsMax).toBe(40);
+    expect(elegida.sugerencia.segMax).toBe(40);
+    expect((await db.sesiones.get("s1"))?.objetivosAlternativa).toEqual([
+      { ejercicioId: LATERAL, repsMin: 30, repsMax: 40 },
+    ]);
+    await hacer("s1", dia(0, 18, 12), 0, LATERAL, [40, 40, 40]);
+    // Al retomar sigue en 40.
+    expect((await serviciosAl("s1", dia(0, 18, 20))).fichas[0]?.repsMax).toBe(40);
+    await terminar("s1", dia(0, 19));
+    await diaBEn40();
+  });
+
+  it("TST-F6-126 con el objetivo de 133 s ya guardado (antes del arreglo), el día B igual dice 20 a 40, no 20 a 133", async () => {
+    await rutinaAyB();
+    await empezar("s1", dia(0), [LARGO_133], 0);
+    await hacer("s1", dia(0), 0, EMPUJE_LARGO, [60], { dolor: 6 });
+    await db.sesiones.update("s1", { objetivosAlternativa: [{ ejercicioId: LATERAL, repsMin: 30, repsMax: 133 }] });
+    await hacer("s1", dia(0, 18, 12), 0, LATERAL, [60, 60, 60]);
+    await terminar("s1", dia(0, 19));
+    await diaBEn40();
+  });
+
+  it("TST-F6-126 la lateral que no está en la rutina sigue con el tope del puesto que reemplaza (133 s)", async () => {
+    await conEmpujes();
+    await rutinaCon([[LARGO_133]]);
+    await empezar("s1", dia(0), [LARGO_133], 0);
+    await hacer("s1", dia(0), 0, EMPUJE_LARGO, [60], { dolor: 6 });
+    expect((await elegir("s1", dia(0, 18, 10), 0, LATERAL)).repsMax).toBe(133);
   });
 });
 

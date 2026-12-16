@@ -563,9 +563,7 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema, ahora: num
     if (
       !objetivos.every(
         (o) =>
-          enteroEntre(o.repsMin, 1, SEGUNDOS_MAX) &&
-          enteroEntre(o.repsMax, 1, SEGUNDOS_MAX) &&
-          o.repsMin <= o.repsMax,
+          enteroEntre(o.repsMin, 1, SEGUNDOS_MAX) && enteroEntre(o.repsMax, 1, SEGUNDOS_MAX) && o.repsMin <= o.repsMax,
       ) ||
       new Set(objetivos.map((o) => o.ejercicioId)).size < objetivos.length
     )

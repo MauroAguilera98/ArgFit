@@ -169,7 +169,7 @@ export const zonasDolorDe = (e: Pick<EntornoLeido, "recientes">, declaradas: rea
 export function armarFichas(
   e: EntornoLeido,
   entorno: Entorno,
-  items: readonly (PlanDeEjercicio & { posicion: number })[],
+  items: readonly (PlanDeEjercicio & { posicion: number; alternativa?: boolean })[],
   ahora: number,
   sesionId?: string,
 ): FichaSesion[] {
@@ -199,6 +199,8 @@ export function armarFichas(
       marca1RM: clave === undefined ? null : (ultimaMarcas?.valores[clave] ?? null),
       rutina:
         e.vigente === null ? null : { repsMin: it.repsMin, repsMax: it.repsMax, creadaEn: e.vigente.version.creadaEn },
+      // D142 `[SUPUESTO D142]`: el rango es el del propio puesto, salvo en una alternativa por dolor (TST-F6-126).
+      rutinaPropia: it.alternativa !== true,
       // REQ-F6-17: en una semana de descarga no se sube, también sin una sesión marcada en curso (la previa, o las
       // próximas cargas del resumen al terminar la sesión de descarga).
       enDescarga: e.enDescarga,
@@ -460,9 +462,12 @@ export function rangoPorSegundosDe(
  * - Puesto por segundos (su tope en la foto puede venir subido o bajado por la cadena): una alternativa por segundos
  *   arranca del tope de la rutina del puesto (`topeDeRutinaDelPuesto`); una por reps o kg usa el rango de la rutina del
  *   puesto, el mismo que daba main (allá la foto guardaba el rango de la rutina).
+ * - D142 `[SUPUESTO D142]`: una alternativa por segundos sin historial (ninguna serie de trabajo suya en `e.series`) que
+ *   también está en la rutina de la sesión nunca pasa de su propio tope ahí (`rangoPorSegundosDe`): el menor entre ese y
+ *   el del puesto que reemplaza. Sin esto heredaba el tope del puesto (133 s) y lo llevaba a su propio puesto (20 a 40 s).
  */
 export function rangoDeAlternativa(
-  e: Pick<EntornoLeido, "fichas">,
+  e: Pick<EntornoLeido, "fichas"> & Partial<Pick<EntornoLeido, "series">>,
   dias: DiasDeRutina | null | undefined,
   sesion: Pick<Sesion, "fotoPlan" | "diaDeRutina">,
   posicion: number,
@@ -479,7 +484,11 @@ export function rangoDeAlternativa(
       ? { repsMin: foto.repsMin, repsMax: foto.repsMax }
       : { repsMin: r.entrada.repsMin, repsMax: r.entrada.repsMax };
   }
-  const repsMax = topeDeRutinaDelPuesto(dias, sesion, posicion) ?? foto.repsMin;
+  const delPuesto = topeDeRutinaDelPuesto(dias, sesion, posicion) ?? foto.repsMin;
+  const sinHistorial = !(e.series ?? []).some((s) => s.ejercicioId === alternativaId && !s.calentamiento);
+  const enLaRutina = (dias ?? []).some((d) => d.ejercicios.some((x) => x.ejercicioId === alternativaId));
+  const repsMax =
+    sinHistorial && enLaRutina ? Math.min(delPuesto, rangoPorSegundosDe(dias, alternativaId).repsMax) : delPuesto;
   // El mínimo nunca pasa del tope (`rangoDeLaFoto`).
   return { repsMin: Math.min(foto.repsMin, repsMax), repsMax };
 }
@@ -547,7 +556,8 @@ export function fichasDeSesion(
   // calcularlo (un solo objetivo por ejercicio: también baja el del puesto del plan con ese ejercicio, si es menor). Una
   // alternativa de antes de guardarlo se arma como al elegirla.
   const guardado = (f: FichaSesion) => sesion.objetivosAlternativa?.find((o) => o.ejercicioId === f.ejercicio.id);
-  const fichas = armarFichas(e, entorno, items, ahora, sesion.id).map((f) => {
+  const conMarca = items.map((it) => (alternativas.has(it.posicion) ? { ...it, alternativa: true } : it));
+  const fichas = armarFichas(e, entorno, conMarca, ahora, sesion.id).map((f) => {
     const objetivo = guardado(f);
     if (alternativas.has(f.posicion)) return objetivo === undefined ? conObjetivoPropio(f) : conObjetivo(f, objetivo);
     return objetivo === undefined || objetivo.repsMax >= f.repsMax ? f : conObjetivo(f, { ...f, ...objetivo });

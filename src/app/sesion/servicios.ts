@@ -215,6 +215,7 @@ export function crearServiciosSesion(a: {
             repsMin: rango?.repsMin ?? original?.repsMin ?? 8,
             repsMax: rango?.repsMax ?? original?.repsMax ?? 12,
             descansoSeg: original?.descansoSeg ?? DESCANSO_POR_DEFECTO_SEG,
+            alternativa: true,
           },
         ],
         ahora,
@@ -280,8 +281,9 @@ export function crearServiciosSesion(a: {
           // objetivo guardado (una sesión de antes), con su rango por segundos, nunca con las reps por defecto.
           const objetivo = terminada.objetivosAlternativa?.find((o) => o.ejercicioId === id);
           const porSegundos = e.fichas.find((f) => f.id === id)?.paso === "segundos";
+          const delPlan = sesion.fotoPlan.find((f) => f.ejercicioId === id);
           const foto =
-            sesion.fotoPlan.find((f) => f.ejercicioId === id) ??
+            delPlan ??
             (objetivo !== undefined
               ? { ...objetivo, series: 3 }
               : porSegundos
@@ -294,6 +296,8 @@ export function crearServiciosSesion(a: {
             repsMin: foto?.repsMin ?? 8,
             repsMax: foto?.repsMax ?? 12,
             descansoSeg: DESCANSO_POR_DEFECTO_SEG,
+            // D142: hecho solo como alternativa, su rango no es el de un puesto propio (TST-F6-126).
+            alternativa: delPlan === undefined,
           };
         });
         const fichas = armarFichas(e, entorno, items, ahora);
