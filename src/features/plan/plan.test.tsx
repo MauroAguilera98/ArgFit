@@ -928,7 +928,7 @@ describe("exportar una rutina desde Mis rutinas (REQ-F4-30, DES-F4-11)", () => {
       { nombre: "Torso A", ejercicios: [ej("EJ-025"), ej("EJ-042")] },
       { nombre: "Pierna A", ejercicios: [ej("EJ-003")] },
       { nombre: "Torso B", ejercicios: [ej("EJ-035"), ej("EJ-047")] },
-      { nombre: "Pierna B", ejercicios: [ej("EJ-058")] },
+      { nombre: "Pierna B", ejercicios: [ej("EJ-060")] },
     ],
   };
   const montarLista = (compartir: Compartir) =>

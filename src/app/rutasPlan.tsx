@@ -1,3 +1,4 @@
+// REQ-F6-02 · TST-F6-129 · TST-F6-130 · TASK-D3-19
 // REQ-F5-01 · REQ-F6-02 · TST-F5-134 · TASK-D3-18
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30 · TST-F4-143 · TST-F4-144 · TST-F4-145 · TASK-D4-68 · REQ-F10-06 · TST-F10-044 · TASK-D2-07
 // REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-062 · TST-F4-020 · TASK-F4-10 · REQ-F4-01 · REQ-F4-03 · REQ-F4-08 · REQ-F4-10 · REQ-F3-01 · REQ-F3-03 · REQ-F3-04 · REQ-F3-06 · REQ-F3-08 · REQ-F1-04 · REQ-F1-07 · TST-F4-005 · TST-F3-013 · TST-F1-020 · TASK-F4-02 · TASK-F4-03 · TASK-F3-01 · TASK-F3-03 · TASK-F1-03 · REQ-F4-17 · REQ-F4-18 · TASK-D4-13 · TASK-D4-15 · REQ-F4-18 · TST-F4-072 · TASK-F4-12 · REQ-F4-25 · TST-F4-080 · TST-F4-082 · TASK-F4-13 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F4-30 · REQ-F4-31 · TST-F4-102 · TST-F4-104 · TST-F4-106 · TASK-F4-22 · TASK-F4-23 · DES-F4-11 · TASK-D4-53 · DES-D4-36 · TASK-D1-05 · REQ-F4-23 · TST-F4-146 · TST-F4-147 · TASK-D4-69 · DES-D4-46 · TASK-D4-73
@@ -36,7 +37,15 @@ import { aceptar as aplicarPropuesta, type PerfilRecomendaciones, type RutinaAct
 import { rutinaSinBloqueados } from "../domain/rutinaPropia";
 import { contarSemana, diasConMovilidadHecha, sesionHecha } from "../domain/semana";
 import { diaLogico, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
-import { type DiaLogico, type EjercicioPropio, ordenarSesiones, type Perfil, type TestFisico } from "../domain/tipos";
+import {
+  type DiaLogico,
+  type EjercicioPropio,
+  ordenarSesiones,
+  type Perfil,
+  type Sesion,
+  type TestFisico,
+} from "../domain/tipos";
+import { fotoEnSegundos, sesionEnSegundosPara } from "../domain/unidadesCatalogo";
 import { pantalla } from "../features/estilos";
 import { ErrorEmpezar, TEXTO_SESION_HOY } from "../features/plan/errorEmpezar";
 import { Plan, type ServiciosPlan } from "../features/plan/Plan";
@@ -228,7 +237,19 @@ function useTopesSegundos(
         leido.sesiones.filter((x) => x.tipo === "fuerza" && x.diaLogico === diaLogico(ahora)),
       );
       const sesionDeHoyGuardada = deHoy.find((x) => x.estado === "en curso") ?? deHoy[deHoy.length - 1];
-      const deLaSesion = sesionDeHoyGuardada === undefined ? {} : objetivosDeLaSesion(sesionDeHoyGuardada, segundos);
+      // D143: en una sesión de antes del cambio, la foto de una plancha está en reps y no es un objetivo por segundos: sin
+      // series en segundos no cuenta, y con ellas (la que cruzó la actualización) su objetivo es el rango por defecto.
+      const enSegundosHoy = (s: Sesion) => (id: string) =>
+        segundos(id) &&
+        sesionEnSegundosPara(
+          s,
+          id,
+          leido.series.filter((x) => x.sesionId === s.id && x.ejercicioId === id),
+        );
+      const deLaSesion =
+        sesionDeHoyGuardada === undefined
+          ? {}
+          : objetivosDeLaSesion(fotoEnSegundos(sesionDeHoyGuardada), enSegundosHoy(sesionDeHoyGuardada));
       if (vivo)
         setTopes({
           ...Object.fromEntries(foto.filter((f) => segundos(f.ejercicioId)).map((f) => [f.ejercicioId, f.repsMax])),

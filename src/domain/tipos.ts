@@ -129,6 +129,11 @@ export type VersionRutina = {
    * sin migración: ausente = sin elección, vale la regla anterior (REQ-F4-05).
    */
   refuerzoPostura?: boolean;
+  /**
+   * D143 (REQ-F2-20): las unidades del catálogo con que se guardó (`UNIDADES_CATALOGO`). Sin índice ni migración; ausente
+   * = antes de D143, con las planchas por repeticiones: al leerla toman el rango por defecto en segundos.
+   */
+  unidadesCatalogo?: number;
 };
 
 export type Plan = {
@@ -171,6 +176,11 @@ export type Sesion = {
    * migración; ausente = ninguno.
    */
   objetivosAlternativa?: ObjetivoSegundos[];
+  /**
+   * D143 (REQ-F2-20): las unidades del catálogo con que se guardó (`UNIDADES_CATALOGO`). Sin índice ni migración; ausente
+   * = antes de D143: la foto y las series de un ejercicio que pasó a segundos son de repeticiones.
+   */
+  unidadesCatalogo?: number;
 };
 
 /** D142: el rango de un ejercicio por segundos fijado en una sesión (tope = `repsMax`, en segundos). */

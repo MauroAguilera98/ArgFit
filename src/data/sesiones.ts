@@ -1,3 +1,4 @@
+// REQ-F2-20 · TST-F2-074 · TASK-D3-19
 // REQ-F6-02 · TST-F6-118 · TST-F6-120 · TASK-D3-18
 // REQ-F8-02 · REQ-F5-04 · REQ-F5-05 · REQ-F5-08 · REQ-F5-14 · TST-F5-007 · TST-F5-008 · TST-F5-011 · TST-F5-016 · TST-F5-017 · TST-F5-029 · TST-F5-030 · TASK-D2-03 · REQ-F6-17 · TST-F6-062 · TASK-D3-13 · REQ-F8-11 · TST-F8-035 · TASK-F8-04
 // Sesiones (DES-D2-02, DES-D1-03, DES-F5-03): empezar sin duplicar, cierre a las 12 h, retomar, editar, borrar en cascada
@@ -16,6 +17,7 @@ import {
   type Sesion,
   type TipoSesion,
 } from "../domain/tipos";
+import { UNIDADES_CATALOGO } from "../domain/unidadesCatalogo";
 import { ErrorCandado } from "./candado";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
@@ -181,6 +183,8 @@ export function empezarSesion(c: Contexto, d: DatosSesionNueva): Promise<Resulta
       cargadaDespues: false,
       // La marca de la descarga: esta sesión cuenta para la carga, pero no habilita una suba ni es mala sesión (DES-D3-09). Ausente en una sesión normal.
       ...(enDescarga === true ? { descarga: true } : {}),
+      // D143: las unidades del catálogo con que se guarda (las planchas por segundos).
+      unidadesCatalogo: UNIDADES_CATALOGO,
     };
     await db.sesiones.put(sesion);
     return { sesion, creada: true, cerradaPorAbandono };
@@ -397,6 +401,7 @@ export function cargarSesionOlvidada(c: Contexto, d: DatosSesionOlvidada): Promi
       fotoPlan: d.fotoPlan,
       marcasHecho: [],
       chequeoZonas: [],
+      unidadesCatalogo: UNIDADES_CATALOGO,
       cerradaSola: false,
       cargadaDespues: true,
     };
