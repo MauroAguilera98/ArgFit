@@ -1,4 +1,4 @@
-// REQ-F3-03 · TST-F3-007 · TASK-D4-74 · REQ-F3-09 · TST-F3-043 · TASK-F3-09
+// REQ-F3-03 · TST-F3-007 · TASK-D4-74 · REQ-F3-09 · TST-F3-043 · TASK-F3-09 · TASK-F2-23
 // DES-D4-50: con la plancha en curso, "Paré" (fijo, de la mitad de la pantalla hasta la barra de pestañas) no tapa el
 // tiempo ni "Me duele la zona lumbar". La persona toca "Empezar" desde la mitad de abajo de la pantalla y ya está en
 // posición: no puede scrollear, así que los dos tienen que quedar a la vista por encima de "Paré" sin moverse, en vertical,
@@ -41,6 +41,25 @@ async function empezarDesdeAbajo(page: Page, ventana: Ventana) {
 /** Dos cuadros: los cambios de tamaño ya se acomodaron. */
 const esperarCuadros = (page: Page) =>
   page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+
+/** El scroll quieto: con `scroll-behavior: smooth`, el foco de Tab baja la página en varios cuadros. Espera a que la
+ * posición no cambie en dos cuadros seguidos, así se mide donde quedó y no a mitad de camino. */
+const esperarScrollQuieto = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((r) => {
+        let antes = Number.NaN;
+        let quietos = 0;
+        const mirar = () => {
+          const ahora = window.scrollY;
+          quietos = ahora === antes ? quietos + 1 : 0;
+          antes = ahora;
+          if (quietos >= 2) r();
+          else requestAnimationFrame(mirar);
+        };
+        requestAnimationFrame(mirar);
+      }),
+  );
 
 /** "Paré" con su palabra entera (PV-11): el contenido no se sale de la caja, fijo o en la página. Si va fijo, la caja
  * entra entera en la ventana. */
@@ -371,7 +390,7 @@ test.describe("568×250 con el teclado", () => {
       const boton = page.getByRole("button", { name: nombre });
       await expect(boton).toBeFocused();
       expect(await boton.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
-      await esperarCuadros(page);
+      await esperarScrollQuieto(page);
       const c = await caja(boton);
       expect(c.y).toBeGreaterThanOrEqual(abajoDelEncabezado - 0.5);
       expect(c.y + c.height).toBeLessThanOrEqual(ventana.height + 0.5);
