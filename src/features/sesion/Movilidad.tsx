@@ -1,11 +1,12 @@
 // REQ-F5-07 · TST-F5-014 · TST-F5-015 · REQ-F5-11 · REQ-F5-16 · TST-F5-023 · TST-F5-024 · TST-F5-049 · TST-F5-050 · TASK-F5-02 · TASK-F5-09 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · DES-D4-25 · REQ-F5-21 · TASK-D4-61 · TST-F5-085 · TASK-D4-68 · DES-D4-45 · TST-F5-087 · TST-F5-088 · TASK-D4-70 · DES-D4-47 · TASK-D4-74 · TASK-D4-75 · DES-D4-51 · TST-F5-089
 // TST-F5-097 · DES-F5-02 · TASK-F5-21
+// REQ-F5-13 · TST-F5-138 · TASK-D2-09
 // Movilidad, postura, calentamiento y cierre (DES-F5-02): un ejercicio por vez con "Listo" y "Pasar" (D86), con la marca
 // de hecho de cada uno guardada en la sesión. Queda completa si se marcan todos.
 import { useEffect, useRef, useState } from "react";
-import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { Sesion } from "../../domain/tipos";
 import { IconoTilde } from "../../ui/Iconos";
+import { mensajeDeGuardar } from "../errorGuardar";
 import { boton, lista, pantalla } from "../estilos";
 import { PasoAPaso } from "./PasoAPaso";
 import { usePantallaEncendida } from "./pantallaEncendida";
@@ -114,7 +115,8 @@ type Props = {
 export function Movilidad({ sesion, titulo, pasos, duena, servicios, alSeguirAqui }: Props) {
   const [marcas, setMarcas] = useState<string[]>(sesion.marcasHecho);
   const [resumen, setResumen] = useState<DatosResumen | null>(null);
-  const [fallo, setFallo] = useState(false);
+  // El aviso de una escritura que falló: sin espacio, en palabras (REQ-F5-13, TASK-D2-09).
+  const [fallo, setFallo] = useState<string | null>(null);
   const { hechas } = resumirMarcas(pasos, marcas);
 
   // La lista vigente va en una referencia: dos toques seguidos parten de lo último tocado, no de lo último dibujado.
@@ -124,13 +126,13 @@ export function Movilidad({ sesion, titulo, pasos, duena, servicios, alSeguirAqu
     const nuevas = antes.includes(clave) ? antes.filter((m) => m !== clave) : [...antes, clave];
     vigentes.current = nuevas;
     setMarcas(nuevas);
-    setFallo(false);
+    setFallo(null);
     try {
       await servicios.marcar(nuevas);
-    } catch {
+    } catch (e) {
       vigentes.current = antes;
       setMarcas(antes);
-      setFallo(true);
+      setFallo(mensajeDeGuardar(e));
     }
   }
 
@@ -151,7 +153,7 @@ export function Movilidad({ sesion, titulo, pasos, duena, servicios, alSeguirAqu
     guardando.current = true;
     botonTocado.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setOcupado(true);
-    setFallo(false);
+    setFallo(null);
     const antes = vigentes.current;
     try {
       if (clave !== null && !antes.includes(clave)) {
@@ -159,8 +161,8 @@ export function Movilidad({ sesion, titulo, pasos, duena, servicios, alSeguirAqu
         await servicios.marcar(nuevas);
         vigentes.current = nuevas;
       }
-    } catch {
-      setFallo(true);
+    } catch (e) {
+      setFallo(mensajeDeGuardar(e));
       devolverFoco.current = true;
       guardando.current = false;
       setOcupado(false);
@@ -168,10 +170,10 @@ export function Movilidad({ sesion, titulo, pasos, duena, servicios, alSeguirAqu
     }
     try {
       setResumen(await servicios.terminar());
-    } catch {
+    } catch (e) {
       // La marca ya quedó guardada (en `vigentes`) pero la pantalla no avanza (DES-D4-47): sigue la tarjeta del último
       // con "Terminar", y el reintento solo repite el cierre.
-      setFallo(true);
+      setFallo(mensajeDeGuardar(e));
       devolverFoco.current = true;
     }
     guardando.current = false;
@@ -199,7 +201,7 @@ export function Movilidad({ sesion, titulo, pasos, duena, servicios, alSeguirAqu
         ocupado={ocupado}
         pie={(esUltimo) => (
           <>
-            {fallo && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
+            {fallo !== null && <p role="alert">{fallo}</p>}
             {/* DES-D4-47: en el último ejercicio el "Terminar" está en la tarjeta y este no se repite. */}
             {!esUltimo && (
               <p>

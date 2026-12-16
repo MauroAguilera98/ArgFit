@@ -3,6 +3,7 @@
 // REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · TST-F5-065 · TASK-F5-14 · REQ-F8-11 · REQ-F7-16 · TST-F4-148 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-62 · TASK-D4-68 · TST-F5-087 · TST-F5-088 · TASK-D4-70 · DES-D4-47 · TASK-D4-74 · TASK-D4-75 · DES-D4-51 · TST-F5-089 · TST-F5-090
 // REQ-F5-19 · TST-F5-040 · TST-F5-041 · TASK-D4-19 · REQ-F5-09 · REQ-F5-11 · REQ-F5-12 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-048 · TST-F5-049 · TST-F5-050 · TST-F5-046 · TST-F5-047 · TST-F5-023 · TST-F5-024 · TST-F5-025 · TST-F5-026 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08 · TASK-F5-09
 // REQ-F5-09 · TST-F5-104 · TASK-F5-22
+// REQ-F9-04 · REQ-F5-13 · TST-F9-064 · TST-F5-138 · TASK-D2-09
 // TST-F5-094 · TST-F5-095 · TST-F5-096 · TST-F5-097 · TST-F5-098 · TST-F5-099 · DES-F5-02 · TASK-F5-21
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
@@ -13,8 +14,10 @@ import { BIBLIOTECA } from "../catalogo/biblioteca";
 import { ejercicioCarga } from "../data/ajustes";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
 import type { Candado } from "../data/candado";
+import { ErrorGuardado } from "../data/escribir";
 import { construirArchivo } from "../data/exportar";
 import { importarDatos, prepararImportacion } from "../data/importar";
+import { leerPersistencia } from "../data/persistencia";
 import * as progreso from "../data/progreso";
 import { guardarSerie, idDeSerie, reescribirPuntajes } from "../data/series";
 import { borrarSesion, editarSesion, empezarSesion, terminarSesion } from "../data/sesiones";
@@ -23,6 +26,7 @@ import { sugerirCarga } from "../domain/progresion/sugerirCarga";
 import { MENSAJE_ERROR_GUARDAR } from "../domain/puedeEntrenar";
 import type { Ejercicio, EjercicioPlanificado, Serie, Sesion as SesionGuardada } from "../domain/tipos";
 import { xpDeCierre, xpTotal } from "../domain/xp";
+import { MENSAJE_SIN_ESPACIO } from "../features/errorGuardar";
 import { CIERRE_TRAS_CERO_MS, Descanso } from "../features/sesion/Descanso";
 import { Movilidad, type PasoLista } from "../features/sesion/Movilidad";
 import { type DatosResumen, Resumen, resumirSesion } from "../features/sesion/Resumen";
@@ -617,6 +621,43 @@ describe("sesión de movilidad o postura (REQ-F5-11)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pasar: Ejercicio 5" }));
     expect(await screen.findByText("Sesión incompleta")).toBeInTheDocument();
     expect(terminar).toHaveBeenCalledTimes(2);
+  });
+
+  it("TST-F5-138 sin espacio, tildar o terminar la movilidad avisa en palabras qué hacer y la sesión sigue abierta", async () => {
+    const sinEspacio = new ErrorGuardado("ARGFIT-D2-SIN-ESPACIO");
+    let fallaMarca = false;
+    let fallaCierre = true;
+    const { terminar } = await enElUltimo({
+      marcar: async () => {
+        if (fallaMarca) throw sinEspacio;
+      },
+      terminar: async () => {
+        if (fallaCierre) throw sinEspacio;
+        return resumenCompleto;
+      },
+    });
+    // Tildar el último con "Terminar": la marca no se guarda.
+    fallaMarca = true;
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    const aviso = await screen.findByRole("alert");
+    expect(aviso).toHaveTextContent(MENSAJE_SIN_ESPACIO);
+    expect(aviso).toHaveTextContent(/sin espacio/);
+    expect(aviso).toHaveTextContent(/Liberá espacio/);
+    expect(aviso).toHaveTextContent(/exportá un respaldo desde Mis datos/);
+    expect(aviso).not.toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(terminar).not.toHaveBeenCalled();
+    expect(screen.getByRole("article", { name: "Ejercicio actual: Ejercicios" })).toHaveTextContent("Ejercicio 6 de 6");
+    // La marca se guarda y el cierre no: el mismo aviso, y la sesión sigue en el último.
+    fallaMarca = false;
+    await waitFor(() => expect(screen.getByRole("button", { name: "Terminar" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    await waitFor(() => expect(terminar).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_SIN_ESPACIO);
+    expect(screen.queryByText("Sesión completa")).toBeNull();
+    fallaCierre = false;
+    await waitFor(() => expect(screen.getByRole("button", { name: "Terminar" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Terminar" }));
+    expect(await screen.findByText("Sesión completa")).toBeInTheDocument();
   });
 
   it("TST-F5-087 mientras se guarda el cierre, el 'Terminar' de abajo (antes del último) está deshabilitado", async () => {
@@ -1430,6 +1471,71 @@ describe("misiones escondidas y XP por bloque, por el camino real (REQ-F8-11, DE
     });
     const resumen = await servicios.terminar();
     expect(resumen.marcas).toEqual([PRESS.id]);
+  });
+
+  it("TST-F9-064 terminar una sesión de fuerza con los servicios reales vuelve a pedir que el navegador no borre los datos", async () => {
+    const c = await ctx();
+    await db.meta.put({
+      clave: "persistencia",
+      valor: { concedida: false, avisoVisto: true, pedidoEn: Date.now() - 3_600_000 },
+    });
+    const { sesion } = await empezarSesion(c, {
+      id: "ses-persist",
+      tipo: "fuerza",
+      ahora: Date.now() - 600_000,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [{ ejercicioId: PRESS.id, series: 1, repsMin: 6, repsMax: 10 }],
+      chequeoZonas: [],
+    });
+    const persist = vi.fn(async () => true);
+    Object.defineProperty(navigator, "storage", { value: { persist }, configurable: true });
+    try {
+      const candado: Candado = {
+        tomar: async () => true,
+        seguirAqui: async () => true,
+        soltar: vi.fn(),
+        esDueno: () => true,
+        estado: () => "dueno",
+        alCambiar: () => () => undefined,
+        cerrar: () => undefined,
+      };
+      const servicios = crearServiciosSesion({
+        base,
+        candado,
+        entorno: {
+          perfil: {
+            id: "yo",
+            avisoAceptado: { version: "1", fecha: 1 },
+            edad: 30,
+            objetivo: "fuerza",
+            experiencia: "intermedio",
+            lugar: "gimnasio",
+            equipo: [],
+            diasPorSemana: 3,
+            minutosPorSesion: 60,
+            trabajoSentado: false,
+            zonasSensibles: ["ninguna"],
+            condiciones: ["ninguna"],
+            horaEntrenamiento: "",
+            sexo: "hombre",
+            unidades: "kg",
+          },
+          aptitudes: [],
+        },
+        sesion,
+        plan: [{ ejercicioId: PRESS.id, series: 1, repsMin: 6, repsMax: 10, descansoSeg: 90 }],
+        ejercicios: [PRESS],
+        bloques: [],
+        alDeclarar: async () => undefined,
+      });
+      await servicios.terminar();
+      await waitFor(async () => expect((await leerPersistencia(db))?.concedida).toBe(true));
+      expect(persist).toHaveBeenCalledTimes(1);
+      expect((await leerPersistencia(db))?.avisoVisto).toBe(true);
+    } finally {
+      Reflect.deleteProperty(navigator, "storage");
+    }
   });
 
   it("TST-F8-034 con 2 de 3 pasos de la vuelta a la calma no suma; una segunda sesión con todo el calentamiento lo suma una vez", async () => {
