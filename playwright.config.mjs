@@ -1,3 +1,4 @@
+// REQ-F1-23 · TASK-F1-17
 // [SUPUESTO] Config de Playwright de TASK-D1-01 (no está en su columna Archivos, pero hace falta para correr `npm run e2e`).
 // Es .mjs para no depender de los tipos de Node en tsc.
 //
@@ -18,6 +19,14 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${puerto}`,
     trace: "off",
+    // REQ-F1-23 (TASK-F1-17): el recorrido de bienvenida tapa el Plan la primera vez. Los e2e arrancan con la marca de
+    // visto; `e2e/recorrido.spec.ts` la saca para probarlo.
+    storageState: {
+      cookies: [],
+      origins: [
+        { origin: `http://localhost:${puerto}`, localStorage: [{ name: "argfit.recorridoVisto", value: "1" }] },
+      ],
+    },
     ...(ejecutable ? { launchOptions: { executablePath: ejecutable } } : {}),
   },
   projects: [{ name: "chromium", use: { ...devices["Pixel 7"] } }],

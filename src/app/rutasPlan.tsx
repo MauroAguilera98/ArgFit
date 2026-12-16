@@ -1,3 +1,4 @@
+// REQ-F1-23 · TST-F1-109 · TASK-F1-17 · DES-F1-11
 // REQ-F4-37 · TST-F4-149 · TASK-D4-78
 // REQ-F6-02 · TST-F6-129 · TST-F6-130 · TASK-D3-19
 // REQ-F5-01 · REQ-F6-02 · TST-F5-134 · TASK-D3-18
@@ -51,6 +52,7 @@ import { pantalla } from "../features/estilos";
 import { claveBorrador } from "../features/plan/borradorRutina";
 import { ErrorEmpezar, TEXTO_SESION_HOY } from "../features/plan/errorEmpezar";
 import { Plan, type ServiciosPlan } from "../features/plan/Plan";
+import { RecorridoDelPlan } from "../features/recorrido/RecorridoDelPlan";
 import { Cargando } from "../ui/Cargando";
 import { DescargaConectada, estadoDescarga } from "./rutasDescarga";
 import { useHechosONulo } from "./useHechos";
@@ -265,7 +267,18 @@ function useTopesSegundos(
   return topes;
 }
 
-export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoInicio; avisos: ReactNode }) {
+export function PlanRuta({
+  base,
+  estado,
+  avisos,
+  recorrido = false,
+}: {
+  base: Base;
+  estado: EstadoInicio;
+  avisos: ReactNode;
+  /** REQ-F1-23: solo la ruta "/" de la app monta el recorrido de bienvenida; los tests de la pantalla no lo ven. */
+  recorrido?: boolean;
+}) {
   const d = useDatos(base);
   // REQ-F4-17: las sesiones hechas y planificadas de esta semana, con la regla de F8 (contarSemana).
   const hechos = useHechosONulo(base);
@@ -323,7 +336,7 @@ export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoI
     enDescarga: hechos == null ? false : estadoDescarga(hechos, Date.now()).enCurso,
     ...(topesSegundos === undefined ? {} : { topesSegundos }),
   };
-  return (
+  const plan = (
     <Plan
       avisos={avisos}
       descarga={hechos == null ? null : <DescargaConectada base={base} hechos={hechos} lugar="plan" />}
@@ -331,6 +344,16 @@ export function PlanRuta({ base, estado, avisos }: { base: Base; estado: EstadoI
       servicios={servicios}
       alAceptarNueva={(rutina, p, s) => aplicarPropuesta(rutina, p, perfil, bloqueados, s)}
     />
+  );
+  if (!recorrido) return plan;
+  return (
+    <>
+      {plan}
+      <RecorridoDelPlan
+        hayPlan={d.vigente !== null}
+        sesiones={hechos == null ? null : hechos.sesiones.length}
+      />
+    </>
   );
 }
 
