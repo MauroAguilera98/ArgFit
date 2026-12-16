@@ -1,10 +1,19 @@
 // REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-06 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-003 · TST-F1-005 · TST-F1-010 · TST-F1-011 · TST-F1-017 · TST-F1-019 · TST-F1-032 · TASK-F1-01 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · TST-F1-102 · TST-F1-104 · TASK-F1-15
+// REQ-F1-24 · TST-F1-115 · TST-F1-116 · TST-F1-117 · TST-F1-119 · TST-F1-121 · TASK-F1-18
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { APTITUD_EMBARAZO } from "../catalogo/aviso";
 import { faltaPreguntaEmbarazo, ultimaAptitud } from "../domain/aptitud";
 import { modoPrudenteActivo } from "../domain/progresion/zonas";
-import { MENSAJE_MINUTOS, puedeEntrenar, type RespuestaPerfil, validarRespuesta } from "../domain/puedeEntrenar";
+import {
+  faltaParaEntrenar,
+  MENSAJE_MINUTOS,
+  puedeEntrenar,
+  type RespuestaPerfil,
+  validarRespuesta,
+} from "../domain/puedeEntrenar";
+import { diaLogico, sumarDias } from "../domain/tiempo";
+import type { Sesion } from "../domain/tipos";
 import { type ArgFitDb, crearDb, leerGeneracion } from "./db";
 import { ErrorGeneracion } from "./escribir";
 import {
@@ -12,6 +21,7 @@ import {
   confirmarVistoBueno,
   guardarAptitud,
   guardarEdad,
+  leerAptitudVencida,
   leerEstadoInicio,
   marcarRecomendacionVista,
   responderPerfil,
@@ -419,5 +429,127 @@ describe("minutos por sesión a medida (REQ-F1-22, DES-F1-08)", () => {
     const e = await leerEstadoInicio(db);
     expect(e.perfil?.minutosPorSesion).toBe(0);
     expect(e.respondidas).toEqual([]);
+  });
+});
+
+describe("la aptitud vence: 8 semanas sin entrenar o un año (REQ-F1-24, TASK-F1-18)", () => {
+  /** El reloj fijo de los tests: miércoles 16/12/2026, 12:00 de Buenos Aires. */
+  const AHORA = Date.now();
+  const hace = (n: number) => AHORA - n * 86_400_000;
+  const diaDeHace = (n: number) => sumarDias(diaLogico(AHORA), -n);
+
+  async function conAptitud(fecha: number, respuestas = NO, id = "apt-vieja") {
+    await aceptarAviso(db, gen, "1", fecha);
+    await guardarEdad(db, gen, 30, fecha);
+    await guardarAptitud(db, gen, respuestas, fecha, id);
+  }
+  /** Una sesión como la deja la app; `n` días lógicos atrás. */
+  async function sesion(n: number, tipo: Sesion["tipo"] = "fuerza", estado: Sesion["estado"] = "completa") {
+    const d = diaDeHace(n);
+    const inicio = hace(n);
+    await db.sesiones.put({
+      id: `${tipo}-${d}-${estado}`,
+      tipo,
+      diaLogico: d,
+      inicio,
+      fin: estado === "en curso" ? null : inicio + 3_600_000,
+      creadaEn: inicio,
+      estado,
+      versionRutinaId: null,
+      diaDeRutina: null,
+      fotoPlan: [],
+      marcasHecho: [],
+      chequeoZonas: [],
+      cerradaSola: false,
+      cargadaDespues: false,
+    });
+  }
+  /** ¿Falta la aptitud para entrenar, con el vencimiento que leen las rutas? */
+  const pide = async () => {
+    const e = await leerEstadoInicio(db);
+    return faltaParaEntrenar(e.perfil, e.aptitudes, "1", await leerAptitudVencida(db)).includes("aptitud");
+  };
+
+  it("TST-F1-115 la última sesión de fuerza terminada hace 55 días no pide el cuestionario; hace 56, sí", async () => {
+    await conAptitud(hace(200));
+    await sesion(55);
+    expect(await leerAptitudVencida(db)).toBe(false);
+    expect(await pide()).toBe(false);
+    await db.sesiones.clear();
+    await sesion(56);
+    expect(await leerAptitudVencida(db)).toBe(true);
+    expect(await pide()).toBe(true);
+  });
+
+  it("TST-F1-115 solo cuenta la fuerza terminada: una movilidad de ayer o una fuerza que se carga después no la renuevan", async () => {
+    await conAptitud(hace(200));
+    await sesion(60);
+    await sesion(1, "movilidad");
+    await sesion(2, "fuerza", "cargando despues");
+    expect(await leerAptitudVencida(db)).toBe(true);
+    // Una incompleta (cerrada sola) sí es una sesión terminada, como para la progresión.
+    await sesion(3, "fuerza", "incompleta");
+    expect(await leerAptitudVencida(db)).toBe(false);
+  });
+
+  it("TST-F1-115 sin ninguna sesión se cuenta desde la respuesta: 55 días no, 56 sí", async () => {
+    await conAptitud(hace(55));
+    expect(await leerAptitudVencida(db)).toBe(false);
+    await guardarAptitud(db, gen, NO, hace(56), "apt-otra");
+    // La fila nueva queda última con la fecha 1 ms después de la anterior: sigue siendo de hace 55 días.
+    expect(await leerAptitudVencida(db)).toBe(false);
+    await db.aptitud.clear();
+    await guardarAptitud(db, gen, NO, hace(56), "apt-56");
+    expect(await leerAptitudVencida(db)).toBe(true);
+  });
+
+  it("TST-F1-116 entrenando seguido, una respuesta de hace 364 días no pide nada y una de hace 365, sí", async () => {
+    await conAptitud(hace(364));
+    await sesion(1);
+    expect(await leerAptitudVencida(db)).toBe(false);
+    await db.aptitud.clear();
+    await guardarAptitud(db, gen, NO, hace(365), "apt-365");
+    expect(await leerAptitudVencida(db)).toBe(true);
+    expect(await pide()).toBe(true);
+  });
+
+  it("TST-F1-117 responder de nuevo guarda una fila nueva con su fecha, conserva la anterior y deja entrenar; un sí prende el modo prudente", async () => {
+    await conAptitud(hace(400));
+    await sesion(3);
+    expect(await leerAptitudVencida(db)).toBe(true);
+    const SI = [false, false, true, false, false, false, false];
+    await guardarAptitud(db, gen, SI, AHORA, "apt-nueva");
+    const e = await leerEstadoInicio(db);
+    expect(e.aptitudes.map((a) => [a.id, a.fecha])).toEqual([
+      ["apt-vieja", hace(400)],
+      ["apt-nueva", AHORA],
+    ]);
+    expect(await leerAptitudVencida(db)).toBe(false);
+    expect(await pide()).toBe(false);
+    expect(faltaParaEntrenar(e.perfil, e.aptitudes, "1", await leerAptitudVencida(db))).not.toContain("aptitud");
+    expect(modoPrudenteActivo(e.aptitudes)).toBe(true);
+  });
+
+  it("TST-F1-119 con una sesión en curso (de fuerza o de movilidad) no se pide: una sesión empezada no se corta", async () => {
+    await conAptitud(hace(400));
+    await sesion(0, "fuerza", "en curso");
+    expect(await leerAptitudVencida(db)).toBe(false);
+    expect(await pide()).toBe(false);
+    await db.sesiones.clear();
+    await sesion(0, "movilidad", "en curso");
+    expect(await leerAptitudVencida(db)).toBe(false);
+    // Al terminarla, sí.
+    await db.sesiones.clear();
+    await sesion(0, "movilidad");
+    expect(await leerAptitudVencida(db)).toBe(true);
+  });
+
+  it("TST-F1-121 con el reloj atrasado cuenta la hora efectiva (meta.maxAhora), no la del dispositivo", async () => {
+    await conAptitud(hace(60));
+    await sesion(60);
+    // El dispositivo dice que es hace 10 días: con esa hora son 50 días y no vencería.
+    expect(await leerAptitudVencida(db, hace(10))).toBe(false);
+    await db.meta.put({ clave: "maxAhora", valor: AHORA });
+    expect(await leerAptitudVencida(db, hace(10))).toBe(true);
   });
 });
