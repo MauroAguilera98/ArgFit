@@ -291,7 +291,7 @@ describe("la descarga no hace perder la subida ganada (D149, REQ-F6-02, REQ-F6-1
       },
       { defs: [{ kg: 80, reps: 8, rir: 3 }], carga: 8000, texto: "no hiciste todas las series planificadas" },
       {
-        // [SUPUESTO D149] RIR sin anotar.
+        // D149 (Mauro, "Okey a todos"): RIR sin anotar.
         defs: [
           { kg: 80, reps: 8, rir: null },
           { kg: 80, reps: 8, rir: 3 },
@@ -300,7 +300,7 @@ describe("la descarga no hace perder la subida ganada (D149, REQ-F6-02, REQ-F6-1
         texto: "una serie no tiene el RIR anotado",
       },
       {
-        // [SUPUESTO D149] una sesión mala (RIR 0).
+        // D149 (Mauro, "Okey a todos"): una sesión mala (RIR 0).
         defs: [
           { kg: 80, reps: 8, rir: 0 },
           { kg: 80, reps: 8, rir: 3 },
@@ -309,7 +309,7 @@ describe("la descarga no hace perder la subida ganada (D149, REQ-F6-02, REQ-F6-1
         texto: "terminó con RIR 0 o debajo del mínimo del rango",
       },
       {
-        // [SUPUESTO D149] la descarga con otra carga: base de la descarga, sin la subida.
+        // D149 (Mauro, "Okey a todos"): la descarga con otra carga: base de la descarga, sin la subida.
         defs: iguales(2, { kg: 75, reps: 8, rir: 3 }),
         carga: 7500,
         texto: "usaste otra carga u otro rango",
