@@ -1,3 +1,4 @@
+// REQ-F6-05 · TST-F6-140 · TST-F6-141 · TST-F6-142 · TASK-D3-21
 // REQ-F6-05 · TST-F6-138 · TASK-D3-20
 // REQ-F6-02 · TST-F6-130 · TASK-D3-19
 // REQ-F5-27 · TST-F5-112 · TASK-F5-26
@@ -15,6 +16,7 @@ import { BIBLIOTECA, dosMancuernas, nombreDe, unilateral, zonasDeclaradas } from
 import { CLASES } from "../../catalogo/plantillas";
 import { ejercicioCarga, pasoDe } from "../../data/ajustes";
 import type { ArgFitDb } from "../../data/db";
+import { leerSeriesConZonaReciente } from "../../data/dolorZona";
 import type { EstadoInicio } from "../../data/inicio";
 import { leerDescargas } from "../../data/progreso";
 import { leerBloqueados, leerRutinaVigente } from "../../data/rutinas";
@@ -32,11 +34,10 @@ import {
 import { ejerciciosDeLaSemana, esSemanaDeDescarga } from "../../domain/descarga";
 import { alternativaPara } from "../../domain/disponible";
 import { mejorUnoRm } from "../../domain/marcaNueva";
-import { desbloqueosDe, zonasDolorRepetido } from "../../domain/progresion/dolor";
+import { desbloqueosDe } from "../../domain/progresion/dolor";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
 import { rangoDeLaFoto } from "../../domain/progresion/topeVigente";
 import {
-  DIAS_ESTRICTOS_DOLOR_ZONA,
   type DolorZona,
   modoPrudenteActivo,
   ZONA_OTRA,
@@ -44,14 +45,12 @@ import {
   zonasDolorVigentes,
 } from "../../domain/progresion/zonas";
 import { ejerciciosDeHoy } from "../../domain/rutinaPropia";
-import { diaLogico, semanaDe, sumarDias } from "../../domain/tiempo";
+import { semanaDe } from "../../domain/tiempo";
 import {
   type ContextoCarga,
-  type DiaLogico,
   type EjercicioBase,
   type EjercicioDeRutina,
   type EjercicioPlanificado,
-  ordenarSesiones,
   posicionYNumero,
   type Serie,
   type Sesion,
@@ -70,60 +69,18 @@ export type PlanDeEjercicio = EjercicioDeRutina;
 
 export type Entorno = { perfil: Perfil; aptitudes: EstadoInicio["aptitudes"] };
 
-/**
- * Las series de los últimos días con una zona de dolor anotada (D38), leídas por el índice de las sesiones recientes: de
- * ahí sale, sin guardar nada más, en qué zonas no declaradas dolió hace poco. Quedan unos días de más; el corte de 14 días
- * lo hace `zonasDolorVigentes`.
- */
-async function leerSeriesConZonaReciente(
-  db: ArgFitDb,
-  ahora: number,
-): Promise<{ conZona: Serie[]; repetidas: DolorZona[] }> {
-  const desde = sumarDias(diaLogico(ahora), -(DIAS_ESTRICTOS_DOLOR_ZONA + 2));
-  const recientes = await db.sesiones.where("diaLogico").aboveOrEqual(desde).toArray();
-  if (recientes.length === 0) return { conZona: [], repetidas: [] };
-  const series = await db.series
-    .where("sesionId")
-    .anyOf(recientes.map((x) => x.id))
-    .toArray();
-  // D145: la sesión terminada con series anterior a las de estos días, por si su par cae dentro de los 14 días. Solo hace
-  // falta si la primera sesión terminada con series de estos días tuvo dolor de 4 o más con una zona anotada.
-  const primera = ordenarSesiones(recientes).find(
-    (x) => (x.estado === "completa" || x.estado === "incompleta") && series.some((t) => t.sesionId === x.id),
-  );
-  const conZonaAlta = (t: Serie) => t.sesionId === primera?.id && t.zonaDolor !== null && t.dolor >= 4;
-  const anterior = series.some(conZonaAlta) ? await sesionAnteriorConSeries(db, desde) : null;
-  const repetidas = zonasDolorRepetido(
-    anterior === null ? recientes : [anterior.sesion, ...recientes],
-    anterior === null ? series : [...anterior.series, ...series],
-  );
-  return { conZona: series.filter((x) => x.zonaDolor !== null), repetidas };
-}
-
-/** D145: la última sesión terminada con al menos una serie de antes del día `desde`, con sus series (o `null`). */
-async function sesionAnteriorConSeries(
-  db: ArgFitDb,
-  desde: DiaLogico,
-): Promise<{ sesion: Sesion; series: Serie[] } | null> {
-  const previas = ordenarSesiones(await db.sesiones.where("diaLogico").below(desde).toArray()).reverse();
-  for (const sesion of previas) {
-    if (sesion.estado !== "completa" && sesion.estado !== "incompleta") continue;
-    const series = await db.series.where("sesionId").equals(sesion.id).toArray();
-    if (series.length > 0) return { sesion, series };
-  }
-  return null;
-}
-
 /** Lo liviano: plan, tests, bloqueos, ajustes y ejercicios propios. El historial (sesiones y series) se lee aparte. */
 export async function leerEntorno(db: ArgFitDb, ahora: number) {
-  const [tests, confirmaciones, propios, ajustes, bloqueados, vigente, zona, descargas] = await Promise.all([
+  // D145: los bloqueos y las confirmaciones también los usa el dolor repetido por zona (una sola lectura de cada tabla).
+  const leyendo = Promise.all([db.bloqueos.toArray(), db.confirmaciones.toArray()] as const);
+  const [tests, [, confirmaciones], propios, ajustes, bloqueados, vigente, zona, descargas] = await Promise.all([
     leerTests(db),
-    db.confirmaciones.toArray(),
+    leyendo,
     db.ejerciciosPropios.toArray(),
     db.ajustesEjercicio.toArray(),
     leerBloqueados(db),
     leerRutinaVigente(db),
-    leerSeriesConZonaReciente(db, ahora),
+    leerSeriesConZonaReciente(db, ahora, leyendo),
     leerDescargas(db),
   ]);
   const { conZona: recientes, repetidas } = zona;
@@ -137,7 +94,7 @@ export async function leerEntorno(db: ArgFitDb, ahora: number) {
     sesiones,
     series,
     recientes,
-    /** D145: zonas con dolor de 4 o más en 2 sesiones seguidas; se evitan 14 días (`adaptarDia`). */
+    /** D145: zonas con dolor de 4 o más en 2 sesiones seguidas; se evitan hasta desbloquear (`adaptarDia`). */
     repetidas,
     tests,
     confirmaciones,

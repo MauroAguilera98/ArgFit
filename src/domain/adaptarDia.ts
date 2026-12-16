@@ -1,3 +1,4 @@
+// REQ-F6-05 · TST-F6-137 · TST-F6-140 · TST-F6-141 · TASK-D3-21
 // REQ-F6-10 · REQ-F6-04 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TASK-F5-04 · TASK-D1-06 · REQ-F6-05 · TST-F6-137 · TASK-D3-20
 // Chequeo del día y sesión adaptada (DES-D3-04, PAR-46). Función pura: con 4 o más en una zona, la sesión deja afuera los
 // ejercicios de carga alta para esa zona (los cambia por su alternativa o, si no hay, salen) y suma movilidad suave filtrada
@@ -28,10 +29,11 @@ export type EntornoAdaptar = {
   /** Zonas no declaradas en las que dolió hace poco (D38): se evitan durante 14 días desde la serie. */
   zonasDolor?: readonly DolorZona[];
   /**
-   * D145: zonas con dolor de 4 o más en 2 sesiones seguidas (`zonasDolorRepetido`), declaradas o no. Mientras sigan dentro
-   * de los 14 días se evitan como una zona del chequeo con 4 o más, sin importar lo que se marque hoy.
+   * D145: zonas con dolor de 4 o más en 2 sesiones seguidas, declaradas o no, ya decididas por `zonasDolorSinDesbloquear`
+   * (rigen hasta desbloquear lo que bloqueó la seguidilla, "Hasta desbloquear"): acá no se cuentan días. Se evitan como una
+   * zona del chequeo con 4 o más, sin importar lo que se marque hoy.
    */
-  zonasDolorRepetido?: readonly DolorZona[];
+  zonasDolorRepetido?: readonly string[];
   /** Instante de hoy, para contar los 14 días. Sin él, todo dolor de `zonasDolor` cuenta como reciente (fail-closed). */
   ahora?: number;
 };
@@ -71,8 +73,9 @@ export function adaptarDia(
   const delDolor = entorno.zonasDolor ?? [];
   const vigentes = (lista: readonly DolorZona[]) =>
     entorno.ahora === undefined ? lista.map((d) => d.zona) : zonasDolorVigentes(lista, entorno.ahora);
-  // D145: las del dolor repetido en la misma zona se evitan también si están declaradas (sin mirar el chequeo de hoy).
-  const repetidas = vigentes(entorno.zonasDolorRepetido ?? []);
+  // D145: las del dolor repetido en la misma zona se evitan también si están declaradas (sin mirar el chequeo de hoy). Ya
+  // vienen decididas (hasta desbloquear): no se les cuentan días.
+  const repetidas = [...new Set(entorno.zonasDolorRepetido ?? [])];
   const extras = [...new Set([...vigentes(delDolor), ...repetidas])].filter((z) => !propias.includes(z));
   const declaradas = [...new Set([...propias, ...extras])];
   const zonasAEvitar = [
