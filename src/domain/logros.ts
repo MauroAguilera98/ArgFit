@@ -1,3 +1,4 @@
+// REQ-F9-14 · TST-F9-044 · TASK-D2-08
 // REQ-F10-06 · TST-F10-048 · TASK-D2-07
 // REQ-F11-01 · REQ-F11-02 · REQ-F11-03 · REQ-F11-04 · TST-F11-001 · TST-F11-002 · TST-F11-003 · TST-F11-004 · TST-F11-005 · TST-F11-006 · TST-F11-007 · TST-F11-008 · TASK-F11-01 · REQ-F3-02 · TST-F3-028 · TASK-F3-06
 // Logros (DES-F11-01): se calculan siempre desde los hechos, nunca se guardan. Todas las condiciones son "alguna vez pasó":
@@ -82,6 +83,15 @@ export const LOGROS: readonly Definicion[] = [
 const ORDEN_RANGO: readonly Rango[] = ["E", "D", "C", "B", "A", "S"];
 const ATRIBUTOS: readonly Atributo[] = ["fuerza", "movilidad", "postura", "resistencia", "disciplina"];
 const idRango = (a: Atributo, r: Rango) => `rango-${a}-${r}`;
+
+/**
+ * Los ids de todos los logros que existen: los fijos y uno por rango de cada atributo. El primer rango (E) nunca es un logro:
+ * `logrosDeRango` da uno solo cuando el rango sube. Acota `meta.logrosAvisados` al importar (REQ-F9-14).
+ */
+export const IDS_LOGROS: ReadonlySet<string> = new Set([
+  ...LOGROS.map((l) => l.id),
+  ...ATRIBUTOS.flatMap((a) => ORDEN_RANGO.slice(1).map((r) => idRango(a, r))),
+]);
 
 /** Título de un logro de rango (`rango-<atributo>-<rango>`). */
 export function tituloDeLogro(id: string): string {

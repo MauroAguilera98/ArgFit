@@ -1,3 +1,4 @@
+// REQ-F9-14 · TST-F9-044 · TST-F9-056 · TASK-D2-08
 // REQ-F5-27 · TST-F5-119 · TST-F5-120 · TASK-F5-25
 // REQ-F4-36 · TST-F4-139 · TASK-F4-30 · REQ-F1-03 · TST-F1-102 · TST-F1-104 · TASK-F1-15
 // REQ-F9-01 · REQ-F9-02 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-006 · TASK-D2-04 · REQ-F4-25 · TST-F4-082 · TASK-F4-13 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-068 · TASK-F1-08 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-057 · TASK-F1-07 · REQ-F6-17 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04
@@ -36,6 +37,8 @@ const clonarActual = (): ArchivoDatos => {
   return { ...a, esquema: ESQUEMA_ACTUAL, datos: migrarHasta(a.datos, a.esquema) };
 };
 const AHORA = new Date(2026, 11, 2, 15, 30).getTime();
+/** El aviso como lo guarda `aceptarAviso`: con un aviso que la app no escribe, el inicio se descarta y no hay cruces (TASK-D2-08). */
+const AVISO_ACEPTADO = { version: "1", fecha: AHORA - 86_400_000 };
 
 let db: ArgFitDb;
 let nombre: string;
@@ -559,7 +562,8 @@ describe("importar (DES-D2-04)", () => {
       (a) => {
         a.datos.inventada = [];
       },
-      { codigo: "ARGFIT-D2-FORMA", tabla: "inventada" },
+      // El nombre de la tabla es texto del archivo: el error no lo lleva (TASK-D2-08).
+      { codigo: "ARGFIT-D2-FORMA", tabla: "tabla desconocida" },
     ],
     [
       "un id repetido",
@@ -821,54 +825,6 @@ describe("importar (DES-D2-04)", () => {
       { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "equipo" },
     ],
     [
-      "el nivel vacío con la pregunta marcada como respondida",
-      (a) => {
-        (a.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: null, respondidas: ["experiencia"] } });
-        primera(a, "perfil").experiencia = "";
-      },
-      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "experiencia" },
-    ],
-    [
-      "el objetivo vacío con la pregunta marcada como respondida",
-      (a) => {
-        (a.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: null, respondidas: ["objetivo"] } });
-        primera(a, "perfil").objetivo = "";
-      },
-      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "objetivo" },
-    ],
-    [
-      "el lugar vacío con la pregunta marcada como respondida",
-      (a) => {
-        (a.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: null, respondidas: ["lugar"] } });
-        primera(a, "perfil").lugar = "";
-      },
-      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "lugar" },
-    ],
-    [
-      "las zonas sin responder con la pregunta marcada como respondida",
-      (a) => {
-        (a.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: null, respondidas: ["zonas"] } });
-        primera(a, "perfil").zonasSensibles = [];
-      },
-      { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "zonasSensibles" },
-    ],
-    [
-      "preguntas del perfil respondidas y ninguna fila de perfil",
-      (a) => {
-        (a.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: null, respondidas: ["experiencia"] } });
-        a.datos.perfil = [];
-      },
-      { codigo: "ARGFIT-D2-REFERENCIA", tabla: "meta", id: "inicio", campo: "respondidas" },
-    ],
-    [
-      "una sola pregunta del perfil respondida (unidades) y ninguna fila de perfil",
-      (a) => {
-        (a.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: null, respondidas: ["unidades"] } });
-        a.datos.perfil = [];
-      },
-      { codigo: "ARGFIT-D2-REFERENCIA", tabla: "meta", id: "inicio", campo: "respondidas" },
-    ],
-    [
       "minutos por sesión negativos",
       poner("perfil", "minutosPorSesion", -1),
       { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "minutosPorSesion" },
@@ -1028,7 +984,9 @@ describe("importar (DES-D2-04)", () => {
   it("TST-F9-003 acepta un perfil terminado: todas las preguntas respondidas y cada una con su valor", async () => {
     const archivo = clonar();
     const respondidas = ["objetivo", "experiencia", "lugar", "dias", "minutos", "sentado", "zonas", "sexo", "unidades"];
-    (archivo.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso: null, respondidas } });
+    // Con perfil, el aviso ya se aceptó (`aceptarAviso` va antes): un inicio sin aviso no lo escribe la app (TASK-D2-08).
+    const aviso = { version: "1", fecha: AHORA - 86_400_000 };
+    (archivo.datos.meta as unknown[]).push({ clave: "inicio", valor: { aviso, respondidas } });
     primera(archivo, "perfil").sexo = ""; // "sexo" respondida sin valor es válido: la pregunta se puede saltear
     await importarTexto(db, JSON.stringify(archivo));
     // El archivo es del esquema 1: la migración 2 marca "horario" porque ya respondió los días (DES-D2-08).
@@ -1370,7 +1328,10 @@ describe("importar (DES-D2-04)", () => {
         2: (datos) =>
           ({
             ...datos,
-            meta: [...(datos.meta ?? []), { clave: "inicio", valor: { aviso: null, respondidas: [] } }],
+            meta: [
+              ...(datos.meta ?? []),
+              { clave: "inicio", valor: { aviso: { version: "1", fecha: AHORA }, respondidas: [] } },
+            ],
           }) as DatosPorTabla,
       },
       validadores: { 1: validarFormaV1, 2: validarActualV1 },
@@ -1516,7 +1477,7 @@ describe("codo y muñeca, condiciones y horario al importar (REQ-F1-17, REQ-F1-1
   ])(
     "TST-F1-062 con el esquema 2 acepta las condiciones que la app puede escribir: %s",
     async (_t, condiciones, respondidas) => {
-      const a = conMeta(clonarActual(), "inicio", { aviso: null, respondidas });
+      const a = conMeta(clonarActual(), "inicio", { aviso: AVISO_ACEPTADO, respondidas });
       fila(a, "perfil").condiciones = condiciones;
       await importarTexto(db, JSON.stringify(a));
       expect((await db.perfil.get("yo"))?.condiciones).toEqual(condiciones);
@@ -1524,12 +1485,11 @@ describe("codo y muñeca, condiciones y horario al importar (REQ-F1-17, REQ-F1-1
   );
 
   it.each<[string, unknown, string[], string]>([
-    ["vacías con la pregunta respondida", [], ["condiciones"], "condiciones"],
     ["'ninguna' mezclada con una condición", ["ninguna", "hiperlaxitud"], [], "condiciones"],
     ["una condición que no está en la lista", ["asma"], [], "condiciones"],
     ["repetidas", ["hiperlaxitud", "hiperlaxitud"], [], "condiciones"],
   ])("TST-F1-063 con el esquema 2 rechaza condiciones %s", (_t, condiciones, respondidas, campo) => {
-    const a = conMeta(clonarActual(), "inicio", { aviso: null, respondidas });
+    const a = conMeta(clonarActual(), "inicio", { aviso: AVISO_ACEPTADO, respondidas });
     fila(a, "perfil").condiciones = condiciones;
     expect(() => prepararImportacion(JSON.stringify(a), { ahora: AHORA })).toThrow(
       expect.objectContaining({ codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo }),
@@ -1565,6 +1525,124 @@ describe("codo y muñeca, condiciones y horario al importar (REQ-F1-17, REQ-F1-1
       expect(await foto(db)).toEqual(antes);
     },
   );
+});
+
+describe("`meta.inicio` limpio por partes y los cruces con el perfil (REQ-F9-14, TASK-D2-08)", () => {
+  const perfil = (a: ArchivoDatos) => (a.datos.perfil ?? [])[0] as Record<string, unknown>;
+  /**
+   * El aviso aceptado a mitad del historial del fixture: Disciplina no cuenta las semanas anteriores al alta (PAR-29), así
+   * que sin esta fecha sus puntajes cambian.
+   */
+  const AVISO = { version: "1", fecha: new Date(2026, 8, 2, 10, 0).getTime() };
+  /** El fixture actual con este `meta.inicio`; por defecto, con `AVISO`. */
+  const conInicio = (respondidas: unknown, aviso: unknown = AVISO): ArchivoDatos => {
+    const a = clonarActual();
+    const valor = { aviso, respondidas, recomendacionVista: null };
+    a.datos.meta = [
+      ...(a.datos.meta as { clave: string }[]).filter((f) => f.clave !== "inicio"),
+      { clave: "inicio", valor },
+    ];
+    return a;
+  };
+  const preparar = (a: ArchivoDatos) => prepararImportacion(JSON.stringify(a), { ahora: AHORA });
+  const RESPONDIDAS = ["sexo", "objetivo", "experiencia", "lugar", "dias", "horario", "minutos", "sentado", "zonas"];
+  const disciplina = (d: DatosPorTabla) =>
+    (d.puntajesMedidos as { atributo: string; puntaje: number }[]).filter((f) => f.atributo === "disciplina");
+
+  it("TST-F9-044 un inicio con preguntas respondidas repetidas, inventadas o que no son preguntas conserva el aviso: las tablas, también los puntajes medidos, quedan como con el inicio limpio", () => {
+    const limpio = preparar(conInicio(RESPONDIDAS));
+    const sucias = ["sexo", "objetivo", "objetivo", "inventada", "experiencia", "seriesAproximacion", 3, null];
+    const sucio = preparar(conInicio([...sucias, ...RESPONDIDAS.slice(3), "sexo", "zonas"]));
+    expect(sucio.datos).toEqual(limpio.datos);
+    const inicio = (sucio.datos.meta as { clave: string; valor: unknown }[]).find((f) => f.clave === "inicio");
+    expect(inicio?.valor).toEqual({
+      aviso: AVISO,
+      respondidas: RESPONDIDAS,
+      recomendacionVista: null,
+    });
+    // Con la fecha de alta, Disciplina tiene puntaje; sin el aviso (el inicio descartado entero) contaría semanas de antes.
+    expect(disciplina(limpio.datos).length).toBeGreaterThan(0);
+    expect(disciplina(limpio.datos).some((f) => f.puntaje > 0)).toBe(true);
+    expect(disciplina(preparar(conInicio(RESPONDIDAS, null)).datos)).not.toEqual(disciplina(limpio.datos));
+  });
+
+  it("TST-F9-044 las preguntas respondidas se limpian contra el perfil después de sacar las repetidas y las inventadas", async () => {
+    const sinObjetivo = (a: ArchivoDatos) => {
+      perfil(a).objetivo = "";
+      return a;
+    };
+    // Una pregunta repetida o con una inventada al lado cuenta una vez: con su respuesta vacía se saca igual que sola y el
+    // archivo entra (TASK-D2-08); el aviso se conserva.
+    for (const respondidas of [["objetivo"], ["objetivo", "objetivo"], ["inventada", "objetivo", "objetivo"]]) {
+      const inicio = (
+        preparar(sinObjetivo(conInicio(respondidas))).datos.meta as { clave: string; valor: unknown }[]
+      ).find((f) => f.clave === "inicio");
+      expect(inicio?.valor, String(respondidas)).toEqual({ aviso: AVISO, respondidas: [], recomendacionVista: null });
+    }
+    // Con la respuesta, entra y la pregunta queda una vez.
+    await importarTexto(db, JSON.stringify(conInicio(["objetivo", "objetivo"])));
+    expect((await db.meta.get("inicio"))?.valor).toMatchObject({ respondidas: ["objetivo"] });
+    // Con un aviso que la app no escribe se descarta el inicio entero.
+    const otra = await abrir(`argfit-test-${crypto.randomUUID()}`);
+    bases.push(otra);
+    await importarTexto(otra, JSON.stringify(sinObjetivo(conInicio(["objetivo", "objetivo"], null))));
+    expect(await otra.meta.get("inicio")).toBeUndefined();
+    expect((await otra.perfil.get("yo"))?.objetivo).toBe("");
+    // Sin perfil, ninguna pregunta queda respondida, con aviso válido o no.
+    for (const aviso of [AVISO, { version: "2", fecha: AHORA }]) {
+      const sinPerfil = conInicio(["unidades", "unidades"], aviso);
+      sinPerfil.datos.perfil = [];
+      const meta = preparar(sinPerfil).datos.meta as { clave: string; valor: unknown }[];
+      expect(meta.find((f) => f.clave === "inicio")?.valor ?? null, JSON.stringify(aviso)).toEqual(
+        aviso === AVISO ? { aviso: AVISO, respondidas: [], recomendacionVista: null } : null,
+      );
+    }
+  });
+});
+
+describe("preguntas respondidas que el perfil no respalda (REQ-F9-14, TASK-D2-08)", () => {
+  const fila = (a: ArchivoDatos) => (a.datos.perfil ?? [])[0] as Record<string, unknown>;
+  const conInicio = (a: ArchivoDatos, respondidas: string[]): ArchivoDatos => {
+    a.datos.meta = [
+      ...(a.datos.meta as { clave: string }[]).filter((f) => f.clave !== "inicio"),
+      { clave: "inicio", valor: { aviso: AVISO_ACEPTADO, respondidas, recomendacionVista: null } },
+    ];
+    return a;
+  };
+  const OTRAS = ["sexo", "sentado"];
+
+  it.each<[string, string, (p: Record<string, unknown>) => void]>([
+    ["el nivel vacío", "experiencia", (p) => Object.assign(p, { experiencia: "", seriesAproximacion: false })],
+    ["el objetivo vacío", "objetivo", (p) => Object.assign(p, { objetivo: "" })],
+    ["el lugar vacío", "lugar", (p) => Object.assign(p, { lugar: "" })],
+    ["el equipo vacío en casa", "equipo", (p) => Object.assign(p, { lugar: "casa", equipo: [] })],
+    ["0 días por semana", "dias", (p) => Object.assign(p, { diasPorSemana: 0 })],
+    ["0 minutos por sesión", "minutos", (p) => Object.assign(p, { minutosPorSesion: 0 })],
+    ["las zonas sin responder", "zonas", (p) => Object.assign(p, { zonasSensibles: [] })],
+    ["las condiciones sin responder", "condiciones", (p) => Object.assign(p, { condiciones: [] })],
+  ])(
+    "TST-F9-056 una pregunta marcada como respondida con %s se saca del inicio, el archivo entra y el perfil queda igual",
+    async (_t, pregunta, vaciar) => {
+      const a = conInicio(clonarActual(), [...OTRAS, pregunta]);
+      vaciar(fila(a));
+      const perfilDelArchivo = structuredClone(fila(a));
+      await importarTexto(db, JSON.stringify(a));
+      expect((await db.meta.get("inicio"))?.valor).toEqual({
+        aviso: AVISO_ACEPTADO,
+        respondidas: OTRAS,
+        recomendacionVista: null,
+      });
+      expect(await db.perfil.get("yo")).toEqual(perfilDelArchivo);
+    },
+  );
+
+  it("TST-F9-056 sin fila de perfil, las preguntas respondidas se sacan y el archivo entra", async () => {
+    const a = conInicio(clonarActual(), ["experiencia", "unidades", "sexo"]);
+    a.datos.perfil = [];
+    await importarTexto(db, JSON.stringify(a));
+    expect(await db.perfil.count()).toBe(0);
+    expect((await db.meta.get("inicio"))?.valor).toMatchObject({ respondidas: [] });
+  });
 });
 
 describe("preferencia de series de aproximación en el respaldo (REQ-F1-16, DES-F1-05)", () => {

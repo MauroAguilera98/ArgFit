@@ -606,18 +606,30 @@ const dias = [
   { nombre: "Día A", ejercicios: ["EJ-001", "EJ-025", "EJ-039", "EJ-015", "EJ-060"].map(ejDia) },
   { nombre: "Día B", ejercicios: ["EJ-006", "EJ-026", "EJ-042", "EJ-018", "EJ-062"].map(ejDia) },
 ];
-/** Una rutina de 2 días con entrenamiento hoy y otro día de la semana. */
-async function conRutinaDeHoy() {
-  // El día de la rutina es el día lógico (PAR-55, corte a las 04:00), no el del calendario: entre las 00:00 y
-  // las 04:00 todavía es el día anterior.
+/**
+ * Los días de la semana de una rutina de 2 días con el primero (`hoyToca`) hoy y el otro el día lógico siguiente (el
+ * lunes, si hoy es domingo). Así hay sesión hoy y también después de que un test adelanta el reloj 13 h, que cae hoy o en el
+ * día lógico siguiente: el día es el lógico (PAR-55, corte a las 04:00), entre las 00:00 y las 04:00 todavía es el día
+ * anterior. La sesión de cada día sale de los días ordenados de lunes a domingo (`sesionesDeSemana`): el domingo es el
+ * último, así que con el domingo y el lunes los días de la rutina van al revés. No depende del día ni de la hora en que
+ * corre el test (TASK-D2-08: se probó con el reloj en cada día de la semana a las 02:00, 04:40, 14:50 y 16:00).
+ */
+function rutinaConHoy<T>(hoyToca: T, otro: T): { dias: T[]; diasSemana: number[] } {
   const referencia = new Date(Date.now() - HORA_DE_CORTE * 60 * 60_000);
   const hoy = referencia.getDay() === 0 ? 7 : referencia.getDay();
+  return hoy === 7
+    ? { dias: [otro, hoyToca], diasSemana: [1, 7] }
+    : { dias: [hoyToca, otro], diasSemana: [hoy, hoy + 1] };
+}
+
+/** Una rutina de 2 días con entrenamiento hoy (el día A) y otro día de la semana. */
+async function conRutinaDeHoy() {
+  const [a, b] = dias as [(typeof dias)[number], (typeof dias)[number]];
   await guardarRutina(db, base.generacion, {
     rutina: { id: "r1", nombre: "Mi rutina", origen: "propia" },
     versionId: "v1",
     planId: "p1",
-    dias,
-    diasSemana: [hoy, (hoy % 7) + 1],
+    ...rutinaConHoy(a, b),
     ahora: Date.now() - 10 * DIA_MS,
   });
 }
@@ -1627,17 +1639,14 @@ describe("calentamiento y vuelta a la calma según la foto del plan de la sesió
 
   /** Una rutina con el día de piernas hoy y el de empuje otro día. */
   async function rutinaDePiernasHoy() {
-    const referencia = new Date(Date.now() - HORA_DE_CORTE * 60 * 60_000);
-    const hoy = referencia.getDay() === 0 ? 7 : referencia.getDay();
     await guardarRutina(db, base.generacion, {
       rutina: { id: "r1", nombre: "Mi rutina", origen: "propia" },
       versionId: "v1",
       planId: "p1",
-      dias: [
+      ...rutinaConHoy(
         { nombre: "Piernas", ejercicios: PIERNAS.map(ejDia) },
         { nombre: "Empuje", ejercicios: EMPUJE.map(ejDia) },
-      ],
-      diasSemana: [hoy, (hoy % 7) + 1],
+      ),
       ahora: Date.now() - 10 * DIA_MS,
     });
   }
