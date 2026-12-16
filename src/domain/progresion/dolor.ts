@@ -1,3 +1,4 @@
+// REQ-F6-05 · TST-F6-137 · TST-F6-140 · TST-F6-141 · TST-F6-142 · TST-F6-143 · TST-F6-144 · TASK-D3-21
 // REQ-F6-05 · TST-F6-131 · TST-F6-132 · TST-F6-133 · TST-F6-134 · TST-F6-136 · TST-F6-137 · TASK-D3-20
 // REQ-F6-04 · REQ-F6-05 · TST-F6-010 · TST-F6-011 · TST-F6-012 · TST-F6-013 · TST-F6-014 · TST-F6-045 · TST-F6-046 · TST-F6-015 · TASK-D3-05 · TASK-D1-06
 // Dolor, bloqueos y desbloqueos (DES-D3-04). Funciones puras. El freno por patrón (sin subidas en las 2 sesiones
@@ -7,7 +8,7 @@ import type { Bloqueo, Confirmacion, Desbloqueo, EjercicioBase, Serie, Sesion } 
 import { ordenarSeries, ordenarSesiones } from "../tipos";
 import { dolorValido } from "../validacion";
 import { hayCorteDolor } from "./bajadas";
-import { type DolorZona, ZONA_OTRA, zonasDe } from "./zonas";
+import { type DolorZona, ZONA_OTRA, zonasDe, zonasDolorVigentes } from "./zonas";
 
 /** Tipo de la confirmación que desbloquea un ejercicio (PAR-35). [SUPUESTO] el nombre lo fija F6; acá se lee, no se crea. */
 export const CONFIRMACION_DESBLOQUEO = "desbloqueo";
@@ -121,27 +122,83 @@ function vecinaAltaEnZona(serie: Serie, sesiones: readonly Sesion[], series: rea
 }
 
 /**
- * D145: las zonas con dolor de 4 o más en 2 sesiones terminadas seguidas (entre las que tienen series), aunque sea en
- * ejercicios distintos, con la fecha de la última de esas series. Mientras sigan dentro de los 14 días
- * (`zonasDolorVigentes`, `[SUPUESTO D145]` el mismo plazo que D38) se evitan como las zonas del chequeo del día con 4 o
- * más: los ejercicios de carga alta para ellas no se proponen. Sin zona o con "otra zona" no cuentan. Sale de lo ya
- * guardado: no hay un dato nuevo que guardar.
+ * D145: una seguidilla de dolor por zona: 2 sesiones terminadas seguidas (entre las que tienen series) con dolor de 4 o más
+ * en la misma zona, aunque sea en ejercicios distintos.
  */
-export function zonasDolorRepetido(sesiones: readonly Sesion[], series: readonly Serie[]): DolorZona[] {
+export type SeguidillaZona = {
+  zona: string;
+  /** Ids de las series de las 2 sesiones con dolor de 4 o más en esa zona: su bloqueo, si lo tienen, lleva el mismo id. */
+  series: string[];
+  /** La hora de la última de esas series. */
+  fecha: number;
+};
+
+/**
+ * D145: las seguidillas por zona, una por cada par de sesiones terminadas seguidas (entre las que tienen series) con dolor
+ * de 4 o más en la misma zona. Sin zona o con "otra zona" no cuentan. Sale de lo ya guardado: no hay un dato nuevo que
+ * guardar.
+ */
+export function seguidillasPorZona(sesiones: readonly Sesion[], series: readonly Serie[]): SeguidillaZona[] {
   const lista = sesionesConSeries(sesiones, series).filter((x) => terminada(x.sesion));
-  const ultimas = new Map<string, number>();
+  const salida: SeguidillaZona[] = [];
   lista.forEach((x, j) => {
     const anterior = lista[j - 1];
     if (anterior === undefined) return;
     const deEsta = new Set(x.series.flatMap(zonasAltas));
-    const comunes = new Set(anterior.series.flatMap(zonasAltas).filter((z) => deEsta.has(z)));
-    for (const s of [...anterior.series, ...x.series]) {
-      for (const zona of zonasAltas(s).filter((z) => comunes.has(z))) {
-        ultimas.set(zona, Math.max(ultimas.get(zona) ?? s.confirmadaEn, s.confirmadaEn));
-      }
+    const comunes = [...new Set(anterior.series.flatMap(zonasAltas).filter((z) => deEsta.has(z)))].sort();
+    for (const zona of comunes) {
+      const delPar = [...anterior.series, ...x.series].filter((s) => zonasAltas(s).includes(zona));
+      salida.push({
+        zona,
+        series: delPar.map((s) => s.id),
+        fecha: Math.max(...delPar.map((s) => s.confirmadaEn)),
+      });
     }
   });
+  return salida;
+}
+
+/**
+ * D145: las zonas con dolor de 4 o más en 2 sesiones terminadas seguidas (entre las que tienen series), aunque sea en
+ * ejercicios distintos, con la fecha de la última de esas series. Cuánto se evitan lo decide `zonasDolorSinDesbloquear`.
+ */
+export function zonasDolorRepetido(sesiones: readonly Sesion[], series: readonly Serie[]): DolorZona[] {
+  const ultimas = new Map<string, number>();
+  for (const x of seguidillasPorZona(sesiones, series)) {
+    ultimas.set(x.zona, Math.max(ultimas.get(x.zona) ?? x.fecha, x.fecha));
+  }
   return [...ultimas].map(([zona, fecha]) => ({ zona, fecha })).sort((a, b) => (a.zona < b.zona ? -1 : 1));
+}
+
+/** El bloqueo lo levanta un desbloqueo de su ejercicio con fecha posterior (uno del mismo instante no alcanza). */
+const levantado = (b: Pick<Bloqueo, "ejercicioId" | "fecha">, desbloqueos: readonly Desbloqueo[]): boolean =>
+  desbloqueos.some((d) => d.ejercicioId === b.ejercicioId && d.fecha > b.fecha);
+
+/**
+ * D145, cuánto rige (Mauro, 2026-12-16: "Hasta desbloquear"): las zonas que la sesión del día evita por dolor repetido. Una
+ * seguidilla evita su zona mientras alguno de sus bloqueos (las filas de `bloqueos` con el id de una de sus series: el que
+ * escribió la seguidilla y, si hubo, el de un dolor de 7 o más de esas mismas series) no tenga un desbloqueo posterior de
+ * su ejercicio, sin plazo: es la comparación de `estadoEjercicio`, bloqueo por bloqueo. `[SUPUESTO D145]` con varios
+ * bloqueos, hasta desbloquearlos a todos; una seguidilla sin ningún bloqueo escrito (por ejemplo, de antes de D145) no
+ * tiene qué desbloquear y rige 14 días lógicos desde su última serie (`zonasDolorVigentes`, el plazo de D38), como antes.
+ * Una seguidilla nueva después de un desbloqueo escribe su propio bloqueo y vuelve a evitar la zona.
+ */
+export function zonasDolorSinDesbloquear(
+  seguidillas: readonly SeguidillaZona[],
+  bloqueos: readonly Pick<Bloqueo, "id" | "ejercicioId" | "fecha">[],
+  desbloqueos: readonly Desbloqueo[],
+  ahora: number,
+): string[] {
+  const zonas = new Set<string>();
+  for (const x of seguidillas) {
+    const propios = bloqueos.filter((b) => x.series.includes(b.id));
+    const rige =
+      propios.length === 0
+        ? zonasDolorVigentes([{ zona: x.zona, fecha: x.fecha }], ahora).length > 0
+        : propios.some((b) => !levantado(b, desbloqueos));
+    if (rige) zonas.add(x.zona);
+  }
+  return [...zonas].sort();
 }
 
 /** La serie recién confirmada: qué pasa con el ejercicio (PAR-34 y PAR-35). */
