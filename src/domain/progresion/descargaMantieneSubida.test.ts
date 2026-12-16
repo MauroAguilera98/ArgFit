@@ -196,7 +196,7 @@ describe("la descarga no hace perder la subida ganada (D149, REQ-F6-02, REQ-F6-1
 
   it("TST-F6-167 dolor en la descarga: la subida guardada se pierde", () => {
     const texto =
-      "80 kg: misma carga: en la semana de descarga hubo dolor que frena la subida (de 4 o más, o punzante) en este ejercicio o en su patrón, así que no se mantiene la subida de antes de la descarga.";
+      "80 kg: misma carga: hubo dolor que frena la subida (de 4 o más, punzante o que no se puede leer) en este ejercicio o en su patrón, en la descarga o justo antes, así que no se mantiene la subida de antes de la descarga.";
     const conDolor: Def[][] = [
       [
         { kg: 80, reps: 8, rir: 3, dolor: 4 },
@@ -234,6 +234,43 @@ describe("la descarga no hace perder la subida ganada (D149, REQ-F6-02, REQ-F6-1
       { kg: 40, reps: 8, rir: 3, ejercicioId: OTRO },
     ]);
     expect(sugerirCarga(kg, juntar(normalKg(), sinCorte, patron1, patron2), contexto(), DESPUES).carga).toBe(8250);
+    // Revisión crítica del PR #339: un corte del patrón en una sesión de la descarga SIN este ejercicio también la hace
+    // perder, aunque después haya dos descargas limpias del ejercicio y el freno de PAR-34 ya no esté.
+    const descSoloOtro = sesion(
+      "dOtro",
+      local(2026, 11, 17),
+      kg,
+      [{ kg: 40, reps: 8, rir: 3, dolor: 6, ejercicioId: OTRO }],
+      {
+        planificadas: 0,
+        descarga: true,
+      },
+    );
+    const desc2 = descargaKg(undefined, "desc2", local(2026, 11, 20));
+    const otroSinEj = sugerirCarga(kg, juntar(normalKg(), descSoloOtro, descargaKg(), desc2), contexto(), DESPUES);
+    expect(otroSinEj.carga).toBe(8000);
+    expect(otroSinEj.explicacion).toBe(texto);
+    // Y el freno por dolor que ya regía en la normal de antes (dolor 5 en una serie) no lo vencen las descargas limpias.
+    const normalConDolor = sesion("normal", NORMAL, kg, [
+      { kg: 80, reps: 10, rir: 2, dolor: 5 },
+      ...iguales(2, { kg: 80, reps: 10, rir: 2 }),
+    ]);
+    const frenoAntes = sugerirCarga(kg, juntar(normalConDolor, descargaKg(), desc2), contexto(), DESPUES);
+    expect(frenoAntes.carga).toBe(8000);
+    expect(frenoAntes.explicacion).toBe(texto);
+    // Igual con un corte en otro ejercicio del patrón justo antes de la normal.
+    const corteAntes = sesion(
+      "cAntes",
+      local(2026, 11, 14),
+      kg,
+      [{ kg: 40, reps: 8, rir: 3, dolor: 6, ejercicioId: OTRO }],
+      {
+        planificadas: 0,
+      },
+    );
+    const frenoPrevio = sugerirCarga(kg, juntar(corteAntes, normalKg(), descargaKg()), contexto(), DESPUES);
+    expect(frenoPrevio.carga).toBe(8000);
+    expect(frenoPrevio.explicacion).toBe(texto);
     // Por segundos: dolor 4 en la descarga deja 45 s; la cota tampoco pasa de 45.
     const normal = sesion("n", NORMAL, seg, iguales(3, { seg: 45 }));
     const desc4 = sesion("d", DESCARGA, seg, [{ seg: 45, dolor: 4 }, { seg: 45 }], { descarga: true });

@@ -636,6 +636,9 @@ function subidaTrasDescarga(e: {
   propiasDeSesion: ReadonlyMap<string, readonly Serie[]>;
   validasIds: ReadonlySet<string>;
   cortePatron: (sesionId: string) => boolean;
+  /** Dolor del patrón alrededor de la descarga: un corte en cualquier sesión del patrón posterior a la `decisora`, con o sin
+   * el ejercicio, o el freno por dolor (PAR-34) que ya regía en la `decisora`. */
+  dolorAlrededor: (decisora: Sesion) => boolean;
   dosMalasEn: (lista: readonly RegistroEjercicio[]) => boolean;
   contexto: ContextoCarga;
   rirExigido: number;
@@ -664,6 +667,9 @@ function subidaTrasDescarga(e: {
     motivoMasPesada(ejercicio, decisora, rango.max, e.rirExigido) === "sube";
   if (!habilita) return null;
   const perdida = (motivo: MotivoPerdida): TrasDescarga => ({ perdida: motivo });
+  // Revisión crítica del PR #339: un corte del patrón en una sesión de la descarga sin este ejercicio, o un freno por
+  // dolor que ya regía en la `decisora`, también hacen perder la subida (si no, las descargas limpias vencían el freno).
+  if (e.dolorAlrededor(decisora.sesion)) return perdida("dolor");
   if (e.contexto.rutina !== null && e.contexto.rutina.creadaEn > decisora.sesion.inicio) return perdida("rutina");
   if (e.dosMalasEn(regs.slice(0, k + 1))) return perdida("bajada");
   if (e.contexto.desbloqueos.some((d) => d.ejercicioId === id && d.fecha > decisora.sesion.inicio))
@@ -707,7 +713,7 @@ function textoPerdida(motivo: MotivoPerdida, cargaTxt: string, misma: string): s
   const fin = "así que no se mantiene la subida de antes de la descarga.";
   switch (motivo) {
     case "dolor":
-      return `${cargaTxt}${misma}: en la semana de descarga hubo dolor que frena la subida (de 4 o más, o punzante) en este ejercicio o en su patrón, ${fin}`;
+      return `${cargaTxt}${misma}: hubo dolor que frena la subida (de 4 o más, punzante o que no se puede leer) en este ejercicio o en su patrón, en la descarga o justo antes, ${fin}`;
     case "incompleta":
       return `${cargaTxt}${misma}: en la semana de descarga no hiciste todas las series planificadas de este ejercicio, ${fin}`;
     case "invalida":
@@ -1010,6 +1016,9 @@ function calcular(
     propiasDeSesion,
     validasIds,
     cortePatron: (id) => cortesPorSesion.has(id),
+    dolorAlrededor: (d) =>
+      porSesion.some((x) => compararSesiones(x.sesion, d) > 0 && x.series.some(hayCorteDolor)) ||
+      frenoPorDolor(terminadasP.filter((x) => compararSesiones(x.sesion, d) <= 0)),
     dosMalasEn,
     contexto,
     rirExigido: topes.rir,
