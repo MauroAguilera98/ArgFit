@@ -1,3 +1,4 @@
+// REQ-F6-05 · TST-F6-145 · TST-F6-146 · TST-F6-147 · TST-F6-148 · TST-F6-149 · TASK-D3-21
 // REQ-F6-05 · TST-F6-137 · TST-F6-140 · TST-F6-141 · TST-F6-142 · TST-F6-143 · TST-F6-144 · TASK-D3-21
 // REQ-F6-05 · TST-F6-131 · TST-F6-132 · TST-F6-133 · TST-F6-134 · TST-F6-136 · TST-F6-137 · TASK-D3-20
 // D145 (Mauro: "Por zona"): dolor de 4 o más en la misma zona en 2 sesiones seguidas, aunque sea en ejercicios distintos,
@@ -9,7 +10,17 @@ import { BIBLIOTECA } from "../../catalogo/biblioteca";
 import { adaptarDia } from "../adaptarDia";
 import { diaLogico } from "../tiempo";
 import type { Bloqueo, Desbloqueo, EjercicioDeRutina, Serie, Sesion } from "../tipos";
-import { reaccionDolor, seguidillasPorZona, zonasDolorRepetido, zonasDolorSinDesbloquear } from "./dolor";
+import {
+  CONFIRMACION_RECORDATORIO_DOLOR_ZONA,
+  DIAS_RECORDATORIO_DOLOR_ZONA,
+  idRecordatorioDolorZona,
+  marcaRecordatorio,
+  reaccionDolor,
+  recordatoriosDolorZona,
+  seguidillasPorZona,
+  zonasDolorRepetido,
+  zonasDolorSinDesbloquear,
+} from "./dolor";
 import { ZONA_CODO_MUNECA_ANTERIOR, ZONA_OTRA } from "./zonas";
 
 const local = (a: number, m: number, d: number, h = 12) => new Date(a, m - 1, d, h, 0).getTime();
@@ -435,5 +446,114 @@ describe('D145, "Hasta desbloquear": la zona se evita hasta desbloquear lo que b
     expect(zonasDolorSinDesbloquear(seguidillas, [], [], AHORA + dia)).toEqual([]);
     // Con el reloj atrasado (la serie queda en el futuro) sigue a evitar.
     expect(zonasDolorSinDesbloquear(seguidillas, [], [], hace(30))).toEqual(["rodilla"]);
+  });
+});
+
+describe("recordatorio cada 7 días de la zona evitada (D145: 'Pero que cada 7 dias avise')", () => {
+  // La segunda sesión con rodilla 5 es el lunes 2 de noviembre al mediodía; el bloqueo de la estocada, un minuto después.
+  const T0 = local(2026, 11, 2);
+  const BULGARA = "EJ-007";
+  const enDia = (n: number, h = 12) => local(2026, 11, 2 + n, h);
+  function escenario(ejercicios: string[] = [ESTOCADA]) {
+    const antes = sesion("antes", T0 - 2 * dia, [{ ejercicio: SENTADILLA, dolor: 5, zona: "rodilla" }]);
+    const despues = sesion(
+      "despues",
+      T0,
+      ejercicios.map((ejercicio) => ({ ejercicio, dolor: 5, zona: "rodilla" })),
+    );
+    const h = juntar(antes, despues);
+    const bloqueos: Bloqueo[] = despues.series.map((s) => ({
+      id: s.id,
+      ejercicioId: s.ejercicioId,
+      fecha: s.confirmadaEn + 60_000,
+    }));
+    return { seguidillas: seguidillasPorZona(h.sesiones, h.series), bloqueos };
+  }
+  const visto = (id: string, fecha: number) => ({ id, tipo: CONFIRMACION_RECORDATORIO_DOLOR_ZONA, fecha });
+
+  it("TST-F6-145 no hay recordatorio antes del día 7; el día 7 (desde las 04:00) recuerda la rodilla y nombra la estocada", () => {
+    const { seguidillas, bloqueos } = escenario();
+    for (const ahora of [enDia(0), enDia(3), enDia(6), enDia(6, 23), enDia(7, 3)]) {
+      expect(recordatoriosDolorZona(seguidillas, bloqueos, [], [], ahora)).toEqual([]);
+    }
+    const desde = bloqueos[0]?.fecha ?? 0;
+    expect(recordatoriosDolorZona(seguidillas, bloqueos, [], [], enDia(7, 5))).toEqual([
+      { id: idRecordatorioDolorZona("rodilla", desde), zona: "rodilla", desde, ejercicios: [ESTOCADA], marca: 1 },
+    ]);
+    expect(DIAS_RECORDATORIO_DOLOR_ZONA).toBe(7);
+  });
+
+  it("TST-F6-146 visto el día 7, no vuelve hasta el día 14; el día 14 vuelve y, visto, espera al 21", () => {
+    const { seguidillas, bloqueos } = escenario();
+    const [r] = recordatoriosDolorZona(seguidillas, bloqueos, [], [], enDia(7));
+    if (r === undefined) throw new Error("sin recordatorio el día 7");
+    const vistos = [visto(r.id, enDia(7))];
+    for (const ahora of [enDia(7, 20), enDia(10), enDia(13, 23)]) {
+      expect(recordatoriosDolorZona(seguidillas, bloqueos, [], vistos, ahora)).toEqual([]);
+    }
+    expect(recordatoriosDolorZona(seguidillas, bloqueos, [], vistos, enDia(14))).toMatchObject([{ marca: 2 }]);
+    const otraVez = [visto(r.id, enDia(14))];
+    expect(recordatoriosDolorZona(seguidillas, bloqueos, [], otraVez, enDia(20))).toEqual([]);
+    expect(recordatoriosDolorZona(seguidillas, bloqueos, [], otraVez, enDia(21))).toMatchObject([{ marca: 3 }]);
+    // Sin marcarlo visto sigue a la vista todos los días de esa marca.
+    expect(recordatoriosDolorZona(seguidillas, bloqueos, [], [], enDia(9))).toMatchObject([{ marca: 1 }]);
+    // Una fila vista de otra zona, de otro "desde" o de otro tipo no lo marca visto.
+    const ajenas = [
+      visto(idRecordatorioDolorZona("lumbar", r.desde), enDia(9)),
+      visto(idRecordatorioDolorZona("rodilla", r.desde + 1), enDia(9)),
+      { id: r.id, tipo: "desbloqueo", fecha: enDia(9) },
+    ];
+    expect(recordatoriosDolorZona(seguidillas, bloqueos, [], ajenas, enDia(9))).toMatchObject([{ marca: 1 }]);
+  });
+
+  it("TST-F6-147 con todo desbloqueado no hay recordatorio; con uno de dos, sigue y nombra solo el que falta", () => {
+    const { seguidillas, bloqueos } = escenario([ESTOCADA, BULGARA]);
+    expect(recordatoriosDolorZona(seguidillas, bloqueos, [], [], enDia(7))).toMatchObject([
+      { ejercicios: [ESTOCADA, BULGARA] },
+    ]);
+    const uno: Desbloqueo[] = [{ ejercicioId: ESTOCADA, fecha: enDia(5) }];
+    expect(recordatoriosDolorZona(seguidillas, bloqueos, uno, [], enDia(7))).toMatchObject([
+      { zona: "rodilla", ejercicios: [BULGARA], marca: 1 },
+    ]);
+    const ambos: Desbloqueo[] = [...uno, { ejercicioId: BULGARA, fecha: enDia(8) }];
+    for (const ahora of [enDia(7), enDia(14), enDia(21), enDia(70)]) {
+      expect(recordatoriosDolorZona(seguidillas, bloqueos, ambos, [], ahora)).toEqual([]);
+    }
+  });
+
+  it("TST-F6-148 [SUPUESTO D145] una seguidilla sin bloqueo se recuerda los días 7 y 14 sin nombrar ejercicios, y desde el 15 no", () => {
+    const { seguidillas } = escenario();
+    // Sin bloqueo, cuenta desde la última serie de la seguidilla.
+    const ultima = seguidillas[0]?.fecha ?? 0;
+    expect(recordatoriosDolorZona(seguidillas, [], [], [], enDia(6))).toEqual([]);
+    expect(recordatoriosDolorZona(seguidillas, [], [], [], enDia(7))).toEqual([
+      {
+        id: idRecordatorioDolorZona("rodilla", ultima),
+        zona: "rodilla",
+        desde: ultima,
+        ejercicios: [],
+        marca: 1,
+      },
+    ]);
+    expect(recordatoriosDolorZona(seguidillas, [], [], [], enDia(14))).toMatchObject([{ marca: 2 }]);
+    for (const ahora of [enDia(15), enDia(21), enDia(28)]) {
+      expect(recordatoriosDolorZona(seguidillas, [], [], [], ahora)).toEqual([]);
+    }
+  });
+
+  it("TST-F6-149 con el reloj atrasado lo ya visto no reaparece, y con el reloj antes del bloqueo no hay recordatorio", () => {
+    const { seguidillas, bloqueos } = escenario();
+    const [r] = recordatoriosDolorZona(seguidillas, bloqueos, [], [], enDia(14));
+    if (r === undefined) throw new Error("sin recordatorio el día 14");
+    const vistos = [visto(r.id, enDia(14))];
+    for (const ahora of [enDia(13), enDia(9), enDia(7), enDia(3)]) {
+      expect(recordatoriosDolorZona(seguidillas, bloqueos, [], vistos, ahora)).toEqual([]);
+    }
+    // Visto con el reloj adelantado (día 30): no vuelve hasta la marca siguiente a la de ese día (el 35).
+    const adelantado = [visto(r.id, enDia(30))];
+    expect(recordatoriosDolorZona(seguidillas, bloqueos, [], adelantado, enDia(21))).toEqual([]);
+    expect(recordatoriosDolorZona(seguidillas, bloqueos, [], adelantado, enDia(35))).toMatchObject([{ marca: 5 }]);
+    expect(recordatoriosDolorZona(seguidillas, bloqueos, [], [], T0 - 3 * dia)).toEqual([]);
+    expect(marcaRecordatorio(enDia(0), T0 - 30 * dia)).toBe(0);
   });
 });

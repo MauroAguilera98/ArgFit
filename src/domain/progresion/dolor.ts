@@ -1,9 +1,11 @@
+// REQ-F6-05 · TST-F6-145 · TST-F6-146 · TST-F6-147 · TST-F6-148 · TST-F6-149 · TASK-D3-21
 // REQ-F6-05 · TST-F6-137 · TST-F6-140 · TST-F6-141 · TST-F6-142 · TST-F6-143 · TST-F6-144 · TASK-D3-21
 // REQ-F6-05 · TST-F6-131 · TST-F6-132 · TST-F6-133 · TST-F6-134 · TST-F6-136 · TST-F6-137 · TASK-D3-20
 // REQ-F6-04 · REQ-F6-05 · TST-F6-010 · TST-F6-011 · TST-F6-012 · TST-F6-013 · TST-F6-014 · TST-F6-045 · TST-F6-046 · TST-F6-015 · TASK-D3-05 · TASK-D1-06
 // Dolor, bloqueos y desbloqueos (DES-D3-04). Funciones puras. El freno por patrón (sin subidas en las 2 sesiones
 // siguientes) vive en `bajadas.ts` / `sugerirCarga.ts` y se reutiliza: acá solo se decide qué pasa con el ejercicio.
 import { alternativaPara, type PerfilDisponible } from "../disponible";
+import { diaLogico, diasEntre } from "../tiempo";
 import type { Bloqueo, Confirmacion, Desbloqueo, EjercicioBase, Serie, Sesion } from "../tipos";
 import { ordenarSeries, ordenarSesiones } from "../tipos";
 import { dolorValido } from "../validacion";
@@ -190,15 +192,89 @@ export function zonasDolorSinDesbloquear(
   ahora: number,
 ): string[] {
   const zonas = new Set<string>();
-  for (const x of seguidillas) {
-    const propios = bloqueos.filter((b) => x.series.includes(b.id));
-    const rige =
-      propios.length === 0
-        ? zonasDolorVigentes([{ zona: x.zona, fecha: x.fecha }], ahora).length > 0
-        : propios.some((b) => !levantado(b, desbloqueos));
-    if (rige) zonas.add(x.zona);
-  }
+  for (const x of seguidillas) if (rigeSeguidilla(x, bloqueos, desbloqueos, ahora)) zonas.add(x.zona);
   return [...zonas].sort();
+}
+
+/** D145: si la seguidilla sigue evitando su zona (la regla de `zonasDolorSinDesbloquear`, seguidilla por seguidilla). */
+function rigeSeguidilla(
+  x: SeguidillaZona,
+  bloqueos: readonly Pick<Bloqueo, "id" | "ejercicioId" | "fecha">[],
+  desbloqueos: readonly Desbloqueo[],
+  ahora: number,
+): boolean {
+  const propios = bloqueos.filter((b) => x.series.includes(b.id));
+  return propios.length === 0
+    ? zonasDolorVigentes([{ zona: x.zona, fecha: x.fecha }], ahora).length > 0
+    : propios.some((b) => !levantado(b, desbloqueos));
+}
+
+/** D145, "Pero que cada 7 dias avise" (Mauro, 2026-12-16): cada cuántos días lógicos se recuerda la zona evitada. */
+export const DIAS_RECORDATORIO_DOLOR_ZONA = 7;
+/** Tipo de la confirmación que marca visto el recordatorio de una zona evitada por dolor repetido (sin esquema nuevo). */
+export const CONFIRMACION_RECORDATORIO_DOLOR_ZONA = "recordatorio-dolor-zona";
+
+/** D145: el recordatorio de una zona que la sesión del día evita por dolor repetido. */
+export type RecordatorioDolorZona = {
+  /** Id determinista de su fila en `confirmaciones` (tipo `recordatorio-dolor-zona`): zona y desde cuándo se evita. */
+  id: string;
+  zona: string;
+  /** Desde cuándo se evita: el bloqueo más nuevo de la seguidilla (sin bloqueo, su última serie). */
+  desde: number;
+  /** Los ejercicios que bloqueó y siguen sin desbloquear, del bloqueo más viejo al más nuevo. Vacía: vence sola. */
+  ejercicios: string[];
+  /** La marca de 7 días que toca: 1 desde el día 7, 2 desde el día 14… */
+  marca: number;
+};
+
+/** El id de la fila que marca visto el recordatorio de esa zona evitada desde `desde`. */
+export const idRecordatorioDolorZona = (zona: string, desde: number): string =>
+  `${CONFIRMACION_RECORDATORIO_DOLOR_ZONA}:${zona}:${desde}`;
+
+/** Cuántas marcas de 7 días lógicos pasaron desde `desde` (0 antes del día 7; con el reloj antes de `desde`, 0). */
+export function marcaRecordatorio(desde: number, ahora: number): number {
+  return Math.max(0, Math.floor(diasEntre(diaLogico(desde), diaLogico(ahora)) / DIAS_RECORDATORIO_DOLOR_ZONA));
+}
+
+/**
+ * D145, "Pero que cada 7 dias avise" (Mauro, 2026-12-16): mientras una zona se evita por dolor repetido
+ * (`zonasDolorSinDesbloquear`), se recuerda a los 7 días lógicos de empezar a evitarla y después cada 7 (día 7, 14, 21…;
+ * el día del bloqueo ya lo dice la tarjeta del corte). Uno marcado visto (su fila en `confirmaciones`, con la hora
+ * efectiva de "Entendido") no vuelve hasta la marca siguiente a la que tenía al marcarlo: con el reloj atrasado la marca
+ * de ahora no pasa la vista y no reaparece. Con varias seguidillas que evitan la misma zona, cuenta desde la más vieja de
+ * las que rigen. Una zona que ya no se evita (todo desbloqueado, o pasados los 14 días de una seguidilla sin bloqueo) no
+ * tiene recordatorio.
+ */
+export function recordatoriosDolorZona(
+  seguidillas: readonly SeguidillaZona[],
+  bloqueos: readonly Pick<Bloqueo, "id" | "ejercicioId" | "fecha">[],
+  desbloqueos: readonly Desbloqueo[],
+  vistos: readonly Pick<Confirmacion, "id" | "tipo" | "fecha">[],
+  ahora: number,
+): RecordatorioDolorZona[] {
+  const porZona = new Map<string, { desde: number; bloqueos: Pick<Bloqueo, "ejercicioId" | "fecha">[] }>();
+  for (const x of seguidillas) {
+    if (!rigeSeguidilla(x, bloqueos, desbloqueos, ahora)) continue;
+    const propios = bloqueos.filter((b) => x.series.includes(b.id));
+    const desde = Math.max(x.fecha, ...propios.map((b) => b.fecha));
+    const previo = porZona.get(x.zona);
+    const pendientes = propios.filter((b) => !levantado(b, desbloqueos));
+    porZona.set(x.zona, {
+      desde: Math.min(previo?.desde ?? desde, desde),
+      bloqueos: [...(previo?.bloqueos ?? []), ...pendientes],
+    });
+  }
+  const salida: RecordatorioDolorZona[] = [];
+  for (const [zona, { desde, bloqueos: pendientes }] of [...porZona].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    const marca = marcaRecordatorio(desde, ahora);
+    if (marca < 1) continue;
+    const id = idRecordatorioDolorZona(zona, desde);
+    const visto = vistos.find((c) => c.id === id && c.tipo === CONFIRMACION_RECORDATORIO_DOLOR_ZONA);
+    if (visto !== undefined && marcaRecordatorio(desde, visto.fecha) >= marca) continue;
+    const ejercicios = [...new Set([...pendientes].sort((a, b) => a.fecha - b.fecha).map((b) => b.ejercicioId))];
+    salida.push({ id, zona, desde, ejercicios, marca });
+  }
+  return salida;
 }
 
 /** La serie recién confirmada: qué pasa con el ejercicio (PAR-34 y PAR-35). */

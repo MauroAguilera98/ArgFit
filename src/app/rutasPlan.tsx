@@ -1,3 +1,4 @@
+// REQ-F6-05 · TST-F6-150 · TASK-D3-21
 // REQ-F1-23 · TST-F1-109 · TASK-F1-17 · DES-F1-11
 // REQ-F4-37 · TST-F4-149 · TASK-D4-78
 // REQ-F6-02 · TST-F6-129 · TST-F6-130 · TASK-D3-19
@@ -11,8 +12,10 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { useHistoryState } from "wouter/use-browser-location";
+import { nombreDe } from "../catalogo/biblioteca";
 import { type IdTipo, TIPOS, tipoPorId } from "../catalogo/plantillas";
 import type { ArgFitDb } from "../data/db";
+import { leerRecordatoriosDolorZona, marcarRecordatorioDolorZonaVisto } from "../data/dolorZona";
 import type { EstadoInicio } from "../data/inicio";
 import type { Hechos } from "../data/progreso";
 import {
@@ -52,6 +55,7 @@ import { pantalla } from "../features/estilos";
 import { claveBorrador } from "../features/plan/borradorRutina";
 import { ErrorEmpezar, TEXTO_SESION_HOY } from "../features/plan/errorEmpezar";
 import { Plan, type ServiciosPlan } from "../features/plan/Plan";
+import { RecordatorioDolorZona } from "../features/plan/RecordatorioDolorZona";
 import { RecorridoDelPlan } from "../features/recorrido/RecorridoDelPlan";
 import { Cargando } from "../ui/Cargando";
 import { DescargaConectada, estadoDescarga } from "./rutasDescarga";
@@ -338,7 +342,12 @@ export function PlanRuta({
   };
   const plan = (
     <Plan
-      avisos={avisos}
+      avisos={
+        <>
+          {avisos}
+          <RecordatoriosDolorZona base={base} propios={d.propios} />
+        </>
+      }
       descarga={hechos == null ? null : <DescargaConectada base={base} hechos={hechos} lugar="plan" />}
       datos={datos}
       servicios={servicios}
@@ -350,6 +359,44 @@ export function PlanRuta({
     <>
       {plan}
       <RecorridoDelPlan hayPlan={d.vigente !== null} sesiones={hechos == null ? null : hechos.sesiones.length} />
+    </>
+  );
+}
+
+/**
+ * D145, "Pero que cada 7 dias avise": en el inicio, el recordatorio de cada zona que la sesión del día sigue evitando por el
+ * dolor repetido (día 7, 14, 21… desde que se evita). Se lee un momento después de abrir, como las misiones de hoy: no
+ * compite con lo primero que se ve (DES-D1-06). "Entendido" lo marca visto hasta la marca siguiente.
+ */
+function RecordatoriosDolorZona({ base, propios }: { base: Base; propios: readonly EjercicioPropio[] }) {
+  const [listo, setListo] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setListo(true), 1000);
+    return () => clearTimeout(t);
+  }, []);
+  const recordatorios = useLiveQuery(
+    () => (listo ? leerRecordatoriosDolorZona(base.db).catch(() => []) : []),
+    [base.db, listo],
+  );
+  if (recordatorios === undefined || recordatorios.length === 0) return null;
+  return (
+    <>
+      {recordatorios.map((r) => (
+        <RecordatorioDolorZona
+          key={r.id}
+          recordatorio={{
+            id: r.id,
+            zona: r.zona,
+            ejercicios: r.ejercicios.map((id) => nombreDe(id, propios) ?? "un ejercicio"),
+          }}
+          alEntendido={() =>
+            void (async () =>
+              marcarRecordatorioDolorZonaVisto(base.db, base.generacion, r, await ahoraEfectiva(base.db)))().catch(
+              () => undefined,
+            )
+          }
+        />
+      ))}
     </>
   );
 }

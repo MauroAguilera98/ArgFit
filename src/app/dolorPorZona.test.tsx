@@ -1,3 +1,4 @@
+// REQ-F6-05 · TST-F6-150 · TASK-D3-21
 // REQ-F6-05 · TST-F6-137 · TST-F6-140 · TST-F6-141 · TST-F6-142 · TASK-D3-21
 // REQ-F6-05 · TST-F6-135 · TST-F6-137 · TST-F6-138 · TST-F6-139 · TASK-D3-20
 // D145: la zona del dolor se anota después de confirmar la serie, así que el cruce por zona se vuelve a mirar al anotarla
@@ -6,17 +7,20 @@
 // desbloquear lo que bloqueó la seguidilla (Mauro, 2026-12-16: "Hasta desbloquear", TASK-D3-21).
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
+import { leerRecordatoriosDolorZona, marcarRecordatorioDolorZonaVisto } from "../data/dolorZona";
 import type { EstadoInicio } from "../data/inicio";
 import { desbloquearEjercicio, guardarRutina, leerBloqueados } from "../data/rutinas";
 import { asignarZonaDolor, type Contexto, guardarSerie, idDeSerie } from "../data/series";
+import { CONFIRMACION_RECORDATORIO_DOLOR_ZONA } from "../domain/progresion/dolor";
 import { ZONA_OTRA } from "../domain/progresion/zonas";
 import { diaLogico, HORA_DE_CORTE } from "../domain/tiempo";
 import type { Perfil, Serie, Sesion } from "../domain/tipos";
 import { CorteDolor } from "../features/sesion/Dolor";
+import { PlanRuta } from "./rutasPlan";
 import { SesionRuta } from "./rutasSesion";
 import { leerEntorno } from "./sesion/cargarSesion";
 
@@ -389,5 +393,78 @@ describe('la zona del dolor repetido se evita hasta desbloquear (TST-F6-140 a 14
     expect((await leerEntorno(base.db, Date.now() + 20 * DIA)).repetidas).toEqual(["rodilla"]);
     await desbloquearEjercicio(base.db, base.generacion, "EJ-007", Date.now());
     expect((await leerEntorno(base.db, Date.now())).repetidas).toEqual([]);
+  });
+});
+
+describe("recordatorio cada 7 días en el inicio (D145: 'Pero que cada 7 dias avise', TST-F6-150)", () => {
+  const RECORDATORIO = /Recordatorio: dolor repetido en la rodilla/;
+  const estadoPlan = (): EstadoInicio => ({
+    aviso: { version: "1", fecha: 1 },
+    perfil: perfil(),
+    aptitudes: [],
+    respondidas: [],
+    recomendacionVista: null,
+  });
+  /** Rodilla 5 en la sentadilla y, en la sesión siguiente, en la estocada: la estocada queda bloqueada con la app. */
+  async function seguidillaDeHace(primera: number, segunda: number) {
+    const a = sesion("a", Date.now() - primera * DIA);
+    await base.db.sesiones.put(a);
+    await base.db.series.put(serie(a, SENTADILLA, 5, "rodilla"));
+    const inicio = Date.now() - segunda * DIA;
+    const b = sesion("b", inicio, "en curso");
+    await base.db.sesiones.put(b);
+    const t = serie(b, ESTOCADA, 5, null);
+    await guardarSerie(ctx, { serie: t, modo: "kg", ejercicios: BIBLIOTECA, ahora: t.confirmadaEn });
+    expect(await asignarZonaDolor(ctx, t.id, "rodilla", t.confirmadaEn)).toEqual({ bloqueado: true });
+    await base.db.sesiones.put({ ...b, estado: "completa", fin: inicio + 3_600_000 });
+    return t;
+  }
+
+  it("TST-F6-150 a los 8 días el inicio muestra el recordatorio con la estocada, Mis rutinas y el profesional; 'Entendido' lo guarda visto", async () => {
+    await seguidillaDeHace(10, 8);
+    render(<PlanRuta base={base} estado={estadoPlan()} avisos={null} />);
+    const aviso = await screen.findByRole("status", { name: RECORDATORIO }, { timeout: 4000 });
+    const nombre = BIBLIOTECA.find((e) => e.id === ESTOCADA)?.nombre ?? "";
+    expect(aviso.textContent).toContain(`podés desbloquear ${nombre} desde Mis rutinas`);
+    expect(aviso.textContent).toMatch(/sigue sin proponerte ejercicios de carga alta para esa zona/);
+    expect(aviso.textContent).toMatch(PROFESIONAL);
+    expect(within(aviso).getByRole("link", { name: "Ir a Mis rutinas" }).getAttribute("href")).toBe("/plan/rutinas");
+    fireEvent.click(within(aviso).getByRole("button", { name: "Entendido" }));
+    await waitFor(() => expect(screen.queryByRole("status", { name: RECORDATORIO })).toBeNull());
+    const vistos = (await base.db.confirmaciones.toArray()).filter(
+      (c) => c.tipo === CONFIRMACION_RECORDATORIO_DOLOR_ZONA,
+    );
+    expect(vistos).toHaveLength(1);
+    expect(vistos[0]).toMatchObject({ zona: "rodilla", ejercicioId: "" });
+  });
+
+  it("TST-F6-150 antes del día 7 no hay recordatorio; con la seguidilla de hace más de 16 días cuenta desde su bloqueo", async () => {
+    await seguidillaDeHace(8, 5);
+    expect(await leerRecordatoriosDolorZona(base.db)).toEqual([]);
+    expect(await leerRecordatoriosDolorZona(base.db, Date.now() + 2 * DIA)).toMatchObject([
+      { zona: "rodilla", ejercicios: [ESTOCADA], marca: 1 },
+    ]);
+    // 23 días después del bloqueo (fuera de los 16 días que se leen por fecha): tercera marca.
+    expect(await leerRecordatoriosDolorZona(base.db, Date.now() + 18 * DIA)).toMatchObject([{ marca: 3 }]);
+  });
+
+  it("TST-F6-150 visto el día 14, con el reloj atrasado (también tras bajar la hora máxima) no vuelve; desbloqueada, no hay", async () => {
+    const t = await seguidillaDeHace(16, 14);
+    const [r] = await leerRecordatoriosDolorZona(base.db);
+    if (r === undefined) throw new Error("sin recordatorio el día 14");
+    expect(r.marca).toBe(2);
+    await marcarRecordatorioDolorZonaVisto(base.db, base.generacion, r, Date.now());
+    const fecha = (await base.db.confirmaciones.get(r.id))?.fecha;
+    // Marcarlo otra vez con el reloj atrasado no baja la hora guardada.
+    await marcarRecordatorioDolorZonaVisto(base.db, base.generacion, r, Date.now() - 5 * DIA);
+    expect((await base.db.confirmaciones.get(r.id))?.fecha).toBe(fecha);
+    expect(await leerRecordatoriosDolorZona(base.db, Date.now() - 5 * DIA)).toEqual([]);
+    // "Mi reloj estaba mal" puede bajar la hora máxima: lo visto sigue sin volver hasta la marca siguiente.
+    await base.db.meta.put({ clave: "maxAhora", valor: 0 });
+    expect(await leerRecordatoriosDolorZona(base.db, Date.now() - 5 * DIA)).toEqual([]);
+    expect(await leerRecordatoriosDolorZona(base.db, Date.now() + 7 * DIA)).toMatchObject([{ marca: 3 }]);
+    await desbloquearEjercicio(base.db, base.generacion, ESTOCADA, Date.now() + DIA);
+    expect(t.ejercicioId).toBe(ESTOCADA);
+    expect(await leerRecordatoriosDolorZona(base.db, Date.now() + 7 * DIA)).toEqual([]);
   });
 });

@@ -16,6 +16,7 @@ import { BIBLIOTECA, dosMancuernas, nombreDe, unilateral, zonasDeclaradas } from
 import { CLASES } from "../../catalogo/plantillas";
 import { ejercicioCarga, pasoDe } from "../../data/ajustes";
 import type { ArgFitDb } from "../../data/db";
+import { leerSeriesConZonaReciente } from "../../data/dolorZona";
 import type { EstadoInicio } from "../../data/inicio";
 import { leerDescargas } from "../../data/progreso";
 import { leerBloqueados, leerRutinaVigente } from "../../data/rutinas";
@@ -33,16 +34,10 @@ import {
 import { ejerciciosDeLaSemana, esSemanaDeDescarga } from "../../domain/descarga";
 import { alternativaPara } from "../../domain/disponible";
 import { mejorUnoRm } from "../../domain/marcaNueva";
-import {
-  desbloqueosDe,
-  type SeguidillaZona,
-  seguidillasPorZona,
-  zonasDolorSinDesbloquear,
-} from "../../domain/progresion/dolor";
+import { desbloqueosDe } from "../../domain/progresion/dolor";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
 import { rangoDeLaFoto } from "../../domain/progresion/topeVigente";
 import {
-  DIAS_ESTRICTOS_DOLOR_ZONA,
   type DolorZona,
   modoPrudenteActivo,
   ZONA_OTRA,
@@ -50,16 +45,12 @@ import {
   zonasDolorVigentes,
 } from "../../domain/progresion/zonas";
 import { ejerciciosDeHoy } from "../../domain/rutinaPropia";
-import { diaLogico, semanaDe, sumarDias } from "../../domain/tiempo";
+import { semanaDe } from "../../domain/tiempo";
 import {
-  type Bloqueo,
-  type Confirmacion,
   type ContextoCarga,
-  type DiaLogico,
   type EjercicioBase,
   type EjercicioDeRutina,
   type EjercicioPlanificado,
-  ordenarSesiones,
   posicionYNumero,
   type Serie,
   type Sesion,
@@ -77,109 +68,6 @@ export const DESCANSO_POR_DEFECTO_SEG = 90;
 export type PlanDeEjercicio = EjercicioDeRutina;
 
 export type Entorno = { perfil: Perfil; aptitudes: EstadoInicio["aptitudes"] };
-
-const terminada = (x: Sesion) => x.estado === "completa" || x.estado === "incompleta";
-
-/**
- * Las series de los últimos días con una zona de dolor anotada (D38), leídas por el índice de las sesiones recientes: de
- * ahí sale, sin guardar nada más, en qué zonas no declaradas dolió hace poco. Quedan unos días de más; el corte de 14 días
- * lo hace `zonasDolorVigentes`. D145: también las zonas del dolor repetido que la sesión del día evita (`repetidas`), que
- * rigen hasta desbloquear lo que bloqueó la seguidilla ("Hasta desbloquear", `zonasDolorSinDesbloquear`).
- */
-async function leerSeriesConZonaReciente(
-  db: ArgFitDb,
-  ahora: number,
-  leyendo: Promise<readonly [readonly Bloqueo[], readonly Confirmacion[]]>,
-): Promise<{ conZona: Serie[]; repetidas: string[] }> {
-  const desde = sumarDias(diaLogico(ahora), -(DIAS_ESTRICTOS_DOLOR_ZONA + 2));
-  const recientes = await db.sesiones.where("diaLogico").aboveOrEqual(desde).toArray();
-  const series =
-    recientes.length === 0
-      ? []
-      : await db.series
-          .where("sesionId")
-          .anyOf(recientes.map((x) => x.id))
-          .toArray();
-  // D145: la sesión terminada con series anterior a las de estos días, por si su par cae dentro de los 16 días. Solo hace
-  // falta si la primera sesión terminada con series de estos días tuvo dolor de 4 o más con una zona anotada.
-  const primera = ordenarSesiones(recientes).find((x) => terminada(x) && series.some((t) => t.sesionId === x.id));
-  const conZonaAlta = (t: Serie) => t.sesionId === primera?.id && t.zonaDolor !== null && t.dolor >= 4;
-  const anterior = series.some(conZonaAlta) ? await sesionAnteriorConSeries(db, desde) : null;
-  const seguidillas = seguidillasPorZona(
-    anterior === null ? recientes : [anterior.sesion, ...recientes],
-    anterior === null ? series : [...anterior.series, ...series],
-  );
-  // "Hasta desbloquear": una seguidilla con un bloqueo sin desbloquear rige aunque haya quedado fuera de estos días. Se
-  // buscan solo las de esos bloqueos, cada una con su tramo (la sesión de la serie y sus vecinas terminadas con series).
-  // Las de la sesión anterior a estos días no cuentan como leídas: su vecina de antes no se leyó.
-  const leidas = new Set(series.map((t) => t.id));
-  // Los bloqueos y las confirmaciones los lee `leerEntorno` a la vez que las sesiones: se esperan recién acá.
-  const [bloqueos, confirmaciones] = await leyendo;
-  const desbloqueos = desbloqueosDe(confirmaciones);
-  const pendientes = bloqueos.filter(
-    (b) => !leidas.has(b.id) && !desbloqueos.some((d) => d.ejercicioId === b.ejercicioId && d.fecha > b.fecha),
-  );
-  seguidillas.push(...(await seguidillasDeBloqueos(db, pendientes)));
-  return {
-    conZona: series.filter((x) => x.zonaDolor !== null),
-    repetidas: zonasDolorSinDesbloquear(seguidillas, bloqueos, desbloqueos, ahora),
-  };
-}
-
-/**
- * D145, "Hasta desbloquear": las seguidillas por zona de las series de estos bloqueos (las que tuvieron dolor de 4 o más con
- * una zona conocida), cada una armada con su tramo: la sesión de la serie y la terminada con series de antes y la de
- * después. Cada tramo va por separado, así no se juntan sesiones que no son seguidas. Sin bloqueos así, no lee sesiones.
- */
-async function seguidillasDeBloqueos(db: ArgFitDb, bloqueos: readonly { id: string }[]): Promise<SeguidillaZona[]> {
-  if (bloqueos.length === 0) return [];
-  const conZona = (await db.series.bulkGet(bloqueos.map((b) => b.id))).filter(
-    (t): t is Serie => t !== undefined && t.zonaDolor !== null && t.zonaDolor !== ZONA_OTRA && t.dolor >= 4,
-  );
-  if (conZona.length === 0) return [];
-  const todas = ordenarSesiones(await db.sesiones.toArray());
-  const seriesDe = new Map<string, Serie[]>();
-  const leer = async (x: Sesion) => {
-    const propias = seriesDe.get(x.id) ?? (await db.series.where("sesionId").equals(x.id).toArray());
-    seriesDe.set(x.id, propias);
-    return propias;
-  };
-  /** La primera sesión terminada con series en ese sentido, desde la posición `i` (sin contarla). */
-  const vecina = async (i: number, paso: 1 | -1): Promise<Sesion | null> => {
-    for (let j = i + paso; j >= 0 && j < todas.length; j += paso) {
-      const x = todas[j];
-      if (x !== undefined && terminada(x) && (await leer(x)).length > 0) return x;
-    }
-    return null;
-  };
-  const salida: SeguidillaZona[] = [];
-  const vistas = new Set<string>();
-  for (const serie of conZona) {
-    if (vistas.has(serie.sesionId)) continue;
-    vistas.add(serie.sesionId);
-    const i = todas.findIndex((x) => x.id === serie.sesionId);
-    const sesion = todas[i];
-    if (sesion === undefined) continue;
-    const tramo = [await vecina(i, -1), sesion, await vecina(i, 1)].filter((x): x is Sesion => x !== null);
-    const deTramo = (await Promise.all(tramo.map(leer))).flat();
-    salida.push(...seguidillasPorZona(tramo, deTramo));
-  }
-  return salida;
-}
-
-/** D145: la última sesión terminada con al menos una serie de antes del día `desde`, con sus series (o `null`). */
-async function sesionAnteriorConSeries(
-  db: ArgFitDb,
-  desde: DiaLogico,
-): Promise<{ sesion: Sesion; series: Serie[] } | null> {
-  const previas = ordenarSesiones(await db.sesiones.where("diaLogico").below(desde).toArray()).reverse();
-  for (const sesion of previas) {
-    if (!terminada(sesion)) continue;
-    const series = await db.series.where("sesionId").equals(sesion.id).toArray();
-    if (series.length > 0) return { sesion, series };
-  }
-  return null;
-}
 
 /** Lo liviano: plan, tests, bloqueos, ajustes y ejercicios propios. El historial (sesiones y series) se lee aparte. */
 export async function leerEntorno(db: ArgFitDb, ahora: number) {
