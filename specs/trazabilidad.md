@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-16. No se edita a mano.
 
-Totales: 211 REQ · 145 DES · 903 TST (848 con test en el código) · 263 TASK.
+Totales: 211 REQ · 145 DES · 903 TST (854 con test en el código) · 263 TASK.
 
 ## Por requisito
 
@@ -774,9 +774,9 @@ Totales: 211 REQ · 145 DES · 903 TST (848 con test en el código) · 263 TASK.
 | TST-F5-027 | REQ-F5-13 | feliz | TASK-D2-02 | src/data/series.test.ts |
 | TST-F5-028 | REQ-F5-13 | negativo | TASK-D2-02 | src/data/series.test.ts |
 | TST-F5-102 | REQ-F5-13 | negativo | TASK-F5-22 | src/features/sesion/sesion.test.tsx |
-| TST-F5-136 | REQ-F5-13 | feliz | TASK-D2-09 | — |
-| TST-F5-137 | REQ-F5-13 | negativo | TASK-D2-09 | — |
-| TST-F5-138 | REQ-F5-13 | feliz | TASK-D2-09 | — |
+| TST-F5-136 | REQ-F5-13 | feliz | TASK-D2-09 | src/data/sinEspacio.test.ts, src/features/sesion/sesion.test.tsx |
+| TST-F5-137 | REQ-F5-13 | negativo | TASK-D2-09 | src/data/sinEspacio.test.ts, src/features/sesion/sesion.test.tsx |
+| TST-F5-138 | REQ-F5-13 | feliz | TASK-D2-09 | src/app/rutasSesion.test.tsx, src/app/terminar.test.tsx, src/features/sesion/sesion.test.tsx |
 | TST-F5-029 | REQ-F5-14 | feliz | TASK-D2-03 | src/data/sesiones.test.ts, src/features/sesion/sesionOlvidada.test.tsx |
 | TST-F5-030 | REQ-F5-14 | negativo | TASK-D2-03 | src/data/sesiones.test.ts, src/features/sesion/sesionOlvidada.test.tsx |
 | TST-F5-031 | REQ-F5-15 | feliz | TASK-D1-05, TASK-D1-07, TASK-F5-03, TASK-F5-24 | src/app/arranque.test.ts, src/app/rutasSesion.test.tsx, e2e/rendimiento.spec.ts |
@@ -1076,9 +1076,9 @@ Totales: 211 REQ · 145 DES · 903 TST (848 con test en el código) · 263 TASK.
 | TST-F9-008 | REQ-F9-03 | negativo | TASK-D2-05 | src/features/datos/misDatos.test.tsx, src/features/datos/pantallasDatos.test.tsx, e2e/borrar-todo.spec.ts |
 | TST-F9-009 | REQ-F9-04 | feliz | TASK-D2-05 | src/data/borrar.test.ts, src/features/datos/pantallasDatos.test.tsx |
 | TST-F9-010 | REQ-F9-04 | negativo | TASK-D2-05 | src/data/borrar.test.ts, src/features/datos/pantallasDatos.test.tsx |
-| TST-F9-064 | REQ-F9-04 | feliz | TASK-D2-09 | — |
-| TST-F9-065 | REQ-F9-04 | negativo | TASK-D2-09 | — |
-| TST-F9-066 | REQ-F9-04 | borde | TASK-D2-09 | — |
+| TST-F9-064 | REQ-F9-04 | feliz | TASK-D2-09 | src/app/terminar.test.tsx, src/data/persistencia.test.ts |
+| TST-F9-065 | REQ-F9-04 | negativo | TASK-D2-09 | src/data/persistencia.test.ts |
+| TST-F9-066 | REQ-F9-04 | borde | TASK-D2-09 | src/data/persistencia.test.ts |
 | TST-F9-011 | REQ-F9-05 | feliz | TASK-D2-05 | src/data/borrar.test.ts, src/features/datos/pantallasDatos.test.tsx |
 | TST-F9-012 | REQ-F9-05 | negativo | TASK-D2-05 | src/data/borrar.test.ts |
 | TST-F9-037 | REQ-F9-05 | feliz | TASK-D4-53 | src/app/rutasDatos.test.tsx |
