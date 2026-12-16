@@ -1,7 +1,8 @@
-// REQ-F2-14 · REQ-F2-18 · TST-F2-035 · TST-F2-036 · TST-F2-037 · TST-F2-052 · TST-F2-053 · TST-F2-055 · TST-F2-057 · TST-F2-058 · TST-F2-059 · TST-F2-060 · TST-F2-061 · TST-F2-062 · TASK-D4-27 · TASK-D4-59 · TASK-D4-65 · TASK-D4-66 · DES-D4-27 · DES-D4-42
+// REQ-F2-14 · REQ-F2-18 · TST-F2-035 · TST-F2-036 · TST-F2-037 · TST-F2-052 · TST-F2-053 · TST-F2-055 · TST-F2-057 · TST-F2-058 · TST-F2-059 · TST-F2-060 · TST-F2-061 · TST-F2-062 · TASK-D4-27 · TASK-D4-59 · TASK-D4-65 · TASK-D4-66 · DES-D4-27 · DES-D4-42 · TASK-D1-08
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { RUTAS_APARTE } from "../src/catalogo/ilustracionesAparte";
 import { llegarAlPlan } from "./datos-generados";
+import { dosCuadros, esperarQuieta, pedidosEnCurso } from "./esperas";
 
 const TRASERA = "Sentadilla trasera con barra"; // EJ-001
 const FRONTAL = "Sentadilla frontal con barra"; // EJ-002
@@ -63,6 +64,7 @@ test("TST-F2-036 y TST-F2-053 sin descargar la ficha muestra el dibujo incluido 
   const sw = await (await page.request.get("/sw.js")).text();
   expect(sw).not.toContain("ilustraciones/");
 
+  const enCurso = pedidosEnCurso(context);
   const pedidos: string[] = [];
   context.on("request", (r) => {
     const url = new URL(r.url());
@@ -78,7 +80,7 @@ test("TST-F2-036 y TST-F2-053 sin descargar la ficha muestra el dibujo incluido 
   await expect(page.getByRole("img", { name: `${FRONTAL}: posición de inicio y posición final` })).toBeVisible();
   await expect(page.getByText(CREDITO)).toBeVisible();
   await expect(page.locator(".ilustracion-nueva")).toHaveCount(0);
-  await page.waitForTimeout(500);
+  await esperarQuieta(page, enCurso);
   expect(deLaDescarga()).toEqual([]);
 
   // TST-F2-035: la persona la pide en la Biblioteca.
@@ -125,9 +127,9 @@ test("TST-F2-036 y TST-F2-053 sin descargar la ficha muestra el dibujo incluido 
   const alto = await page.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y < alto; y += 600) {
     await page.evaluate((arriba) => window.scrollTo(0, arriba), y);
-    await page.waitForTimeout(15);
+    await dosCuadros(page);
   }
-  await page.waitForTimeout(300);
+  await esperarQuieta(page, enCurso);
   expect(deLaDescarga()).toHaveLength(pedidasAntes);
   // Ninguna imagen de la lista apunta a la carpeta de la descarga: solo `blob:` o el empaquetado.
   const direcciones = await page
@@ -226,13 +228,22 @@ test("TST-F2-060 sin pedir reducir el movimiento, la ficha y la tarjeta de una i
   const opacidades = async () => capas.evaluateAll((l) => l.map((e) => Number(getComputedStyle(e).opacity)));
   const nivel = (o: number | undefined) => (o === 1 ? "1" : o !== undefined && o < 0.01 ? "0" : "m");
   const vistas = new Set<string>();
-  for (let i = 0; i < 24; i++) {
-    const [a, b] = await opacidades();
-    vistas.add(`${nivel(a)}${nivel(b)}`);
-    await page.waitForTimeout(150);
-  }
-  expect(vistas.has("10")).toBe(true);
-  expect(vistas.has("01")).toBe(true);
+  // Se mira hasta ver las dos y que la animación haya dado al menos una vuelta entera (2,4 s en su propio reloj), así
+  // "nunca las dos opacas a la vez" se comprueba sobre un ciclo completo sin dormir un tiempo fijo.
+  const tiempoDeLaAnimacion = () =>
+    capas.first().evaluate((e) => Number(e.getAnimations()[0]?.currentTime ?? Number.NaN));
+  const desde = await tiempoDeLaAnimacion();
+  expect(desde).not.toBeNaN();
+  await expect
+    .poll(
+      async () => {
+        const [a, b] = await opacidades();
+        vistas.add(`${nivel(a)}${nivel(b)}`);
+        return vistas.has("10") && vistas.has("01") && (await tiempoDeLaAnimacion()) - desde >= 2400;
+      },
+      { intervals: [100], timeout: 15_000 },
+    )
+    .toBe(true);
   expect(vistas.has("11")).toBe(false);
   await expectVentanaDentro(ficha, 380 / 510);
   await expect(page.getByText(AVISO)).toBeVisible();

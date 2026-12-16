@@ -12,7 +12,9 @@ export default defineConfig({
   testDir: "e2e",
   testMatch: "**/*.spec.ts",
   reporter: "list",
-  retries: process.env.CI ? 1 : 0,
+  // TASK-D1-08: sin reintentos, también en la CI. Un e2e que pasa solo a la segunda es una falla y se arregla su causa
+  // (una espera por tiempo fijo, la fecha real), no se tapa con otra corrida.
+  retries: 0,
   use: {
     baseURL: `http://localhost:${puerto}`,
     trace: "off",

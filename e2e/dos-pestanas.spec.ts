@@ -1,4 +1,4 @@
-// REQ-F5-07 · REQ-F9-02 · REQ-F9-03 · REQ-F9-06 · TST-F5-014 · TST-F5-015 · TST-F9-006 · TST-F9-015 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05 · TASK-D4-53 · DES-D4-36 · REQ-F1-06 · TST-F1-101 · TASK-F1-15
+// REQ-F5-07 · REQ-F9-02 · REQ-F9-03 · REQ-F9-06 · TST-F5-014 · TST-F5-015 · TST-F9-006 · TST-F9-015 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05 · TASK-D4-53 · DES-D4-36 · REQ-F1-06 · TST-F1-101 · TASK-F1-15 · TASK-D1-08
 import { expect, type Page, test } from "@playwright/test";
 
 test.use({ viewport: { width: 360, height: 740 } });
@@ -31,17 +31,17 @@ test("TST-F5-014 el navegador ofrece Web Locks y BroadcastChannel, y el candado 
     );
   expect(await tomar(a)).toBe(true);
   expect(await tomar(b)).toBe(false);
-  const llega = b.evaluate(
-    () =>
-      new Promise<unknown>((ok) => {
-        const canal = new BroadcastChannel("argfit-prueba");
-        canal.onmessage = (e) => ok(e.data);
-        setTimeout(() => ok("sin mensaje"), 3000);
-      }),
-  );
-  await a.waitForTimeout(200);
+  // B abre el canal y recién cuando ya escucha, A manda: sin esperar un tiempo fijo a que B esté lista.
+  type ConMensaje = { mensaje: Promise<unknown> };
+  await b.evaluate(() => {
+    const canal = new BroadcastChannel("argfit-prueba");
+    (window as unknown as ConMensaje).mensaje = new Promise<unknown>((ok) => {
+      canal.onmessage = (e) => ok(e.data);
+      setTimeout(() => ok("sin mensaje"), 3000);
+    });
+  });
   await a.evaluate(() => new BroadcastChannel("argfit-prueba").postMessage({ t: "seguir" }));
-  expect(await llega).toEqual({ t: "seguir" });
+  expect(await b.evaluate(() => (window as unknown as ConMensaje).mensaje)).toEqual({ t: "seguir" });
 });
 
 test("TST-F5-015 TST-F9-006 una pestaña que quedó abierta cuando otra borra todo no puede escribir y pide recargar", async ({

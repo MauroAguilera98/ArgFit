@@ -1,4 +1,4 @@
-// REQ-F5-01 · REQ-F5-02 · REQ-F5-17 · TST-F5-111 · TST-F5-128 · TST-F5-129 · TST-F5-132 · TASK-D3-18 · REQ-F2-07 · TST-F2-078 · TASK-D4-78
+// REQ-F5-01 · REQ-F5-02 · REQ-F5-17 · TST-F5-111 · TST-F5-128 · TST-F5-129 · TST-F5-132 · TASK-D3-18 · TASK-D1-08 · REQ-F2-07 · TST-F2-078 · TASK-D4-78
 // D142: a 360 px, en un ejercicio por segundos (uno propio "Por segundos" en una rutina propia) no aparece el RIR y la
 // tarjeta muestra el objetivo de hoy. La primera serie arranca sin segundos (Mauro, 2026-12-13: "Primera serie vacía"):
 // "Hecha" sin escribir no guarda y avisa; con los segundos escritos se guarda sin RIR, y la segunda arranca con ellos y se
@@ -64,6 +64,8 @@ test("TST-F5-111 a 360 px la primera serie por segundos arranca vacía, se guard
   // Con los segundos escritos, 1 toque en "Hecha" y la serie queda guardada sin RIR.
   await segundos.fill("25");
   await page.getByRole("button", { name: "Hecha" }).first().click();
+  // La hora de la página justo después del toque: el antirrebote compara con la hora del toque, que es anterior.
+  const tocadaEn = await page.evaluate(() => Date.now());
   await expect(page.getByText(/^Serie 1: 25 s · dolor 0/)).toBeVisible();
   await expect(page.getByText("Falta el RIR")).toHaveCount(0);
   await expect.poll(async () => (await leerFilas(page, "series")).length).toBe(1);
@@ -76,8 +78,9 @@ test("TST-F5-111 a 360 px la primera serie por segundos arranca vacía, se guard
   await expect(page.getByRole("form", { name: /^Serie 2 de/ })).toBeVisible();
   await expect(page.getByLabel("Segundos", { exact: true })).toHaveValue("25");
   await expect(page.getByRole("group", { name: /^RIR/ })).toHaveCount(0);
-  // Un toque a menos de 1 s del anterior en el mismo puesto, sin cambiar nada, se toma como doble toque (TASK-F5-22).
-  await page.waitForTimeout(1100);
+  // Un toque a menos de 1 s del anterior en el mismo puesto, sin cambiar nada, se toma como doble toque (TASK-F5-22):
+  // se espera a que el reloj de la página pase ese segundo, no un tiempo fijo.
+  await page.waitForFunction((desde) => Date.now() - desde > 1000, tocadaEn);
   await page.getByRole("button", { name: "Hecha" }).first().click();
   await expect(page.getByText(/^Serie 2: 25 s · dolor 0/)).toBeVisible();
   await expect(page.getByText("Falta el RIR")).toHaveCount(0);

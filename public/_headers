@@ -1,6 +1,14 @@
-# REQ-F9-10 · TASK-F9-03 (D47, D48): Cloudflare Pages agrega esta cabecera a todas las respuestas.
+# REQ-F9-10 · TASK-F9-03 (D47, D48): Cloudflare agrega estas cabeceras a todas las respuestas.
+# REQ-F9-07 · TASK-D1-08 (DES-D1-05): cabeceras de seguridad. La CSP repite la del <meta> de index.html y suma
+# `frame-ancestors 'none'`, que en un <meta> no vale: ninguna otra página puede mostrar la app dentro de un marco.
+# `vite preview` (los e2e) sirve este mismo bloque `/*` (vite.config.ts).
 /*
   X-Robots-Tag: noindex, nofollow
+  Content-Security-Policy: default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; form-action 'self'; base-uri 'self'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 
 # D87: el service worker, el HTML y el manifiesto siempre se revalidan, para que una versión nueva se detecte al toque.
 /sw.js
