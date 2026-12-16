@@ -795,7 +795,7 @@ function calcular(
   const previaAlLunes = antesDelLunes[antesDelLunes.length - 1];
   /**
    * La semana empezó con una bajada que correspondía (D28), aunque no haya bajado nada porque la carga ya estaba en la
-   * mínima del equipo: `[SUPUESTO D141]` sin sugerencia propia del top set.
+   * mínima del equipo: D141 (Mauro, "Okey a las tres"): sin sugerencia propia del top set.
    */
   let bajadaEnSemana = false;
   if (!sinCarga && referencia !== null && primeraSemana !== undefined && previaAlLunes !== undefined) {
@@ -849,7 +849,7 @@ function calcular(
   let subeRango = false;
   let bajadas: BajadaCarga[] = [];
   /**
-   * D141 `[SUPUESTO D141]`: corresponde alguna bajada (pausa, dos malas sesiones o desbloqueo), aunque no baje a las
+   * D141 (Mauro, "Okey a las tres"): corresponde alguna bajada (pausa, dos malas sesiones o desbloqueo), aunque no baje a las
    * livianas porque ya están en la carga mínima del equipo: sin sugerencia propia del top set.
    */
   let bajadaCorresponde = false;
@@ -1091,7 +1091,7 @@ function calcular(
  * el top set: por sesión, el top set de la última sesión; por semana, el top set de la sesión que da la referencia
  * semanal (D24). Si el paso pasa uno de esos topes, el top set queda igual (como D139); toda salida se acota a su tope
  * semanal (paso 8) y a 500 kg. Las livianas no cambian. Sin top set (undefined) con series rectas, si el top set no queda
- * arriba de la carga de las livianas, y `[SUPUESTO D141]` cuando corresponde cualquier bajada, aunque no baje a las
+ * arriba de la carga de las livianas, y D141 (Mauro, "Okey a las tres"): cuando corresponde cualquier bajada, aunque no baje a las
  * livianas (lo decide quien llama).
  */
 function sugerirTopSet(
