@@ -34,7 +34,6 @@ import { ejerciciosDeLaSemana, esSemanaDeDescarga } from "../../domain/descarga"
 import { alternativaPara } from "../../domain/disponible";
 import { mejorUnoRm } from "../../domain/marcaNueva";
 import {
-  CONFIRMACION_DESBLOQUEO,
   desbloqueosDe,
   type SeguidillaZona,
   seguidillasPorZona,
@@ -53,6 +52,8 @@ import {
 import { ejerciciosDeHoy } from "../../domain/rutinaPropia";
 import { diaLogico, semanaDe, sumarDias } from "../../domain/tiempo";
 import {
+  type Bloqueo,
+  type Confirmacion,
   type ContextoCarga,
   type DiaLogico,
   type EjercicioBase,
@@ -88,17 +89,10 @@ const terminada = (x: Sesion) => x.estado === "completa" || x.estado === "incomp
 async function leerSeriesConZonaReciente(
   db: ArgFitDb,
   ahora: number,
+  leyendo: Promise<readonly [readonly Bloqueo[], readonly Confirmacion[]]>,
 ): Promise<{ conZona: Serie[]; repetidas: string[] }> {
   const desde = sumarDias(diaLogico(ahora), -(DIAS_ESTRICTOS_DOLOR_ZONA + 2));
-  const [recientes, bloqueos, confirmaciones] = await Promise.all([
-    db.sesiones.where("diaLogico").aboveOrEqual(desde).toArray(),
-    db.bloqueos.toArray(),
-    db.confirmaciones
-      .where("[tipo+ejercicioId]")
-      .between([CONFIRMACION_DESBLOQUEO, Dexie.minKey], [CONFIRMACION_DESBLOQUEO, Dexie.maxKey])
-      .toArray(),
-  ]);
-  const desbloqueos = desbloqueosDe(confirmaciones);
+  const recientes = await db.sesiones.where("diaLogico").aboveOrEqual(desde).toArray();
   const series =
     recientes.length === 0
       ? []
@@ -119,6 +113,9 @@ async function leerSeriesConZonaReciente(
   // buscan solo las de esos bloqueos, cada una con su tramo (la sesión de la serie y sus vecinas terminadas con series).
   // Las de la sesión anterior a estos días no cuentan como leídas: su vecina de antes no se leyó.
   const leidas = new Set(series.map((t) => t.id));
+  // Los bloqueos y las confirmaciones los lee `leerEntorno` a la vez que las sesiones: se esperan recién acá.
+  const [bloqueos, confirmaciones] = await leyendo;
+  const desbloqueos = desbloqueosDe(confirmaciones);
   const pendientes = bloqueos.filter(
     (b) => !leidas.has(b.id) && !desbloqueos.some((d) => d.ejercicioId === b.ejercicioId && d.fecha > b.fecha),
   );
@@ -186,14 +183,16 @@ async function sesionAnteriorConSeries(
 
 /** Lo liviano: plan, tests, bloqueos, ajustes y ejercicios propios. El historial (sesiones y series) se lee aparte. */
 export async function leerEntorno(db: ArgFitDb, ahora: number) {
-  const [tests, confirmaciones, propios, ajustes, bloqueados, vigente, zona, descargas] = await Promise.all([
+  // D145: los bloqueos y las confirmaciones también los usa el dolor repetido por zona (una sola lectura de cada tabla).
+  const leyendo = Promise.all([db.bloqueos.toArray(), db.confirmaciones.toArray()] as const);
+  const [tests, [, confirmaciones], propios, ajustes, bloqueados, vigente, zona, descargas] = await Promise.all([
     leerTests(db),
-    db.confirmaciones.toArray(),
+    leyendo,
     db.ejerciciosPropios.toArray(),
     db.ajustesEjercicio.toArray(),
     leerBloqueados(db),
     leerRutinaVigente(db),
-    leerSeriesConZonaReciente(db, ahora),
+    leerSeriesConZonaReciente(db, ahora, leyendo),
     leerDescargas(db),
   ]);
   const { conZona: recientes, repetidas } = zona;
