@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-16. No se edita a mano.
 
-Totales: 212 REQ · 145 DES · 903 TST (848 con test en el código) · 263 TASK.
+Totales: 212 REQ · 145 DES · 903 TST (850 con test en el código) · 263 TASK.
 
 ## Por requisito
 
@@ -459,8 +459,8 @@ Totales: 212 REQ · 145 DES · 903 TST (848 con test en el código) · 263 TASK.
 | TST-F2-014 | REQ-F2-07 | feliz | TASK-F2-03 | src/data/ajustes.test.ts, src/features/biblioteca/ejercicioPropio.test.tsx |
 | TST-F2-015 | REQ-F2-07 | negativo | TASK-F2-03 | src/data/ajustes.test.ts, src/features/biblioteca/ejercicioPropio.test.tsx |
 | TST-F2-016 | REQ-F2-07 | borde | TASK-F2-03 | src/features/biblioteca/ejercicioPropio.test.tsx |
-| TST-F2-078 | REQ-F2-07 | feliz | TASK-D4-78 | — |
-| TST-F2-079 | REQ-F2-07 | negativo | TASK-D4-78 | — |
+| TST-F2-078 | REQ-F2-07 | feliz | TASK-D4-78 | src/features/biblioteca/ejercicioPropio.test.tsx |
+| TST-F2-079 | REQ-F2-07 | negativo | TASK-D4-78 | src/features/biblioteca/ejercicioPropio.test.tsx |
 | TST-F2-017 | REQ-F2-08 | feliz | TASK-F2-01 | src/catalogo/biblioteca.test.ts |
 | TST-F2-018 | REQ-F2-08 | negativo | TASK-F2-01 | src/catalogo/biblioteca.test.ts |
 | TST-F2-019 | REQ-F2-09 | feliz | TASK-F2-01 | src/catalogo/biblioteca.test.ts |
