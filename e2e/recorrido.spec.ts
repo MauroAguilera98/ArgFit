@@ -145,6 +145,8 @@ test("TST-F2-086 en el último paso, Ver Primeros pasos lo cierra y abre ese apa
   await expect(page).toHaveURL(/\/biblioteca\/guia\/primeros-pasos$/);
   await expect(page.getByRole("heading", { level: 1, name: "Primeros pasos en el gimnasio" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  // "Volver" vuelve a donde estaba la persona, Tu plan, y el recorrido ya visto no se abre otra vez.
   await page.getByRole("link", { name: /Volver/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Guía para empezar" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Tu plan" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
