@@ -1,4 +1,4 @@
-// REQ-F2-21 · TST-F2-080 · TST-F2-082 · TST-F2-083 · TST-F2-084 · TST-F2-085 · TASK-F2-23 · DES-F2-10
+// REQ-F2-21 · TST-F2-080 · TST-F2-082 · TST-F2-083 · TST-F2-084 · TST-F2-085 · TST-F2-087 · TASK-F2-23 · TASK-F2-24 · DES-F2-10
 // Guía para empezar (DES-F2-10): los apartados para principiantes que abre el libro de la Biblioteca, además de la guía de
 // máquinas. Son datos del bundle, como la guía de máquinas: textos propios que explican lo que la app ya usa (palabras,
 // patrones, primeros pasos, dolor, cómo sube la carga y los tests). No cambian ninguna regla: si una regla cambia, el test de
@@ -35,6 +35,10 @@ export const rutaApartado = (id: string): string => `${RUTA_GUIA}/${id}`;
 /** El texto de "Cuándo parar" de las fichas, igual en todos los ejercicios: "Dolor y cuándo parar" lo repite tal cual. */
 export const TEXTO_CUANDO_PARAR =
   "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.";
+
+/** Cuándo parar por hormigueo, solo en "Dolor y cuándo parar": las fichas no lo dicen (Mauro, issue #283: "Sumalo así"). */
+export const TEXTO_HORMIGUEO =
+  "Pará si sentís hormigueo o adormecimiento que baja por un brazo o una pierna, o que no se va al descansar. El ardor del músculo cansado es normal, y una mano que se duerme por apretar la barra y se pasa al soltar no preocupa.";
 
 /** Los apartados, en el orden del índice (Mauro, 2026-12-16: "Los 6"). */
 export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
@@ -246,7 +250,12 @@ export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
     resumen: "Qué dolor es normal, cuándo cortar y qué hace la app.",
     revisionProfesional: true,
     secciones: [
-      { bloques: [{ tipo: "parrafo", texto: TEXTO_CUANDO_PARAR }] },
+      {
+        bloques: [
+          { tipo: "parrafo", texto: TEXTO_CUANDO_PARAR },
+          { tipo: "parrafo", texto: TEXTO_HORMIGUEO },
+        ],
+      },
       {
         titulo: "Qué hace la app",
         bloques: [
