@@ -1,3 +1,4 @@
+// REQ-F6-05 · TST-F6-152 · TST-F6-153 · TST-F6-155 · TST-F6-156 · TASK-D3-22
 // REQ-F6-05 · TST-F6-140 · TST-F6-141 · TST-F6-142 · TASK-D3-21
 // REQ-F6-05 · TST-F6-138 · TASK-D3-20
 // REQ-F6-02 · TST-F6-130 · TASK-D3-19
@@ -21,6 +22,7 @@ import type { EstadoInicio } from "../../data/inicio";
 import { leerDescargas } from "../../data/progreso";
 import { leerBloqueados, leerRutinaVigente } from "../../data/rutinas";
 import { ahoraEfectiva, leerTests } from "../../data/tests";
+import { type CambioEnCurso, cambiosPorZonaEnCurso } from "../../domain/adaptarDia";
 import { EJERCICIOS_BASE, ultimoPesoCorporal } from "../../domain/atributos";
 import {
   armarCalentamiento,
@@ -58,6 +60,7 @@ import {
 } from "../../domain/tipos";
 import { fotoEnSegundos } from "../../domain/unidadesCatalogo";
 import { propioComoFicha } from "../../features/biblioteca/buscar";
+import type { AvisoZonaHoy } from "../../features/sesion/CambiosPorZona";
 import type { BloqueSesion, FichaSesion } from "../../features/sesion/Sesion";
 
 export type Perfil = NonNullable<EstadoInicio["perfil"]>;
@@ -83,7 +86,7 @@ export async function leerEntorno(db: ArgFitDb, ahora: number) {
     leerSeriesConZonaReciente(db, ahora, leyendo),
     leerDescargas(db),
   ]);
-  const { conZona: recientes, repetidas } = zona;
+  const { conZona: recientes, repetidas, repetidasEnCurso } = zona;
   const fichas: readonly EjercicioBase[] = [...BIBLIOTECA, ...propios.map(propioComoFicha)];
   const sesiones: Sesion[] = [];
   const series: Serie[] = [];
@@ -96,6 +99,11 @@ export async function leerEntorno(db: ArgFitDb, ahora: number) {
     recientes,
     /** D145: zonas con dolor de 4 o más en 2 sesiones seguidas; se evitan hasta desbloquear (`adaptarDia`). */
     repetidas,
+    /**
+     * D145, "También hoy": las mismas contando la sesión en curso como terminada; una zona que empieza a regir hoy también
+     * se evita en lo que falta de la sesión (`cambiosDeHoy`). Sin sesión en curso, igual que `repetidas`.
+     */
+    repetidasEnCurso,
     tests,
     confirmaciones,
     propios,
@@ -280,9 +288,10 @@ export async function alternativaDe(
   const declaradas = zonasDeclaradas(perfil.zonasSensibles);
   const cercanas = zonasDolorVigentes(zonasDolorDe(e, declaradas), ahora);
   const delEjercicio = zona === ZONA_OTRA ? ficha.cargaAltaPara : [];
+  // D145: tampoco una con carga alta para una zona que se evita por dolor repetido, también la que empezó a regir hoy.
   return alternativaPara(
     ficha,
-    [...new Set([...declaradas, ...cercanas, ...delEjercicio])],
+    [...new Set([...declaradas, ...cercanas, ...delEjercicio, ...e.repetidasEnCurso])],
     perfilDisponible(perfil),
     e.bloqueados,
     zona,
@@ -300,7 +309,8 @@ const pasoComoLista = (prefijo: string, pasos: readonly PasoMovilidad[]): Bloque
     segundos: p.segundos,
   }));
 
-export const nombreCorto = (e: EntornoLeido, id: string) => nombreDe(id, e.propios) ?? "un ejercicio tuyo";
+export const nombreCorto = (e: Pick<EntornoLeido, "propios">, id: string) =>
+  nombreDe(id, e.propios) ?? "un ejercicio tuyo";
 
 /** Ejercicios de un día de la rutina tal como se hacen hoy: sin los bloqueados por dolor (REQ-F4-08). */
 export function itemsDelDia(e: EntornoLeido, perfil: Perfil, indice: number): PlanDeEjercicio[] {
@@ -510,9 +520,65 @@ export const conObjetivo = (f: FichaSesion, objetivo: { repsMin: number; repsMax
       };
 
 /**
+ * D145, decisión de Mauro (2026-12-16: "También hoy"): qué puestos de la sesión en curso que todavía no empezaron (sin
+ * series de trabajo en ese puesto) cambian hoy porque su ejercicio tiene carga alta para una zona que se evita por dolor
+ * repetido, contando la sesión en curso (`repetidasEnCurso`): su alternativa o, sin una válida, salen. La alternativa
+ * tampoco carga las zonas declaradas ni las de dolor reciente (D38), como al empezar, ni repite un ejercicio de la sesión
+ * (la foto, las series y los de `usados`, lo que muestra la pantalla). Se deriva de lo guardado: sin datos nuevos, una
+ * sesión retomada llega a los mismos cambios (`cambiosPorZonaEnCurso`).
+ */
+export function cambiosDeHoy(
+  e: Pick<EntornoLeido, "repetidasEnCurso" | "fichas" | "bloqueados" | "recientes" | "ahora">,
+  perfil: Perfil,
+  sesion: Pick<Sesion, "fotoPlan">,
+  series: readonly Serie[],
+  usados: readonly string[] = [],
+): CambioEnCurso[] {
+  const zonas = e.repetidasEnCurso ?? [];
+  if (zonas.length === 0) return [];
+  const empezados = new Set(series.filter((s) => !s.calentamiento).map((s) => posicionYNumero(s).posicion));
+  const declaradas = zonasDeclaradas(perfil.zonasSensibles);
+  const cercanas = zonasDolorVigentes(zonasDolorDe(e, declaradas), e.ahora);
+  return cambiosPorZonaEnCurso(
+    sesion.fotoPlan.map((f, posicion) => ({ posicion, ejercicioId: f.ejercicioId })),
+    empezados,
+    zonas,
+    {
+      perfil: perfilDisponible(perfil),
+      evitar: [...declaradas, ...cercanas],
+      bloqueados: e.bloqueados,
+      biblioteca: e.fichas,
+      usados: [...series.map((s) => s.ejercicioId), ...usados],
+    },
+  );
+}
+
+/**
+ * D145, "También hoy": el aviso de los cambios de hoy, con los nombres de los ejercicios y las zonas que se evitan y carga
+ * alguno de los que cambiaron (sin ficha, todas). Sin cambios, `null`.
+ */
+export function avisoDeCambios(
+  e: Pick<EntornoLeido, "repetidasEnCurso" | "fichas" | "propios">,
+  cambios: readonly CambioEnCurso[],
+): AvisoZonaHoy | null {
+  if (cambios.length === 0) return null;
+  const cargan = (id: string) => e.fichas.find((x) => x.id === id)?.cargaAltaPara;
+  return {
+    zonas: e.repetidasEnCurso.filter((z) => cambios.some((c) => cargan(c.ejercicioId)?.includes(z) ?? true)),
+    cambios: cambios.map((c) => ({
+      posicion: c.posicion,
+      de: nombreCorto(e, c.ejercicioId),
+      a: c.sustitutoId === null ? null : nombreCorto(e, c.sustitutoId),
+    })),
+  };
+}
+
+/**
  * Retoma una sesión en curso: una ficha por posición de la foto, con el ejercicio que se está haciendo en cada una. Una
  * alternativa por dolor ya empezada se arma como al elegirla (`rangoDeAlternativa`, `conObjetivoPropio`), con los días de
- * la versión de rutina de la sesión (`dias`; sin ellos, la vigente si es la de la sesión).
+ * la versión de rutina de la sesión (`dias`; sin ellos, la vigente si es la de la sesión). D145 ("También hoy"): un puesto
+ * sin empezar que cambia por la zona del dolor repetido (`cambiosDeHoy`) va con su alternativa, armada igual, o sale de
+ * las fichas (`fuera`, su posición en la foto); `items` sigue teniendo un ítem por puesto de la foto.
  */
 export function fichasDeSesion(
   e: EntornoLeido,
@@ -529,13 +595,18 @@ export function fichasDeSesion(
     dias !== undefined ? dias : e.vigente?.version.id === sesion.versionRutinaId ? e.vigente.version.dias : null;
   const dia = e.vigente?.version.dias[sesion.diaDeRutina ?? -1]?.ejercicios ?? [];
   const alternativas = new Set<number>();
+  // D145, "También hoy": los puestos sin empezar que cambian por la zona del dolor repetido.
+  const cambios = cambiosDeHoy(e, entorno.perfil, sesion, series);
+  const fuera = new Set(cambios.filter((c) => c.sustitutoId === null).map((c) => c.posicion));
   const items = sesion.fotoPlan.map((f, posicion) => {
-    // El ejercicio de la posición es el último que tuvo series ahí (la alternativa por dolor lo reemplaza).
+    // El ejercicio de la posición es el último que tuvo series ahí (la alternativa por dolor lo reemplaza); sin series,
+    // la alternativa por la zona del dolor repetido, si la hay.
     const delPuesto = series
       .filter((s) => !s.calentamiento && posicionYNumero(s).posicion === posicion)
       .sort((a, b) => a.confirmadaEn - b.confirmadaEn);
     const ultima = delPuesto[delPuesto.length - 1];
-    const id = ultima?.ejercicioId ?? f.ejercicioId;
+    const cambio = cambios.find((c) => c.posicion === posicion)?.sustitutoId ?? undefined;
+    const id = ultima?.ejercicioId ?? cambio ?? f.ejercicioId;
     const descansoSeg = dia.find((d) => d.ejercicioId === f.ejercicioId)?.descansoSeg ?? DESCANSO_POR_DEFECTO_SEG;
     if (id !== f.ejercicioId) alternativas.add(posicion);
     const rango = id === f.ejercicioId ? null : rangoDeAlternativa(e, diasSesion, sesion, posicion, id);
@@ -552,11 +623,13 @@ export function fichasDeSesion(
   // calcularlo (un solo objetivo por ejercicio: también baja el del puesto del plan con ese ejercicio, si es menor). Una
   // alternativa de antes de guardarlo se arma como al elegirla.
   const guardado = (f: FichaSesion) => sesion.objetivosAlternativa?.find((o) => o.ejercicioId === f.ejercicio.id);
-  const conMarca = items.map((it) => (alternativas.has(it.posicion) ? { ...it, alternativa: true } : it));
+  const conMarca = items
+    .filter((it) => !fuera.has(it.posicion))
+    .map((it) => (alternativas.has(it.posicion) ? { ...it, alternativa: true } : it));
   const fichas = armarFichas(e, entorno, conMarca, ahora, sesion.id).map((f) => {
     const objetivo = guardado(f);
     if (alternativas.has(f.posicion)) return objetivo === undefined ? conObjetivoPropio(f) : conObjetivo(f, objetivo);
     return objetivo === undefined || objetivo.repsMax >= f.repsMax ? f : conObjetivo(f, { ...f, ...objetivo });
   });
-  return { items, fichas };
+  return { items, fichas, cambios, fuera: [...fuera].sort((a, b) => a - b) };
 }

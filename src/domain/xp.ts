@@ -1,4 +1,5 @@
 // REQ-F7-01 · REQ-F7-02 · REQ-F7-03 · REQ-F7-04 · REQ-F7-05 · TST-F7-001 · TST-F7-002 · TST-F7-003 · TST-F7-004 · TST-F7-005 · TST-F7-006 · TST-F7-007 · TST-F7-008 · TST-F7-009 · TST-F7-010 · TST-F7-011 · TST-F7-012 · TST-F7-032 · TST-F7-013 · TST-F7-014 · TASK-D3-01 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F8-034 · TST-F8-035 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-75 · DES-D4-51 · TST-F5-091 · REQ-F9-14 · TST-F9-044 · TASK-D2-08
+// REQ-F6-05 · REQ-F6-10 · TST-F6-159 · TASK-D3-22
 // XP y nivel (DES-D3-01). Funciones puras: la hora entra como argumento y el resultado no depende del orden de carga.
 import { estadoSemana, inicioDeDia, sesionHecha } from "./semana";
 import { horaEfectiva, semanaDe, sumarDias } from "./tiempo";
@@ -111,6 +112,25 @@ function xpDeSesion(s: Sesion, series: readonly Serie[]): number {
       if (x.sesionId !== s.id || x.calentamiento) continue;
       const { posicion } = posicionYNumero(x);
       if (posicion >= 0 && posicion < hechas.length) hechas[posicion] = (hechas[posicion] ?? 0) + 1;
+    }
+    // D145, "También hoy" (REQ-F6-05, REQ-F6-10): el puesto que salió de la sesión en curso por la zona del dolor repetido
+    // no cuenta entre las planificadas; lo que sale no se guarda, pero una sesión que la app cerró "completa" con puestos
+    // sin ninguna serie de trabajo y todos los demás hechos solo pudo cerrarse así porque esos puestos salieron
+    // (`resumirSesion(..., fuera)`): vale la XP de una sesión completa, como el estado que se guardó. `[SUPUESTO D145]`
+    // una incompleta no lo puede saber con lo guardado y cuenta toda la foto; una cargada después la marca la persona.
+    if (
+      s.estado === "completa" &&
+      !s.cargadaDespues &&
+      planificadas.every((p, i) => (hechas[i] ?? 0) === 0 || (hechas[i] ?? 0) >= p)
+    ) {
+      const quedan = planificadas.flatMap((_, i) => ((hechas[i] ?? 0) > 0 ? [i] : []));
+      if (quedan.length > 0 && quedan.length < planificadas.length) {
+        return xpDeRegistro({
+          tipo: "fuerza",
+          planificadas: quedan.map((i) => planificadas[i] ?? 0),
+          hechas: quedan.map((i) => hechas[i] ?? 0),
+        });
+      }
     }
     return xpDeRegistro({ tipo: "fuerza", planificadas, hechas });
   }

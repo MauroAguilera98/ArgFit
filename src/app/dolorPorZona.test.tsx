@@ -1,3 +1,5 @@
+// REQ-F6-05 · REQ-F6-10 · TST-F6-158 · TST-F6-159 · TASK-D3-22
+// REQ-F6-05 · TST-F6-152 · TST-F6-153 · TST-F6-154 · TST-F6-155 · TST-F6-156 · TST-F6-157 · TASK-D3-22
 // REQ-F6-05 · TST-F6-150 · TASK-D3-21
 // REQ-F6-05 · TST-F6-137 · TST-F6-140 · TST-F6-141 · TST-F6-142 · TASK-D3-21
 // REQ-F6-05 · TST-F6-135 · TST-F6-137 · TST-F6-138 · TST-F6-139 · TASK-D3-20
@@ -11,6 +13,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
+import type { Candado } from "../data/candado";
 import { leerRecordatoriosDolorZona, marcarRecordatorioDolorZonaVisto } from "../data/dolorZona";
 import type { EstadoInicio } from "../data/inicio";
 import { desbloquearEjercicio, guardarRutina, leerBloqueados } from "../data/rutinas";
@@ -19,10 +22,15 @@ import { CONFIRMACION_RECORDATORIO_DOLOR_ZONA } from "../domain/progresion/dolor
 import { ZONA_OTRA } from "../domain/progresion/zonas";
 import { diaLogico, HORA_DE_CORTE } from "../domain/tiempo";
 import type { Perfil, Serie, Sesion } from "../domain/tipos";
+import { xpTotal } from "../domain/xp";
+import { AvisoCambiosPorZona, textoCambiosPorZona, unirAvisos } from "../features/sesion/CambiosPorZona";
 import { CorteDolor } from "../features/sesion/Dolor";
+import { resumirSesion } from "../features/sesion/Resumen";
+import { type DatosSesion, Sesion as PantallaSesion } from "../features/sesion/Sesion";
 import { PlanRuta } from "./rutasPlan";
 import { SesionRuta } from "./rutasSesion";
-import { leerEntorno } from "./sesion/cargarSesion";
+import { conHistoria, fichasDeSesion, leerEntorno } from "./sesion/cargarSesion";
+import { crearServiciosSesion } from "./sesion/servicios";
 
 const DIA = 86_400_000;
 const SENTADILLA = "EJ-001";
@@ -466,5 +474,280 @@ describe("recordatorio cada 7 días en el inicio (D145: 'Pero que cada 7 dias av
     await desbloquearEjercicio(base.db, base.generacion, ESTOCADA, Date.now() + DIA);
     expect(t.ejercicioId).toBe(ESTOCADA);
     expect(await leerRecordatoriosDolorZona(base.db, Date.now() + 7 * DIA)).toEqual([]);
+  });
+});
+
+describe('la zona que empieza a evitarse cambia los ejercicios que faltan hoy (D145: "También hoy", TST-F6-152 a 157)', () => {
+  const BULGARA = "EJ-007";
+  const PRENSA = "EJ-006";
+  const nombre = (id: string) => BIBLIOTECA.find((e) => e.id === id)?.nombre ?? id;
+  const AVISO = { name: "Cambios de hoy por el dolor repetido" };
+  const titulo = (id: string) => ({ name: new RegExp(`^${nombre(id).replace(/[()]/g, "\\$&")} `) });
+  const plan = (ids: string[]) => ids.map((ejercicioId) => ({ ejercicioId, series: 3, repsMin: 6, repsMax: 10 }));
+  const sinZonas = (): EstadoInicio => ({
+    aviso: null,
+    perfil: perfil(),
+    aptitudes: [{ id: "apt-1", fecha: Date.now(), respuestas: Array(7).fill(false), vistoBuenoMedico: false }],
+    respondidas: [],
+    recomendacionVista: null,
+  });
+  /**
+   * Hace 3 días, rodilla 5 en la sentadilla. Hoy, en curso: estocada, sentadilla y búlgara; la estocada con dolor 5
+   * confirmado sin zona (la zona se anota después). `empezada`: la sentadilla ya tiene una serie de trabajo.
+   */
+  async function hoyConDolor(empezada = false) {
+    const ahora = Date.now();
+    const antes = sesion("antes", ahora - 3 * DIA);
+    await base.db.sesiones.put(antes);
+    await base.db.series.put(serie(antes, SENTADILLA, 5, "rodilla"));
+    const hoy: Sesion = {
+      ...sesion("hoy", ahora - 20 * 60_000, "en curso"),
+      fotoPlan: plan([ESTOCADA, SENTADILLA, BULGARA]),
+    };
+    await base.db.sesiones.put(hoy);
+    if (empezada)
+      await base.db.series.put({ ...serie(hoy, SENTADILLA, 0, null, 1), confirmadaEn: ahora - 15 * 60_000 });
+    const t = { ...serie(hoy, ESTOCADA, 5, null), confirmadaEn: ahora - 60_000 };
+    await guardarSerie(ctx, { serie: t, modo: "kg", ejercicios: BIBLIOTECA, ahora: t.confirmadaEn });
+    return { hoy, t };
+  }
+
+  it("TST-F6-155 la sesión en curso cuenta para la seguidilla de hoy (repetidasEnCurso), no para la de empezar (repetidas)", async () => {
+    const { t } = await hoyConDolor();
+    expect(await leerEntorno(base.db, Date.now())).toMatchObject({ repetidas: [], repetidasEnCurso: [] });
+    expect(await asignarZonaDolor(ctx, t.id, "rodilla", Date.now())).toEqual({ bloqueado: true });
+    expect((await leerEntorno(base.db, Date.now())).repetidasEnCurso).toEqual(["rodilla"]);
+  });
+
+  it("TST-F6-155 con la zona de hoy distinta de la de la sesión anterior no se evita nada", async () => {
+    const { t } = await hoyConDolor();
+    expect(await asignarZonaDolor(ctx, t.id, "lumbar", Date.now())).toEqual({ bloqueado: false });
+    expect((await leerEntorno(base.db, Date.now())).repetidasEnCurso).toEqual([]);
+  });
+
+  it("TST-F6-152 al anotar rodilla en la sesión, la sentadilla que faltaba pasa a la prensa, la búlgara sale y lo dice el aviso", async () => {
+    const { t } = await hoyConDolor();
+    render(<SesionRuta base={base} estado={sinZonas()} />);
+    const fila = await screen.findByRole("button", { name: "rodilla" }, { timeout: 4000 });
+    expect(screen.queryByRole("status", AVISO)).toBeNull();
+    fireEvent.click(fila);
+    const aviso = await screen.findByRole("status", AVISO, { timeout: 4000 });
+    expect(aviso.textContent).toContain(
+      "Como el dolor se repitió en la rodilla, cambiamos para hoy los ejercicios que te faltaban y cargan esa zona.",
+    );
+    expect(aviso.textContent).toMatch(/En lugar de Sentadilla trasera con barra, hacés Prensa de piernas/);
+    expect(aviso.textContent).toMatch(/Sentadilla búlgara con mancuernas sale de la sesión de hoy/);
+    // La estocada sigue con su serie; la búlgara ya no tiene tarjeta y la sentadilla es ahora la prensa.
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
+    expect(await screen.findByRole("heading", titulo(PRENSA))).toBeTruthy();
+    expect(screen.queryByRole("heading", titulo(SENTADILLA))).toBeNull();
+    expect(screen.queryByRole("heading", { ...titulo(BULGARA), hidden: true })).toBeNull();
+    expect(await base.db.series.get(t.id)).toMatchObject({ ejercicioId: ESTOCADA, zonaDolor: "rodilla", dolor: 5 });
+  });
+
+  it("TST-F6-153 la sentadilla ya empezada no cambia (ni su serie); la búlgara que faltaba toma la prensa, que quedó libre", async () => {
+    const { t } = await hoyConDolor(true);
+    await asignarZonaDolor(ctx, t.id, "rodilla", Date.now());
+    const antes = await base.db.series.toArray();
+    render(<SesionRuta base={base} estado={sinZonas()} />);
+    const aviso = await screen.findByRole("status", AVISO, { timeout: 4000 });
+    expect(aviso.textContent).not.toMatch(/Sentadilla trasera/);
+    expect(aviso.textContent).toMatch(/En lugar de Sentadilla búlgara con mancuernas, hacés Prensa de piernas/);
+    expect(screen.getByRole("heading", { ...titulo(SENTADILLA), hidden: true })).toBeTruthy();
+    expect(screen.getByRole("heading", { ...titulo(PRENSA), hidden: true })).toBeTruthy();
+    expect(screen.queryByRole("heading", { ...titulo(BULGARA), hidden: true })).toBeNull();
+    expect(await base.db.series.toArray()).toEqual(antes);
+  });
+
+  it("TST-F6-156 al retomar la sesión (recargar) el cambio sale de lo guardado: prensa en lugar de sentadilla, sin búlgara", async () => {
+    const { t } = await hoyConDolor();
+    await asignarZonaDolor(ctx, t.id, "rodilla", Date.now());
+    const antes = await base.db.series.toArray();
+    render(<SesionRuta base={base} estado={sinZonas()} />);
+    const aviso = await screen.findByRole("status", AVISO, { timeout: 4000 });
+    expect(aviso.textContent).toMatch(/En lugar de Sentadilla trasera con barra, hacés Prensa de piernas/);
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
+    expect(await screen.findByRole("heading", titulo(PRENSA))).toBeTruthy();
+    // Nada de lo guardado cambió: la foto y las series son las mismas.
+    expect(await base.db.series.toArray()).toEqual(antes);
+    expect((await base.db.sesiones.get("hoy"))?.fotoPlan.map((f) => f.ejercicioId)).toEqual([
+      ESTOCADA,
+      SENTADILLA,
+      BULGARA,
+    ]);
+  });
+
+  it("TST-F6-154 el puesto que sale no cuenta entre las planificadas; uno con series cuenta siempre", () => {
+    const hoy: Sesion = { ...sesion("hoy", Date.now(), "en curso"), fotoPlan: plan([ESTOCADA, SENTADILLA, BULGARA]) };
+    const seriesDe = (posicion: number, id: string, n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        ...serie(hoy, id, 0, null, posicion),
+        id: idDeSerie(hoy.id, posicion, id, i + 1),
+      }));
+    const hechas = [...seriesDe(0, ESTOCADA, 3), ...seriesDe(1, PRENSA, 3)];
+    expect(resumirSesion(hoy.fotoPlan, hechas)).toMatchObject({ hechas: 6, planificadas: 9, completa: false });
+    expect(resumirSesion(hoy.fotoPlan, hechas, [2])).toMatchObject({ hechas: 6, planificadas: 6, completa: true });
+    expect(resumirSesion(hoy.fotoPlan, [...hechas, ...seriesDe(2, BULGARA, 1)], [2])).toMatchObject({
+      hechas: 7,
+      planificadas: 9,
+    });
+  });
+
+  it("TST-F6-158 la pestaña que pasa a registrar muestra la prensa que la otra cambió y empezó: nunca propone la sentadilla en ese puesto", async () => {
+    const { hoy, t } = await hoyConDolor();
+    // La pestaña B abrió la sesión antes de que se anotara la zona (como la ruta, `fichasDeSesion`) y solo mira.
+    const ahora = Date.now();
+    const entorno = { perfil: perfil(), aptitudes: sinZonas().aptitudes };
+    const e = await conHistoria(
+      base.db,
+      await leerEntorno(base.db, ahora),
+      hoy.fotoPlan.map((f) => f.ejercicioId),
+    );
+    const alAbrir = await base.db.series.where("sesionId").equals(hoy.id).toArray();
+    const { items, fichas } = fichasDeSesion(e, entorno, hoy, alAbrir, ahora, null);
+    expect(fichas.map((f) => f.ejercicio.id)).toEqual([ESTOCADA, SENTADILLA, BULGARA]);
+    let dueno = false;
+    const candado: Candado = {
+      tomar: async () => dueno,
+      seguirAqui: async () => true,
+      soltar: () => undefined,
+      esDueno: () => dueno,
+      estado: () => (dueno ? "dueno" : "otra-pestana"),
+      alCambiar: () => () => undefined,
+      cerrar: () => undefined,
+    };
+    const servicios = crearServiciosSesion({
+      base,
+      candado,
+      entorno,
+      sesion: hoy,
+      plan: items,
+      ejercicios: e.fichas,
+      alDeclarar: async () => undefined,
+    });
+    const datos = (series: Serie[], duena: boolean): DatosSesion => ({
+      sesion: hoy,
+      series,
+      fichas,
+      unidad: "kg",
+      duena,
+    });
+    const { rerender } = render(<PantallaSesion datos={datos(alAbrir, false)} servicios={servicios} />);
+    // En la pestaña A: rodilla en el corte de la estocada, la sentadilla pasa a la prensa y A hace una serie de prensa.
+    expect(await asignarZonaDolor(ctx, t.id, "rodilla", Date.now())).toEqual({ bloqueado: true });
+    await base.db.series.put({ ...serie(hoy, PRENSA, 0, null, 1), confirmadaEn: Date.now() });
+    const vistas = await base.db.series.where("sesionId").equals(hoy.id).toArray();
+    rerender(<PantallaSesion datos={datos(vistas, false)} servicios={servicios} />);
+    // B pasa a registrar ("Seguir acá" o A soltó la sesión).
+    dueno = true;
+    rerender(<PantallaSesion datos={datos(vistas, true)} servicios={servicios} />);
+    await waitFor(() => expect(screen.queryByRole("heading", { ...titulo(SENTADILLA), hidden: true })).toBeNull(), {
+      timeout: 4000,
+    });
+    expect(screen.getByRole("heading", { ...titulo(PRENSA), hidden: true })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("heading", { ...titulo(BULGARA), hidden: true })).toBeNull());
+    // En el puesto 1 sigue la serie 2 de la prensa; ninguna "Serie 1 de 3" (la de la sentadilla) se ofrece.
+    expect(screen.getByRole("form", { name: "Serie 2 de 3", hidden: true })).toBeTruthy();
+    expect(screen.queryByRole("form", { name: "Serie 1 de 3", hidden: true })).toBeNull();
+    expect(
+      (await base.db.series.toArray()).filter((x) => x.ejercicioId === SENTADILLA && x.sesionId === hoy.id),
+    ).toEqual([]);
+  });
+
+  it("TST-F6-159 la XP de la sesión cerrada completa sin el puesto que salió es la de una sesión completa (100, no 66)", async () => {
+    const hoy: Sesion = { ...sesion("hoy", Date.now() - 3_600_000), fotoPlan: plan([ESTOCADA, SENTADILLA, BULGARA]) };
+    const seriesDe = (posicion: number, id: string, n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        ...serie(hoy, id, 0, null, posicion),
+        id: idDeSerie(hoy.id, posicion, id, i + 1),
+      }));
+    const hechas = [...seriesDe(0, ESTOCADA, 3), ...seriesDe(1, PRENSA, 3)];
+    // El cierre la guardó completa (`resumirSesion` con la búlgara afuera); la XP sale de lo guardado, igual que el estado.
+    expect(resumirSesion(hoy.fotoPlan, hechas, [2]).completa).toBe(true);
+    const hechos = { sesiones: [hoy], series: hechas, misiones: [], planes: [], pausas: [], maxAhora: 0 };
+    expect(xpTotal(hechos, Date.now()).eventos.find((x) => x.id === "hoy")?.xpBruta).toBe(100);
+    // Incompleta (4 de las 6 que quedan): la foto entera cuenta `[SUPUESTO D145]`, como antes; con un puesto a medias
+    // tampoco cambia nada, ni en una sesión cargada después.
+    const incompleta = { ...hechos, sesiones: [{ ...hoy, estado: "incompleta" as const }], series: hechas.slice(0, 4) };
+    expect(xpTotal(incompleta, Date.now()).eventos.find((x) => x.id === "hoy")?.xpBruta).toBe(44);
+    const aMedias = { ...hechos, series: hechas.slice(0, 5) };
+    expect(xpTotal(aMedias, Date.now()).eventos.find((x) => x.id === "hoy")?.xpBruta).toBe(55);
+    const despues = { ...hechos, sesiones: [{ ...hoy, cargadaDespues: true }] };
+    expect(xpTotal(despues, Date.now()).eventos.find((x) => x.id === "hoy")?.xpBruta).toBe(66);
+  });
+
+  it("TST-F6-159 el resumen del cierre con la búlgara afuera dice completa y +100 XP, lo mismo que la XP total", async () => {
+    const { hoy, t } = await hoyConDolor();
+    await asignarZonaDolor(ctx, t.id, "rodilla", Date.now());
+    // Todo lo que quedó, hecho: la estocada (con el corte) y la prensa en el puesto de la sentadilla; la búlgara salió.
+    const otra = (posicion: number, id: string, numero: number) => ({
+      ...serie(hoy, id, 0, null, posicion),
+      id: idDeSerie(hoy.id, posicion, id, numero),
+      confirmadaEn: Date.now() - 1000 + numero,
+    });
+    await base.db.series.bulkPut([
+      otra(0, ESTOCADA, 2),
+      otra(0, ESTOCADA, 3),
+      ...[1, 2, 3].map((n) => otra(1, PRENSA, n)),
+    ]);
+    const e = await leerEntorno(base.db, Date.now());
+    const servicios = crearServiciosSesion({
+      base,
+      candado: {
+        tomar: async () => true,
+        seguirAqui: async () => true,
+        soltar: () => undefined,
+        esDueno: () => true,
+        estado: () => "dueno",
+        alCambiar: () => () => undefined,
+        cerrar: () => undefined,
+      },
+      entorno: { perfil: perfil(), aptitudes: sinZonas().aptitudes },
+      sesion: hoy,
+      plan: hoy.fotoPlan.map((f, posicion) => ({ ...f, posicion, descansoSeg: 90 })),
+      ejercicios: e.fichas,
+      alDeclarar: async () => undefined,
+    });
+    const r = await servicios.terminar([2]);
+    expect(r).toMatchObject({ completa: true, hechas: 6, planificadas: 6 });
+    expect((await base.db.sesiones.get(hoy.id))?.estado).toBe("completa");
+    expect(r.xp?.ganada).toBe(100);
+  });
+
+  it("TST-F6-157 el texto del aviso: una zona o varias, cambios y los que salen, en singular o plural", () => {
+    expect(textoCambiosPorZona({ zonas: ["rodilla"], cambios: [] })).toEqual([]);
+    expect(
+      textoCambiosPorZona({ zonas: ["rodilla"], cambios: [{ posicion: 1, de: "Sentadilla", a: "Prensa" }] }),
+    ).toEqual([
+      "Como el dolor se repitió en la rodilla, cambiamos para hoy los ejercicios que te faltaban y cargan esa zona.",
+      "En lugar de Sentadilla, hacés Prensa.",
+    ]);
+    expect(
+      textoCambiosPorZona({
+        zonas: ["lumbar", "rodilla"],
+        cambios: [
+          { posicion: 1, de: "Sentadilla", a: null },
+          { posicion: 2, de: "Búlgara", a: null },
+        ],
+      }),
+    ).toEqual([
+      "Como el dolor se repitió en la zona lumbar y la rodilla, cambiamos para hoy los ejercicios que te faltaban y cargan esas zonas.",
+      "Sentadilla y Búlgara salen de la sesión de hoy: no encontramos otro ejercicio que no cargue esas zonas.",
+    ]);
+    // Dos avisos en la misma sesión se unen: las zonas de los dos y, por puesto, el cambio más nuevo.
+    const unido = unirAvisos(
+      { zonas: ["rodilla"], cambios: [{ posicion: 1, de: "A", a: "B" }] },
+      { zonas: ["cadera"], cambios: [{ posicion: 2, de: "C", a: null }] },
+    );
+    expect(unido).toEqual({
+      zonas: ["cadera", "rodilla"],
+      cambios: [
+        { posicion: 1, de: "A", a: "B" },
+        { posicion: 2, de: "C", a: null },
+      ],
+    });
+    for (const t of textoCambiosPorZona(unido)) expect(t).not.toMatch(/[—–-]/);
+    const { container } = render(<AvisoCambiosPorZona aviso={{ zonas: ["rodilla"], cambios: [] }} />);
+    expect(container.innerHTML).toBe("");
   });
 });
