@@ -1,3 +1,4 @@
+// REQ-F6-05 · REQ-F6-10 · TST-F6-158 · TST-F6-159 · TASK-D3-22
 // REQ-F6-05 · TST-F6-152 · TST-F6-153 · TST-F6-154 · TST-F6-155 · TST-F6-156 · TST-F6-157 · TASK-D3-22
 // REQ-F6-05 · TST-F6-150 · TASK-D3-21
 // REQ-F6-05 · TST-F6-137 · TST-F6-140 · TST-F6-141 · TST-F6-142 · TASK-D3-21
@@ -12,6 +13,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
+import type { Candado } from "../data/candado";
 import { leerRecordatoriosDolorZona, marcarRecordatorioDolorZonaVisto } from "../data/dolorZona";
 import type { EstadoInicio } from "../data/inicio";
 import { desbloquearEjercicio, guardarRutina, leerBloqueados } from "../data/rutinas";
@@ -20,12 +22,15 @@ import { CONFIRMACION_RECORDATORIO_DOLOR_ZONA } from "../domain/progresion/dolor
 import { ZONA_OTRA } from "../domain/progresion/zonas";
 import { diaLogico, HORA_DE_CORTE } from "../domain/tiempo";
 import type { Perfil, Serie, Sesion } from "../domain/tipos";
+import { xpTotal } from "../domain/xp";
 import { AvisoCambiosPorZona, textoCambiosPorZona, unirAvisos } from "../features/sesion/CambiosPorZona";
 import { CorteDolor } from "../features/sesion/Dolor";
 import { resumirSesion } from "../features/sesion/Resumen";
+import { type DatosSesion, Sesion as PantallaSesion } from "../features/sesion/Sesion";
 import { PlanRuta } from "./rutasPlan";
 import { SesionRuta } from "./rutasSesion";
-import { leerEntorno } from "./sesion/cargarSesion";
+import { conHistoria, fichasDeSesion, leerEntorno } from "./sesion/cargarSesion";
+import { crearServiciosSesion } from "./sesion/servicios";
 
 const DIA = 86_400_000;
 const SENTADILLA = "EJ-001";
@@ -586,6 +591,127 @@ describe('la zona que empieza a evitarse cambia los ejercicios que faltan hoy (D
       hechas: 7,
       planificadas: 9,
     });
+  });
+
+  it("TST-F6-158 la pestaña que pasa a registrar muestra la prensa que la otra cambió y empezó: nunca propone la sentadilla en ese puesto", async () => {
+    const { hoy, t } = await hoyConDolor();
+    // La pestaña B abrió la sesión antes de que se anotara la zona (como la ruta, `fichasDeSesion`) y solo mira.
+    const ahora = Date.now();
+    const entorno = { perfil: perfil(), aptitudes: sinZonas().aptitudes };
+    const e = await conHistoria(
+      base.db,
+      await leerEntorno(base.db, ahora),
+      hoy.fotoPlan.map((f) => f.ejercicioId),
+    );
+    const alAbrir = await base.db.series.where("sesionId").equals(hoy.id).toArray();
+    const { items, fichas } = fichasDeSesion(e, entorno, hoy, alAbrir, ahora, null);
+    expect(fichas.map((f) => f.ejercicio.id)).toEqual([ESTOCADA, SENTADILLA, BULGARA]);
+    let dueno = false;
+    const candado: Candado = {
+      tomar: async () => dueno,
+      seguirAqui: async () => true,
+      soltar: () => undefined,
+      esDueno: () => dueno,
+      estado: () => (dueno ? "dueno" : "otra-pestana"),
+      alCambiar: () => () => undefined,
+      cerrar: () => undefined,
+    };
+    const servicios = crearServiciosSesion({
+      base,
+      candado,
+      entorno,
+      sesion: hoy,
+      plan: items,
+      ejercicios: e.fichas,
+      alDeclarar: async () => undefined,
+    });
+    const datos = (series: Serie[], duena: boolean): DatosSesion => ({
+      sesion: hoy,
+      series,
+      fichas,
+      unidad: "kg",
+      duena,
+    });
+    const { rerender } = render(<PantallaSesion datos={datos(alAbrir, false)} servicios={servicios} />);
+    // En la pestaña A: rodilla en el corte de la estocada, la sentadilla pasa a la prensa y A hace una serie de prensa.
+    expect(await asignarZonaDolor(ctx, t.id, "rodilla", Date.now())).toEqual({ bloqueado: true });
+    await base.db.series.put({ ...serie(hoy, PRENSA, 0, null, 1), confirmadaEn: Date.now() });
+    const vistas = await base.db.series.where("sesionId").equals(hoy.id).toArray();
+    rerender(<PantallaSesion datos={datos(vistas, false)} servicios={servicios} />);
+    // B pasa a registrar ("Seguir acá" o A soltó la sesión).
+    dueno = true;
+    rerender(<PantallaSesion datos={datos(vistas, true)} servicios={servicios} />);
+    await waitFor(() => expect(screen.queryByRole("heading", { ...titulo(SENTADILLA), hidden: true })).toBeNull(), {
+      timeout: 4000,
+    });
+    expect(screen.getByRole("heading", { ...titulo(PRENSA), hidden: true })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("heading", { ...titulo(BULGARA), hidden: true })).toBeNull());
+    // En el puesto 1 sigue la serie 2 de la prensa; ninguna "Serie 1 de 3" (la de la sentadilla) se ofrece.
+    expect(screen.getByRole("form", { name: "Serie 2 de 3", hidden: true })).toBeTruthy();
+    expect(screen.queryByRole("form", { name: "Serie 1 de 3", hidden: true })).toBeNull();
+    expect(
+      (await base.db.series.toArray()).filter((x) => x.ejercicioId === SENTADILLA && x.sesionId === hoy.id),
+    ).toEqual([]);
+  });
+
+  it("TST-F6-159 la XP de la sesión cerrada completa sin el puesto que salió es la de una sesión completa (100, no 66)", async () => {
+    const hoy: Sesion = { ...sesion("hoy", Date.now() - 3_600_000), fotoPlan: plan([ESTOCADA, SENTADILLA, BULGARA]) };
+    const seriesDe = (posicion: number, id: string, n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        ...serie(hoy, id, 0, null, posicion),
+        id: idDeSerie(hoy.id, posicion, id, i + 1),
+      }));
+    const hechas = [...seriesDe(0, ESTOCADA, 3), ...seriesDe(1, PRENSA, 3)];
+    // El cierre la guardó completa (`resumirSesion` con la búlgara afuera); la XP sale de lo guardado, igual que el estado.
+    expect(resumirSesion(hoy.fotoPlan, hechas, [2]).completa).toBe(true);
+    const hechos = { sesiones: [hoy], series: hechas, misiones: [], planes: [], pausas: [], maxAhora: 0 };
+    expect(xpTotal(hechos, Date.now()).eventos.find((x) => x.id === "hoy")?.xpBruta).toBe(100);
+    // Incompleta (4 de las 6 que quedan): la foto entera cuenta `[SUPUESTO D145]`, como antes; con un puesto a medias
+    // tampoco cambia nada, ni en una sesión cargada después.
+    const incompleta = { ...hechos, sesiones: [{ ...hoy, estado: "incompleta" as const }], series: hechas.slice(0, 4) };
+    expect(xpTotal(incompleta, Date.now()).eventos.find((x) => x.id === "hoy")?.xpBruta).toBe(44);
+    const aMedias = { ...hechos, series: hechas.slice(0, 5) };
+    expect(xpTotal(aMedias, Date.now()).eventos.find((x) => x.id === "hoy")?.xpBruta).toBe(55);
+    const despues = { ...hechos, sesiones: [{ ...hoy, cargadaDespues: true }] };
+    expect(xpTotal(despues, Date.now()).eventos.find((x) => x.id === "hoy")?.xpBruta).toBe(66);
+  });
+
+  it("TST-F6-159 el resumen del cierre con la búlgara afuera dice completa y +100 XP, lo mismo que la XP total", async () => {
+    const { hoy, t } = await hoyConDolor();
+    await asignarZonaDolor(ctx, t.id, "rodilla", Date.now());
+    // Todo lo que quedó, hecho: la estocada (con el corte) y la prensa en el puesto de la sentadilla; la búlgara salió.
+    const otra = (posicion: number, id: string, numero: number) => ({
+      ...serie(hoy, id, 0, null, posicion),
+      id: idDeSerie(hoy.id, posicion, id, numero),
+      confirmadaEn: Date.now() - 1000 + numero,
+    });
+    await base.db.series.bulkPut([
+      otra(0, ESTOCADA, 2),
+      otra(0, ESTOCADA, 3),
+      ...[1, 2, 3].map((n) => otra(1, PRENSA, n)),
+    ]);
+    const e = await leerEntorno(base.db, Date.now());
+    const servicios = crearServiciosSesion({
+      base,
+      candado: {
+        tomar: async () => true,
+        seguirAqui: async () => true,
+        soltar: () => undefined,
+        esDueno: () => true,
+        estado: () => "dueno",
+        alCambiar: () => () => undefined,
+        cerrar: () => undefined,
+      },
+      entorno: { perfil: perfil(), aptitudes: sinZonas().aptitudes },
+      sesion: hoy,
+      plan: hoy.fotoPlan.map((f, posicion) => ({ ...f, posicion, descansoSeg: 90 })),
+      ejercicios: e.fichas,
+      alDeclarar: async () => undefined,
+    });
+    const r = await servicios.terminar([2]);
+    expect(r).toMatchObject({ completa: true, hechas: 6, planificadas: 6 });
+    expect((await base.db.sesiones.get(hoy.id))?.estado).toBe("completa");
+    expect(r.xp?.ganada).toBe(100);
   });
 
   it("TST-F6-157 el texto del aviso: una zona o varias, cambios y los que salen, en singular o plural", () => {

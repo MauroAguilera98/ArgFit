@@ -1,3 +1,4 @@
+// REQ-F6-05 · TST-F6-158 · TASK-D3-22
 // REQ-F6-05 · TST-F6-152 · TST-F6-154 · TST-F6-156 · TASK-D3-22
 // REQ-F6-05 · TST-F6-135 · TASK-D3-20
 // REQ-F6-02 · TST-F6-130 · TASK-D3-19
@@ -34,7 +35,7 @@ import { objetivoComun } from "../../domain/progresion/topeVigente";
 import { ZONA_OTRA } from "../../domain/progresion/zonas";
 import { contarSemana } from "../../domain/semana";
 import { semanaDe } from "../../domain/tiempo";
-import type { EjercicioBase, Sesion } from "../../domain/tipos";
+import { type EjercicioBase, type ObjetivoSegundos, posicionYNumero, type Sesion } from "../../domain/tipos";
 import { fotoEnSegundos } from "../../domain/unidadesCatalogo";
 import { type ResultadoXp, type XpDeCierre, xpDeCierre, xpTotal } from "../../domain/xp";
 import { type DatosResumen, resumirSesion } from "../../features/sesion/Resumen";
@@ -194,6 +195,8 @@ export function crearServiciosSesion(a: {
     ahora: number,
     posicion: number,
     ejercicio: EjercicioBase,
+    /** El objetivo por segundos ya guardado en la sesión para este ejercicio: se muestra ese, sin volver a escribirlo. */
+    guardado?: ObjetivoSegundos,
   ): Promise<FichaSesion> => {
     const original = plan[posicion];
     // D142 `[SUPUESTO D142]`: si el ejercicio cortado es por segundos, la alternativa no hereda su tope subido de la
@@ -219,6 +222,7 @@ export function crearServiciosSesion(a: {
     if (ficha === undefined) throw new Error("ARGFIT-F5-FICHA");
     const propia = conObjetivoPropio(ficha);
     if (propia.modo !== "segundos") return propia;
+    if (guardado !== undefined) return conObjetivo(propia, guardado);
     // D142 `[SUPUESTO D142]` (REQ-F6-02): el objetivo que se muestra queda guardado en la sesión; es el tope vigente de
     // la alternativa para la sesión siguiente, sin reconstruirlo. Un solo objetivo por ejercicio en la sesión: si ya está
     // en la foto, o se eligió en otro puesto, el menor (`fijarObjetivoAlternativa`).
@@ -290,6 +294,41 @@ export function crearServiciosSesion(a: {
         fuera: cambios.filter((c) => c.sustitutoId === null).map((c) => c.posicion),
         aviso: avisoDeCambios(e, cambios) ?? { zonas: [], cambios: [] },
       };
+    },
+    alinearEmpezados: async (mostradas) => {
+      // D145, "También hoy": una pestaña que pasa a registrar pudo quedar mostrando en un puesto empezado el ejercicio de la
+      // foto mientras la que registraba lo cambiaba (por la zona o por un corte) y hacía series ahí. Como al retomar
+      // (`fichasDeSesion`), el ejercicio del puesto es el de su última serie de trabajo: se arma su ficha de alternativa.
+      const [series, guardada] = await Promise.all([
+        base.db.series.where("sesionId").equals(sesion.id).toArray(),
+        base.db.sesiones.get(sesion.id),
+      ]);
+      const pendientes = mostradas.flatMap((m) => {
+        const delPuesto = series
+          .filter((s) => !s.calentamiento && posicionYNumero(s).posicion === m.posicion)
+          .sort((x, y) => x.confirmadaEn - y.confirmadaEn);
+        const ultima = delPuesto[delPuesto.length - 1];
+        const deLaFoto = sesion.fotoPlan[m.posicion]?.ejercicioId;
+        return ultima === undefined || ultima.ejercicioId === m.ejercicioId || ultima.ejercicioId === deLaFoto
+          ? []
+          : [{ posicion: m.posicion, ejercicioId: ultima.ejercicioId }];
+      });
+      if (pendientes.length === 0) return [];
+      const ahora = await ahoraEfectiva(base.db);
+      const e = await conHistoria(
+        base.db,
+        await leerEntorno(base.db, ahora),
+        pendientes.map((p) => p.ejercicioId),
+      );
+      const dias = await diasDeLaSesion(base.db, e, sesion);
+      const fichas: FichaSesion[] = [];
+      for (const p of pendientes) {
+        const ejercicio = e.fichas.find((x) => x.id === p.ejercicioId);
+        if (ejercicio === undefined) continue;
+        const objetivo = guardada?.objetivosAlternativa?.find((o) => o.ejercicioId === p.ejercicioId);
+        fichas.push(await fichaAlternativa(e, dias, ahora, p.posicion, ejercicio, objetivo));
+      }
+      return fichas;
     },
     declararZona: alDeclarar,
     marcar: async (marcas) => {

@@ -1,3 +1,4 @@
+// REQ-F6-05 · TST-F6-158 · TASK-D3-22
 // REQ-F6-05 · TST-F6-152 · TST-F6-154 · TST-F6-156 · TST-F6-157 · TASK-D3-22
 // REQ-F6-02 · TST-F6-120 · TASK-D3-18
 // REQ-F5-27 · TST-F5-112 · TST-F5-113 · TST-F5-114 · TST-F5-121 · TASK-F5-26
@@ -137,6 +138,12 @@ export type ServiciosSesion = {
    * alternativa los repite). Sin el servicio, nada cambia.
    */
   cambiosPorZona?: (usados: readonly string[]) => Promise<CambiosPorZona>;
+  /**
+   * D145, "También hoy": al pasar a registrar, las fichas de los puestos empezados cuyo ejercicio guardado (el de la
+   * última serie de trabajo del puesto) no es el que esta pestaña muestra (`mostradas`): la otra pestaña lo cambió por una
+   * alternativa y la empezó. Solo las que cambian. Sin el servicio, nada cambia.
+   */
+  alinearEmpezados?: (mostradas: readonly { posicion: number; ejercicioId: string }[]) => Promise<FichaSesion[]>;
   marcar: (marcas: string[]) => Promise<void>;
   /** `fuera`: los puestos que salieron de la sesión por la zona del dolor repetido (no cuentan entre las planificadas). */
   terminar: (fuera?: readonly number[]) => Promise<DatosResumen>;
@@ -364,12 +371,39 @@ export function Sesion({ datos, servicios }: Props) {
       unirAvisos(x, { zonas: r.aviso.zonas, cambios: r.aviso.cambios.filter((c) => aplicados.has(c.posicion)) }),
     );
   }
-  // Una pestaña que pasa a registrar (otra soltó la sesión o "Seguir acá") vuelve a mirar los cambios por zona: la que
-  // registraba pudo anotar la zona mientras tanto.
+  /**
+   * D145, "También hoy": los puestos empezados que esta pestaña muestra con el ejercicio de la foto mientras la otra los
+   * cambió por una alternativa y la empezó pasan a mostrar esa alternativa, como al retomar (`fichasDeSesion`). Solo
+   * cambian las fichas: las series y lo que se escribe en otro puesto quedan como estaban.
+   */
+  async function alinearEmpezados() {
+    if (servicios.alinearEmpezados === undefined) return;
+    const mostradas = fichasVivas.current
+      .filter((f) => empezado(f.posicion))
+      .map((f) => ({ posicion: f.posicion, ejercicioId: f.ejercicio.id }));
+    if (mostradas.length === 0) return;
+    let nuevas: FichaSesion[];
+    try {
+      nuevas = await servicios.alinearEmpezados(mostradas);
+    } catch {
+      // No se pudo leer: ese puesto no ofrece la serie siguiente (`desalineada`); al retomar, sale de lo guardado.
+      return;
+    }
+    let despues = fichasVivas.current;
+    for (const n of nuevas) {
+      if (despues.some((f) => f.posicion === n.posicion && f.ejercicio.id !== n.ejercicio.id))
+        despues = conAlternativa(despues, n.posicion, n);
+    }
+    if (despues === fichasVivas.current) return;
+    fichasVivas.current = despues;
+    setFichas(despues);
+  }
+  // Una pestaña que pasa a registrar (otra soltó la sesión o "Seguir acá") se pone al día con lo que hizo la otra: primero
+  // los puestos empezados con otro ejercicio y después los cambios por zona (la que registraba pudo anotar la zona).
   const eraDuena = useRef(duena);
   // biome-ignore lint/correctness/useExhaustiveDependencies: solo al pasar a registrar, a propósito.
   useEffect(() => {
-    if (duena && !eraDuena.current) void aplicarCambiosPorZona();
+    if (duena && !eraDuena.current) void alinearEmpezados().then(aplicarCambiosPorZona);
     eraDuena.current = duena;
   }, [duena]);
   // "Hecha" sin esperar (TASK-F5-22): la escritura de la última serie mostrada antes de guardarse. Nunca rechaza: si falla,
@@ -668,6 +702,12 @@ export function Sesion({ datos, servicios }: Props) {
           .sort(porNumero);
         const propias = delPuesto.filter((s) => s.ejercicioId === f.ejercicio.id);
         const corte = propias.find(hayCorteDolor);
+        // D145, "También hoy": la ficha todavía es la del ejercicio de la foto, pero el puesto ya tiene series de otro (la
+        // otra pestaña lo cambió por una alternativa y la empezó): hasta ponerse al día (`alinearEmpezados`) no se
+        // propone una serie del ejercicio de la foto en ese puesto.
+        const desalineada =
+          f.ejercicio.id === sesion.fotoPlan[f.posicion]?.ejercicioId &&
+          delPuesto.some((s) => s.ejercicioId !== f.ejercicio.id);
         // Marca nueva (DES-D4-10): las series que superan el mejor 1RM que el ejercicio tenía antes de la sesión.
         const conMarca = seriesConMarca(propias, f.mejor1RM ?? null);
         const siguiente = propias.reduce((m, s) => Math.max(m, posicionYNumero(s).numero), 0) + 1;
@@ -746,7 +786,8 @@ export function Sesion({ datos, servicios }: Props) {
                 }}
               />
             ) : siguiente <= f.series ? (
-              duena && (
+              duena &&
+              !desalineada && (
                 <>
                   {/* Solo texto, antes de la primera serie de trabajo de ese puesto: no se registra (DES-F5-05). Con una serie de
                       trabajo en el puesto, aunque sea de un ejercicio reemplazado por dolor, ya no se propone. */}
