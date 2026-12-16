@@ -1,5 +1,5 @@
 ---
-version: 0.1.253
+version: 0.1.254
 ---
 
 # Mapa de specs
@@ -8,7 +8,7 @@ version: 0.1.253
 |---|---|---|---|
 | `specs/01-alcance.md` | 1 Alcance y reglas | 0.74.0 | aprobado |
 | `specs/requisitos/F1-inicio-perfil.md` | 2 Requisitos | 0.31.1 | aprobado |
-| `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.29.0 | aprobado |
+| `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.29.1 | aprobado |
 | `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.44.0 | aprobado |
 | `specs/requisitos/F3-evaluacion.md` | 2 Requisitos | 0.14.0 | aprobado |
 | `specs/requisitos/F4-plan-semanal.md` | 2 Requisitos | 0.46.0 | aprobado |
@@ -33,7 +33,7 @@ version: 0.1.253
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.3.0 | aprobado |
 | `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.78.0 | aprobado |
 | `specs/tareas/00-lotes.md` | 4 Tareas | 0.178.0 | aprobado |
-| `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.34.0 | aprobado |
+| `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.34.1 | aprobado |
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.13.0 | aprobado |
 | `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.22.0 | aprobado |
 | `specs/tareas/F3-evaluacion-tareas.md` | 4 Tareas | 0.8.0 | aprobado |

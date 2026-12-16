@@ -196,6 +196,24 @@ export function zonasDolorSinDesbloquear(
   return [...zonas].sort();
 }
 
+/**
+ * D145: los bloqueos de la seguidilla que cuentan para levantarla: los de sus series, menos los que ya se desbloquearon
+ * antes de que la seguidilla terminara (por ejemplo, el de un dolor de 7 o más en su primera sesión, desbloqueado antes de
+ * la segunda). Ese desbloqueo no puede levantar una seguidilla que todavía no existía; sin ninguno que cuente, rige el plazo
+ * de 14 días de una seguidilla sin bloqueo (TST-F6-151).
+ */
+function bloqueosDeSeguidilla<B extends Pick<Bloqueo, "id" | "ejercicioId" | "fecha">>(
+  x: SeguidillaZona,
+  bloqueos: readonly B[],
+  desbloqueos: readonly Desbloqueo[],
+): B[] {
+  return bloqueos.filter(
+    (b) =>
+      x.series.includes(b.id) &&
+      !desbloqueos.some((d) => d.ejercicioId === b.ejercicioId && d.fecha > b.fecha && d.fecha <= x.fecha),
+  );
+}
+
 /** D145: si la seguidilla sigue evitando su zona (la regla de `zonasDolorSinDesbloquear`, seguidilla por seguidilla). */
 function rigeSeguidilla(
   x: SeguidillaZona,
@@ -203,7 +221,7 @@ function rigeSeguidilla(
   desbloqueos: readonly Desbloqueo[],
   ahora: number,
 ): boolean {
-  const propios = bloqueos.filter((b) => x.series.includes(b.id));
+  const propios = bloqueosDeSeguidilla(x, bloqueos, desbloqueos);
   return propios.length === 0
     ? zonasDolorVigentes([{ zona: x.zona, fecha: x.fecha }], ahora).length > 0
     : propios.some((b) => !levantado(b, desbloqueos));
@@ -255,7 +273,7 @@ export function recordatoriosDolorZona(
   const porZona = new Map<string, { desde: number; bloqueos: Pick<Bloqueo, "ejercicioId" | "fecha">[] }>();
   for (const x of seguidillas) {
     if (!rigeSeguidilla(x, bloqueos, desbloqueos, ahora)) continue;
-    const propios = bloqueos.filter((b) => x.series.includes(b.id));
+    const propios = bloqueosDeSeguidilla(x, bloqueos, desbloqueos);
     const desde = Math.max(x.fecha, ...propios.map((b) => b.fecha));
     const previo = porZona.get(x.zona);
     const pendientes = propios.filter((b) => !levantado(b, desbloqueos));

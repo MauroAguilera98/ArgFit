@@ -1,5 +1,5 @@
 // REQ-F6-05 · TST-F6-145 · TST-F6-146 · TST-F6-147 · TST-F6-148 · TST-F6-149 · TASK-D3-21
-// REQ-F6-05 · TST-F6-137 · TST-F6-140 · TST-F6-141 · TST-F6-142 · TST-F6-143 · TST-F6-144 · TASK-D3-21
+// REQ-F6-05 · TST-F6-137 · TST-F6-140 · TST-F6-141 · TST-F6-142 · TST-F6-143 · TST-F6-144 · TST-F6-151 · TASK-D3-21
 // REQ-F6-05 · TST-F6-131 · TST-F6-132 · TST-F6-133 · TST-F6-134 · TST-F6-136 · TST-F6-137 · TASK-D3-20
 // D145 (Mauro: "Por zona"): dolor de 4 o más en la misma zona en 2 sesiones seguidas, aunque sea en ejercicios distintos,
 // bloquea el ejercicio y sugiere consultar a un profesional; las zonas así quedan a evitar en la sesión del día hasta
@@ -437,6 +437,26 @@ describe('D145, "Hasta desbloquear": la zona se evita hasta desbloquear lo que b
     // Un bloqueo de otra serie (otra zona, otra sesión) no es de esta seguidilla: no la sostiene.
     const ajeno: Bloqueo = { id: "otra:0:EJ-015:1", ejercicioId: RUMANO, fecha: hace(2) };
     expect(zonasDolorSinDesbloquear(seguidillas, [...bloqueos, ajeno], ambos, AHORA)).toEqual([]);
+  });
+
+  it("TST-F6-151 un desbloqueo anterior a la segunda sesión no levanta la seguidilla: rige como sin bloqueo, 14 días", () => {
+    // Sesión 1: sentadilla con rodilla 8 (su propio bloqueo, PAR-34); se desbloquea antes de la sesión 2 (estocada, rodilla
+    // 5), que no escribió bloqueo (datos de antes de D145 o un respaldo viejo).
+    const antes = sesion("antes", hace(10), [{ ejercicio: SENTADILLA, dolor: 8, zona: "rodilla" }]);
+    const despues = sesion("despues", hace(5), [{ ejercicio: ESTOCADA, dolor: 5, zona: "rodilla" }]);
+    const h = juntar(antes, despues);
+    const seguidillas = seguidillasPorZona(h.sesiones, h.series);
+    const viejo = bloqueoDe(antes.series[0]);
+    const temprano = [desbloqueo(SENTADILLA, hace(8))];
+    expect(zonasDolorSinDesbloquear(seguidillas, [viejo], temprano, AHORA)).toEqual(["rodilla"]);
+    expect(zonasDolorSinDesbloquear(seguidillas, [viejo], temprano, AHORA + 9 * dia)).toEqual(["rodilla"]);
+    expect(zonasDolorSinDesbloquear(seguidillas, [viejo], temprano, AHORA + 10 * dia)).toEqual([]);
+    // Con el bloqueo de la estocada escrito, sigue hasta desbloquearla, aunque la sentadilla ya estuviera libre.
+    const nuevo = bloqueoDe(despues.series[0]);
+    expect(zonasDolorSinDesbloquear(seguidillas, [viejo, nuevo], temprano, AHORA + 60 * dia)).toEqual(["rodilla"]);
+    // Y un desbloqueo de la sentadilla después de la seguidilla sí cuenta para su bloqueo.
+    const tarde = [desbloqueo(SENTADILLA, hace(1))];
+    expect(zonasDolorSinDesbloquear(seguidillas, [viejo], tarde, AHORA)).toEqual([]);
   });
 
   it("TST-F6-144 [SUPUESTO D145] una seguidilla sin ningún bloqueo escrito rige 14 días desde su última serie, como antes", () => {
