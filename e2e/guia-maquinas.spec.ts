@@ -1,10 +1,10 @@
-// REQ-F2-19 · TST-F2-065 · TST-F2-069 · TASK-F2-18 · TASK-F2-19 · TASK-F2-20 · DES-F2-08
+// REQ-F2-19 · REQ-F2-21 · TST-F2-065 · TST-F2-069 · TASK-F2-18 · TASK-F2-19 · TASK-F2-20 · TASK-F2-23 · DES-F2-08
 import { expect, test } from "@playwright/test";
 import { llegarAlPlan } from "./datos-generados";
 
 test.use({ viewport: { width: 360, height: 740 } });
 
-test("TST-F2-065 el libro con el signo de pregunta abre la guía de máquinas y 'Volver' deja la búsqueda como estaba", async ({
+test("TST-F2-065 el libro con el signo de pregunta abre la guía, de ahí las máquinas, y 'Volver' deja la búsqueda como estaba", async ({
   page,
 }) => {
   await llegarAlPlan(page);
@@ -14,7 +14,7 @@ test("TST-F2-065 el libro con el signo de pregunta abre la guía de máquinas y 
 
   // El botón está a la derecha del título, a su altura, y mide al menos 44 px.
   const titulo = page.getByRole("heading", { level: 1, name: "Biblioteca" });
-  const boton = page.getByRole("link", { name: "Guía de máquinas" });
+  const boton = page.getByRole("link", { name: "Guía para empezar" });
   const cajaTitulo = await titulo.boundingBox();
   const cajaBoton = await boton.boundingBox();
   expect(cajaTitulo).not.toBeNull();
@@ -31,7 +31,11 @@ test("TST-F2-065 el libro con el signo de pregunta abre la guía de máquinas y 
   expect(cajaBuscador).not.toBeNull();
   if (cajaBoton && cajaBuscador) expect(cajaBuscador.y - (cajaBoton.y + cajaBoton.height)).toBeGreaterThanOrEqual(8);
 
+  // El libro abre el índice de la guía (REQ-F2-21) y "Máquinas" es su primera fila.
   await boton.click();
+  await expect(page).toHaveURL(/\/biblioteca\/guia$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Guía para empezar" })).toBeVisible();
+  await page.getByRole("link", { name: /^Máquinas/ }).click();
   await expect(page).toHaveURL(/\/biblioteca\/maquinas$/);
   await expect(page.getByRole("heading", { level: 1, name: "Guía de máquinas" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 3, name: "Prensa de piernas" })).toBeVisible();
@@ -52,6 +56,8 @@ test("TST-F2-065 el libro con el signo de pregunta abre la guía de máquinas y 
   await expect(olimpica.getByText("Pesa: 20 kg")).toBeVisible();
   await expect(olimpica.getByText("Equipo: Barra")).toBeVisible();
 
+  await page.getByRole("link", { name: /Volver/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Guía para empezar" })).toBeVisible();
   await page.getByRole("link", { name: /Volver/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Biblioteca" })).toBeVisible();
   await expect(page.getByRole("searchbox", { name: /buscar/i })).toHaveValue("prensa");
