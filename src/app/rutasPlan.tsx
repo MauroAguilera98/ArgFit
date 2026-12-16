@@ -349,10 +349,7 @@ export function PlanRuta({
   return (
     <>
       {plan}
-      <RecorridoDelPlan
-        hayPlan={d.vigente !== null}
-        sesiones={hechos == null ? null : hechos.sesiones.length}
-      />
+      <RecorridoDelPlan hayPlan={d.vigente !== null} sesiones={hechos == null ? null : hechos.sesiones.length} />
     </>
   );
 }

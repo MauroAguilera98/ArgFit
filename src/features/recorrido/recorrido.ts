@@ -49,8 +49,7 @@ export const PASOS: readonly Paso[] = [
   {
     id: "ajustes",
     titulo: "Ajustes y tus datos",
-    texto:
-      "Tus datos quedan solo en este dispositivo. Desde Ajustes exportás una copia y volvés a ver este recorrido.",
+    texto: "Tus datos quedan solo en este dispositivo. Desde Ajustes exportás una copia y volvés a ver este recorrido.",
     objetivo: ["/mis-datos"],
   },
 ];
