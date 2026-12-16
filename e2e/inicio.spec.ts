@@ -1,4 +1,4 @@
-// REQ-F1-01 · REQ-F1-05 · REQ-F1-06 · REQ-F1-09 · REQ-F1-10 · REQ-F1-11 · TST-F1-002 · TST-F1-013 · TST-F1-017 · TST-F1-018 · TST-F1-025 · TST-F1-026 · TST-F1-027 · TST-F1-029 · TST-F1-030 · TST-F1-032 · TST-F1-036 · TASK-F1-02 · TST-F1-046 · TST-F1-048 · TST-F1-049 · TASK-F1-05 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-067 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · TST-F1-092 · TASK-F1-12 · REQ-F1-03 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15
+// REQ-F1-01 · REQ-F1-05 · REQ-F1-06 · REQ-F1-09 · REQ-F1-10 · REQ-F1-11 · TST-F1-002 · TST-F1-013 · TST-F1-017 · TST-F1-018 · TST-F1-025 · TST-F1-026 · TST-F1-027 · TST-F1-029 · TST-F1-030 · TST-F1-032 · TST-F1-036 · TASK-F1-02 · TST-F1-046 · TST-F1-048 · TST-F1-049 · TASK-F1-05 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-067 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · TST-F1-092 · TASK-F1-12 · REQ-F1-03 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15 · TST-F1-105 · TASK-F1-16
 import { expect, type Page, test } from "@playwright/test";
 import { avanzar } from "./datos-generados";
 
@@ -293,4 +293,52 @@ test("TST-F1-032 TST-F1-048 TST-F1-049 desde el aviso se va a Mis datos sin acep
       }),
   );
   expect(guardado).toEqual({ aviso: null, perfiles: 0 });
+});
+
+test("TST-F1-105 si el guardado del nivel falla, el aviso con 'Recargar' se ve junto a 'Continuar' sin desplazarse", async ({
+  page,
+}) => {
+  // El celular chico de REQ-F1-10: el `test.use` del archivo pisa el viewport del proyecto (Pixel 7, 412 px).
+  expect(page.viewportSize()).toEqual({ width: 360, height: 740 });
+  await aceptarYEdad(page);
+  await sexo(page);
+  await aptitud(page);
+  await opcion(page, /^Fuerza/);
+  await expect(page.getByRole("heading", { name: "¿Qué nivel de experiencia tenés?" })).toBeVisible();
+  await page.getByLabel(/^Intermedio/).check();
+  await expect(page.getByLabel(/^Proponerme series de aproximación/)).toBeVisible();
+  // Rompe la generación guardada (como otra pestaña que borró todo): el guardado siguiente falla.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolver, rechazar) => {
+        const pedido = indexedDB.open("argfit");
+        pedido.onerror = () => rechazar(pedido.error);
+        pedido.onsuccess = () => {
+          const db = pedido.result;
+          const tx = db.transaction("meta", "readwrite");
+          tx.objectStore("meta").put({ clave: "generacion", valor: 99 });
+          tx.oncomplete = () => {
+            db.close();
+            resolver();
+          };
+          tx.onerror = () => rechazar(tx.error);
+        };
+      }),
+  );
+  await page.getByRole("button", { name: "Continuar" }).click();
+  const aviso = page.getByRole("alert");
+  await expect(aviso).toContainText("No se pudo guardar");
+  const recargar = aviso.getByRole("button", { name: "Recargar" });
+  await expect(recargar).toBeVisible();
+  // Dentro de la ventana, sin desplazarse, y sin que nada lo tape (el pie fijo lo contiene).
+  const caja = await aviso.boundingBox();
+  const alto = page.viewportSize()?.height ?? 0;
+  expect(caja).not.toBeNull();
+  expect(caja?.y ?? -1).toBeGreaterThanOrEqual(0);
+  expect((caja?.y ?? 0) + (caja?.height ?? Number.POSITIVE_INFINITY)).toBeLessThanOrEqual(alto);
+  await expect(recargar).toBeInViewport({ ratio: 1 });
+  await recargar.click({ trial: true });
+  await expect(page.getByRole("button", { name: "Continuar" })).toBeInViewport({ ratio: 1 });
+  // No avanzó.
+  await expect(page.getByRole("heading", { name: "¿Qué nivel de experiencia tenés?" })).toBeVisible();
 });
