@@ -48,6 +48,7 @@ Details, the layer diagram and the decisions are in [docs/arquitectura.md](docs/
 | [0006](docs/adr/0006-presupuesto-de-peso.md) | 200 KB size budget and minimal dependencies |
 | [0007](docs/adr/0007-actualizaciones-sin-cortar-sesiones.md) | App updates that never interrupt a session |
 | [0008](docs/adr/0008-spec-driven-development.md) | Spec-Driven Development with verified traceability |
+| [0009](docs/adr/0009-recorrido-de-bienvenida.md) | Hand-made welcome tour that points at the real screen |
 
 ## Stack
 
