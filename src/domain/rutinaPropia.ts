@@ -1,4 +1,5 @@
 // REQ-F2-02 · TST-F2-003 · REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-015 · TST-F4-016 · TST-F4-021 · TST-F4-022 · REQ-F1-07 · TST-F1-020 · TASK-F4-03 · TASK-F1-03
+// REQ-F4-23 · TST-F4-152 · TASK-D4-78
 // Rutina propia (DES-F4-05): validación con los rangos de REQ-F4-03, patrones faltantes con sugerencias, duración
 // estimada, ejercicios bloqueados y edición. Funciones puras sobre `VersionRutina["dias"]`; la UI no calcula reglas.
 import { BIBLIOTECA, nombreDe, PATRONES_FUERZA, zonasDeclaradas } from "../catalogo/biblioteca";
@@ -25,19 +26,35 @@ export const MARGEN_DURACION_PCT = 10;
 export type Validacion = { ok: true } | { ok: false; motivo: string };
 const entero = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x);
 
-/** Rangos de REQ-F4-03; dice el rango válido en el motivo. En los ejercicios por tiempo, los reps son segundos (1 a 600). */
-export function validarEjercicioDeRutina(e: EjercicioDeRutina, modo: ModoEjercicio = "reps"): Validacion {
+/** Los cuatro valores de un ejercicio de la rutina, en el orden de la pantalla. */
+export type CampoEjercicio = "series" | "repsMin" | "repsMax" | "descansoSeg";
+
+/**
+ * Rangos de REQ-F4-03: el primer valor fuera de rango, en el orden de la pantalla, con el motivo que dice el rango válido
+ * (REQ-F4-23: el creador marca solo ese campo). `null` si los cuatro están bien. En los ejercicios por tiempo, los reps
+ * son segundos (1 a 600).
+ */
+export function campoConError(
+  e: EjercicioDeRutina,
+  modo: ModoEjercicio = "reps",
+): { campo: CampoEjercicio; motivo: string } | null {
   if (!entero(e.series) || e.series < SERIES_MIN || e.series > SERIES_MAX)
-    return { ok: false, motivo: `Las series van de ${SERIES_MIN} a ${SERIES_MAX}.` };
+    return { campo: "series", motivo: `Las series van de ${SERIES_MIN} a ${SERIES_MAX}.` };
   const tope = modo === "segundos" ? SEGUNDOS_MAX : REPS_MAX;
   const unidad = modo === "segundos" ? "segundos" : "repeticiones";
   if (!entero(e.repsMin) || e.repsMin < 1 || e.repsMin > tope)
-    return { ok: false, motivo: `El mínimo de ${unidad} va de 1 a ${tope}.` };
+    return { campo: "repsMin", motivo: `El mínimo de ${unidad} va de 1 a ${tope}.` };
   if (!entero(e.repsMax) || e.repsMax < e.repsMin || e.repsMax > tope)
-    return { ok: false, motivo: `El máximo de ${unidad} va de ${e.repsMin} (el mínimo) a ${tope}.` };
+    return { campo: "repsMax", motivo: `El máximo de ${unidad} va de ${e.repsMin} (el mínimo) a ${tope}.` };
   if (!entero(e.descansoSeg) || e.descansoSeg < 0 || e.descansoSeg > DESCANSO_MAX)
-    return { ok: false, motivo: `El descanso va de 0 a ${DESCANSO_MAX} segundos.` };
-  return { ok: true };
+    return { campo: "descansoSeg", motivo: `El descanso va de 0 a ${DESCANSO_MAX} segundos.` };
+  return null;
+}
+
+/** Rangos de REQ-F4-03; dice el rango válido en el motivo. En los ejercicios por tiempo, los reps son segundos (1 a 600). */
+export function validarEjercicioDeRutina(e: EjercicioDeRutina, modo: ModoEjercicio = "reps"): Validacion {
+  const error = campoConError(e, modo);
+  return error === null ? { ok: true } : { ok: false, motivo: error.motivo };
 }
 
 /** Modo de un ejercicio por su ficha: por tiempo (segundos) o por repeticiones. Los que no están, por repeticiones. */
