@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-16. No se edita a mano.
 
-Totales: 212 REQ · 145 DES · 903 TST (850 con test en el código) · 263 TASK.
+Totales: 212 REQ · 145 DES · 903 TST (854 con test en el código) · 263 TASK.
 
 ## Por requisito
 
@@ -653,8 +653,8 @@ Totales: 212 REQ · 145 DES · 903 TST (850 con test en el código) · 263 TASK.
 | TST-F4-067 | REQ-F4-22 | negativo | TASK-F4-11 | src/app/creador.test.tsx |
 | TST-F4-062 | REQ-F4-23 | feliz | TASK-D4-69, TASK-F4-10 | src/app/creador.test.tsx, src/data/rutinas.test.ts, src/domain/creadorRutina.test.ts, e2e/creador-rutina.spec.ts |
 | TST-F4-063 | REQ-F4-23 | negativo | TASK-F4-10 | src/app/creador.test.tsx, src/data/rutinas.test.ts, src/domain/creadorRutina.test.ts |
-| TST-F4-151 | REQ-F4-23 | negativo | TASK-D4-78 | — |
-| TST-F4-152 | REQ-F4-23 | borde | TASK-D4-78 | — |
+| TST-F4-151 | REQ-F4-23 | negativo | TASK-D4-78 | src/app/creadorBorrador.test.tsx |
+| TST-F4-152 | REQ-F4-23 | borde | TASK-D4-78 | src/app/creadorBorrador.test.tsx, src/domain/rutinaPropia.test.ts |
 | TST-F4-084 | REQ-F4-23 | feliz | TASK-D4-60, TASK-D4-69, TASK-F5-08 | src/app/creador.test.tsx |
 | TST-F4-146 | REQ-F4-23 | feliz | TASK-D4-69 | src/app/creador.test.tsx |
 | TST-F4-147 | REQ-F4-23 | negativo | TASK-D4-69 | src/app/creador.test.tsx |
@@ -708,8 +708,8 @@ Totales: 212 REQ · 145 DES · 903 TST (850 con test en el código) · 263 TASK.
 | TST-F4-138 | REQ-F4-36 | feliz | TASK-F4-30 | src/app/creador.test.tsx, src/data/rutinas.test.ts, src/domain/calentamiento.test.ts |
 | TST-F4-139 | REQ-F4-36 | negativo | TASK-F4-30 | src/data/exportar-importar.test.ts, src/data/rutinas.test.ts |
 | TST-F4-140 | REQ-F4-36 | borde | TASK-F4-30 | src/app/rutasSesion.test.tsx |
-| TST-F4-149 | REQ-F4-37 | feliz | TASK-D4-78 | — |
-| TST-F4-150 | REQ-F4-37 | negativo | TASK-D4-78 | — |
+| TST-F4-149 | REQ-F4-37 | feliz | TASK-D4-78 | src/app/creadorBorrador.test.tsx, src/features/plan/borradorRutina.test.ts |
+| TST-F4-150 | REQ-F4-37 | negativo | TASK-D4-78 | src/app/creadorBorrador.test.tsx, src/features/plan/borradorRutina.test.ts |
 | TST-F5-001 | REQ-F5-01 | feliz | TASK-F5-01, TASK-F5-23, TASK-F5-24 | src/app/rutasSesion.test.tsx, src/features/sesion/sesion.test.tsx |
 | TST-F5-002 | REQ-F5-01 | negativo | TASK-F5-01 | src/features/sesion/sesion.test.tsx |
 | TST-F5-106 | REQ-F5-01 | feliz | TASK-F5-23 | src/app/rutasSesion.test.tsx, src/features/sesion/sesion.test.tsx |
