@@ -1017,9 +1017,12 @@ describe("la cadena por segundos con alternativas, ejercicio repetido y cortes, 
     expect(cuenta.retomadas).toBeGreaterThan(100);
     expect(cuenta.exportadas).toBeGreaterThan(300);
     expect(cuenta.acotadaPorCota).toBeGreaterThan(500);
-    // D149: hay descargas que mantienen la subida y resúmenes que suben después de una descarga.
+    // D149: hay descargas que el oráculo deja mantener la subida. Desde la revisión crítica del PR #339 un corte del patrón
+    // alrededor de la descarga también la hace perder y estas cadenas tienen cortes del core en muchas sesiones, así que
+    // casi nunca sube después de una descarga: el camino que sube lo cubren TST-F6-166 y TST-F6-170. Lo que sube nunca
+    // pasa lo que el oráculo permite.
     expect(cuenta.mantieneTrasDescarga).toBeGreaterThan(5);
-    expect(cuenta.subeTrasDescarga).toBeGreaterThan(5);
+    expect(cuenta.subeTrasDescarga).toBeLessThanOrEqual(cuenta.mantieneTrasDescarga);
   });
 });
 
