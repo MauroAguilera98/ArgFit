@@ -1,4 +1,4 @@
-// REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · TST-F1-036 · TASK-D1-05
+// REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · TST-F1-036 · TASK-D1-05 · REQ-F1-24 · TST-F1-118 · TASK-F1-18
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -8,7 +8,7 @@ import { AVISO_VERSION } from "../../catalogo/aviso";
 import type { EstadoInicio } from "../../data/inicio";
 import { ZONA_NINGUNA } from "../../domain/puedeEntrenar";
 import type { Perfil } from "../../domain/tipos";
-import { inicioPideAlgo, type ServiciosInicio } from "./estadoInicio";
+import { faltaAptitud, inicioCompleto, inicioPideAlgo, type ServiciosInicio } from "./estadoInicio";
 import { Inicio } from "./Inicio";
 
 afterEach(cleanup);
@@ -65,6 +65,7 @@ const casos: [string, EstadoInicio][] = [
   ["sin aptitud", completo({ aptitudes: [] })],
   ["perfil sin responder", completo({ respondidas: [] })],
   ["perfil a medias", completo({ respondidas: TODAS.slice(0, 4) })],
+  ["aptitud vencida", completo({ aptitudVencida: true })],
 ];
 
 describe("inicioPideAlgo (REQ-F1-01, REQ-F1-06, REQ-F1-11)", () => {
@@ -89,5 +90,34 @@ describe("inicioPideAlgo (REQ-F1-01, REQ-F1-06, REQ-F1-11)", () => {
     render(createElement(Inicio, { estado, servicios, conResumenInicial: false }, createElement("p", null, "HIJOS")));
     const muestraHijos = screen.queryByText("HIJOS") !== null;
     expect(inicioPideAlgo(estado)).toBe(!muestraHijos);
+  });
+});
+
+describe("la aptitud vencida en el inicio (REQ-F1-24, TASK-F1-18)", () => {
+  it("TST-F1-118 con la aptitud vencida falta la aptitud, el inicio la pide y no está completo; sin la marca, no", () => {
+    expect(faltaAptitud(completo({ aptitudVencida: true }))).toBe(true);
+    expect(inicioPideAlgo(completo({ aptitudVencida: true }))).toBe(true);
+    expect(inicioCompleto(completo({ aptitudVencida: true }))).toBe(false);
+    expect(faltaAptitud(completo({ aptitudVencida: false }))).toBe(false);
+    expect(faltaAptitud(completo())).toBe(false);
+  });
+
+  it("TST-F1-118 con la aptitud vencida Inicio muestra el cuestionario de aptitud en vez de la app", () => {
+    const servicios: ServiciosInicio = {
+      aceptarAviso: vi.fn(),
+      guardarEdad: vi.fn(),
+      guardarAptitud: vi.fn(),
+      marcarRecomendacionVista: vi.fn(),
+      responderPerfil: vi.fn(),
+    };
+    render(
+      createElement(
+        Inicio,
+        { estado: completo({ aptitudVencida: true }), servicios, conResumenInicial: false },
+        createElement("p", null, "HIJOS"),
+      ),
+    );
+    expect(screen.getByRole("heading", { name: "Antes de entrenar" })).toBeInTheDocument();
+    expect(screen.queryByText("HIJOS")).toBeNull();
   });
 });

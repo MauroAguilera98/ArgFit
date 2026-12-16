@@ -1,3 +1,4 @@
+// REQ-F1-24 · TST-F1-118 · TASK-F1-18
 // REQ-F5-13 · TST-F5-138 · TASK-D2-09
 // REQ-F5-01 · REQ-F5-04 · REQ-F5-15 · TST-F5-001 · TST-F5-007 · TST-F5-008 · TST-F5-031 · TASK-F5-24
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-110 · TASK-F5-23
@@ -33,6 +34,7 @@ import { MENSAJE_ERROR_GUARDAR } from "../domain/puedeEntrenar";
 import { HORA_DE_CORTE } from "../domain/tiempo";
 import type { Ejercicio, Serie, Sesion, TestFisico } from "../domain/tipos";
 import { Sesion as PantallaSesion } from "../features/sesion/Sesion";
+import { EVENTO_REVISAR_APTITUD } from "./eventos";
 import { AVISO_DESCARGA_CAMBIO, LINEA_DESCARGA, MovilidadRuta, SesionRuta } from "./rutasSesion";
 import { alternativaDe, armarFichas, bloquesDe, conHistoria, leerEntorno } from "./sesion/cargarSesion";
 import { crearServiciosSesion } from "./sesion/servicios";
@@ -884,6 +886,52 @@ describe("empezar la sesión (REQ-F5-01)", () => {
     fireEvent.click(reintentar);
     expect(await screen.findByRole("heading", { name: "Sesión de fuerza" })).toBeInTheDocument();
     expect(await db.sesiones.count()).toBe(1);
+  });
+
+  describe("con la aptitud vencida (REQ-F1-24, TASK-F1-18)", () => {
+    const revisar = vi.fn();
+    beforeEach(() => {
+      revisar.mockClear();
+      window.addEventListener(EVENTO_REVISAR_APTITUD, revisar);
+    });
+    afterEach(() => window.removeEventListener(EVENTO_REVISAR_APTITUD, revisar));
+    /** La respuesta guardada, de hace `dias` días, sin ninguna sesión de fuerza. */
+    const respuestaDeHace = (dias: number) =>
+      db.aptitud.put({
+        id: "apt-guardada",
+        fecha: Date.now() - dias * DIA_MS,
+        respuestas: Array(7).fill(false),
+        vistoBuenoMedico: false,
+      });
+
+    it("TST-F1-118 si venció con la pantalla abierta (56 días sin entrenar), 'Empezar' no abre la sesión y pide volver a mirarla", async () => {
+      await conRutinaDeHoy();
+      await respuestaDeHace(56);
+      render(<SesionRuta base={base} estado={estado()} />);
+      fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
+      await waitFor(() => expect(revisar).toHaveBeenCalledTimes(1));
+      expect(await db.sesiones.count()).toBe(0);
+      expect(screen.queryByRole("heading", { name: "Sesión de fuerza" })).toBeNull();
+    });
+
+    it("TST-F1-118 con 55 días sin entrenar 'Empezar' abre la sesión como siempre", async () => {
+      await conRutinaDeHoy();
+      await respuestaDeHace(55);
+      render(<SesionRuta base={base} estado={estado()} />);
+      fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
+      expect(await screen.findByRole("heading", { name: "Sesión de fuerza" })).toBeInTheDocument();
+      expect(await db.sesiones.count()).toBe(1);
+      expect(revisar).not.toHaveBeenCalled();
+    });
+
+    it("TST-F1-118 con el estado que ya la marca vencida no se ve la sesión: lleva al inicio", async () => {
+      await conRutinaDeHoy();
+      render(<SesionRuta base={base} estado={{ ...estado(), aptitudVencida: true }} />);
+      await waitFor(() => expect(window.location.pathname).toBe("/inicio"));
+      expect(screen.queryByRole("button", { name: "Empezar" })).toBeNull();
+      expect(await db.sesiones.count()).toBe(0);
+      window.history.pushState({}, "", "/");
+    });
   });
 
   it("TST-F5-138 sin espacio al empezar, el aviso lo dice en palabras con qué hacer y 'Reintentar' abre la sesión", async () => {

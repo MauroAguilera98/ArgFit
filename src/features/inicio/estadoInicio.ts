@@ -1,4 +1,4 @@
-// REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · TST-F1-036 · TASK-D1-05 · REQ-F1-03 · TST-F1-102 · TST-F1-104 · TASK-F1-15
+// REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · TST-F1-036 · TASK-D1-05 · REQ-F1-03 · TST-F1-102 · TST-F1-104 · TASK-F1-15 · REQ-F1-24 · TST-F1-115 · TST-F1-118 · TASK-F1-18
 // Lo que el arranque necesita del inicio sin bajar las pantallas (PAR-62): el tipo de los servicios y "¿terminó el inicio?".
 import { AVISO_VERSION } from "../../catalogo/aviso";
 import type { EstadoInicio } from "../../data/inicio";
@@ -16,11 +16,12 @@ export type ServiciosInicio = {
 };
 
 /**
- * ¿Hay que (volver a) responder el cuestionario de aptitud? No hay ninguna respuesta, o la última se dio sin la pregunta
- * de embarazo y con el sexo de ahora se muestra (TASK-F1-15). Sale de lo guardado: sobrevive a recargar.
+ * ¿Hay que (volver a) responder el cuestionario de aptitud? No hay ninguna respuesta, la última se dio sin la pregunta
+ * de embarazo y con el sexo de ahora se muestra (TASK-F1-15), o la última venció (TASK-F1-18: 8 semanas sin entrenar o
+ * un año, `aptitudVencida`). Sale de lo guardado: sobrevive a recargar.
  */
 export function faltaAptitud(e: EstadoInicio): boolean {
-  if (e.aptitudes.length === 0) return true;
+  if (e.aptitudes.length === 0 || e.aptitudVencida === true) return true;
   return e.perfil !== null && faltaPreguntaEmbarazo(ultimaAptitud(e.aptitudes), e.perfil.sexo);
 }
 
