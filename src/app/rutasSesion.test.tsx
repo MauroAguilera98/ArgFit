@@ -1,3 +1,4 @@
+// REQ-F5-13 · TST-F5-138 · TASK-D2-09
 // REQ-F5-01 · REQ-F5-04 · REQ-F5-15 · TST-F5-001 · TST-F5-007 · TST-F5-008 · TST-F5-031 · TASK-F5-24
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-110 · TASK-F5-23
 // REQ-F4-36 · REQ-F4-05 · TST-F4-010 · TST-F4-011 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30 · TASK-D4-75 · DES-D4-51
@@ -28,6 +29,7 @@ import {
   vueltaALaCalma,
   zonasDeLaSesion,
 } from "../domain/calentamiento";
+import { MENSAJE_ERROR_GUARDAR } from "../domain/puedeEntrenar";
 import { HORA_DE_CORTE } from "../domain/tiempo";
 import type { Ejercicio, Serie, Sesion, TestFisico } from "../domain/tipos";
 import { Sesion as PantallaSesion } from "../features/sesion/Sesion";
@@ -878,6 +880,24 @@ describe("empezar la sesión (REQ-F5-01)", () => {
     const reintentar = await screen.findByRole("button", { name: "Reintentar" });
     expect(screen.getByRole("alert")).toHaveTextContent(/No se pudo empezar/);
     expect(screen.getByRole("alert")).not.toHaveTextContent(/ARGFIT-PRUEBA/);
+    expect(await db.sesiones.count()).toBe(0);
+    fireEvent.click(reintentar);
+    expect(await screen.findByRole("heading", { name: "Sesión de fuerza" })).toBeInTheDocument();
+    expect(await db.sesiones.count()).toBe(1);
+  });
+
+  it("TST-F5-138 sin espacio al empezar, el aviso lo dice en palabras con qué hacer y 'Reintentar' abre la sesión", async () => {
+    await conRutinaDeHoy();
+    render(<SesionRuta base={base} estado={estado()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
+    vi.spyOn(db.sesiones, "put").mockRejectedValueOnce(new DOMException("lleno", "QuotaExceededError"));
+    const reintentar = await screen.findByRole("button", { name: "Reintentar" });
+    const aviso = screen.getByRole("alert");
+    expect(aviso).toHaveTextContent(/^No se pudo empezar la sesión: este dispositivo se quedó sin espacio\./);
+    expect(aviso).toHaveTextContent(/Liberá espacio/);
+    expect(aviso).toHaveTextContent(/tocá "Reintentar"/);
+    expect(aviso).toHaveTextContent(/exportá un respaldo desde Mis datos/);
+    expect(aviso).not.toHaveTextContent(MENSAJE_ERROR_GUARDAR);
     expect(await db.sesiones.count()).toBe(0);
     fireEvent.click(reintentar);
     expect(await screen.findByRole("heading", { name: "Sesión de fuerza" })).toBeInTheDocument();

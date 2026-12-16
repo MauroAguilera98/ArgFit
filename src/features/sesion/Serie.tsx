@@ -1,5 +1,5 @@
 // REQ-F5-27 · TST-F5-112 · TST-F5-113 · TST-F5-115 · TST-F5-116 · TST-F5-121 · TASK-F5-26
-// REQ-F5-13 · TST-F5-102 · TASK-F5-22
+// REQ-F5-13 · TST-F5-102 · TASK-F5-22 · TST-F5-136 · TST-F5-137 · TASK-D2-09
 // REQ-F5-22 · TST-F5-059 · TST-F5-060 · TST-F5-068 · TASK-F5-12 · TASK-F5-14 · DES-F5-01 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15 · DES-F5-06 · TASK-D4-52 · DES-D4-44 · TASK-D4-62 · TASK-D4-64 · TST-F1-099 · TST-F1-100 · TASK-D4-72 · DES-D4-49
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
 // REQ-F5-01 · REQ-F5-02 · REQ-F5-22 · TST-F5-106 · TST-F5-107 · TST-F5-108 · TST-F5-109 · TST-F5-110 · TST-F5-111 · TASK-F5-23
@@ -19,6 +19,7 @@ import { cargaEscrita, centesimasALb, PASO_VISTA, parsearCentesimas } from "../.
 import { ladoPeor, RANGOS, validarCargaEscrita } from "../../domain/validacion";
 import { EtiquetaPeso, type TipoPeso } from "../../ui/EtiquetaPeso";
 import { useFocoAtrapado } from "../../ui/foco";
+import { MENSAJE_SERIE_SIN_ESPACIO, mensajeDeGuardar } from "../errorGuardar";
 import { boton, botonPaso } from "../estilos";
 import { VentanaDiscos } from "./Discos";
 import { EscalaDolor } from "./Dolor";
@@ -53,9 +54,14 @@ const MENSAJE_KG = "La carga va de 0 a 500 kg, de a 0,25.";
 export const MENSAJE_OTRA_PESTANA =
   'Esta sesión la tiene abierta otra pestaña. Seguí en esa o tocá "Seguir en esta pestaña".';
 
-/** El aviso cuando una serie no se pudo guardar (REQ-F5-13): el de otra pestaña o el general, sin detalle del error. */
+/**
+ * El aviso cuando una serie no se pudo guardar (REQ-F5-13): el de otra pestaña, el de sin espacio en palabras (qué hacer,
+ * TASK-D2-09) o el general, sin detalle del error.
+ */
 export const mensajeDeFallo = (e: unknown): string =>
-  e instanceof ErrorCandado ? MENSAJE_OTRA_PESTANA : MENSAJE_ERROR_GUARDAR;
+  e instanceof ErrorCandado
+    ? MENSAJE_OTRA_PESTANA
+    : mensajeDeGuardar(e, MENSAJE_SERIE_SIN_ESPACIO, MENSAJE_ERROR_GUARDAR);
 
 const entero = (t: string): number | null => (/^-?\d+$/.test(t.trim()) ? Number(t.trim()) : null);
 

@@ -45,10 +45,45 @@ const nombreDe = (e: unknown): string =>
 const internoDe = (e: unknown): unknown =>
   typeof e === "object" && e !== null ? (e as { inner?: unknown }).inner : undefined;
 
+/** Nombres con que los navegadores dicen "sin espacio": el estándar, el de Safari viejo y el de Firefox viejo. */
+const NOMBRES_SIN_ESPACIO = new Set(["QuotaExceededError", "QUOTA_EXCEEDED_ERR", "NS_ERROR_DOM_QUOTA_REACHED"]);
+/** Hasta dónde se busca dentro de una falla envuelta (Dexie envuelve en `inner`, `failures` y a veces `cause`). */
+const NIVELES_SIN_ESPACIO = 5;
+
+/**
+ * ¿La falla es porque el dispositivo se quedó sin espacio (REQ-F5-13, DES-D2-02)? Mira el error y lo que lleva adentro
+ * (`inner`, `cause` y `failures`), hasta 5 niveles y sin repetir: Dexie puede envolver la `QuotaExceededError` de
+ * IndexedDB en un `AbortError`, un `BulkError` o los dos. Nunca mira el texto del mensaje.
+ */
+export function esSinEspacio(e: unknown): boolean {
+  const vistos = new Set<unknown>();
+  let nivel: unknown[] = [e];
+  for (let n = 0; n <= NIVELES_SIN_ESPACIO && nivel.length > 0; n++) {
+    const siguiente: unknown[] = [];
+    for (const x of nivel) {
+      if (typeof x !== "object" || x === null || vistos.has(x)) continue;
+      vistos.add(x);
+      if (x instanceof ErrorGuardado) {
+        if (x.codigo === "ARGFIT-D2-SIN-ESPACIO") return true;
+        continue;
+      }
+      if (NOMBRES_SIN_ESPACIO.has(nombreDe(x))) return true;
+      if (typeof DOMException !== "undefined" && x instanceof DOMException && x.code === 22) return true;
+      const r = x as { inner?: unknown; cause?: unknown; failures?: unknown };
+      siguiente.push(r.inner, r.cause);
+      if (Array.isArray(r.failures)) siguiente.push(...r.failures);
+      else if (typeof r.failures === "object" && r.failures !== null) siguiente.push(...Object.values(r.failures));
+    }
+    nivel = siguiente;
+  }
+  return false;
+}
+
 /** Convierte las fallas de almacenamiento en `ErrorGuardado`; cualquier otro error pasa tal cual. */
 export function traducirFalla(e: unknown): unknown {
+  if (e instanceof ErrorGuardado) return e;
+  if (esSinEspacio(e)) return new ErrorGuardado("ARGFIT-D2-SIN-ESPACIO");
   const nombres = [nombreDe(e), nombreDe(internoDe(e))];
-  if (nombres.includes("QuotaExceededError")) return new ErrorGuardado("ARGFIT-D2-SIN-ESPACIO");
   if (nombres.some((n) => n === "DatabaseClosedError" || n === "InvalidStateError" || n === "BlockedError")) {
     return new ErrorGuardado("ARGFIT-D2-BASE-CERRADA");
   }

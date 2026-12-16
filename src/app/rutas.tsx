@@ -1,4 +1,5 @@
 // REQ-F4-31 · TST-F4-104 · TASK-F4-23 · TASK-D4-48 · TASK-D4-53 · TASK-D4-55 · TASK-D4-56 · DES-D4-36 · REQ-F2-19 · TASK-F2-18 · REQ-F5-15 · TST-F5-031 · TASK-D1-07
+// REQ-F9-04 · TST-F9-064 · TST-F9-065 · TST-F9-066 · TASK-D2-09
 // REQ-F4-19 · TST-F4-055 · TASK-F4-10 · REQ-F8-01 · REQ-F7-11 · REQ-F10-01 · REQ-F11-04 · TASK-F8-01 · TASK-F7-01 · TASK-F10-01 · TASK-F11-01 · REQ-F5-01 · REQ-F9-07 · REQ-F1-01 · REQ-F1-06 · REQ-F1-11 · REQ-F2-04 · REQ-F2-06 · REQ-F2-07 · REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · REQ-F9-06 · REQ-F5-07 · TST-F9-016 · TST-F1-002 · TST-F1-018 · TST-F1-029 · TST-F1-030 · TST-F1-036 · TST-F9-001 · TST-F9-015 · TASK-D1-01 · TASK-F1-01 · TASK-F1-02 · TASK-F2-02 · TASK-F2-03 · TASK-D2-02 · TASK-D2-04 · TASK-D2-05 · TASK-F5-01 · REQ-F1-15 · TST-F1-041 · TST-F1-042 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · REQ-F3-02 · TST-F3-028 · TASK-F3-06 · TASK-D1-05 · TST-F1-104 · TASK-F1-15
 import { useLiveQuery } from "dexie-react-hooks";
 import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -25,6 +26,7 @@ import {
 } from "../data/inicio";
 import { type AperturaDeBase, abrirConRespaldo } from "../data/migraciones";
 import {
+  almacenamientoDelNavegador,
   debeAvisarPersistencia,
   descartarRecordatorio,
   leerPersistencia,
@@ -164,11 +166,13 @@ function Contenido({ base }: { base: Base }) {
   const completo = estado !== undefined && inicioCompleto(estado);
   // La dirección reinicia el límite de error: al tocar otra pestaña se ve la pantalla nueva sin el aviso (REQ-F1-21).
   const [direccion] = useLocation();
-  // Al terminar el inicio se le pide al navegador que no borre los datos (REQ-F9-04); se guarda el resultado una vez.
+  // Al terminar el inicio se le pide al navegador que no borre los datos (REQ-F9-04) y se guarda el resultado; después, en
+  // cada apertura, se vuelve a pedir si no se concedió (cada 24 h como mucho) o si se perdió lo concedido (TASK-D2-09).
   useEffect(() => {
     if (!completo) return;
-    const almacenamiento = typeof navigator === "undefined" ? undefined : navigator.storage;
-    void pedirPersistencia(base.db, base.generacion, almacenamiento).catch(() => undefined);
+    void pedirPersistencia(base.db, base.generacion, almacenamientoDelNavegador(), Date.now(), "abrir").catch(
+      () => undefined,
+    );
   }, [completo, base]);
   // Hasta leer lo guardado no se muestra nada: un aviso que parpadea invitaría a aceptar de nuevo.
   if (estado === undefined) return null;
