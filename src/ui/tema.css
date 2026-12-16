@@ -6394,6 +6394,91 @@ fieldset.panel-dias label.dias-movilidad-dia > input[type="checkbox"] {
   }
 }
 
+/* REQ-F1-23 · DES-F1-11 (TASK-F1-17): recorrido de bienvenida. Una capa transparente sobre toda la app que no deja tocar
+   nada de abajo; el hueco oscurece el resto con su sombra y marca el elemento del paso. Arriba de la navegación (10) y de
+   las ventanas (20). Sin transiciones de posición: el hueco y la burbuja saltan de paso en paso (PV-25). */
+.recorrido-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+
+.recorrido-fondo-oscuro {
+  background: rgb(5 12 24 / 0.72);
+}
+
+.recorrido-hueco {
+  position: fixed;
+  border-radius: var(--radio);
+  outline: 3px solid var(--primario);
+  box-shadow: 0 0 0 200vmax rgb(5 12 24 / 0.72);
+  pointer-events: none;
+}
+
+.recorrido-burbuja {
+  position: fixed;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: min(100% - 32px, 420px);
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: var(--radio);
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: var(--sombra);
+  animation: recorrido-aparece 160ms ease-out;
+}
+
+.recorrido-burbuja:focus {
+  outline: none;
+}
+
+.recorrido-burbuja-centro {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.recorrido-cuenta {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.recorrido-burbuja h2 {
+  margin: 4px 0 8px;
+}
+
+.recorrido-burbuja p {
+  margin-bottom: 0;
+}
+
+.recorrido-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--espacio-botones);
+  margin-top: 16px;
+}
+
+.recorrido-acciones > button {
+  padding: 0 16px;
+}
+
+.recorrido-acciones > .recorrido-saltear {
+  margin-right: auto;
+}
+
+@keyframes recorrido-aparece {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* DES-D4-39 · TASK-D4-56 · Aviso "Algo falló": el emblema con la pesa caída y una marca de atención, centrado como el aviso de
    carga. La pesa cae a su lugar una sola vez y solo con movimiento permitido: sin él queda quieta en la posición final. */
 .algo-fallo {
@@ -7553,89 +7638,4 @@ main .biblioteca-encabezado h1 {
 .guia-maquina .guia-maquina-filtro {
   margin-top: auto;
   padding-top: 4px;
-}
-
-/* REQ-F1-23 · DES-F1-11 (TASK-F1-17): recorrido de bienvenida. Una capa transparente sobre toda la app que no deja tocar
-   nada de abajo; el hueco oscurece el resto con su sombra y marca el elemento del paso. Arriba de la navegación (10) y de
-   las ventanas (20). Sin transiciones de posición: el hueco y la burbuja saltan de paso en paso (PV-25). */
-.recorrido-fondo {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-}
-
-.recorrido-fondo-oscuro {
-  background: rgb(5 12 24 / 0.72);
-}
-
-.recorrido-hueco {
-  position: fixed;
-  border-radius: var(--radio);
-  outline: 3px solid var(--primario);
-  box-shadow: 0 0 0 200vmax rgb(5 12 24 / 0.72);
-  pointer-events: none;
-}
-
-.recorrido-burbuja {
-  position: fixed;
-  left: 0;
-  right: 0;
-  margin-inline: auto;
-  width: min(100% - 32px, 420px);
-  max-height: calc(100vh - 96px);
-  overflow-y: auto;
-  padding: 16px;
-  border-radius: var(--radio);
-  background: var(--superficie);
-  color: var(--texto);
-  box-shadow: var(--sombra);
-  animation: recorrido-aparece 160ms ease-out;
-}
-
-.recorrido-burbuja:focus {
-  outline: none;
-}
-
-.recorrido-burbuja-centro {
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-.recorrido-cuenta {
-  margin: 0;
-  color: var(--texto-suave);
-  font-size: 0.875rem;
-}
-
-.recorrido-burbuja h2 {
-  margin: 4px 0 8px;
-}
-
-.recorrido-burbuja p {
-  margin-bottom: 0;
-}
-
-.recorrido-acciones {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--espacio-botones);
-  margin-top: 16px;
-}
-
-.recorrido-acciones > button {
-  padding: 0 16px;
-}
-
-.recorrido-acciones > .recorrido-saltear {
-  margin-right: auto;
-}
-
-@keyframes recorrido-aparece {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }
