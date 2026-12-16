@@ -23,7 +23,7 @@ import {
 import {
   aceptarAviso,
   guardarAptitud,
-  guardarEdad,
+  guardarMayorDeEdad,
   leerEstadoInicio,
   marcarRecomendacionVista,
   responderPerfil,
@@ -529,7 +529,7 @@ describe("`meta` con claves permitidas (A12, REQ-F9-14)", () => {
   const conInicio = async (): Promise<{ db: ArgFitDb; archivo: ArchivoDatos }> => {
     const db = await nuevaBase();
     await aceptarAviso(db, await leerGeneracion(db), AVISO_VERSION, AHORA - 3 * DIA);
-    await guardarEdad(db, await leerGeneracion(db), 30, AHORA - 3 * DIA);
+    await guardarMayorDeEdad(db, await leerGeneracion(db), 30, AHORA - 3 * DIA);
     const respuestas = APTITUD.preguntas.map((_, i) => i === 0);
     await guardarAptitud(db, await leerGeneracion(db), respuestas, AHORA - 2 * DIA, "apt-1");
     await marcarRecomendacionVista(db, await leerGeneracion(db), "apt-1");
@@ -629,7 +629,7 @@ describe("`meta` con claves permitidas (A12, REQ-F9-14)", () => {
   const conAltaVieja = async (): Promise<ArchivoDatos> => {
     const db = await nuevaBase();
     await aceptarAviso(db, await leerGeneracion(db), AVISO_VERSION, AHORA - 40 * DIA);
-    await guardarEdad(db, await leerGeneracion(db), 30, AHORA - 40 * DIA);
+    await guardarMayorDeEdad(db, await leerGeneracion(db), 30, AHORA - 40 * DIA);
     await responderPerfil(db, await leerGeneracion(db), { campo: "objetivo", valor: "fuerza" });
     await guardarRutina(db, await leerGeneracion(db), {
       rutina: { id: "r-1", nombre: "Mía", origen: "propia" },
@@ -823,11 +823,11 @@ describe("`meta` con claves permitidas (A12, REQ-F9-14)", () => {
   );
 
   it("TST-F9-056 de las preguntas respondidas quedan solo las que el perfil respalda y la app vuelve a hacer las demás", async () => {
-    // El perfil recién creado por `guardarEdad` (`PERFIL_VACIO`), con todas las preguntas marcadas como respondidas.
+    // El perfil recién creado por `guardarMayorDeEdad` (`PERFIL_VACIO`), con todas las preguntas marcadas como respondidas.
     const db = await nuevaBase();
     const fecha = AHORA - DIA;
     await aceptarAviso(db, await leerGeneracion(db), AVISO_VERSION, fecha);
-    await guardarEdad(db, await leerGeneracion(db), 30, fecha);
+    await guardarMayorDeEdad(db, await leerGeneracion(db), 30, fecha);
     const archivo = JSON.parse(await exportar(db)) as ArchivoDatos;
     const aviso = { version: AVISO_VERSION, fecha };
     const otra = await importadoCon(archivo, { aviso, respondidas: [...CAMPOS_PERFIL], recomendacionVista: null });

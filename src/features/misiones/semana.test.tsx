@@ -1,10 +1,11 @@
 // REQ-F8-03 · REQ-F8-06 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-004 · TST-F8-005 · TST-F8-024 · TST-F8-025 · TST-F8-016 · TST-F8-010 · TST-F8-028 · TST-F8-029 · TST-F8-030 · TST-F8-031 · TST-F8-032 · TASK-F8-01 · TASK-F8-02 · TASK-F8-03 · TASK-D3-10 · TASK-D3-11 · REQ-F1-10 · TST-F1-081 · TST-F1-082 · TASK-D4-49 · TASK-D4-51 · TASK-D4-53
+// REQ-F9-15 · TST-F9-069 · TASK-D2-10
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { estadoSemana, type HechosSemana, racha, validarPausa } from "../../domain/semana";
-import type { Pausa, Plan, Serie, Sesion } from "../../domain/tipos";
+import { estadoSemana, type HechosSemana, racha, TEXTO_MOTIVO_PAUSA, validarPausa } from "../../domain/semana";
+import { MOTIVOS_PAUSA, type Pausa, type Plan, type Serie, type Sesion } from "../../domain/tipos";
 import { xpTotal } from "../../domain/xp";
 import css from "../../ui/tema.css?raw";
 import { Misiones } from "./Misiones";
@@ -269,6 +270,35 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
     expect(await screen.findByText("Pausa declarada: del 2026-11-30 al 2026-11-30.")).toHaveAttribute("role", "status");
   });
 
+  it("TST-F9-069 el motivo se elige entre opciones fijas, sin texto libre: cada una llega con su código y la lista la muestra", async () => {
+    expect(MOTIVOS_PAUSA).toEqual(["", "viaje", "lesion", "enfermedad", "otro"]);
+    for (const motivo of MOTIVOS_PAUSA) {
+      const p = props();
+      render(<Pausas {...p} />);
+      const grupo = screen.getByRole("group", { name: "Motivo (opcional)" });
+      expect(within(grupo).queryByRole("textbox")).toBeNull();
+      expect(screen.queryByRole("textbox")).toBeNull();
+      expect(
+        within(grupo)
+          .getAllByRole("radio")
+          .map((r) => r.closest("label")?.textContent),
+      ).toEqual(["Sin motivo", "Viaje", "Lesión", "Enfermedad", "Otro"]);
+      // Sin tocar nada, la pausa va sin motivo.
+      expect(within(grupo).getByRole("radio", { name: "Sin motivo" })).toBeChecked();
+      fireEvent.click(within(grupo).getByRole("radio", { name: TEXTO_MOTIVO_PAUSA[motivo] }));
+      fireEvent.click(screen.getByRole("button", { name: "Declarar pausa" }));
+      await vi.waitFor(() => expect(p.alDeclarar).toHaveBeenCalledTimes(1));
+      expect(p.alDeclarar.mock.calls[0]?.[0]).toMatchObject({ motivo });
+      cleanup();
+    }
+    // Ya guardada, la fila dice el motivo con palabras; sin motivo no dice nada de más.
+    render(<Pausas {...props()} pausas={[{ ...guardada("2026-11-30", "2026-11-30"), motivo: "lesion" }]} />);
+    expect(screen.getByRole("listitem")).toHaveTextContent("Lesión");
+    cleanup();
+    render(<Pausas {...props()} pausas={[guardada("2026-11-30", "2026-11-30")]} />);
+    expect(screen.getByRole("listitem")).not.toHaveTextContent(/Sin motivo|Viaje|Lesión|Enfermedad|Otro/);
+  });
+
   it("TST-F8-015 declarar desde la semana de una pausa terminada antes la cambia y lo confirma", async () => {
     const terminada: Pausa = { ...guardada("2026-11-30", "2026-11-30"), terminoAntes: true };
     const p = { ...props(), pausas: [terminada] };
@@ -373,7 +403,7 @@ describe("pausas en pantalla (REQ-F8-06)", () => {
       );
       expect(screen.queryByRole("group", { name: "Empieza" })).toBeNull();
       expect(screen.queryByRole("group", { name: "Semanas" })).toBeNull();
-      expect(screen.queryByRole("textbox", { name: "Motivo (opcional)" })).toBeNull();
+      expect(screen.queryByRole("group", { name: "Motivo (opcional)" })).toBeNull();
       expect(screen.queryByRole("button", { name: /Declarar/ })).toBeNull();
       cleanup();
     }

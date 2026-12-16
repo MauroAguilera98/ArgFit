@@ -153,7 +153,7 @@ describe("la aptitud vence (TASK-F1-18, D144, REQ-F1-24)", () => {
   it("TST-F1-118: con la aptitud vencida falta la aptitud y no se puede entrenar; sin vencer, sí", () => {
     const perfil = {
       avisoAceptado: { version: "1", fecha: 0 },
-      edad: 30,
+      mayorDeEdad: true as const,
       zonasSensibles: ["ninguna"],
       sexo: "",
     };

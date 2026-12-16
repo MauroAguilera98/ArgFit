@@ -31,7 +31,7 @@ const DIA_MS = 86_400_000;
 const PERFIL: Perfil = {
   id: "yo",
   avisoAceptado: { version: "1", fecha: 1 },
-  edad: 30,
+  mayorDeEdad: true,
   objetivo: "fuerza",
   experiencia: "intermedio",
   lugar: "gimnasio",

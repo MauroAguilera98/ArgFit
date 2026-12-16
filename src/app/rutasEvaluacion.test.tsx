@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Link, Route, Router, Switch } from "wouter";
 import { CONDICIONES } from "../catalogo/condiciones";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
-import { aceptarAviso, type EstadoInicio, guardarEdad, leerEstadoInicio, responderPerfil } from "../data/inicio";
+import { aceptarAviso, type EstadoInicio, guardarMayorDeEdad, leerEstadoInicio, responderPerfil } from "../data/inicio";
 import { MEDICIONES_MOVILIDAD, MEDICIONES_POSTURA } from "../data/tests";
 import { ZONA_NINGUNA } from "../domain/puedeEntrenar";
 import { RECORDATORIO_LUMBAR } from "../features/evaluacion/Resistencia";
@@ -31,7 +31,7 @@ describe("Mi perfil conectado a los datos (REQ-F1-07)", () => {
   it("TST-F1-021 cambiar lumbar por hombro y confirmar deja guardada hombro, no 'ninguna'", async () => {
     const { db, generacion } = base;
     await aceptarAviso(db, generacion, "1", 1);
-    await guardarEdad(db, generacion, 30, 2);
+    await guardarMayorDeEdad(db, generacion, 30, 2);
     await responderPerfil(db, generacion, { campo: "zonas", valor: ["lumbar"] });
     render(<PerfilRuta base={base} estado={await leerEstadoInicio(db)} />);
     fireEvent.click(await screen.findByRole("button", { name: "Cambiar zonas sensibles" }));
@@ -49,7 +49,7 @@ describe("nota de condiciones en el test de movilidad (REQ-F1-18)", () => {
   async function estadoCon(condiciones: string[]) {
     const { db, generacion } = base;
     await aceptarAviso(db, generacion, "1", 1);
-    await guardarEdad(db, generacion, 30, 2);
+    await guardarMayorDeEdad(db, generacion, 30, 2);
     await responderPerfil(db, generacion, { campo: "condiciones", valor: condiciones });
     return leerEstadoInicio(db);
   }
@@ -114,7 +114,7 @@ describe("al terminar un test se pasa directo al resultado y 'Volver' no reabre 
   async function estadoCompleto(zonas: string[] = [ZONA_NINGUNA]) {
     const { db, generacion } = base;
     await aceptarAviso(db, generacion, "1", 1);
-    await guardarEdad(db, generacion, 30, 2);
+    await guardarMayorDeEdad(db, generacion, 30, 2);
     for (const r of [
       { campo: "lugar", valor: "gimnasio" },
       { campo: "zonas", valor: zonas },

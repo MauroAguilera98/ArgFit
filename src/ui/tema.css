@@ -3523,10 +3523,6 @@ button.creador-ejercicios-boton {
   gap: 4px;
 }
 
-.pausa-motivo .pausa-motivo-texto {
-  font-weight: 600;
-}
-
 .creador-grupos {
   display: flex;
   flex-wrap: wrap;
@@ -4178,15 +4174,6 @@ fieldset.contador-dias.pausa-grupo {
   margin: 8px 0;
   padding-left: 8px;
   border-left: 4px solid var(--cuidado);
-}
-
-.pausas-tarjeta label.pausa-motivo {
-  display: grid;
-  gap: 4px;
-}
-
-.pausa-motivo .pausa-motivo-texto {
-  font-weight: 600;
 }
 
 /* TASK-F1-04 · DES-D4-15: Preferencias, el texto a la izquierda y "Cambiar" a la derecha. */

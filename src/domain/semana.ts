@@ -1,10 +1,20 @@
 // REQ-F4-18 · TST-F4-072 · TST-F4-073 · TASK-F4-12 · REQ-F8-04 · REQ-F8-05 · REQ-F8-06 · TST-F8-009 · TST-F8-010 · TST-F8-011 · TST-F8-012 · TST-F8-013 · TST-F8-014 · TST-F8-015 · TST-F8-016 · TST-F8-026 · TST-F8-027 · TST-F8-028 · TASK-D3-08 · TASK-D3-10 · TASK-D3-11
+// REQ-F9-15 · TST-F9-069 · TASK-D2-10
 // Semana cumplida, racha y pausas (DES-D3-07). Funciones puras: la hora entra como argumento.
 // [SUPUESTO] `ahora` en `racha` y `validarPausa` es la hora que decide el llamador: para la racha, la hora efectiva
 // `máx(ahora, meta.maxAhora)` (DES-D3, reglas comunes); para validar una pausa nueva, la hora real del dispositivo.
 import { hayCorteDolor } from "./progresion/bajadas";
 import { diasEntre, semanaDe, sumarDias } from "./tiempo";
-import type { DiaLogico, Instante, Pausa, Plan, Serie, Sesion } from "./tipos";
+import {
+  type DiaLogico,
+  type Instante,
+  MOTIVOS_PAUSA,
+  type MotivoPausa,
+  type Pausa,
+  type Plan,
+  type Serie,
+  type Sesion,
+} from "./tipos";
 
 const HORA_DE_CORTE = 4;
 
@@ -119,6 +129,22 @@ export function racha(semanas: readonly SemanaContada[], pausas: readonly Pausa[
   }
   return total;
 }
+
+/**
+ * D146 (REQ-F8-06): el texto de cada motivo de pausa, corto. La pantalla los ofrece como opciones y la lista muestra el
+ * texto del código guardado; "Sin motivo" no se muestra en la lista.
+ */
+export const TEXTO_MOTIVO_PAUSA: Readonly<Record<MotivoPausa, string>> = {
+  "": "Sin motivo",
+  viaje: "Viaje",
+  lesion: "Lesión",
+  enfermedad: "Enfermedad",
+  otro: "Otro",
+};
+
+/** ¿Es uno de los códigos de motivo que la app guarda? (D146: nunca texto libre.) */
+export const esMotivoPausa = (v: unknown): v is MotivoPausa =>
+  typeof v === "string" && (MOTIVOS_PAUSA as readonly string[]).includes(v);
 
 export type ResultadoPausa =
   | { ok: true }

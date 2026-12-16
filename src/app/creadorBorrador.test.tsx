@@ -186,7 +186,7 @@ describe("borrador de la rutina a medio armar (REQ-F4-37)", () => {
         perfil: {
           id: "yo",
           avisoAceptado: { version: "1", fecha: Date.now() - 30 * 86_400_000 },
-          edad: 30,
+          mayorDeEdad: true,
           objetivo: "fuerza",
           sexo: "hombre",
           trabajoSentado: false,

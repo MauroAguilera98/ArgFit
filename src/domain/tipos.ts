@@ -1,5 +1,6 @@
 // REQ-F9-06 · REQ-F8-08 · REQ-F7-05 · REQ-F6-12 · TST-F8-019 · TST-F9-013 · TST-F7-013 · TST-F6-041 · TST-F6-056 · TST-F6-057 · TST-F6-058 · TST-F6-059 · TST-F6-060 · TASK-D2-01 · TASK-D3-01 · TASK-D3-03 · TASK-F2-01 · TASK-F1-01 · TASK-D3-09 · TASK-D3-12 · REQ-F1-17 · REQ-F1-18 · REQ-F1-19 · TST-F1-059 · TST-F1-062 · TST-F1-067 · TASK-F1-08 · TASK-F1-09 · REQ-F1-16 · TASK-F1-07 · REQ-F3-02 · TST-F3-028 · TASK-F3-06 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · REQ-F1-20 · TST-F1-074 · TASK-F1-11 · REQ-F8-11 · TST-F8-035 · TASK-F8-04 · TASK-D1-06 · REQ-F4-36 · TST-F4-139 · TASK-F4-30 · TST-F1-102 · TASK-F1-15 · TST-F6-068 · TASK-D3-15
 // REQ-F6-01 · REQ-F6-15 · TST-F6-091 · TST-F6-099 · TASK-D3-17
+// REQ-F9-15 · REQ-F8-06 · TST-F9-067 · TST-F9-069 · TASK-D2-10
 // Tipos compartidos de las filas guardadas (DES-D2-01). Solo hechos: XP, nivel, racha y logros se calculan (DES-D1-03).
 // [SUPUESTO] El diseño enumera qué guarda cada tabla pero no cada campo; los nombres y tipos de abajo salen de esa
 // descripción y las TASK de cada feature los afinan (con su migración si cambia el almacenamiento).
@@ -38,7 +39,11 @@ export type FilaMeta = { clave: ClaveMeta; valor: unknown };
 export type Perfil = {
   id: "yo";
   avisoAceptado: { version: string; fecha: Instante };
-  edad: number;
+  /**
+   * D146 (REQ-F9-15): la persona dijo una edad de 18 a 100 (PAR-48). La edad exacta no se guarda: solo esta marca, que
+   * existe siempre que hay perfil. Los perfiles del esquema 2 traían `edad` y la migración 3 la cambia por la marca.
+   */
+  mayorDeEdad: true;
   objetivo: string;
   experiencia: string;
   lugar: string;
@@ -254,11 +259,18 @@ export type PuntajeMedido = {
   datos: Record<string, number>;
 };
 
+/**
+ * D146 (REQ-F8-06, REQ-F9-15): el motivo de una pausa es una de estas opciones, nunca texto libre. `""` es "Sin motivo"
+ * (el motivo es opcional). Los textos visibles están en `domain/semana.ts`.
+ */
+export const MOTIVOS_PAUSA = ["", "viaje", "lesion", "enfermedad", "otro"] as const;
+export type MotivoPausa = (typeof MOTIVOS_PAUSA)[number];
+
 export type Pausa = {
   id: string;
   semanaDesde: DiaLogico;
   semanaHasta: DiaLogico;
-  motivo: string;
+  motivo: MotivoPausa;
   terminoAntes: boolean;
 };
 

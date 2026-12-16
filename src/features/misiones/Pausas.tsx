@@ -1,12 +1,13 @@
 // REQ-F8-06 · REQ-F8-10 · TST-F8-015 · TST-F8-016 · TST-F8-025 · TST-F8-028 · TST-F8-029 · TST-F8-030 · TST-F8-031 · TASK-F8-02 · TASK-F8-03 · TASK-D3-11 · DES-D4-14 · TASK-D4-47 · DES-D4-34 · TASK-D4-48
+// REQ-F9-15 · TST-F9-069 · TASK-D2-10
 // Pausas (DES-D3-07, DES-D4-14): se declaran por semanas completas (de 1 a 4), desde la semana actual o una futura, sin
 // superponerse. Opciones táctiles de 44 px, sin listas desplegables. La validación es la de `validarPausa`; esta pantalla
 // solo pide y muestra.
 import { useEffect, useId, useRef, useState } from "react";
-import type { ResultadoPausa } from "../../domain/semana";
+import { type ResultadoPausa, TEXTO_MOTIVO_PAUSA } from "../../domain/semana";
 import { sumarDias } from "../../domain/tiempo";
-import type { DiaLogico, Pausa } from "../../domain/tipos";
-import { boton, campo, lista } from "../estilos";
+import { type DiaLogico, MOTIVOS_PAUSA, type MotivoPausa, type Pausa } from "../../domain/tipos";
+import { boton, lista } from "../estilos";
 
 const SEMANAS_MIN = 1;
 const SEMANAS_MAX = 4;
@@ -40,7 +41,8 @@ type Props = {
 export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAntes }: Props) {
   const [desde, setDesde] = useState(0);
   const [semanas, setSemanas] = useState(1);
-  const [motivo, setMotivo] = useState("");
+  // D146: una de las opciones fijas, nunca texto libre; "" es "Sin motivo".
+  const [motivo, setMotivo] = useState<MotivoPausa>("");
   const [error, setError] = useState<string | null>(null);
   // Lo que se acaba de guardar, dicho con texto: sin esto, declarar dos veces lo mismo parecía no hacer nada.
   const [hecho, setHecho] = useState<string | null>(null);
@@ -103,6 +105,7 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
     setHecho(null);
   }
   const nombreInicio = useId();
+  const nombreMotivo = useId();
   const idAviso = useId();
   const inicio = sumarDias(semanaActual, 7 * desde);
   const fin = sumarDias(inicio, 7 * (semanas - 1));
@@ -121,7 +124,7 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
                 <strong className="pausa-fechas">
                   Del {fechaCorta(p.semanaDesde)} al {fechaCorta(sumarDias(p.semanaHasta, 6))}
                 </strong>
-                {p.motivo !== "" && <span className="pausa-motivo-fila">{p.motivo}</span>}
+                {p.motivo !== "" && <span className="pausa-motivo-fila">{TEXTO_MOTIVO_PAUSA[p.motivo] ?? ""}</span>}
               </span>
               <span className="chip pausa-chip">{TEXTO_ESTADO_PAUSA[estadoDePausa(p, semanaActual)]}</span>
               {p.semanaDesde > semanaActual ? (
@@ -249,17 +252,15 @@ export function Pausas({ pausas, semanaActual, validar, alDeclarar, alTerminarAn
               {error}
             </p>
           )}
-          <p>
-            <label className="pausa-motivo">
-              <span className="pausa-motivo-texto">Motivo (opcional)</span>
-              <input
-                style={{ ...campo, width: "100%" }}
-                value={motivo}
-                maxLength={60}
-                onChange={(e) => setMotivo(e.target.value)}
-              />
-            </label>
-          </p>
+          <fieldset className="chips-tipo pausa-grupo">
+            <legend className="pausa-leyenda">Motivo (opcional)</legend>
+            {MOTIVOS_PAUSA.map((m) => (
+              <label key={m === "" ? "sin-motivo" : m} className="chip-opcion">
+                <input type="radio" name={nombreMotivo} checked={motivo === m} onChange={() => setMotivo(m)} />
+                <span>{TEXTO_MOTIVO_PAUSA[m]}</span>
+              </label>
+            ))}
+          </fieldset>
           <button type="submit" className="primario ancho-completo" disabled={ocupado}>
             Declarar pausa
           </button>

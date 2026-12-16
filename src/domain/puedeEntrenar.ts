@@ -1,4 +1,5 @@
 // REQ-F1-02 · REQ-F1-05 · REQ-F1-06 · TST-F1-004 · TST-F1-005 · TST-F1-006 · TST-F1-014 · TST-F1-015 · TST-F1-016 · TST-F1-017 · TST-F1-018 · TST-F1-019 · TASK-F1-02 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TASK-F1-07 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TASK-F1-14 · DES-F1-08 · TST-F1-101 · TST-F1-104 · TASK-F1-15 · TASK-D1-07 · REQ-F1-24 · TST-F1-118 · TASK-F1-18
+// REQ-F9-15 · TST-F9-067 · TST-F9-068 · TASK-D2-10
 // Qué falta para entrenar, parseo de la edad y validación de las respuestas del cuestionario (DES-F1-02, DES-F1-03).
 // Funciones puras. Las zonas sensibles se guardan como `[]` (sin responder), `["ninguna"]` o la lista de zonas.
 import { AVISO_VERSION } from "../catalogo/aviso";
@@ -50,6 +51,7 @@ export type ResultadoEdad = { tipo: "ok"; edad: number } | { tipo: "menor" } | {
  * Parseo de la edad (D2): solo dígitos, sin decimales, signo ni exponente. De 18 a 100 es válida; de 1 a 17 es "menor"
  * (pantalla de edad mínima, PAR-48); todo lo demás (0, 101, 25,5, vacío) es un error de formato con el rango válido.
  */
+// D146 (REQ-F9-15): la edad que devuelve vive solo en memoria para decidir; lo que se guarda es `mayorDeEdad: true`.
 export function validarEdad(texto: string): ResultadoEdad {
   const t = texto.trim();
   if (!/^\d+$/.test(t)) return { tipo: "invalida" };
@@ -60,7 +62,7 @@ export function validarEdad(texto: string): ResultadoEdad {
 
 export type Falta = "aviso" | "edad" | "aptitud" | "zonas";
 
-type PerfilMinimo = Pick<Perfil, "avisoAceptado" | "edad" | "zonasSensibles" | "sexo">;
+type PerfilMinimo = Pick<Perfil, "avisoAceptado" | "mayorDeEdad" | "zonasSensibles" | "sexo">;
 type AptitudMinima = Pick<Aptitud, "id" | "fecha" | "sinEmbarazo">;
 
 /**
@@ -78,8 +80,8 @@ export function faltaParaEntrenar(
   const falta: Falta[] = [];
   // `avisoAceptado` puede faltar en una fila vieja o dañada: se trata como aviso sin aceptar.
   if (perfil?.avisoAceptado?.version !== versionVigente) falta.push("aviso");
-  if (perfil === null || perfil === undefined || !(perfil.edad >= EDAD_MIN && perfil.edad <= EDAD_MAX))
-    falta.push("edad");
+  // D146: la edad exacta no se guarda; cuenta la marca de que se dijo una edad de 18 a 100 (`mayorDeEdad`).
+  if (perfil === null || perfil === undefined || perfil.mayorDeEdad !== true) falta.push("edad");
   if (
     aptitudes.length === 0 ||
     aptitudVencida ||

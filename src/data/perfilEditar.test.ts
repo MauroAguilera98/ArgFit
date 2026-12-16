@@ -13,7 +13,7 @@ import {
   confirmarVistoBueno,
   guardarAptitud,
   guardarBarraDiscos,
-  guardarEdad,
+  guardarMayorDeEdad,
   leerEstadoInicio,
   responderPerfil,
   sacarZonas,
@@ -40,7 +40,7 @@ const enGimnasio = (zonasSensibles: string[]) => ({ lugar: "gimnasio" as const, 
 
 async function crearPerfil(zonas: string[]) {
   await aceptarAviso(db, gen, "1", 1);
-  await guardarEdad(db, gen, 30, 2);
+  await guardarMayorDeEdad(db, gen, 30, 2);
   await responderPerfil(db, gen, { campo: "zonas", valor: zonas });
 }
 
@@ -156,7 +156,7 @@ describe("guardado del perfil editado (DES-F1-04)", () => {
   });
 
   it("TST-F1-022 una edad de 16 se rechaza y no escribe", async () => {
-    await expect(guardarEdad(db, gen, 16, 3)).rejects.toThrow(/ARGFIT-F1-EDAD/);
+    await expect(guardarMayorDeEdad(db, gen, 16, 3)).rejects.toThrow(/ARGFIT-F1-EDAD/);
   });
 
   it("TST-F1-023 cambiar las unidades a lb cambia solo `unidades` por el mismo camino del cuestionario", async () => {

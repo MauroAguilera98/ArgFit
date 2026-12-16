@@ -21,7 +21,7 @@ import {
   aceptarAviso,
   type EstadoInicio,
   guardarAptitud,
-  guardarEdad,
+  guardarMayorDeEdad,
   leerAptitudVencida,
   leerEstadoInicio,
   marcarRecomendacionVista,
@@ -132,7 +132,7 @@ function Protegida({ base, estado, children }: { base: Base; estado: EstadoInici
     const { db, generacion } = base;
     return {
       aceptarAviso: () => aceptarAviso(db, generacion, AVISO_VERSION, Date.now()),
-      guardarEdad: (edad) => guardarEdad(db, generacion, edad, Date.now()),
+      guardarMayorDeEdad: (edad) => guardarMayorDeEdad(db, generacion, edad, Date.now()),
       // Con la hora efectiva, como en Mi perfil: la fila nueva no queda antes de un hecho ya registrado (DES-D2-01). Este
       // es también el guardado cuando el inicio vuelve a pedir la aptitud desde otra pantalla (TASK-F1-15).
       guardarAptitud: async (respuestas, id, sinEmbarazo) =>

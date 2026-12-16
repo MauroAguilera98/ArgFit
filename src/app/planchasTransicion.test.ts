@@ -23,7 +23,7 @@ type Perfil = NonNullable<EstadoInicio["perfil"]>;
 const perfil: Perfil = {
   id: "yo",
   avisoAceptado: { version: "1", fecha: Date.now() },
-  edad: 30,
+  mayorDeEdad: true,
   objetivo: "fuerza",
   experiencia: "intermedio",
   lugar: "gimnasio",

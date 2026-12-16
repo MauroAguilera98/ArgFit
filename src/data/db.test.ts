@@ -62,8 +62,8 @@ describe("esquema de la base (DES-D2-01, DES-D2-08)", () => {
   it("TST-F8-019 (DES-D2-01) la base tiene exactamente las 17 tablas del diseño y ninguna más", () => {
     expect(db.tables.map((t) => t.name).sort()).toEqual([...NOMBRES_TABLAS].sort());
     expect(Object.keys(ESQUEMA_V1).sort()).toEqual([...NOMBRES_TABLAS].sort());
-    // DES-D2-08: la versión 2 declara las mismas tablas, claves e índices que la 1.
-    expect(db.verno).toBe(2);
+    // DES-D2-08 y DES-D2-11: las versiones 2 y 3 declaran las mismas tablas, claves e índices que la 1.
+    expect(db.verno).toBe(3);
   });
 
   it("TST-F8-019 (DES-D2-01) cada tabla tiene la clave y los índices del diseño", () => {
@@ -100,9 +100,9 @@ describe("esquema de la base (DES-D2-01, DES-D2-08)", () => {
     }
   });
 
-  it("TST-F8-019 (DES-D2-01) una base nueva nace con meta.esquema = 2 (el actual) y meta.generacion = 0", async () => {
-    expect((await db.meta.get("esquema"))?.valor).toBe(2);
-    expect(ESQUEMA_ACTUAL).toBe(2);
+  it("TST-F8-019 (DES-D2-01) una base nueva nace con meta.esquema = 3 (el actual) y meta.generacion = 0", async () => {
+    expect((await db.meta.get("esquema"))?.valor).toBe(3);
+    expect(ESQUEMA_ACTUAL).toBe(3);
     expect(await leerGeneracion(db)).toBe(0);
     expect(await leerMaxAhora(db)).toBe(0);
   });

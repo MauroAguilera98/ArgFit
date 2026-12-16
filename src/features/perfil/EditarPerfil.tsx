@@ -1,4 +1,5 @@
 // REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F1-024 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · DES-F1-05 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · DES-F1-07 · TASK-D4-51 · TASK-D4-53 · DES-D4-36 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TST-F1-097 · TASK-F1-14 · DES-F1-08 · TASK-D4-61 · REQ-F1-03 · TST-F1-104 · TASK-F1-15 · TASK-D4-74
+// REQ-F9-15 · TST-F9-068 · TASK-D2-10
 // Editar el perfil después del inicio (DES-F1-04): cada dato se cambia con las mismas reglas del cuestionario, sacar una
 // zona pide una confirmación que dice qué ejercicios vuelven a proponerse, y unidades kg o lb cambia solo `perfil.unidades`.
 // Acá también viven el visto bueno médico y volver a responder la aptitud (REQ-F1-04). La UI muestra y pide; las reglas están
@@ -36,7 +37,7 @@ import { Aptitud, RecomendacionMedica, VistoBueno } from "../inicio/Aptitud";
 
 export type ServiciosPerfil = {
   responder: (r: RespuestaPerfil) => Promise<void>;
-  guardarEdad: (edad: number) => Promise<void>;
+  guardarMayorDeEdad: (edad: number) => Promise<void>;
   /** Saca las zonas y deja las nuevas; escribe la confirmación de cada una en la misma transacción. */
   sacarZonas: (salen: string[], nuevas: string[]) => Promise<void>;
   confirmarVistoBueno: () => Promise<void>;
@@ -144,7 +145,8 @@ const ETIQUETA: Record<Campo, string> = {
 function valorTexto(p: Perfil, c: Campo): string {
   switch (c) {
     case "edad":
-      return String(p.edad);
+      // D146: la edad exacta no se guarda; se muestra la marca.
+      return p.mayorDeEdad === true ? "Mayor de edad" : "—";
     case "equipo":
       return p.equipo.length === 0 ? "—" : p.equipo.join(", ");
     case "dias":
@@ -187,7 +189,8 @@ function actual(p: Perfil, c: Campo): string {
         : PERSONALIZADO;
   if (c === "sentado") return p.trabajoSentado ? "si" : "no";
   if (c === "seriesAproximacion") return p.seriesAproximacion === true ? "si" : "no";
-  if (c === "edad") return String(p.edad);
+  // D146: el campo de la edad arranca vacío: no hay número guardado para mostrar.
+  if (c === "edad") return "";
   if (c === "horario") return p.horaEntrenamiento;
   if (c === "barraDiscos") return numeroTexto(barraYDiscos(p).barra);
   return typeof p[c as keyof Perfil] === "string" ? (p[c as keyof Perfil] as string) : "";
@@ -312,10 +315,11 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
   function guardar() {
     if (editando === null) return;
     if (editando === "edad") {
-      // Menor de 18 o fuera de formato: se rechaza y queda la edad anterior.
+      // Menor de 18 o fuera de formato: se rechaza y queda la marca anterior. Con una edad de 18 a 100 se guarda solo la
+      // marca de mayor de edad, nunca el número (D146).
       const r = validarEdad(elegido);
       if (r.tipo !== "ok") return setError(MENSAJE_EDAD);
-      return void correr(() => servicios.guardarEdad(r.edad), "Edad actualizada.");
+      return void correr(() => servicios.guardarMayorDeEdad(r.edad), "Edad confirmada: sos mayor de edad.");
     }
     if (editando === "horario") {
       // Sin hora, "Guardar" pide el formato; para quitar el horario está "Quitar horario" (REQ-F1-19).

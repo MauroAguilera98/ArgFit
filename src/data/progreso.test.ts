@@ -44,7 +44,7 @@ const MARTES = local(2026, 12, 1, 8);
 const perfil = (): Perfil => ({
   id: "yo",
   avisoAceptado: { version: "1", fecha: local(2026, 1, 1) },
-  edad: 30,
+  mayorDeEdad: true,
   objetivo: "fuerza",
   experiencia: "intermedio",
   lugar: "gimnasio",
@@ -403,7 +403,13 @@ describe("terminar una pausa (REQ-F8-06, D97)", () => {
 
   it("TST-F8-029 si la semana cambió desde que la pantalla ofreció terminar o cancelar, no toca nada y lo dice", async () => {
     // El domingo la pantalla ofrecía "Cancelar pausa" (sin aviso) para una pausa que empieza el lunes 30.
-    const futura = { id: "f", semanaDesde: "2026-11-30", semanaHasta: "2026-12-07", motivo: "", terminoAntes: false };
+    const futura = {
+      id: "f",
+      semanaDesde: "2026-11-30",
+      semanaHasta: "2026-12-07",
+      motivo: "" as const,
+      terminoAntes: false,
+    };
     await db.pausas.put(futura);
     await expect(terminarPausa(db, generacion, "f", MARTES, "2026-11-23")).rejects.toMatchObject({
       name: "ErrorPausa",
@@ -416,7 +422,13 @@ describe("terminar una pausa (REQ-F8-06, D97)", () => {
   });
 
   it("TST-F8-029 terminar una pausa que ya pasó o que no existe no cambia nada", async () => {
-    const vieja = { id: "v", semanaDesde: "2026-11-09", semanaHasta: "2026-11-16", motivo: "", terminoAntes: false };
+    const vieja = {
+      id: "v",
+      semanaDesde: "2026-11-09",
+      semanaHasta: "2026-11-16",
+      motivo: "" as const,
+      terminoAntes: false,
+    };
     await db.pausas.put(vieja);
     await terminarPausa(db, generacion, "v", MARTES);
     await terminarPausa(db, generacion, "no-existe", MARTES);

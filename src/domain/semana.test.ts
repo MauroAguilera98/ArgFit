@@ -64,7 +64,7 @@ const pausa = (desde: DiaLogico, hasta: DiaLogico, id = "pausa-1"): Pausa => ({
   id,
   semanaDesde: desde,
   semanaHasta: hasta,
-  motivo: "vacaciones",
+  motivo: "viaje",
   terminoAntes: false,
 });
 

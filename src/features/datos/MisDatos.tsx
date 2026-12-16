@@ -1,4 +1,5 @@
 // REQ-F1-23 · TST-F1-113 · TASK-F1-17 · DES-F1-11
+// REQ-F9-15 · TST-F9-073 · TASK-D2-10
 // REQ-F9-14 · TST-F9-058 · TASK-D2-08
 // REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · REQ-F9-04 · REQ-F9-05 · TST-F9-001 · TST-F9-002 · TST-F9-003 · TST-F9-004 · TST-F9-005 · TST-F9-009 · TST-F9-010 · TST-F9-011 · TST-F9-012 · TASK-D2-04 · TASK-D2-05 · REQ-F9-08 · REQ-F9-09 · TASK-F9-01 · TASK-F9-02 · REQ-F1-13 · TST-F1-033 · TST-F1-085 · TASK-D4-04 · TASK-D4-54 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TASK-F9-04 · DES-D4-17 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-11 · TASK-F9-06 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · DES-D2-09 · TASK-D4-53 · DES-D4-36 · DES-D4-37 · TASK-D4-60 · TASK-D4-74 · REQ-F9-14 · TST-F9-047 · TST-F9-050 · TASK-D2-08
 // "Mis datos" (DES-D2-04, DES-D2-06, DES-D4-17): estado del almacenamiento, exportar con su aviso de datos de salud, importar
@@ -128,7 +129,10 @@ const DATO_DE_CAMPO: Readonly<Record<string, Dato>> = {
   "series.dolor": ms("el dolor de una serie"),
   "series.zonaDolor": fs("la zona del dolor de una serie"),
   "tests.pesoCorporal": ms("el peso corporal de un test"),
+  // Un respaldo de antes de D146 trae la edad; uno nuevo con la edad, también se rechaza por este dato.
   "perfil.edad": fs("tu edad"),
+  "perfil.mayorDeEdad": fs("la marca de mayor de edad de tu perfil"),
+  "pausas.motivo": ms("el motivo de una pausa"),
   "perfil.avisoAceptado": ms("el aviso aceptado de tu perfil"),
   "perfil.diasPorSemana": mp("los días por semana de tu perfil"),
   "perfil.minutosPorSesion": mp("los minutos por sesión de tu perfil"),

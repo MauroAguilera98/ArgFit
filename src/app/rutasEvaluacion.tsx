@@ -11,7 +11,7 @@ import {
   type EstadoInicio,
   guardarAptitud,
   guardarBarraDiscos,
-  guardarEdad,
+  guardarMayorDeEdad,
   responderPerfil,
   sacarZonas,
 } from "../data/inicio";
@@ -234,7 +234,7 @@ export function PerfilRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       idsEnRutina={d.vigente === null ? [] : idsDeRutina(d.vigente.version.dias)}
       servicios={{
         responder: (r) => responderPerfil(db, generacion, r),
-        guardarEdad: async (edad) => guardarEdad(db, generacion, edad, await ahoraEfectiva(db)),
+        guardarMayorDeEdad: async (edad) => guardarMayorDeEdad(db, generacion, edad, await ahoraEfectiva(db)),
         sacarZonas: async (salen, nuevas) =>
           sacarZonas(db, generacion, salen, await ahoraEfectiva(db), "sacar-zona", nuevas),
         confirmarVistoBueno: async () => confirmarVistoBueno(db, generacion, await ahoraEfectiva(db)),

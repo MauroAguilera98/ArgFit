@@ -1,4 +1,5 @@
 // REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-06 · REQ-F1-11 · REQ-F1-14 · TST-F1-036 · TST-F1-038 · TASK-D4-17 · TST-F1-001 · TST-F1-002 · TST-F1-017 · TST-F1-029 · TST-F1-030 · TASK-F1-01 · TASK-F1-02 · TST-F1-048 · TASK-F1-05 · TASK-D1-05 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15
+// REQ-F9-15 · TST-F9-071 · TASK-D2-10
 // El inicio como una sola cadena: aviso → edad → sexo → aptitud → resto del perfil (TASK-F1-15: la aptitud usa el
 // sexo). Muestra la primera pantalla que falta (retomar) y, con todo completo, lo que pasa como `children`.
 // [SUPUESTO] El contenedor no está en las filas de las TASK: une las pantallas de F1-01 y F1-02 sin sumar reglas (las
@@ -10,7 +11,7 @@ import { type CampoPerfil, perfilListo } from "../../domain/puedeEntrenar";
 import { Aptitud, RecomendacionMedica } from "./Aptitud";
 import { Aviso } from "./Aviso";
 import { Edad } from "./Edad";
-import { faltaAptitud, recomendacionPendiente, type ServiciosInicio } from "./estadoInicio";
+import { faltaAptitud, mayorDeEdad, recomendacionPendiente, type ServiciosInicio } from "./estadoInicio";
 import { Perfil } from "./Perfil";
 import { ResumenPerfil } from "./ResumenPerfil";
 
@@ -37,7 +38,9 @@ export function Inicio({ estado, servicios, alTerminar, conResumenInicial, child
   if (estado.aviso?.version !== AVISO_VERSION) {
     return <Aviso alAceptar={servicios.aceptarAviso} />;
   }
-  if (estado.perfil === null) return <Edad alGuardar={servicios.guardarEdad} />;
+  // D146: sin perfil, o con un perfil sin la marca de mayor de edad (uno del esquema 2 con una edad que no era de 18 a 100,
+  // que la migración 3 no marca), se pide la edad.
+  if (estado.perfil === null || !mayorDeEdad(estado)) return <Edad alGuardar={servicios.guardarMayorDeEdad} />;
   // Persistida: si cierra la app antes de tocar "Seguir", al volver se muestra de nuevo.
   const pendiente = recomendacionPendiente(estado);
   if (pendiente !== null) return <RecomendacionMedica alSeguir={() => servicios.marcarRecomendacionVista(pendiente)} />;

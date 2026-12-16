@@ -294,7 +294,9 @@ describe("misión semanal (PAR-05, D26)", () => {
     const base = hechos({ ...dosSesiones(), planes: [plan] });
     const conPausa = {
       ...base,
-      pausas: [{ id: "x", semanaDesde: "2026-11-23", semanaHasta: "2026-11-23", motivo: "", terminoAntes: false }],
+      pausas: [
+        { id: "x", semanaDesde: "2026-11-23", semanaHasta: "2026-11-23", motivo: "" as const, terminoAntes: false },
+      ],
     };
     expect(xpTotal(conPausa, AHORA).xp).toBe(200);
     expect(xpTotal({ ...base, planes: [] }, AHORA).xp).toBe(200);
