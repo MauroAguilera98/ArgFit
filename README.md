@@ -1,90 +1,105 @@
 # ArgFit
 
+**English** · [Español](README.es.md)
+
 [![CI](https://github.com/MauroAguilera98/ArgFit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MauroAguilera98/ArgFit/actions/workflows/ci.yml)
 
-App para entrenar fuerza, movilidad y postura con progresión estilo RPG: tus series, tests y medidas reales hacen subir de nivel a tu personaje. Es una web app instalable (PWA), pensada para usar en el celular durante el entrenamiento, que funciona sin conexión y no manda tus datos a ningún servidor.
+A strength, mobility and posture training app with RPG-style progression: your real sets, tests and measurements level up your character. It is an installable web app (PWA), built to be used on your phone during a workout. It works offline and never sends your data to a server.
 
-## Qué hace
+The app itself is in Spanish (Argentina). The design docs, ADRs and specs linked below are also written in Spanish.
 
-- **Plan semanal:** rutinas plantilla o propias, con avisos si falta un patrón de movimiento y alternativas para ejercicios que cargan una zona sensible.
-- **Registro de sesiones:** series precargadas (un toque para confirmar), descanso con temporizador, calentamiento y estiramientos armados según la sesión.
-- **Progresión segura:** sugerencias de carga con topes numéricos; el dolor reportado siempre gana sobre la progresión.
-- **Personaje RPG:** XP, niveles, cinco atributos con rangos, misiones y racha, sin castigar los días que faltás.
-- **Evaluación y evolución:** tests de fuerza y movilidad, gráficos de progreso y logros.
-- **Tus datos son tuyos:** exportar e importar en un archivo JSON abierto ([formato](docs/formato-datos.md)) y borrar todo en cualquier momento.
+## What it does
 
-## Arquitectura en una mirada
+- **Weekly plan:** template or custom routines, with warnings when a movement pattern is missing and alternatives for exercises that load a sensitive area.
+- **Session logging:** prefilled sets (one tap to confirm), a rest timer, and warm-ups and stretches built from the session.
+- **Safe progression:** load suggestions with hard numeric caps; reported pain always takes priority over progression.
+- **RPG character:** XP, levels, five attributes with ranks, quests and streaks, without punishing the days you miss.
+- **Assessment and progress:** strength and mobility tests, progress charts and achievements.
+- **Your data is yours:** export and import in an open JSON file ([format](docs/formato-datos.md)) and delete everything at any time.
+
+## Architecture at a glance
 
 ```mermaid
 flowchart LR
-  subgraph Dispositivo
-    UI["features/ + ui/<br/>pantallas React"] --> DATA["data/<br/>Dexie · transacciones · migraciones"]
-    UI --> DOM["domain/<br/>reglas puras y explicables"]
+  subgraph Device
+    UI["features/ + ui/<br/>React screens"] --> DATA["data/<br/>Dexie · transactions · migrations"]
+    UI --> DOM["domain/<br/>pure, explainable rules"]
     DATA --> DOM
     DATA --> IDB[("IndexedDB")]
     SW["Service worker<br/>precache"] -.-> UI
   end
-  CF["Cloudflare<br/>archivos estáticos"] -. "solo la app,<br/>nunca datos" .-> SW
+  CF["Cloudflare<br/>static files"] -. "app only,<br/>never data" .-> SW
 ```
 
-- **Local primero, sin backend:** los datos de salud viven solo en IndexedDB. La CSP, un test que prohíbe `fetch` en `src/` y un e2e que cuenta 0 pedidos de red lo garantizan.
-- **Se guardan hechos, no resultados:** XP, nivel, atributos y racha se recalculan siempre desde las series y los tests, con reglas deterministas que devuelven el valor y su explicación.
-- **Integridad ante todo:** ids deterministas, una transacción por serie, candado entre pestañas y migraciones puras probadas con fixtures.
-- **Presupuesto de peso:** el JavaScript inicial no puede pasar 200 KB con gzip; la CI lo mide en cada PR.
+- **Local-first, no backend:** health data lives only in IndexedDB. This is enforced by the CSP, a test that forbids `fetch` anywhere in `src/`, and an e2e test that counts 0 network requests.
+- **Store facts, not results:** XP, level, attributes and streak are always recomputed from sets and tests, using deterministic rules that return both the value and its explanation.
+- **Integrity first:** deterministic IDs, one transaction per set, a cross-tab lock, and pure migrations tested against fixtures.
+- **Size budget:** initial JavaScript must stay under 200 KB gzipped; CI measures it on every PR.
 
-Detalle, diagrama de capas y decisiones en [docs/arquitectura.md](docs/arquitectura.md).
+Details, the layer diagram and the decisions are in [docs/arquitectura.md](docs/arquitectura.md) and the [ADRs](docs/adr/):
+
+| ADR | Decision |
+|---|---|
+| [0001](docs/adr/0001-local-primero-sin-backend.md) | Local-first, no backend in the MVP |
+| [0002](docs/adr/0002-nada-sale-del-dispositivo.md) | Nothing leaves the device, and it is tested |
+| [0003](docs/adr/0003-guardar-hechos-calcular-derivados.md) | Store facts and compute derived values |
+| [0004](docs/adr/0004-motor-de-reglas-puro-y-explicable.md) | Pure, integer-based, explainable rules engine |
+| [0005](docs/adr/0005-integridad-de-escrituras.md) | Idempotent, transactional, cross-tab writes |
+| [0006](docs/adr/0006-presupuesto-de-peso.md) | 200 KB size budget and minimal dependencies |
+| [0007](docs/adr/0007-actualizaciones-sin-cortar-sesiones.md) | App updates that never interrupt a session |
+| [0008](docs/adr/0008-spec-driven-development.md) | Spec-Driven Development with verified traceability |
 
 ## Stack
 
-| Capa | Herramienta |
+| Layer | Tool |
 |---|---|
-| Lenguaje | TypeScript estricto (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) |
-| UI y ruteo | React 19, Vite, `wouter` |
-| Offline e instalable | `vite-plugin-pwa` (Workbox) |
-| Datos | IndexedDB con Dexie 4 |
-| Tests | Vitest, Testing Library, `fake-indexeddb`, `fast-check` (propiedades), Playwright (e2e) |
-| Calidad | Biome (lint y formato), GitHub Actions |
-| Publicación | Cloudflare (archivos estáticos) |
+| Language | Strict TypeScript (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) |
+| UI and routing | React 19, Vite, `wouter` |
+| Offline and installable | `vite-plugin-pwa` (Workbox) |
+| Data | IndexedDB with Dexie 4 |
+| Tests | Vitest, Testing Library, `fake-indexeddb`, `fast-check` (property-based), Playwright (e2e) |
+| Quality | Biome (lint and format), GitHub Actions |
+| Hosting | Cloudflare (static files) |
 
-Sin librerías de fechas, gráficos ni validación: son funciones propias para cuidar el peso.
+No date, charting or validation libraries: those are in-house functions, to keep the bundle small.
 
-## Cómo se construye
+## How it is built
 
-El proyecto se especifica con **Spec-Driven Development**: cada cambio arranca en [`specs/`](specs/00-index.md) y recién después llega al código.
+The project follows **Spec-Driven Development**: every change starts in [`specs/`](specs/00-index.md) and only then reaches the code.
 
-| Artefacto | Dónde | Cantidad aprox. |
+| Artifact | Where | Approx. count |
 |---|---|---|
-| Requisitos (EARS) | `specs/requisitos/` | 200+ |
-| Escenarios de test (Gherkin, felices y negativos) | debajo de cada requisito | 700+ |
-| Diseño | `specs/diseno/` (arquitectura, datos, motor de reglas, diseño visual) | 4 documentos base |
-| Tareas | `specs/tareas/` | 200+ |
-| Matriz REQ → DES → TST → TASK | [`specs/trazabilidad.md`](specs/trazabilidad.md) | generada por script |
+| Requirements (EARS) | `specs/requisitos/` | 200+ |
+| Test scenarios (Gherkin, happy and negative paths) | under each requirement | 700+ |
+| Design | `specs/diseno/` (architecture, data, rules engine, visual design) | 4 core documents |
+| Tasks | `specs/tareas/` | 200+ |
+| REQ → DES → TST → TASK matrix | [`specs/trazabilidad.md`](specs/trazabilidad.md) | generated by a script |
 
-`scripts/revisar-specs.mjs` controla en la CI que no haya IDs duplicados, referencias rotas ni requisitos sin test. Cada archivo de `src/` y `e2e/` lleva en su encabezado los requisitos, tests y tareas que cubre.
+`scripts/revisar-specs.mjs` checks in CI that there are no duplicate IDs, broken references or requirements without tests. Every file in `src/` and `e2e/` lists in its header the requirements, tests and tasks it covers.
 
-**Calidad:** más de 2.500 tests de Vitest (unitarios, de componentes y de propiedades con cientos de casos generados al azar) y una suite de Playwright que prueba sin conexión, dos pestañas a la vez, accesibilidad con `axe-core`, recorrido solo con teclado y rendimiento con un año de datos generados.
+**Quality:** more than 2,500 Vitest tests (unit, component and property-based, with hundreds of randomly generated cases) and a Playwright suite that covers offline use, two tabs at once, accessibility with `axe-core`, keyboard-only navigation, and performance with a year of generated data.
 
-## Correrlo
+## Running it
 
-Requiere Node 20 o más.
+Requires Node 20 or later.
 
 ```sh
 npm ci
-npm run dev        # servidor de desarrollo
+npm run dev        # dev server
 npm test           # Vitest
 npm run e2e        # Playwright
-npm run build      # build de producción
-npm run specs      # control de specs
+npm run build      # production build
+npm run specs      # spec checks
 ```
 
-## Licencia
+## License
 
-Copyright (c) 2026 Mauro Aguilera. **Todos los derechos reservados.** El repositorio es público para que se pueda ver, pero no
-concede permiso de uso, copia, modificación ni distribución sin autorización escrita. Las ilustraciones de fuente abierta
-(Everkinetic y Bryl Lim, CC BY-SA 4.0) y las tipografías Barlow (SIL OFL 1.1) conservan su propia licencia. Detalle en
-[LICENSE](LICENSE).
+Copyright (c) 2026 Mauro Aguilera. **All rights reserved.** The repository is public so it can be viewed, but it grants no
+permission to use, copy, modify or distribute it without written authorization. The open-source illustrations (Everkinetic
+and Bryl Lim, CC BY-SA 4.0) and the Barlow typefaces (SIL OFL 1.1) keep their own licenses. Details, and the binding text,
+in [LICENSE](LICENSE).
 
-## Datos personales
+## Personal data
 
-La app guarda los datos de cada persona solo en su dispositivo. Este repositorio no tiene ni debe tener claves, tokens ni
-respaldos exportados: las claves van en los secretos de GitHub y nunca en el código.
+The app stores each person's data only on their own device. This repository does not and must not contain keys, tokens or
+exported backups: keys go in GitHub secrets, never in the code.

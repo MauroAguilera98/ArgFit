@@ -1,3 +1,4 @@
+// REQ-F9-14 · TST-F9-056 · TASK-D2-08
 // REQ-F1-01 · REQ-F1-02 · REQ-F1-03 · REQ-F1-04 · REQ-F1-05 · REQ-F1-06 · REQ-F1-12 · TST-F1-001 · TST-F1-002 · TST-F1-005 · TST-F1-010 · TST-F1-017 · TST-F1-019 · REQ-F1-07 · TST-F1-020 · TST-F1-021 · TASK-F1-01 · TASK-F1-02 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-063 · TST-F1-067 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-053 · TST-F1-054 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TASK-F1-11 · TST-F1-102 · TST-F1-104 · TASK-F1-15
 // Escrituras y lecturas del inicio (DES-F1-01, DES-F1-02, DES-F1-03). Todo pasa por `escribir()`; cada respuesta se
 // guarda en su propia transacción junto con la marca de "respondida" (nunca un perfil a medias marcado como listo).
@@ -68,7 +69,11 @@ export async function aceptarAviso(db: ArgFitDb, generacion: number, version: st
   });
 }
 
-const PERFIL_VACIO = {
+/**
+ * Las respuestas con que `guardarEdad` crea el perfil, antes de responder nada. La importación las usa para sacar del inicio
+ * una pregunta marcada como respondida cuyo campo sigue en este valor sin ser una respuesta válida (TASK-D2-08).
+ */
+export const PERFIL_VACIO = {
   objetivo: "",
   experiencia: "",
   lugar: "",
