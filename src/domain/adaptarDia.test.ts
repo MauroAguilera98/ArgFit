@@ -1,7 +1,8 @@
 // REQ-F6-10 · REQ-F6-04 · REQ-F6-04 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TASK-F5-04
+// REQ-F6-05 · TST-F6-152 · TST-F6-153 · TST-F6-154 · TASK-D3-22
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
-import { adaptarDia, DOLOR_ADAPTAR, DOLOR_DESCANSO, descartaPorZona } from "./adaptarDia";
+import { adaptarDia, cambiosPorZonaEnCurso, DOLOR_ADAPTAR, DOLOR_DESCANSO, descartaPorZona } from "./adaptarDia";
 import type { EjercicioDeRutina } from "./tipos";
 
 const ej = (ejercicioId: string): EjercicioDeRutina => ({
@@ -129,5 +130,72 @@ describe("adaptarDia (DES-D3-04)", () => {
     const dia15 = con(15);
     expect(dia15.cambios).toEqual([]);
     expect(dia15.ejercicios).toEqual(DIA);
+  });
+});
+
+describe('cambiosPorZonaEnCurso (D145, "También hoy", DES-D3-04)', () => {
+  const enCurso = (usados: string[] = [], bloqueados: string[] = [], lugar = "gimnasio") => ({
+    perfil: { lugar, equipo: [] },
+    evitar: [],
+    bloqueados,
+    biblioteca: BIBLIOTECA,
+    usados,
+  });
+  const puestos = (...ids: string[]) => ids.map((ejercicioId, posicion) => ({ posicion, ejercicioId }));
+  const altaPara = (id: string | null) => (id === null ? [] : (ficha(id)?.cargaAltaPara ?? []));
+
+  it("TST-F6-152 con la rodilla a evitar, la sentadilla sin empezar pasa a su alternativa y la estocada empezada sigue", () => {
+    // Estocada hacia atrás (EJ-008, empezada y bloqueada hoy), sentadilla trasera (EJ-001, rodilla) y prensa no usada.
+    const r = cambiosPorZonaEnCurso(puestos("EJ-008", "EJ-001"), new Set([0]), ["rodilla"], enCurso([], ["EJ-008"]));
+    expect(r).toEqual([{ posicion: 1, ejercicioId: "EJ-001", sustitutoId: "EJ-006" }]);
+    expect(altaPara("EJ-006")).not.toContain("rodilla");
+  });
+
+  it("TST-F6-152 sin zonas a evitar no cambia nada; un puesto que no carga la zona sigue igual", () => {
+    expect(cambiosPorZonaEnCurso(puestos("EJ-008", "EJ-001"), new Set([0]), [], enCurso())).toEqual([]);
+    expect(cambiosPorZonaEnCurso(puestos("EJ-001", "EJ-006"), new Set(), ["cervical"], enCurso())).toEqual([
+      { posicion: 0, ejercicioId: "EJ-001", sustitutoId: expect.any(String) },
+    ]);
+    expect(cambiosPorZonaEnCurso(puestos("EJ-006", "EJ-018"), new Set(), ["rodilla"], enCurso())).toEqual([]);
+  });
+
+  it("TST-F6-153 los puestos empezados no cambian aunque carguen la zona; la alternativa no repite un ejercicio de la sesión", () => {
+    expect(cambiosPorZonaEnCurso(puestos("EJ-008", "EJ-001"), new Set([0, 1]), ["rodilla"], enCurso())).toEqual([]);
+    // La prensa ya está en la sesión (en la foto o en una serie): no se repite; la alternativa siguiente tampoco puede ser ella.
+    const r = cambiosPorZonaEnCurso(puestos("EJ-006", "EJ-001"), new Set([0]), ["rodilla"], enCurso());
+    expect(r.map((c) => c.sustitutoId)).not.toContain("EJ-006");
+    const conSerie = cambiosPorZonaEnCurso(puestos("EJ-008", "EJ-001"), new Set([0]), ["rodilla"], enCurso(["EJ-006"]));
+    expect(conSerie[0]?.sustitutoId).not.toBe("EJ-006");
+    // Dos puestos que cargan la rodilla nunca reciben la misma alternativa.
+    const dos = cambiosPorZonaEnCurso(puestos("EJ-008", "EJ-001", "EJ-007"), new Set([0]), ["rodilla"], enCurso());
+    const elegidas = dos.map((c) => c.sustitutoId).filter((x) => x !== null);
+    expect(new Set(elegidas).size).toBe(elegidas.length);
+  });
+
+  it("TST-F6-153 nunca propone un bloqueado ni uno de carga alta para la zona evitada o una declarada", () => {
+    const r = cambiosPorZonaEnCurso(puestos("EJ-008", "EJ-001", "EJ-007", "EJ-011"), new Set([0]), ["rodilla"], {
+      ...enCurso([], ["EJ-008", "EJ-006"]),
+      evitar: ["lumbar"],
+    });
+    expect(r.map((c) => c.posicion)).toEqual([1, 2, 3]);
+    for (const c of r) {
+      expect(["EJ-008", "EJ-006"]).not.toContain(c.sustitutoId);
+      expect(altaPara(c.sustitutoId)).not.toContain("rodilla");
+      expect(altaPara(c.sustitutoId)).not.toContain("lumbar");
+    }
+    // Con la prensa bloqueada la sentadilla pasa a la sentadilla a cajón.
+    expect(r[0]).toEqual({ posicion: 1, ejercicioId: "EJ-001", sustitutoId: "EJ-004" });
+  });
+
+  it("TST-F6-154 sin alternativa válida el puesto sale (sustituto null); un ejercicio sin ficha también sale", () => {
+    // La búlgara (cadera y rodilla) sin otra opción del mismo patrón que no cargue la rodilla y no esté en la sesión.
+    const r = cambiosPorZonaEnCurso(puestos("EJ-008", "EJ-001", "EJ-007"), new Set([0]), ["rodilla"], enCurso());
+    expect(r).toEqual([
+      { posicion: 1, ejercicioId: "EJ-001", sustitutoId: "EJ-006" },
+      { posicion: 2, ejercicioId: "EJ-007", sustitutoId: null },
+    ]);
+    expect(cambiosPorZonaEnCurso(puestos("EJ-008", "PROPIO-x"), new Set([0]), ["rodilla"], enCurso())).toEqual([
+      { posicion: 1, ejercicioId: "PROPIO-x", sustitutoId: null },
+    ]);
   });
 });

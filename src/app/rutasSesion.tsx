@@ -1,3 +1,4 @@
+// REQ-F6-05 · TST-F6-155 · TASK-D3-22
 // REQ-F6-05 · TST-F6-137 · TASK-D3-20
 // REQ-F5-01 · REQ-F5-04 · TST-F5-001 · TST-F5-007 · TST-F5-008 · TST-F9-016 · TASK-F5-24 · DES-D1-02
 // REQ-F6-02 · TST-F6-110 · TST-F6-113 · TST-F5-133 · TASK-D3-18
@@ -43,6 +44,7 @@ import { diaLogico } from "../domain/tiempo";
 import type { EjercicioBase, EjercicioPlanificado, Serie, Sesion } from "../domain/tipos";
 import { mensajeDeGuardar, mensajeSinEspacio } from "../features/errorGuardar";
 import { boton, lista, pantalla } from "../features/estilos";
+import type { AvisoZonaHoy } from "../features/sesion/CambiosPorZona";
 import { ChequeoZonas } from "../features/sesion/ChequeoZonas";
 import { Movilidad, resumirMarcas } from "../features/sesion/Movilidad";
 import {
@@ -54,6 +56,7 @@ import {
 } from "../features/sesion/Sesion";
 import { EVENTO_REVISAR_APTITUD, EVENTO_SESION_TERMINADA } from "./eventos";
 import {
+  avisoDeCambios,
   bloquesDe,
   conHistoria,
   diasDeLaSesion,
@@ -145,6 +148,9 @@ type Vista =
       bloques: BloqueSesion[];
       plan: PlanDeEjercicio[];
       ejercicios: readonly EjercicioBase[];
+      /** D145, "También hoy": puestos sin empezar que salieron por la zona del dolor repetido, y el aviso. */
+      fuera?: readonly number[];
+      avisoZona?: AvisoZonaHoy | null;
     };
 
 /**
@@ -267,7 +273,9 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
           // D142: la alternativa por dolor ya empezada arranca del tope de la rutina de la sesión, no del subido de la foto.
           diasDeLaSesion(base.db, liviano, abierta.sesion),
         ]);
-        const { items, fichas } = fichasDeSesion(
+        // D145, "También hoy": los puestos sin empezar que cargan una zona que empezó a evitarse en esta sesión ya
+        // vienen cambiados (o afuera), derivados de lo guardado.
+        const { items, fichas, cambios, fuera } = fichasDeSesion(
           e,
           { perfil, aptitudes: estado.aptitudes },
           abierta.sesion,
@@ -284,6 +292,8 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
           bloques: bloquesDe(e, perfil, abierta.sesion, refuerzo),
           plan: items,
           ejercicios: e.fichas,
+          fuera,
+          avisoZona: avisoDeCambios(e, cambios),
         };
         // Si algo se escribió mientras se leía, lo leído puede estar viejo: no se guarda para la próxima.
         if (versionDeDatos() === versionAlLeer && cerrada === null) {
@@ -681,12 +691,16 @@ function SesionEnCurso({
       experiencia: perfil.experiencia,
       seriesAproximacion: perfil.seriesAproximacion === true,
       barraDiscos: barraYDiscos({ unidades: perfil.unidades, barraDiscos: perfil.barraDiscos }),
+      fuera: vista.fuera ?? [],
+      avisoZona: vista.avisoZona ?? null,
     }),
     [
       sesion,
       vivas,
       vista.series,
       vista.fichas,
+      vista.fuera,
+      vista.avisoZona,
       vista.bloques,
       perfil.unidades,
       perfil.experiencia,

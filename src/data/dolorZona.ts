@@ -1,3 +1,4 @@
+// REQ-F6-05 · TST-F6-152 · TST-F6-155 · TASK-D3-22
 // REQ-F6-05 · TST-F6-145 · TST-F6-146 · TST-F6-147 · TST-F6-148 · TST-F6-149 · TST-F6-150 · TASK-D3-21
 // REQ-F6-05 · TST-F6-138 · TST-F6-140 · TST-F6-141 · TST-F6-142 · TASK-D3-20 · TASK-D3-21
 // Dolor repetido por zona (D145, DES-D3-04): lo que se lee de la base para saber qué zonas evita la sesión del día (hasta
@@ -41,10 +42,25 @@ export async function leerSeriesConZonaReciente(
   db: ArgFitDb,
   ahora: number,
   leyendo: Promise<readonly [readonly Bloqueo[], readonly Confirmacion[]]>,
-): Promise<{ conZona: Serie[]; repetidas: string[] }> {
-  const { conZona, seguidillas, bloqueos, desbloqueos } = await leerDolorPorZona(db, ahora, leyendo);
-  return { conZona, repetidas: zonasDolorSinDesbloquear(seguidillas, bloqueos, desbloqueos, ahora) };
+): Promise<{ conZona: Serie[]; repetidas: string[]; repetidasEnCurso: string[] }> {
+  const { conZona, seguidillas, seguidillasEnCurso, bloqueos, desbloqueos } = await leerDolorPorZona(
+    db,
+    ahora,
+    leyendo,
+  );
+  return {
+    conZona,
+    repetidas: zonasDolorSinDesbloquear(seguidillas, bloqueos, desbloqueos, ahora),
+    repetidasEnCurso: zonasDolorSinDesbloquear(seguidillasEnCurso, bloqueos, desbloqueos, ahora),
+  };
 }
+
+/**
+ * D145, decisión de Mauro (2026-12-16: "También hoy"): la sesión en curso cuenta como terminada para armar las
+ * seguidillas, así la zona que empieza a regir con una serie de hoy (la seguidilla se completa en esta sesión) también se
+ * evita en lo que falta de hoy. Solo para eso: las demás reglas siguen mirando las sesiones terminadas.
+ */
+const enCursoComoTerminada = (x: Sesion): Sesion => (x.estado === "en curso" ? { ...x, estado: "incompleta" } : x);
 
 /**
  * Lo que leen las dos (`leerSeriesConZonaReciente` y `leerRecordatoriosDolorZona`): las series con zona de estos días y
@@ -57,6 +73,8 @@ async function leerDolorPorZona(
 ): Promise<{
   conZona: Serie[];
   seguidillas: SeguidillaZona[];
+  /** Las mismas con la sesión en curso como terminada (D145, "También hoy"). */
+  seguidillasEnCurso: SeguidillaZona[];
   bloqueos: readonly Bloqueo[];
   desbloqueos: Desbloqueo[];
   confirmaciones: readonly Confirmacion[];
@@ -70,15 +88,19 @@ async function leerDolorPorZona(
           .where("sesionId")
           .anyOf(recientes.map((x) => x.id))
           .toArray();
+  // D145, "También hoy": la sesión en curso, como terminada, solo para las seguidillas de lo que falta de hoy.
+  const conEnCurso = recientes.some((x) => x.estado === "en curso") ? recientes.map(enCursoComoTerminada) : recientes;
   // D145: la sesión terminada con series anterior a las de estos días, por si su par cae dentro de los 16 días. Solo hace
-  // falta si la primera sesión terminada con series de estos días tuvo dolor de 4 o más con una zona anotada.
-  const primera = ordenarSesiones(recientes).find((x) => terminada(x) && series.some((t) => t.sesionId === x.id));
+  // falta si la primera sesión terminada con series de estos días (contando la en curso) tuvo dolor de 4 o más con una
+  // zona anotada.
+  const primera = ordenarSesiones(conEnCurso).find((x) => terminada(x) && series.some((t) => t.sesionId === x.id));
   const conZonaAlta = (t: Serie) => t.sesionId === primera?.id && t.zonaDolor !== null && t.dolor >= 4;
   const anterior = series.some(conZonaAlta) ? await sesionAnteriorConSeries(db, desde) : null;
-  const seguidillas = seguidillasPorZona(
-    anterior === null ? recientes : [anterior.sesion, ...recientes],
-    anterior === null ? series : [...anterior.series, ...series],
-  );
+  const conAnterior = (lista: Sesion[]) => (anterior === null ? lista : [anterior.sesion, ...lista]);
+  const todasLasSeries = anterior === null ? series : [...anterior.series, ...series];
+  const seguidillas = seguidillasPorZona(conAnterior(recientes), todasLasSeries);
+  const seguidillasEnCurso =
+    conEnCurso === recientes ? [...seguidillas] : seguidillasPorZona(conAnterior(conEnCurso), todasLasSeries);
   // "Hasta desbloquear": una seguidilla con un bloqueo sin desbloquear rige aunque haya quedado fuera de estos días. Se
   // buscan solo las de esos bloqueos, cada una con su tramo (la sesión de la serie y sus vecinas terminadas con series).
   // Las de la sesión anterior a estos días no cuentan como leídas: su vecina de antes no se leyó.
@@ -89,8 +111,17 @@ async function leerDolorPorZona(
   const pendientes = bloqueos.filter(
     (b) => !leidas.has(b.id) && !desbloqueos.some((d) => d.ejercicioId === b.ejercicioId && d.fecha > b.fecha),
   );
-  seguidillas.push(...(await seguidillasDeBloqueos(db, pendientes)));
-  return { conZona: series.filter((x) => x.zonaDolor !== null), seguidillas, bloqueos, desbloqueos, confirmaciones };
+  const deBloqueos = await seguidillasDeBloqueos(db, pendientes);
+  seguidillas.push(...deBloqueos);
+  seguidillasEnCurso.push(...deBloqueos);
+  return {
+    conZona: series.filter((x) => x.zonaDolor !== null),
+    seguidillas,
+    seguidillasEnCurso,
+    bloqueos,
+    desbloqueos,
+    confirmaciones,
+  };
 }
 
 /**

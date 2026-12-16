@@ -1,3 +1,5 @@
+// REQ-F6-05 · TST-F6-158 · TASK-D3-22
+// REQ-F6-05 · TST-F6-152 · TST-F6-154 · TST-F6-156 · TST-F6-157 · TASK-D3-22
 // REQ-F6-02 · TST-F6-120 · TASK-D3-18
 // REQ-F5-27 · TST-F5-112 · TST-F5-113 · TST-F5-114 · TST-F5-121 · TASK-F5-26
 // REQ-F5-03 · REQ-F5-05 · REQ-F5-13 · TST-F5-100 · TST-F5-101 · TST-F5-102 · TST-F5-103 · TASK-F5-22
@@ -39,6 +41,7 @@ import { mensajeDeGuardar } from "../errorGuardar";
 import { boton, lista, pantalla } from "../estilos";
 import { Aproximacion } from "./Aproximacion";
 import { leerAvisoDescanso, prepararSonido } from "./avisoDescanso";
+import { AvisoCambiosPorZona, type AvisoZonaHoy, unirAvisos } from "./CambiosPorZona";
 import { Descanso } from "./Descanso";
 import { CorteDolor, type ResultadoZona } from "./Dolor";
 import { borrarDescanso, type DescansoGuardado, retomarDescanso } from "./descansoGuardado";
@@ -94,6 +97,21 @@ export type DatosSesion = {
   seriesAproximacion?: boolean;
   /** Barra y discos de la persona (REQ-F1-20) para "¿Qué discos pongo?"; sin ellos, los valores por defecto de la unidad. */
   barraDiscos?: BarraDiscos;
+  /**
+   * D145, "También hoy": al retomar, los puestos sin empezar que salieron de la sesión por la zona del dolor repetido (su
+   * posición en la foto; ya no están en `fichas`) y el aviso de lo que cambió.
+   */
+  fuera?: readonly number[];
+  avisoZona?: AvisoZonaHoy | null;
+};
+
+/** D145, "También hoy": lo que cambia en los puestos sin empezar cuando una zona empieza a evitarse en la sesión. */
+export type CambiosPorZona = {
+  /** La ficha de la alternativa de cada puesto que cambia, armada como la del corte por dolor. */
+  fichas: readonly FichaSesion[];
+  /** Los puestos que salen de la sesión (sin alternativa válida). */
+  fuera: readonly number[];
+  aviso: AvisoZonaHoy;
 };
 
 /**
@@ -114,8 +132,21 @@ export type ServiciosSesion = {
   sugerirProfesional: (serie: Serie) => Promise<boolean>;
   fichaDe: (posicion: number, ejercicio: EjercicioBase) => Promise<FichaSesion>;
   declararZona: (zona: string) => Promise<void>;
+  /**
+   * D145, "También hoy": con la zona del corte anotada, qué puestos sin empezar cambian porque cargan una zona que ahora
+   * se evita por dolor repetido. `usados`: los ejercicios de los puestos ya empezados que muestra la pantalla (ninguna
+   * alternativa los repite). Sin el servicio, nada cambia.
+   */
+  cambiosPorZona?: (usados: readonly string[]) => Promise<CambiosPorZona>;
+  /**
+   * D145, "También hoy": al pasar a registrar, las fichas de los puestos empezados cuyo ejercicio guardado (el de la
+   * última serie de trabajo del puesto) no es el que esta pestaña muestra (`mostradas`): la otra pestaña lo cambió por una
+   * alternativa y la empezó. Solo las que cambian. Sin el servicio, nada cambia.
+   */
+  alinearEmpezados?: (mostradas: readonly { posicion: number; ejercicioId: string }[]) => Promise<FichaSesion[]>;
   marcar: (marcas: string[]) => Promise<void>;
-  terminar: () => Promise<DatosResumen>;
+  /** `fuera`: los puestos que salieron de la sesión por la zona del dolor repetido (no cuentan entre las planificadas). */
+  terminar: (fuera?: readonly number[]) => Promise<DatosResumen>;
   seguirAqui: () => Promise<boolean>;
 };
 
@@ -233,6 +264,9 @@ export function Sesion({ datos, servicios }: Props) {
   useEffect(() => {
     if (!duena) setSeries([...datos.series]);
   }, [duena, datos.series]);
+  // D145, "También hoy": los puestos que salieron hoy por la zona del dolor repetido y el aviso de lo que cambió.
+  const [fuera, setFuera] = useState<number[]>(() => [...(datos.fuera ?? [])]);
+  const [avisoZona, setAvisoZona] = useState<AvisoZonaHoy | null>(datos.avisoZona ?? null);
   const [marcas, setMarcas] = useState<string[]>(sesion.marcasHecho);
   const [reacciones, setReacciones] = useState<Record<string, ReaccionDolor>>({});
   // Un descanso en curso guardado en la pestaña se retoma al volver a abrir la sesión (recarga del sistema, TST-F5-098).
@@ -290,6 +324,88 @@ export function Sesion({ datos, servicios }: Props) {
 
   const nombres = (e: EjercicioBase) => e.nombre;
   const poner = (s: Serie) => setSeries((prev) => [...prev.filter((x) => x.id !== s.id), s]);
+
+  // D145, "También hoy": lo último que se ve, para aplicar los cambios por zona sin tocar un puesto que ya empezó mientras
+  // se leían.
+  const seriesVivas = useRef(series);
+  seriesVivas.current = series;
+  const fichasVivas = useRef(fichas);
+  fichasVivas.current = fichas;
+  const elegidoVivo = useRef(elegido);
+  elegidoVivo.current = elegido;
+  const empezado = (posicion: number) =>
+    seriesVivas.current.some((s) => !s.calentamiento && posicionYNumero(s).posicion === posicion);
+  /**
+   * D145, "También hoy": con la zona del corte anotada, los puestos sin empezar que cargan una zona que ahora se evita
+   * pasan a su alternativa o salen, y se avisa. Los empezados (con alguna serie de trabajo) quedan como están. El ejercicio
+   * que se está mirando sigue siendo el mismo.
+   */
+  async function aplicarCambiosPorZona() {
+    if (servicios.cambiosPorZona === undefined) return;
+    const usados = fichasVivas.current.filter((f) => empezado(f.posicion)).map((f) => f.ejercicio.id);
+    let r: CambiosPorZona;
+    try {
+      r = await servicios.cambiosPorZona(usados);
+    } catch {
+      // No se pudo leer: la sesión sigue como estaba; al retomarla, los cambios se arman con lo guardado.
+      return;
+    }
+    const antes = fichasVivas.current;
+    const nuevas = r.fichas.filter(
+      (n) => !empezado(n.posicion) && antes.some((f) => f.posicion === n.posicion && f.ejercicio.id !== n.ejercicio.id),
+    );
+    const salen = r.fuera.filter((p) => !empezado(p) && antes.some((f) => f.posicion === p));
+    if (nuevas.length === 0 && salen.length === 0) return;
+    const mirando = antes[Math.min(elegidoVivo.current, Math.max(0, antes.length - 1))]?.posicion;
+    let despues = antes.filter((f) => !salen.includes(f.posicion));
+    for (const n of nuevas) despues = conAlternativa(despues, n.posicion, n);
+    const indice = despues.findIndex((f) => f.posicion === mirando);
+    // Si el que se miraba salió, el que le sigue en la foto (o el último).
+    const siguiente = despues.findIndex((f) => mirando !== undefined && f.posicion > mirando);
+    fichasVivas.current = despues;
+    setFichas(despues);
+    setElegido(indice >= 0 ? indice : siguiente >= 0 ? siguiente : Math.max(0, despues.length - 1));
+    setFuera((x) => [...new Set([...x, ...salen])].sort((a, b) => a - b));
+    const aplicados = new Set([...nuevas.map((n) => n.posicion), ...salen]);
+    setAvisoZona((x) =>
+      unirAvisos(x, { zonas: r.aviso.zonas, cambios: r.aviso.cambios.filter((c) => aplicados.has(c.posicion)) }),
+    );
+  }
+  /**
+   * D145, "También hoy": los puestos empezados que esta pestaña muestra con el ejercicio de la foto mientras la otra los
+   * cambió por una alternativa y la empezó pasan a mostrar esa alternativa, como al retomar (`fichasDeSesion`). Solo
+   * cambian las fichas: las series y lo que se escribe en otro puesto quedan como estaban.
+   */
+  async function alinearEmpezados() {
+    if (servicios.alinearEmpezados === undefined) return;
+    const mostradas = fichasVivas.current
+      .filter((f) => empezado(f.posicion))
+      .map((f) => ({ posicion: f.posicion, ejercicioId: f.ejercicio.id }));
+    if (mostradas.length === 0) return;
+    let nuevas: FichaSesion[];
+    try {
+      nuevas = await servicios.alinearEmpezados(mostradas);
+    } catch {
+      // No se pudo leer: ese puesto no ofrece la serie siguiente (`desalineada`); al retomar, sale de lo guardado.
+      return;
+    }
+    let despues = fichasVivas.current;
+    for (const n of nuevas) {
+      if (despues.some((f) => f.posicion === n.posicion && f.ejercicio.id !== n.ejercicio.id))
+        despues = conAlternativa(despues, n.posicion, n);
+    }
+    if (despues === fichasVivas.current) return;
+    fichasVivas.current = despues;
+    setFichas(despues);
+  }
+  // Una pestaña que pasa a registrar (otra soltó la sesión o "Seguir acá") se pone al día con lo que hizo la otra: primero
+  // los puestos empezados con otro ejercicio y después los cambios por zona (la que registraba pudo anotar la zona).
+  const eraDuena = useRef(duena);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: solo al pasar a registrar, a propósito.
+  useEffect(() => {
+    if (duena && !eraDuena.current) void alinearEmpezados().then(aplicarCambiosPorZona);
+    eraDuena.current = duena;
+  }, [duena]);
   // "Hecha" sin esperar (TASK-F5-22): la escritura de la última serie mostrada antes de guardarse. Nunca rechaza: si falla,
   // la pantalla ya volvió atrás. Un toque nuevo y "Terminar" la esperan; si falló (`vueltas` cambió), no hacen nada.
   const escritura = useRef<Promise<void> | null>(null);
@@ -436,7 +552,7 @@ export function Sesion({ datos, servicios }: Props) {
           return;
         }
       }
-      const datosResumen = await servicios.terminar();
+      const datosResumen = await servicios.terminar(fuera);
       borrarDescanso();
       setResumen(datosResumen);
     } catch (e) {
@@ -551,6 +667,7 @@ export function Sesion({ datos, servicios }: Props) {
           )}
         </div>
       )}
+      {verFuerza && avisoZona !== null && <AvisoCambiosPorZona aviso={avisoZona} />}
       {verFuerza && (
         <section className="tarjeta" aria-label="Progreso de la sesión" style={{ margin: "16px 0" }}>
           <p style={{ margin: 0 }}>
@@ -585,6 +702,12 @@ export function Sesion({ datos, servicios }: Props) {
           .sort(porNumero);
         const propias = delPuesto.filter((s) => s.ejercicioId === f.ejercicio.id);
         const corte = propias.find(hayCorteDolor);
+        // D145, "También hoy": la ficha todavía es la del ejercicio de la foto, pero el puesto ya tiene series de otro (la
+        // otra pestaña lo cambió por una alternativa y la empezó): hasta ponerse al día (`alinearEmpezados`) no se
+        // propone una serie del ejercicio de la foto en ese puesto.
+        const desalineada =
+          f.ejercicio.id === sesion.fotoPlan[f.posicion]?.ejercicioId &&
+          delPuesto.some((s) => s.ejercicioId !== f.ejercicio.id);
         // Marca nueva (DES-D4-10): las series que superan el mejor 1RM que el ejercicio tenía antes de la sesión.
         const conMarca = seriesConMarca(propias, f.mejor1RM ?? null);
         const siguiente = propias.reduce((m, s) => Math.max(m, posicionYNumero(s).numero), 0) + 1;
@@ -651,6 +774,8 @@ export function Sesion({ datos, servicios }: Props) {
                 alElegirZona={async (zona) => {
                   const r = await servicios.asignarZona(corte, zona);
                   poner({ ...corte, zonaDolor: zona });
+                  // D145, "También hoy": si con esta zona empieza a evitarse, cambian los puestos que faltan.
+                  void aplicarCambiosPorZona();
                   return r;
                 }}
                 alBuscarAlternativa={() => servicios.alternativa(corte)}
@@ -661,7 +786,8 @@ export function Sesion({ datos, servicios }: Props) {
                 }}
               />
             ) : siguiente <= f.series ? (
-              duena && (
+              duena &&
+              !desalineada && (
                 <>
                   {/* Solo texto, antes de la primera serie de trabajo de ese puesto: no se registra (DES-F5-05). Con una serie de
                       trabajo en el puesto, aunque sea de un ejercicio reemplazado por dolor, ya no se propone. */}

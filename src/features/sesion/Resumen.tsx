@@ -1,3 +1,4 @@
+// REQ-F6-05 · TST-F6-154 · TASK-D3-22
 // REQ-F5-09 · TST-F5-057 · TST-F5-058 · TASK-F5-11 · DES-F5-02 · DES-D4-21 · REQ-F7-16 · TST-F7-046 · TST-F7-047 · TASK-F8-04 · TASK-D4-60 · TASK-D4-61 · TASK-D4-75 · DES-D4-51 · TST-F5-090
 // REQ-F6-01 · REQ-F6-15 · TST-F6-091 · TST-F6-099 · TASK-D3-17
 // REQ-F5-09 · TST-F5-018 · TST-F5-019 · TST-F5-020 · TST-F5-046 · TST-F5-047 · TST-F5-048 · TASK-F5-02 · TASK-F5-07 · TASK-F5-08
@@ -26,13 +27,24 @@ export type ResumenSesion = {
  * Series de trabajo hechas sobre las planificadas de la foto del plan. Las series de una posición cuentan hasta lo planificado
  * en ella, también las de una alternativa por dolor, que ocupa la misma posición (DES-F5-01). Completa solo si están todas.
  */
-export function resumirSesion(fotoPlan: readonly EjercicioPlanificado[], series: readonly Serie[]): ResumenSesion {
+export function resumirSesion(
+  fotoPlan: readonly EjercicioPlanificado[],
+  series: readonly Serie[],
+  /**
+   * D145, "También hoy" (REQ-F6-05): puestos que salieron de la sesión en curso porque cargan la zona del dolor repetido y
+   * no tenían alternativa: no cuentan entre las planificadas, como al empezar. Un puesto con alguna serie de trabajo
+   * cuenta siempre.
+   */
+  fuera: readonly number[] = [],
+): ResumenSesion {
   const trabajo = series.filter((s) => !s.calentamiento);
   let hechas = 0;
   let planificadas = 0;
   fotoPlan.forEach((e, posicion) => {
+    const propias = trabajo.filter((s) => posicionYNumero(s).posicion === posicion).length;
+    if (propias === 0 && fuera.includes(posicion)) return;
     planificadas += e.series;
-    hechas += Math.min(e.series, trabajo.filter((s) => posicionYNumero(s).posicion === posicion).length);
+    hechas += Math.min(e.series, propias);
   });
   const cortados = [...new Set(trabajo.filter(hayCorteDolor).map((s) => s.ejercicioId))];
   return { hechas, planificadas, completa: planificadas > 0 && hechas === planificadas, cortados };
