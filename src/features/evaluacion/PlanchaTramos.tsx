@@ -1,4 +1,4 @@
-// REQ-F3-03 · TST-F3-007 · DES-F3-02
+// REQ-F3-03 · TST-F3-007 · DES-F3-02 · TASK-D1-09
 // Los tramos de la plancha (idea original que eligió Mauro): dentro del cronómetro, debajo del número, seis tramos de 10 s. Cada 10 s se enciende
 // uno; al completar el minuto, la fila hace un pulso y vuelve a empezar. Solo dibujo: el tiempo lo dice el cronómetro. No
 // muestra ninguna marca anterior (D134).

@@ -1,4 +1,4 @@
-// REQ-F2-11 · REQ-F10-12 · DES-D4-11 · DES-F10-05
+// REQ-F2-11 · REQ-F10-12 · DES-D4-11 · DES-F10-05 · TASK-D1-09
 // `true` desde que un elemento entra (o está por entrar) en la pantalla; una vez que lo estuvo, queda en `true`. Sin el
 // observador del navegador, siempre `true`: lo que espera a verse se ve igual.
 import { type RefObject, useEffect, useState } from "react";

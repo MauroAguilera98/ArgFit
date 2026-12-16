@@ -1,4 +1,4 @@
-// REQ-F1-05 · DES-F1-02
+// REQ-F1-05 · DES-F1-02 · TASK-D1-09
 // La barra que se arma en el cuestionario del inicio (idea original que eligió Mauro): cada pregunta le suma un par de
 // discos, uno a cada lado, de los más grandes a los más chicos, como se carga una barra de verdad. El par de la pregunta
 // que se ve entra deslizándose; con la última pregunta la barra queda cargada y hace una repetición. Solo dibujo: el

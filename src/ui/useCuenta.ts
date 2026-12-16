@@ -1,4 +1,4 @@
-// REQ-F7-16 · TST-F7-046 · DES-D4-21
+// REQ-F7-16 · TST-F7-046 · DES-D4-21 · TASK-D1-09
 // Un número que cuenta hacia arriba hasta su valor al aparecer (ideas originales, 2026-12-11: la XP del resumen de cierre se
 // "carga"). Es solo dibujo: quien lo usa anuncia el valor final aparte. Con "reducir movimiento", o sin `matchMedia` ni
 // `requestAnimationFrame` (pruebas), devuelve el valor final desde el principio.
