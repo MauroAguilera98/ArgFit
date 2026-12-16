@@ -1,4 +1,4 @@
-// DES-D4-07 · DES-F10-01
+// REQ-F4-17 · REQ-F10-01 · DES-D4-07 · DES-F10-01 · TASK-D1-09
 // Pantallas vacías con la barra sin discos (idea original que eligió Mauro): la misma barra de la semana, sin
 // ningún disco cargado y con el lugar del primer par marcado, uno a cada lado, y una línea que dice qué la carga. El
 // dibujo es decorativo: el texto lo dice todo.

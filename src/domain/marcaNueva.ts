@@ -1,4 +1,4 @@
-// DES-D4-10 · DES-D4-21 · REQ-F10-03
+// DES-D4-10 · DES-D4-21 · REQ-F10-03 · TASK-D1-09
 // Marca nueva (ideas originales que eligió Mauro): una serie de trabajo supera el mejor 1RM estimado (PAR-24) que ese
 // ejercicio tenía antes de la sesión. Solo con datos reales: la primera vez que se hace un ejercicio no hay marca que
 // superar, y las series de calentamiento, por segundos, sin carga o fuera de rango no cuentan. Funciones puras.
