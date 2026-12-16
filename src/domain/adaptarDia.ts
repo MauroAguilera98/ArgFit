@@ -1,3 +1,4 @@
+// REQ-F6-05 · TST-F6-152 · TST-F6-153 · TST-F6-154 · TASK-D3-22
 // REQ-F6-05 · TST-F6-137 · TST-F6-140 · TST-F6-141 · TASK-D3-21
 // REQ-F6-10 · REQ-F6-04 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TASK-F5-04 · TASK-D1-06 · REQ-F6-05 · TST-F6-137 · TASK-D3-20
 // Chequeo del día y sesión adaptada (DES-D3-04, PAR-46). Función pura: con 4 o más en una zona, la sesión deja afuera los
@@ -5,7 +6,7 @@
 // por todas las zonas declaradas; con 7 o más propone descansar. La sesión adaptada da la XP normal.
 import { BIBLIOTECA, zonasDeclaradas } from "../catalogo/biblioteca";
 import { armarSesionMovilidad, type PasoMovilidad } from "./calentamiento";
-import { alternativaPara } from "./disponible";
+import { alternativaPara, type PerfilDisponible } from "./disponible";
 import type { PerfilPlan } from "./plan";
 import { type DolorZona, zonasDolorVigentes } from "./progresion/zonas";
 import type { Ejercicio, EjercicioBase, EjercicioDeRutina, TestFisico } from "./tipos";
@@ -128,4 +129,63 @@ export function adaptarDia(
     proponerDescanso,
     sugerirProfesional: proponerDescanso,
   };
+}
+
+/** Un puesto de la sesión en curso: su posición en la foto del plan y el ejercicio de la foto. */
+export type PuestoEnCurso = { posicion: number; ejercicioId: string };
+
+/** Qué pasa hoy con un puesto que todavía no empezó: su alternativa o, con `sustitutoId: null`, sale de la sesión. */
+export type CambioEnCurso = { posicion: number; ejercicioId: string; sustitutoId: string | null };
+
+export type EntornoEnCurso = {
+  perfil: PerfilDisponible;
+  /**
+   * Zonas que la alternativa tampoco puede cargar, como al empezar (`adaptarDia`): las declaradas y las no declaradas con
+   * dolor reciente (D38).
+   */
+  evitar: readonly string[];
+  bloqueados: readonly string[];
+  biblioteca: readonly EjercicioBase[];
+  /** Ejercicios que ya tiene la sesión (la foto, las series y lo que se muestra): ninguna alternativa los repite. */
+  usados: readonly string[];
+};
+
+/**
+ * D145, decisión de Mauro (2026-12-16: "También hoy"): cuando la regla de la zona empieza a regir en medio de la sesión
+ * (la seguidilla se completa hoy y bloquea el ejercicio de hoy), los puestos que todavía no empezaron (sin ninguna serie de
+ * trabajo en ese puesto, `empezados`) y cuyo ejercicio tiene carga alta para alguna de esas `zonas` se cambian como al
+ * empezar (`adaptarDia`): por su alternativa (`alternativaPara` con las zonas de `evitar` más las de hoy, sin repetir un
+ * ejercicio de la sesión, sin carga alta para esas zonas y no bloqueada) o, si no hay, salen (`sustitutoId: null`). Los
+ * empezados quedan como están. Va en el orden de la foto: una alternativa ya elegida cuenta como usada para los que siguen.
+ * Sin ficha no se sabe qué carga: ante la duda, sale. Función pura; con lo mismo da siempre lo mismo, así que una sesión
+ * retomada llega a los mismos cambios sin guardar nada.
+ */
+export function cambiosPorZonaEnCurso(
+  puestos: readonly PuestoEnCurso[],
+  empezados: ReadonlySet<number>,
+  zonas: readonly string[],
+  entorno: EntornoEnCurso,
+): CambioEnCurso[] {
+  if (zonas.length === 0) return [];
+  const usados = new Set([...entorno.usados, ...puestos.map((p) => p.ejercicioId)]);
+  const evitar = [...new Set([...entorno.evitar, ...zonas])];
+  const cambios: CambioEnCurso[] = [];
+  for (const p of [...puestos].sort((a, b) => a.posicion - b.posicion)) {
+    if (empezados.has(p.posicion)) continue;
+    const ficha = entorno.biblioteca.find((x) => x.id === p.ejercicioId);
+    if (ficha !== undefined && !descartaPorZona(ficha, zonas)) continue;
+    const zonaDolor = ficha?.cargaAltaPara.find((z) => zonas.includes(z)) ?? zonas[0] ?? null;
+    const sustituto =
+      ficha === undefined
+        ? null
+        : alternativaPara(ficha, evitar, entorno.perfil, entorno.bloqueados, zonaDolor, entorno.biblioteca);
+    const valido =
+      sustituto !== null &&
+      !usados.has(sustituto.id) &&
+      !descartaPorZona(sustituto, evitar) &&
+      !entorno.bloqueados.includes(sustituto.id);
+    if (valido) usados.add(sustituto.id);
+    cambios.push({ posicion: p.posicion, ejercicioId: p.ejercicioId, sustitutoId: valido ? sustituto.id : null });
+  }
+  return cambios;
 }

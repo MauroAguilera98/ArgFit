@@ -1,3 +1,4 @@
+// REQ-F6-05 · TST-F6-152 · TST-F6-154 · TST-F6-156 · TASK-D3-22
 // REQ-F6-05 · TST-F6-135 · TASK-D3-20
 // REQ-F6-02 · TST-F6-130 · TASK-D3-19
 // REQ-F9-04 · TST-F9-064 · TASK-D2-09
@@ -38,11 +39,13 @@ import { fotoEnSegundos } from "../../domain/unidadesCatalogo";
 import { type ResultadoXp, type XpDeCierre, xpDeCierre, xpTotal } from "../../domain/xp";
 import { type DatosResumen, resumirSesion } from "../../features/sesion/Resumen";
 import { cargaComoTexto } from "../../features/sesion/Serie";
-import type { BloqueSesion, ServiciosSesion } from "../../features/sesion/Sesion";
+import type { BloqueSesion, FichaSesion, ServiciosSesion } from "../../features/sesion/Sesion";
 import { EVENTO_SESION_TERMINADA } from "../eventos";
 import {
   alternativaDe,
   armarFichas,
+  avisoDeCambios,
+  cambiosDeHoy,
   conHistoria,
   conObjetivo,
   conObjetivoPropio,
@@ -181,6 +184,51 @@ export function crearServiciosSesion(a: {
   };
   const { perfil } = entorno;
   const ctx = contextoDe(base, candado);
+  /**
+   * La ficha de una alternativa en el puesto `posicion`: la del corte por dolor y, desde D145 ("También hoy"), la de un
+   * puesto sin empezar que cambia por la zona del dolor repetido. Mismo armado en los dos casos.
+   */
+  const fichaAlternativa = async (
+    e: Awaited<ReturnType<typeof conHistoria>>,
+    dias: Awaited<ReturnType<typeof diasDeLaSesion>>,
+    ahora: number,
+    posicion: number,
+    ejercicio: EjercicioBase,
+  ): Promise<FichaSesion> => {
+    const original = plan[posicion];
+    // D142 `[SUPUESTO D142]`: si el ejercicio cortado es por segundos, la alternativa no hereda su tope subido de la
+    // foto: arranca del tope de la rutina del puesto y su objetivo es su propio tope vigente (`conObjetivoPropio`).
+    const rango = rangoDeAlternativa(e, dias, enSegundos, posicion, ejercicio.id);
+    const [ficha] = armarFichas(
+      e,
+      entorno,
+      [
+        {
+          ejercicioId: ejercicio.id,
+          posicion,
+          series: original?.series ?? 3,
+          repsMin: rango?.repsMin ?? original?.repsMin ?? 8,
+          repsMax: rango?.repsMax ?? original?.repsMax ?? 12,
+          descansoSeg: original?.descansoSeg ?? DESCANSO_POR_DEFECTO_SEG,
+          alternativa: true,
+        },
+      ],
+      ahora,
+      sesion.id,
+    );
+    if (ficha === undefined) throw new Error("ARGFIT-F5-FICHA");
+    const propia = conObjetivoPropio(ficha);
+    if (propia.modo !== "segundos") return propia;
+    // D142 `[SUPUESTO D142]` (REQ-F6-02): el objetivo que se muestra queda guardado en la sesión; es el tope vigente de
+    // la alternativa para la sesión siguiente, sin reconstruirlo. Un solo objetivo por ejercicio en la sesión: si ya está
+    // en la foto, o se eligió en otro puesto, el menor (`fijarObjetivoAlternativa`).
+    const enLaFoto = enSegundos.fotoPlan.filter((f) => f.ejercicioId === ejercicio.id);
+    const objetivo = await fijarObjetivoAlternativa(ctx, sesion.id, {
+      ejercicioId: ejercicio.id,
+      ...(objetivoComun(propia, ...enLaFoto) ?? propia),
+    });
+    return conObjetivo(propia, objetivo);
+  };
   return {
     guardar: async (serie, sobreTope) => {
       // Las fichas se leyeron al abrir: guardar una serie no vuelve a leer todo el historial (REQ-F5-03).
@@ -209,41 +257,39 @@ export function crearServiciosSesion(a: {
     // El aviso de consultar a un profesional sale de lo guardado: el bloqueo de la serie se escribe con ella (DES-D3-04).
     sugerirProfesional: async (serie) => (await base.db.bloqueos.get(serie.id)) !== undefined,
     fichaDe: async (posicion, ejercicio) => {
-      const original = plan[posicion];
       const ahora = await ahoraEfectiva(base.db);
       const e = await conHistoria(base.db, await leerEntorno(base.db, ahora), [ejercicio.id]);
-      // D142 `[SUPUESTO D142]`: si el ejercicio cortado es por segundos, la alternativa no hereda su tope subido de la
-      // foto: arranca del tope de la rutina del puesto y su objetivo es su propio tope vigente (`conObjetivoPropio`).
-      const rango = rangoDeAlternativa(e, await diasDeLaSesion(base.db, e, sesion), enSegundos, posicion, ejercicio.id);
-      const [ficha] = armarFichas(
-        e,
-        entorno,
-        [
-          {
-            ejercicioId: ejercicio.id,
-            posicion,
-            series: original?.series ?? 3,
-            repsMin: rango?.repsMin ?? original?.repsMin ?? 8,
-            repsMax: rango?.repsMax ?? original?.repsMax ?? 12,
-            descansoSeg: original?.descansoSeg ?? DESCANSO_POR_DEFECTO_SEG,
-            alternativa: true,
-          },
-        ],
-        ahora,
-        sesion.id,
-      );
-      if (ficha === undefined) throw new Error("ARGFIT-F5-FICHA");
-      const propia = conObjetivoPropio(ficha);
-      if (propia.modo !== "segundos") return propia;
-      // D142 `[SUPUESTO D142]` (REQ-F6-02): el objetivo que se muestra queda guardado en la sesión; es el tope vigente de
-      // la alternativa para la sesión siguiente, sin reconstruirlo. Un solo objetivo por ejercicio en la sesión: si ya está
-      // en la foto, o se eligió en otro puesto, el menor (`fijarObjetivoAlternativa`).
-      const enLaFoto = enSegundos.fotoPlan.filter((f) => f.ejercicioId === ejercicio.id);
-      const objetivo = await fijarObjetivoAlternativa(ctx, sesion.id, {
-        ejercicioId: ejercicio.id,
-        ...(objetivoComun(propia, ...enLaFoto) ?? propia),
-      });
-      return conObjetivo(propia, objetivo);
+      return fichaAlternativa(e, await diasDeLaSesion(base.db, e, sesion), ahora, posicion, ejercicio);
+    },
+    cambiosPorZona: async (usados) => {
+      // D145, "También hoy": con la zona ya anotada (y el bloqueo, si tocaba, escrito), los puestos que todavía no
+      // empezaron y cargan una zona que ahora se evita cambian por su alternativa, armada como la del corte, o salen.
+      const ahora = await ahoraEfectiva(base.db);
+      const [liviano, series] = await Promise.all([
+        leerEntorno(base.db, ahora),
+        base.db.series.where("sesionId").equals(sesion.id).toArray(),
+      ]);
+      const cambios = cambiosDeHoy(liviano, perfil, enSegundos, series, usados);
+      const sustitutos = cambios.flatMap((c) => (c.sustitutoId === null ? [] : [c.sustitutoId]));
+      const e = sustitutos.length === 0 ? liviano : await conHistoria(base.db, liviano, sustitutos);
+      const dias = sustitutos.length === 0 ? null : await diasDeLaSesion(base.db, e, sesion);
+      const fichas: FichaSesion[] = [];
+      for (const c of cambios) {
+        const alternativa = e.fichas.find((x) => x.id === c.sustitutoId);
+        if (alternativa === undefined) continue;
+        try {
+          fichas.push(await fichaAlternativa(e, dias, ahora, c.posicion, alternativa));
+        } catch {
+          // Sin poder armar la alternativa, el puesto sale igual (ante la duda, como sin alternativa): nunca queda el
+          // ejercicio que carga la zona.
+          c.sustitutoId = null;
+        }
+      }
+      return {
+        fichas,
+        fuera: cambios.filter((c) => c.sustitutoId === null).map((c) => c.posicion),
+        aviso: avisoDeCambios(e, cambios) ?? { zonas: [], cambios: [] },
+      };
     },
     declararZona: alDeclarar,
     marcar: async (marcas) => {
@@ -251,10 +297,12 @@ export function crearServiciosSesion(a: {
       if (await seCerroSola()) throw new ErrorSesion("ARGFIT-D2-SESION-CERRADA");
       await editarSesion(ctx, sesion.id, { marcasHecho: marcas }, Date.now());
     },
-    terminar: async () => {
+    terminar: async (fuera = []) => {
       if (await seCerroSola()) throw new ErrorSesion("ARGFIT-D2-SESION-CERRADA");
       const series = await base.db.series.where("sesionId").equals(sesion.id).toArray();
-      const r = resumirSesion(sesion.fotoPlan, series);
+      // D145, "También hoy": un puesto que salió de la sesión no cuenta entre las planificadas, como al empezar (no entra
+      // en la foto); `resumirSesion` nunca saca uno con series.
+      const r = resumirSesion(sesion.fotoPlan, series, fuera);
       // El historial se lee entero una sola vez (TASK-F5-22): lo de después sale de esto mismo.
       const antes = await leerAntes(base.db);
       const vigente = await leerRutinaVigente(base.db).catch(() => null);
