@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MisDatos, type ServiciosDatos } from "../datos/MisDatos";
+import { RecorridoDelPlan } from "./RecorridoDelPlan";
 import {
   debeMostrarRecorrido,
   marcarRecorridoVisto,
@@ -13,7 +14,6 @@ import {
   recorridoPedido,
   recorridoVisto,
 } from "./recorrido";
-import { RecorridoDelPlan } from "./RecorridoDelPlan";
 
 type Caja = { top: number; left: number; width: number; height: number };
 
@@ -118,6 +118,11 @@ describe("Recorrido en Tu plan (REQ-F1-23)", () => {
       </>,
     );
     fireEvent.keyDown(document, { key: "Escape" });
+    expect(dialogo()).not.toBeNull();
+    // Tocar la capa, fuera de la burbuja, no la cierra ni le saca el foco.
+    const capa = document.querySelector(".recorrido-fondo");
+    expect(capa).not.toBeNull();
+    if (capa !== null) expect(fireEvent.mouseDown(capa)).toBe(false);
     expect(dialogo()).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Saltear" }));
     expect(dialogo()).toBeNull();

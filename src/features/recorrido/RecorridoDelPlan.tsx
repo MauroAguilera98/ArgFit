@@ -2,6 +2,7 @@
 // Cuándo se abre el recorrido en Tu plan (DES-F1-11): una sola decisión por visita a la pantalla, cuando ya hay plan vigente
 // y se sabe cuántas sesiones hay. Al terminar (Saltear o Listo) queda la marca de visto y el foco vuelve al título del Plan.
 import { useEffect, useRef, useState } from "react";
+import { Recorrido } from "./Recorrido";
 import {
   debeMostrarRecorrido,
   marcarRecorridoVisto,
@@ -9,7 +10,6 @@ import {
   recorridoPedido,
   recorridoVisto,
 } from "./recorrido";
-import { Recorrido } from "./Recorrido";
 
 export function RecorridoDelPlan({ hayPlan, sesiones }: { hayPlan: boolean; sesiones: number | null }) {
   const [abierto, setAbierto] = useState(false);

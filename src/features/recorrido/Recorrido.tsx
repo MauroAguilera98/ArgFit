@@ -22,7 +22,19 @@ export function Recorrido({ alTerminar }: { alTerminar: () => void }) {
   const [rect, setRect] = useState<Rect | null>(null);
   const [alto, setAlto] = useState(() => (typeof window === "undefined" ? 0 : window.innerHeight));
   const burbuja = useRef<HTMLElement>(null);
+  const capa = useRef<HTMLDivElement>(null);
   useFocoAtrapado(burbuja, pasos !== null);
+
+  // Un toque en la capa, fuera de la burbuja, no hace nada y tampoco le saca el foco a la burbuja.
+  useEffect(() => {
+    const fondo = capa.current;
+    if (fondo === null) return;
+    const alApretar = (e: MouseEvent) => {
+      if (!(e.target instanceof Node && burbuja.current?.contains(e.target))) e.preventDefault();
+    };
+    fondo.addEventListener("mousedown", alApretar);
+    return () => fondo.removeEventListener("mousedown", alApretar);
+  }, [pasos]);
 
   // Los pasos se eligen una vez, con la pantalla ya pintada: los que no tienen su elemento a la vista se saltean.
   useLayoutEffect(() => {
@@ -88,7 +100,7 @@ export function Recorrido({ alTerminar }: { alTerminar: () => void }) {
   }
 
   return createPortal(
-    <div className={hueco === null ? "recorrido-fondo recorrido-fondo-oscuro" : "recorrido-fondo"}>
+    <div ref={capa} className={hueco === null ? "recorrido-fondo recorrido-fondo-oscuro" : "recorrido-fondo"}>
       {hueco !== null && <div className="recorrido-hueco" data-recorrido-hueco={paso.id} style={hueco} />}
       <section
         ref={burbuja}
