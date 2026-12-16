@@ -65,6 +65,7 @@ version: 0.1.1
 | 2026-12-02 | `specs/requisitos/F6-progresion-seguridad.md` | 0.2.1 | D20 abierta (carga inicial según nivel) |
 | 2026-12-02 | `specs/00-index.md` | 0.1.18 | Versión de F6 |
 | 2026-12-02 | `specs/00-index.md` | 0.1.19 | Merge con la Fase 3, lote 1 (alcance 0.9.0 sobre 0.7.0 de D19) |
+| 2026-12-16 | `specs/requisitos/F2-biblioteca.md`, `specs/requisitos/F4-plan-semanal.md`, `specs/diseno/F2-biblioteca.md`, `specs/diseno/F4-plan.md`, `specs/tareas/D4-diseno-tareas.md`, `specs/tareas/00-lotes.md`, `specs/00-index.md`, `specs/historial.md`, `specs/trazabilidad.md` | F2 0.41.0 · F4 0.46.0 · F2 (diseño) 0.21.0 · F4 (diseño) 0.24.0 · D4-diseno-tareas 0.57.0 · 00-lotes 0.166.0 · 00-index 0.1.235 | Hallazgos A3 y A14 de la auditoría de pantallas, lote 164, TASK-D4-78: REQ-F2-07, el ejercicio propio pide el salto de peso en kg solo con carga externa (TST-F2-078 y 079, `[SUPUESTO]` 2,5 kg guardados sin carga externa si no hay uno válido escrito; sin pasar a libras); REQ-F4-23, errores del creador junto a su campo y atados a él, sin ventanas del sistema (TST-F4-151 y 152); REQ-F4-37 nuevo, borrador de la rutina a medio armar en la pestaña (TST-F4-149 y 150, `[SUPUESTO]` en la pestaña y no en la base). DES-F2-04 y DES-F4-07 al día. |
 
 ## Revisión (cierres de TASK y de fase)
 
