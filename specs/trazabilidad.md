@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-16. No se edita a mano.
 
-Totales: 212 REQ · 146 DES · 913 TST (866 con test en el código) · 266 TASK.
+Totales: 212 REQ · 146 DES · 913 TST (866 con test en el código) · 267 TASK.
 
 ## Por requisito
 
@@ -215,7 +215,7 @@ Totales: 212 REQ · 146 DES · 913 TST (866 con test en el código) · 266 TASK.
 | REQ-F9-07 | specs/requisitos/F9-mis-datos.md | Must | DES-D1-01, DES-D1-05 | TST-F9-016, TST-F9-017 | TASK-D1-01, TASK-D1-05, TASK-D1-07, TASK-D1-08, TASK-F5-24 |
 | REQ-F9-08 | specs/requisitos/F9-mis-datos.md | Should | DES-D4-37 | TST-F9-018, TST-F9-019 | TASK-D4-54, TASK-F9-01 |
 | REQ-F9-09 | specs/requisitos/F9-mis-datos.md | Should | DES-D4-37 | TST-F9-020, TST-F9-021 | TASK-D4-54, TASK-F9-02 |
-| REQ-F9-10 | specs/requisitos/F9-mis-datos.md | Must | — | TST-F9-022, TST-F9-023 | TASK-F9-03 |
+| REQ-F9-10 | specs/requisitos/F9-mis-datos.md | Must | DES-D1-05 | TST-F9-022, TST-F9-023 | TASK-D1-09, TASK-F9-03 |
 | REQ-F9-11 | specs/requisitos/F9-mis-datos.md | Should | DES-D2-04, DES-D3-01 | TST-F9-029, TST-F9-030 | TASK-F9-06 |
 | REQ-F9-12 | specs/requisitos/F9-mis-datos.md | Should | DES-D4-32, DES-D4-37, DES-D4-44 | TST-F9-031, TST-F9-032, TST-F9-033 | TASK-D4-54, TASK-D4-61, TASK-F9-07 |
 | REQ-F9-13 | specs/requisitos/F9-mis-datos.md | Should | DES-D2-09 | TST-F9-034, TST-F9-035, TST-F9-036 | TASK-F9-08 |
@@ -1103,7 +1103,7 @@ Totales: 212 REQ · 146 DES · 913 TST (866 con test en el código) · 266 TASK.
 | TST-F9-019 | REQ-F9-08 | negativo | TASK-F9-01 | src/config/version.test.ts |
 | TST-F9-020 | REQ-F9-09 | feliz | TASK-D4-54, TASK-F9-02 | src/config/version.test.ts, src/features/datos/AcercaDe.test.tsx |
 | TST-F9-021 | REQ-F9-09 | negativo | TASK-D4-54, TASK-F9-02 | src/config/version.test.ts, src/features/datos/AcercaDe.test.tsx |
-| TST-F9-022 | REQ-F9-10 | feliz | TASK-F9-03 | src/app/noindex.test.ts |
+| TST-F9-022 | REQ-F9-10 | feliz | TASK-D1-09, TASK-F9-03 | src/app/noindex.test.ts |
 | TST-F9-023 | REQ-F9-10 | negativo | TASK-F9-03 | src/app/noindex.test.ts |
 | TST-F9-029 | REQ-F9-11 | feliz | TASK-F9-06 | src/data/reloj.test.ts, src/features/datos/relojMal.test.tsx |
 | TST-F9-030 | REQ-F9-11 | negativo | TASK-F9-06 | src/data/reloj.test.ts, src/features/datos/relojMal.test.tsx |

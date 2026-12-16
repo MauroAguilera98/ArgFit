@@ -1,5 +1,5 @@
 ---
-version: 0.1.238
+version: 0.1.239
 ---
 
 # Mapa de specs
@@ -19,7 +19,7 @@ version: 0.1.238
 | `specs/requisitos/F10-evolucion.md` | 2 Requisitos | 0.26.0 | aprobado |
 | `specs/requisitos/F11-logros.md` | 2 Requisitos | 0.3.0 | aprobado |
 | `specs/requisitos/F12-suscripcion-cuentas.md` | 2 Requisitos (post-MVP) | 0.6.0 | aprobado |
-| `specs/diseno/D1-arquitectura.md` | 3 Diseño | 0.10.0 | aprobado |
+| `specs/diseno/D1-arquitectura.md` | 3 Diseño | 0.11.0 | aprobado |
 | `specs/diseno/D2-datos.md` | 3 Diseño | 0.16.0 | aprobado |
 | `specs/diseno/F4-plan.md` | 3 Diseño | 0.24.0 | aprobado |
 | `specs/diseno/F5-registro.md` | 3 Diseño | 0.19.0 | aprobado |
@@ -32,21 +32,20 @@ version: 0.1.238
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.3.0 | aprobado |
 | `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.78.0 | aprobado |
-| `specs/tareas/00-lotes.md` | 4 Tareas | 0.169.0 | aprobado |
-| `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.29.0 | aprobado |
+| `specs/tareas/00-lotes.md` | 4 Tareas | 0.170.0 | aprobado |
+| `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.30.0 | aprobado |
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.11.0 | aprobado |
-| `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.19.0 | aprobado |
+| `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.19.1 | aprobado |
 | `specs/tareas/F3-evaluacion-tareas.md` | 4 Tareas | 0.8.0 | aprobado |
-| `specs/tareas/F4-plan-tareas.md` | 4 Tareas | 0.25.0 | aprobado |
-| `specs/tareas/F5-registro-tareas.md` | 4 Tareas | 0.21.1 | aprobado |
+| `specs/tareas/F4-plan-tareas.md` | 4 Tareas | 0.25.1 | aprobado |
+| `specs/tareas/F5-registro-tareas.md` | 4 Tareas | 0.21.2 | aprobado |
 | `specs/tareas/F7-personaje-tareas.md` | 4 Tareas | 0.6.0 | aprobado |
-| `specs/tareas/F8-misiones-tareas.md` | 4 Tareas | 0.3.0 | aprobado |
-| `specs/tareas/F10-evolucion-tareas.md` | 4 Tareas | 0.21.0 | aprobado |
+| `specs/tareas/F8-misiones-tareas.md` | 4 Tareas | 0.3.1 | aprobado |
+| `specs/tareas/F10-evolucion-tareas.md` | 4 Tareas | 0.21.1 | aprobado |
 | `specs/tareas/F11-logros-tareas.md` | 4 Tareas | 0.1.1 | aprobado |
 | `specs/tareas/F12-suscripcion-tareas.md` | 4 Tareas (post-MVP) | 0.3.0 | aprobado |
-| `specs/tareas/F9-prueba-tareas.md` | 4 Tareas (grupo de prueba) | 0.6.0 | aprobado |
-| `specs/tareas/D4-diseno-tareas.md` | 4 Tareas (diseño e ilustraciones) | 0.57.1 | para revisar |
-| `specs/tareas/` | 4 Tareas | — | sin empezar |
+| `specs/tareas/F9-prueba-tareas.md` | 4 Tareas (grupo de prueba) | 0.6.1 | aprobado |
+| `specs/tareas/D4-diseno-tareas.md` | 4 Tareas (diseño e ilustraciones) | 0.57.2 | para revisar |
 | `specs/trazabilidad.md` | generado (`npm run specs:matriz`) | — | — |
 | `specs/historial.md` | changelog y revisiones | 0.1.1 | vigente |
 
