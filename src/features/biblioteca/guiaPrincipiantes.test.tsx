@@ -1,4 +1,4 @@
-// REQ-F2-21 · TST-F2-080 · TST-F2-081 · TST-F2-082 · TST-F2-083 · TST-F2-084 · TST-F2-085 · TASK-F2-23 · DES-F2-10
+// REQ-F2-21 · TST-F2-080 · TST-F2-081 · TST-F2-082 · TST-F2-083 · TST-F2-084 · TST-F2-085 · TST-F2-087 · TASK-F2-23 · TASK-F2-24 · DES-F2-10
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -6,7 +6,13 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Route, Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
-import { APARTADOS_GUIA, type ApartadoGuia, controlarGuia, TEXTO_CUANDO_PARAR } from "../../catalogo/guiaPrincipiantes";
+import {
+  APARTADOS_GUIA,
+  type ApartadoGuia,
+  controlarGuia,
+  TEXTO_CUANDO_PARAR,
+  TEXTO_HORMIGUEO,
+} from "../../catalogo/guiaPrincipiantes";
 import fuente from "../../catalogo/guiaPrincipiantes.ts?raw";
 import { TEXTOS_FICHA } from "../../catalogo/textosFicha";
 import { CORTES_RANGO } from "../../domain/atributos";
@@ -166,6 +172,22 @@ describe("guía para empezar (REQ-F2-21, DES-F2-10)", () => {
     expect(screen.getByRole("link", { name: "Ir a tu perfil" })).toHaveAttribute("href", "/perfil");
     expect(screen.getByText(/no reemplaza a un profesional de la salud/)).toBeInTheDocument();
     expect(container.querySelector("details")).toBeNull();
+  });
+
+  it("TST-F2-087 Dolor y cuándo parar dice cuándo parar por hormigueo, después del texto de las fichas", () => {
+    abrir("dolor");
+    const parar = screen.getByText(TEXTO_CUANDO_PARAR);
+    const hormigueo = screen.getByText(TEXTO_HORMIGUEO);
+    expect(hormigueo).toBeVisible();
+    expect(parar.compareDocumentPosition(hormigueo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(TEXTO_HORMIGUEO).toContain(
+      "Pará si sentís hormigueo o adormecimiento que baja por un brazo o una pierna, o que no se va al descansar.",
+    );
+    expect(TEXTO_HORMIGUEO).toMatch(/ardor del músculo cansado es normal/);
+    expect(TEXTO_HORMIGUEO).toMatch(/mano que se duerme por apretar la barra y se pasa al soltar no preocupa/);
+    // Las fichas de fuerza siguen con su "Cuándo parar", sin el hormigueo.
+    for (const e of BIBLIOTECA.filter((x) => x.tipo === "fuerza"))
+      expect(TEXTOS_FICHA[e.id]?.cuandoParar, e.id).not.toMatch(/hormigueo/);
   });
 
   it("TST-F2-085 Los tests muestra cada rango con sus puntos, y los de Fuerza con sus propios cortes", () => {
