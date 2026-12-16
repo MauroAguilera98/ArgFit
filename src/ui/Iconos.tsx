@@ -147,7 +147,8 @@ export const IconoMedalla = (p: Props) => (
   </Icono>
 );
 
-// "book" de Lucide con el signo de pregunta de "circle-help" adentro: la guía de máquinas de la Biblioteca (REQ-F2-19).
+// "book" de Lucide con el signo de pregunta de "circle-help" adentro: la guía para empezar de la Biblioteca, con las máquinas
+// y los apartados para principiantes (REQ-F2-19, REQ-F2-21).
 export const IconoGuiaMaquinas = (p: Props) => (
   <Icono {...p}>
     <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" />

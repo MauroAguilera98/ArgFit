@@ -1,4 +1,4 @@
-// REQ-F2-19 · TST-F2-065 · TST-F2-067 · TST-F2-069 · TASK-F2-18 · TASK-F2-19 · TASK-F2-20 · DES-F2-08
+// REQ-F2-19 · REQ-F2-21 · TST-F2-065 · TST-F2-067 · TST-F2-069 · TASK-F2-18 · TASK-F2-19 · TASK-F2-20 · TASK-F2-23 · DES-F2-08
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -30,11 +30,12 @@ function tarjeta(todas: HTMLElement[], i: number): HTMLElement {
 const perfil = { lugar: "gimnasio", equipo: [] as string[], zonasSensibles: [] as string[] };
 
 describe("guía de máquinas (REQ-F2-19, DES-F2-08)", () => {
-  it("TST-F2-065 a la derecha del título de la Biblioteca hay un botón con nombre que lleva a la guía", () => {
+  it("TST-F2-065 a la derecha del título de la Biblioteca hay un botón con nombre que lleva a la guía para empezar", () => {
     render(<Biblioteca perfil={perfil} bloqueados={[]} alCrearPropio={vi.fn()} />);
     const titulo = screen.getByRole("heading", { level: 1, name: "Biblioteca" });
-    const boton = screen.getByRole("link", { name: "Guía de máquinas" });
-    expect(boton).toHaveAttribute("href", "/biblioteca/maquinas");
+    const boton = screen.getByRole("link", { name: "Guía para empezar" });
+    // El libro abre el índice de la guía, que tiene las máquinas primero (REQ-F2-21).
+    expect(boton).toHaveAttribute("href", "/biblioteca/guia");
     // Mismo encabezado, después del título: queda a su derecha.
     expect(boton.parentElement).toBe(titulo.parentElement);
     expect(titulo.compareDocumentPosition(boton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

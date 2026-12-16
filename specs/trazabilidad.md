@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-16. No se edita a mano.
 
-Totales: 214 REQ · 148 DES · 935 TST (888 con test en el código) · 270 TASK.
+Totales: 215 REQ · 149 DES · 942 TST (895 con test en el código) · 271 TASK.
 
 ## Por requisito
 
@@ -89,8 +89,9 @@ Totales: 214 REQ · 148 DES · 935 TST (888 con test en el código) · 270 TASK.
 | REQ-F2-15 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-05 | TST-F2-038, TST-F2-039 | TASK-F2-08, TASK-F2-15 |
 | REQ-F2-16 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-06 | TST-F2-042, TST-F2-043 | TASK-F2-12 |
 | REQ-F2-17 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-07 | TST-F2-050, TST-F2-051 | TASK-F2-16 |
-| REQ-F2-19 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-08 | TST-F2-065, TST-F2-066, TST-F2-067, TST-F2-069 | TASK-F2-18, TASK-F2-19, TASK-F2-20, TASK-F2-21 |
+| REQ-F2-19 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-08 | TST-F2-065, TST-F2-066, TST-F2-067, TST-F2-069 | TASK-F2-18, TASK-F2-19, TASK-F2-20, TASK-F2-21, TASK-F2-23 |
 | REQ-F2-20 | specs/requisitos/F2-biblioteca.md | Must | DES-D2-10, DES-D3-03 | TST-F2-072, TST-F2-073, TST-F2-074, TST-F2-075, TST-F2-076, TST-F2-077 | TASK-D3-19 |
+| REQ-F2-21 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-10 | TST-F2-080, TST-F2-081, TST-F2-082, TST-F2-083, TST-F2-084, TST-F2-085, TST-F2-086 | TASK-F2-23 |
 | REQ-F3-01 | specs/requisitos/F3-evaluacion.md | Must | DES-D4-06, DES-D4-22, DES-D4-44, DES-D4-52, DES-F3-01 | TST-F3-001, TST-F3-002, TST-F3-003, TST-F3-025, TST-F3-026, TST-F3-027 | TASK-D4-10, TASK-D4-33, TASK-D4-34, TASK-D4-37, TASK-D4-61, TASK-D4-76, TASK-F3-01, TASK-F3-04, TASK-F3-05 |
 | REQ-F3-02 | specs/requisitos/F3-evaluacion.md | Must | DES-D4-06, DES-D4-22, DES-D4-52, DES-F3-01 | TST-F3-004, TST-F3-005, TST-F3-028, TST-F3-045, TST-F3-046, TST-F3-047 | TASK-D4-10, TASK-D4-33, TASK-D4-34, TASK-D4-37, TASK-D4-76, TASK-F3-01, TASK-F3-05, TASK-F3-06 |
 | REQ-F3-03 | specs/requisitos/F3-evaluacion.md | Must | DES-D4-41, DES-D4-44, DES-D4-50, DES-F3-02 | TST-F3-006, TST-F3-007, TST-F3-008, TST-F3-009, TST-F3-040 | TASK-D4-61, TASK-D4-74, TASK-F3-02, TASK-F3-08, TASK-F3-09 |
@@ -516,7 +517,7 @@ Totales: 214 REQ · 148 DES · 935 TST (888 con test en el código) · 270 TASK.
 | TST-F2-043 | REQ-F2-16 | negativo | TASK-F2-12 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-050 | REQ-F2-17 | feliz | TASK-F2-16 | src/features/biblioteca/biblioteca.test.tsx, src/features/biblioteca/busquedaBiblioteca.test.ts, e2e/biblioteca-busqueda.spec.ts |
 | TST-F2-051 | REQ-F2-17 | negativo | TASK-F2-16 | src/app/navegacion.test.tsx, src/features/biblioteca/biblioteca.test.tsx, src/features/biblioteca/busquedaBiblioteca.test.ts, e2e/biblioteca-busqueda.spec.ts |
-| TST-F2-065 | REQ-F2-19 | feliz | TASK-F2-18, TASK-F2-19 | src/features/biblioteca/guiaMaquinas.test.tsx, e2e/guia-maquinas.spec.ts |
+| TST-F2-065 | REQ-F2-19 | feliz | TASK-F2-18, TASK-F2-19, TASK-F2-23 | src/features/biblioteca/guiaMaquinas.test.tsx, e2e/guia-maquinas.spec.ts |
 | TST-F2-066 | REQ-F2-19 | negativo | TASK-F2-18, TASK-F2-20, TASK-F2-21 | src/catalogo/maquinas.test.ts |
 | TST-F2-067 | REQ-F2-19 | borde | TASK-F2-18, TASK-F2-19 | src/catalogo/maquinas.test.ts, src/features/biblioteca/guiaMaquinas.test.tsx |
 | TST-F2-069 | REQ-F2-19 | feliz | TASK-F2-20 | src/catalogo/maquinas.test.ts, src/features/biblioteca/guiaMaquinas.test.tsx |
@@ -526,6 +527,13 @@ Totales: 214 REQ · 148 DES · 935 TST (888 con test en el código) · 270 TASK.
 | TST-F2-075 | REQ-F2-20 | borde | TASK-D3-19 | src/app/planchasSegundos.test.ts |
 | TST-F2-076 | REQ-F2-20 | riesgo | TASK-D3-19 | src/app/planchasSegundos.test.ts |
 | TST-F2-077 | REQ-F2-20 | negativo | TASK-D3-19 | src/app/planchasTransicion.test.ts |
+| TST-F2-080 | REQ-F2-21 | feliz | TASK-F2-23 | src/features/biblioteca/guiaPrincipiantes.test.tsx, e2e/guia-principiantes.spec.ts |
+| TST-F2-081 | REQ-F2-21 | negativo | TASK-F2-23 | src/features/biblioteca/guiaPrincipiantes.test.tsx, e2e/guia-principiantes.spec.ts |
+| TST-F2-082 | REQ-F2-21 | feliz | TASK-F2-23 | src/features/biblioteca/guiaPrincipiantes.test.tsx, e2e/guia-principiantes.spec.ts |
+| TST-F2-083 | REQ-F2-21 | negativo | TASK-F2-23 | src/features/biblioteca/guiaPrincipiantes.test.tsx |
+| TST-F2-084 | REQ-F2-21 | riesgo | TASK-F2-23 | src/features/biblioteca/guiaPrincipiantes.test.tsx, e2e/guia-principiantes.spec.ts |
+| TST-F2-085 | REQ-F2-21 | borde | TASK-F2-23 | src/features/biblioteca/guiaPrincipiantes.test.tsx |
+| TST-F2-086 | REQ-F2-21 | feliz | TASK-F2-23 | src/features/recorrido/recorrido.test.tsx, e2e/recorrido.spec.ts |
 | TST-F3-001 | REQ-F3-01 | feliz | TASK-D4-10, TASK-D4-33, TASK-D4-37, TASK-F3-01 | src/data/tests.test.ts, src/features/evaluacion/test.test.tsx |
 | TST-F3-002 | REQ-F3-01 | negativo | TASK-F3-01 | src/features/evaluacion/test.test.tsx |
 | TST-F3-003 | REQ-F3-01 | borde | TASK-F3-01 | src/data/tests.test.ts |

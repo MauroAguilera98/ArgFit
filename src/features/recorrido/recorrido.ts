@@ -1,9 +1,15 @@
-// REQ-F1-23 · TST-F1-109 · TST-F1-110 · TST-F1-111 · TST-F1-114 · TASK-F1-17 · DES-F1-11
+// REQ-F1-23 · TST-F1-109 · TST-F1-110 · TST-F1-111 · TST-F1-114 · TASK-F1-17 · DES-F1-11 · REQ-F2-21 · TST-F2-086 · TASK-F2-23
 // Recorrido de bienvenida (ADR 0009, DES-F1-11): los pasos, cuándo se muestra solo y la marca de que ya se vio.
 // La marca es de pantalla, como la del personaje (D85): vive en el almacenamiento local, no en la base ni en el respaldo,
 // y "Borrar todo" la borra con el resto. El pedido de volver a verlo desde Ajustes vive solo en memoria.
 
 const CLAVE_VISTO = "argfit.recorridoVisto";
+
+/**
+ * Adónde lleva "Ver Primeros pasos" del último paso (REQ-F2-21, DES-F2-10). Va escrita acá y no se toma de
+ * `catalogo/guiaPrincipiantes.ts` para no sumar los textos de la guía al chunk del Plan; un test controla que sea la misma.
+ */
+export const RUTA_PRIMEROS_PASOS = "/biblioteca/guia/primeros-pasos";
 
 /** A qué apunta cada paso: valores de `data-recorrido` en la pantalla. Sin objetivo, el paso va al centro. */
 export type Paso = {
