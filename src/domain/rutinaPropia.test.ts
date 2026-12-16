@@ -1,4 +1,5 @@
 // REQ-F2-02 · TST-F2-003 · REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-008 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-015 · TST-F4-016 · TST-F4-017 · TST-F4-021 · TST-F4-022 · TASK-F4-03
+// REQ-F4-23 · TST-F4-152 · TASK-D4-78
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId, ZONAS_CARGA } from "../catalogo/biblioteca";
 import { disponible, type PerfilDisponible, remoInvertidoSinBarra } from "./disponible";
@@ -6,6 +7,7 @@ import type { PerfilPlan } from "./plan";
 import {
   agregarEjercicio,
   avisoDuracion,
+  campoConError,
   type DiaRutina,
   ejerciciosDeHoy,
   MOTIVO_BLOQUEADO,
@@ -291,5 +293,32 @@ describe("marcas de carga alta: la alternativa sale de lo disponible (REQ-F2-02)
       // Cada perfil, también en casa, conserva alternativas: el filtro no deja todo en null.
       expect(sugeridas, `${base.lugar} con ${base.equipo.join(", ") || "sin equipo"}`).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("el campo con el error de un ejercicio de la rutina (REQ-F4-23, hallazgo A14)", () => {
+  it("TST-F4-152 dice cuál de los cuatro valores está mal, en el orden de pantalla, con el mismo motivo que la validación", () => {
+    const casos: [Partial<EjercicioDeRutina>, string | null][] = [
+      [{}, null],
+      [{ series: 0 }, "series"],
+      [{ series: 11, repsMin: 0 }, "series"],
+      [{ repsMin: 0 }, "repsMin"],
+      [{ repsMin: 101 }, "repsMin"],
+      [{ repsMax: 200 }, "repsMax"],
+      [{ repsMin: 12, repsMax: 8 }, "repsMax"],
+      [{ descansoSeg: 601 }, "descansoSeg"],
+      [{ descansoSeg: -1, repsMax: 7 }, "repsMax"],
+    ];
+    for (const [parcial, campo] of casos) {
+      const e = ej("EJ-001", parcial);
+      const r = campoConError(e);
+      const v = validarEjercicioDeRutina(e);
+      expect(r?.campo ?? null).toBe(campo);
+      expect(v.ok).toBe(campo === null);
+      if (!v.ok) expect(r?.motivo).toBe(v.motivo);
+    }
+    // Por segundos el máximo llega a 600.
+    expect(campoConError(ej("EJ-058", { repsMin: 20, repsMax: 600 }), "segundos")).toBeNull();
+    expect(campoConError(ej("EJ-058", { repsMin: 20, repsMax: 601 }), "segundos")?.campo).toBe("repsMax");
   });
 });

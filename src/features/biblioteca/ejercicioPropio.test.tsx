@@ -1,4 +1,5 @@
 // REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-015 · TST-F2-016 · TASK-F2-03 · REQ-F5-16 · TST-F5-044 · TASK-F5-06 · TST-F2-040 · TST-F2-041 · TASK-D4-52 · TASK-D1-06 · TASK-D4-61 · TASK-D4-73 · REQ-F6-14 · TST-F6-075 · TASK-D3-15 · DES-D4-53
+// REQ-F2-07 · TST-F2-078 · TST-F2-079 · TASK-D4-78
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -398,6 +399,8 @@ describe("ejercicio propio (REQ-F2-07)", () => {
 
   it("TST-F2-015 cada error queda atado a su campo con aria-invalid y aria-describedby (PV-18)", () => {
     render(<EjercicioPropioForm zonasDeclaradas={[]} alGuardar={vi.fn()} />);
+    // TST-F2-079: el salto de peso solo se pide con carga externa (con peso corporal, el de arranque, no está).
+    fireEvent.change(screen.getByLabelText(/^equipo/i), { target: { value: "máquina" } });
     const nombre = screen.getByLabelText(/^nombre/i);
     expect(nombre).toHaveAttribute("aria-invalid", "false");
     fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
@@ -515,5 +518,75 @@ describe("ejercicio propio (REQ-F2-07)", () => {
     );
     const marca = screen.getByText("Peso muerto sumo").closest("li");
     expect(marca).toHaveTextContent(/carga alta para lumbar/i);
+  });
+});
+
+describe("la unidad del ejercicio propio (REQ-F2-07, hallazgo A3)", () => {
+  const perfil = { lugar: "gimnasio", equipo: [] as string[], zonasSensibles: [] as string[] };
+  /** Todo el texto visible, más las etiquetas de los campos ocultas a la vista. */
+  const textoDe = (el: HTMLElement) => el.textContent ?? "";
+
+  it("TST-F2-078 con peso corporal y por segundos no hay salto de peso ni kg, se guarda sin escribirlo y su ficha no habla de kg", async () => {
+    const alGuardar = vi.fn();
+    const { container, unmount } = render(<EjercicioPropioForm zonasDeclaradas={[]} alGuardar={alGuardar} />);
+    fireEvent.change(screen.getByLabelText(/^nombre/i), { target: { value: "Plancha con toalla" } });
+    fireEvent.click(screen.getByLabelText(/segundos/i));
+    expect(screen.queryByLabelText(/^salto de peso/i)).toBeNull();
+    expect(textoDe(container)).not.toMatch(/\bkg\b/);
+    fireEvent.click(screen.getByLabelText("Ninguna"));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(alGuardar).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText("Falta responder")).toBeNull();
+    const propio = alGuardar.mock.calls[0]?.[0] as EjercicioPropio;
+    expect(propio).toMatchObject({ nombre: "Plancha con toalla", equipo: "peso corporal", modo: "segundos" });
+    // [SUPUESTO] sin carga externa se guarda 2,5 kg, un dato válido para la importación que las reglas no leen.
+    expect(propio.paso).toBe(250);
+    expect(validarPaso(propio.paso / 100).ok).toBe(true);
+    unmount();
+    const ficha = render(
+      <Ficha
+        ejercicio={propioComoFicha(propio)}
+        perfil={perfil}
+        bloqueados={[]}
+        ajuste={{ actual: null, alGuardar }}
+      />,
+    );
+    expect(screen.getByText("sumando segundos")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Tu equipo" })).toBeNull();
+    expect(textoDe(ficha.container)).not.toMatch(/\bkg\b/);
+  });
+
+  it("TST-F2-078 con mancuernas por segundos tampoco pide el salto, y lo que se escribió antes y es válido se guarda tal cual", async () => {
+    const alGuardar = vi.fn();
+    render(<EjercicioPropioForm zonasDeclaradas={[]} alGuardar={alGuardar} />);
+    fireEvent.change(screen.getByLabelText(/^nombre/i), { target: { value: "Farmer hold" } });
+    fireEvent.change(screen.getByLabelText(/^equipo/i), { target: { value: "mancuernas" } });
+    fireEvent.change(screen.getByLabelText(/^salto de peso/i), { target: { value: "1" } });
+    fireEvent.click(screen.getByLabelText(/segundos/i));
+    expect(screen.queryByLabelText(/^salto de peso/i)).toBeNull();
+    fireEvent.click(screen.getByLabelText("Ninguna"));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(alGuardar).toHaveBeenCalledTimes(1));
+    expect(alGuardar.mock.calls[0]?.[0]).toMatchObject({ equipo: "mancuernas", modo: "segundos", paso: 100 });
+  });
+
+  it("TST-F2-079 con mancuernas por repeticiones el salto se pide y sin él no se guarda; con peso corporal deja de pedirse", async () => {
+    const alGuardar = vi.fn();
+    render(<EjercicioPropioForm zonasDeclaradas={[]} alGuardar={alGuardar} />);
+    fireEvent.change(screen.getByLabelText(/^nombre/i), { target: { value: "Remo con mancuerna" } });
+    fireEvent.change(screen.getByLabelText(/^equipo/i), { target: { value: "mancuernas" } });
+    fireEvent.click(screen.getByLabelText("Ninguna"));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(alGuardar).not.toHaveBeenCalled();
+    const salto = screen.getByLabelText(/^salto de peso \(kg\)/i);
+    expect(salto).toHaveAttribute("aria-invalid", "true");
+    expect(salto).toHaveAccessibleDescription(/Falta responder/);
+    expect(salto).toHaveFocus();
+    // Un dato que no corresponde no queda pendiente: con peso corporal el campo se va y el ejercicio se guarda.
+    fireEvent.change(screen.getByLabelText(/^equipo/i), { target: { value: "peso corporal" } });
+    expect(screen.queryByLabelText(/^salto de peso/i)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(alGuardar).toHaveBeenCalledTimes(1));
+    expect(alGuardar.mock.calls[0]?.[0]).toMatchObject({ equipo: "peso corporal", modo: "reps", paso: 250 });
   });
 });
