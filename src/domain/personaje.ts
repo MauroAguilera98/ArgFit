@@ -1,3 +1,4 @@
+// REQ-F9-14 · TST-F9-055 · TASK-D2-08
 // REQ-F10-06 · TST-F10-048 · TASK-D2-07
 // REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
 // REQ-F7-11 · REQ-F7-12 · TST-F7-028 · TST-F7-029 · TST-F7-030 · TST-F7-031 · TASK-F7-01
@@ -69,6 +70,12 @@ export function personajeDe(h: HechosPersonaje, ahora: number, xp?: ResultadoXp)
 
 /** Lo último festejado (`meta.ultimoFestejado`): nivel y rango de cada atributo. */
 export type Marca = { nivel: number; rangos: Partial<Record<Atributo, Rango>> };
+/**
+ * Una marca como puede estar guardada. La app siempre la escribe con rangos (`cerrarAvisos` y `posturaSinPelvis`, con
+ * `marcaDe`); `[SUPUESTO]` una sin rangos (`{ nivel: 8 }`, como en los fixtures de esquema 1 y 2, hechos a mano) solo puede
+ * venir de un dato dañado, porque la importación la descarta. Se lee como sin rangos festejados, sin romper (TASK-D2-08).
+ */
+export type MarcaGuardada = { nivel: number; rangos?: Partial<Record<Atributo, Rango>> };
 export type Festejo = { nivel: number | null; rangos: { atributo: Atributo; rango: Rango }[] };
 
 export const marcaDe = (p: Pick<Personaje, "nivel" | "atributos">): Marca => ({
@@ -82,20 +89,21 @@ const indice = (r: Rango | undefined) => (r === undefined ? -1 : ORDEN_RANGO.ind
  * Lo que subió desde la última marca, en un solo aviso; null si nada subió. Si un borrado baja la XP no hay festejo ni aviso
  * negativo (DES-D3-08). [SUPUESTO] Sin marca guardada se parte de nivel 1 y sin rangos.
  */
-export function festejoPendiente(actual: Marca, ultimo: Marca | null): Festejo | null {
+export function festejoPendiente(actual: Marca, ultimo: MarcaGuardada | null): Festejo | null {
   const base = ultimo ?? { nivel: 1, rangos: {} };
+  const festejados = base.rangos ?? {};
   const nivel = actual.nivel > base.nivel ? actual.nivel : null;
   const rangos = ATRIBUTOS_ORDEN.flatMap((atributo) => {
     const r = actual.rangos[atributo];
-    return r !== undefined && indice(r) > indice(base.rangos[atributo]) ? [{ atributo, rango: r }] : [];
+    return r !== undefined && indice(r) > indice(festejados[atributo]) ? [{ atributo, rango: r }] : [];
   });
   return nivel === null && rangos.length === 0 ? null : { nivel, rangos };
 }
 
 /** La marca nueva a guardar: nunca baja, así volver a subir al mismo nivel no repite el festejo. */
-export function fusionarMarca(actual: Marca, ultimo: Marca | null): Marca {
+export function fusionarMarca(actual: Marca, ultimo: MarcaGuardada | null): Marca {
   const base = ultimo ?? { nivel: 1, rangos: {} };
-  const rangos: Partial<Record<Atributo, Rango>> = { ...base.rangos };
+  const rangos: Partial<Record<Atributo, Rango>> = { ...(base.rangos ?? {}) };
   for (const a of ATRIBUTOS_ORDEN) {
     const r = actual.rangos[a];
     if (r !== undefined && indice(r) > indice(rangos[a])) rangos[a] = r;

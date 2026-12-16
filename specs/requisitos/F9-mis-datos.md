@@ -1,12 +1,12 @@
 ---
-version: 0.8.0
+version: 0.9.7
 ---
 
 # F9 · Mis datos (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F9, P2, P3, PAR-67). Es código crítico (`CLAUDE.md`): toca datos personales y de salud, la persistencia local y sus migraciones.
 
-Changelog: 0.8.0 (2026-12-08) Mauro (tarjeta de la auditoría de pantallas): REQ-F9-05, un solo aviso cuando coinciden el recordatorio de exportar y el del almacenamiento (TST-F9-037 y 038). La pestaña pasa a llamarse "Ajustes" y "Mis datos" queda como el nombre de su grupo de exportar, importar y borrar (DES-D4-36): los REQ que dicen "Mis datos" se refieren a ese grupo. 0.7.1 (2026-12-08) Revisión crítica de D123: REQ-F9-13 también neutraliza tabulación y retorno de carro al principio y no deja cancelar a mitad de la entrega. 0.7.0 (2026-12-08) D123 (Mauro: "La planilla entra"): REQ-F9-13, exportar a planilla (TST-F9-034 a 036). 0.6.0 (2026-12-07) D111: REQ-F9-12, fuentes y límites en "Sobre la app" y archivo descargable de fundamentos (TST-F9-031 a 033). 0.5.0 (2026-12-07) D93 (Mauro, opción a): "Mi reloj estaba mal" corrige la hora de referencia sin borrar ni cambiar registros, avisa que los puntos y la racha pueden bajar y deja el respaldo importable (REQ-F9-11, TST-F9-029 y 030). 0.4.1 (2026-12-07) D81: el párrafo de la vista previa pasa al cuerpo de REQ-F9-02. 0.4.0 (2026-12-07) D81: vista previa del archivo antes de confirmar la importación (REQ-F9-02, TST-F9-027 y 028). 0.3.0 (2026-12-07) D75: pantalla "Datos exportados" con el nombre del archivo (REQ-F9-01, TST-F9-024 y 025) y "Elegir otro archivo" ante una importación fallida (REQ-F9-02, TST-F9-026). 0.2.0 (2026-12-02) Grupo de prueba (D47 a D49): versión visible, "Reportar un problema" y sitio no indexado (REQ-F9-08 a 10). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.9.7 (2026-12-15) Séptima revisión crítica del PR #235 (dos revisores rechazaron): REQ-F9-14, los días por semana, los minutos por sesión y el equipo del perfil entran solo sin responder o con una respuesta que guarda el cuestionario (de 1 a 6 días, de 20 a 180 minutos, el equipo solo en casa); si no, se rechaza el archivo culpando al perfil (antes entraban 7 días, 5 o 600 minutos y el equipo con gimnasio, y el Plan caía en silencio a 3 días); con la fecha del aviso del inicio que la app no escribe, el aviso nulo, sin aviso o sin inicio, los puntajes se recalculan desde la fecha del aviso aceptado del perfil, que en un respaldo de la app es la misma (antes Disciplina perdía semanas); el recordatorio de exportar se acota desde lo más tarde entre la hora de la importación y el último hecho, no desde la hora de referencia que dice el archivo (antes un archivo con esa hora a 9 años lo dejaba pospuesto 9 años); una preferencia desconocida repetida o una fila de preferencias mal formada (sin nombre de texto o que no es un objeto) se descarta y el archivo entra, y una conocida repetida lo sigue rechazando. TST-F9-053 y 059 pasan de "como sin el inicio" a "como con el respaldo limpio, salvo el inicio" y 053 suma -1, 1,5 y "x"; TST-F9-060 a 063 nuevos. Sin cambios de PAR. 0.9.6 (2026-12-15) Sexta revisión crítica del PR #235 (dos revisores rechazaron): REQ-F9-14, una pregunta marcada como respondida que el perfil no respalda (su respuesta en el valor con que se crea el perfil, que no es una respuesta, o sin perfil) ya no rechaza el archivo culpando al perfil: se saca del inicio, el archivo entra y la app la vuelve a preguntar, también con el equipo, los días y los minutos (antes entraban y la app daba el perfil por terminado); el último festejo sin rangos, que ninguna versión de la app escribió, se descarta al importar (antes volvía a festejar rangos ya festejados) y la app sigue leyendo uno guardado sin romper `[SUPUESTO]`; el aviso aceptado del perfil vale solo con una versión que la app escribió y una fecha como la del inicio, y si no, rechaza el archivo nombrando el aviso del perfil. TST-F9-044 cambia "se rechaza igual que sola" por "se saca igual que sola"; TST-F9-055 deja de hablar de una versión vieja; TST-F9-056 a 059 nuevos (el 059, los bordes de la fecha del aviso: 0, 10 años y 12 horas, 10 años, 1 día y 1 ms). Sin cambios de PAR. 0.9.5 (2026-12-15) Quinta revisión crítica del PR #235 (dos revisores rechazaron): REQ-F9-14, el aviso aceptado del inicio vale solo con una fecha que la app escribe (un instante entero, no negativo y a lo sumo 10 años y 1 día después de la hora de la importación, el mismo techo que las fechas de aptitud): con otra fecha el inicio se descarta y el archivo entra, sin culpar a los puntajes; con un aviso que se descarta por su versión pero con una fecha válida, los puntajes miden desde esa fecha y ninguna tabla difiere del respaldo limpio (salvo el inicio); el último festejo sin rangos, como lo guardaba una versión vieja, se importa y la app lo lee sin rangos festejados, sin romper. TST-F9-053 a 055. Sin cambios de PAR. 0.9.4 (2026-12-13) Cuarta revisión crítica del PR #235 (un revisor rechazó): REQ-F9-14, el inicio se limpia por partes: con un aviso aceptado válido se conserva aunque las preguntas respondidas traigan repetidas, inventadas o algo que no es una pregunta (quedan las del cuestionario, una vez y en su orden), así la fecha de alta y los puntajes no cambian; solo sin aviso válido, o si no es un objeto, se descarta entero. Los cruces del perfil con las preguntas respondidas miran el inicio ya limpio, sin aflojar ninguna regla para lo que queda. TST-F9-044 pasa de "descarta el inicio" a "lo limpia" en esos casos y suma el inicio que no es un objeto y los cruces. Sin TST nuevos ni cambios de PAR. 0.9.3 (2026-12-13) Tercera revisión crítica del PR #235 (lote 159, un revisor rechazó): REQ-F9-14 acota las preferencias a lo que la app escribe: el inicio con el aviso aceptado de una versión que existe, solo preguntas del cuestionario sin repetir y la recomendación vista de una aptitud del archivo, y el re-test descartado en un lunes; TST-F9-040 suma que la capa de datos de la ficha tampoco guarda 2.500,0000001 ni 25,0000001 centésimas, TST-F9-043 el inicio de ida y vuelta y las claves con nombre de propiedad de objeto, y TST-F9-044 el inicio que la app no escribe y el re-test en otro día. 0.9.2 (2026-12-13) Segunda revisión crítica del PR #235 (lote 159): REQ-F9-14 suma el salto de peso de un ejercicio propio (como lo deja guardar su pantalla) y que de una preferencia se guarda una copia con solo lo que la app escribe; TST-F9-039 y 040 suman el ejercicio propio y los valores casi en la grilla (2.500,0000001 centésimas, 0,0000001), TST-F9-043 y 044 los campos de más y el tope de logros avisados, TST-F9-051 la tabla desconocida y TST-F9-052 la sesión en curso como problema del archivo. 0.9.1 (2026-12-13) Revisión crítica del PR #235 (lote 159): REQ-F9-14 dice que el peso más liviano y el salto de peso entran solo en la grilla de 0,25 kg de la ficha (TST-F9-039 y 040 suman 25,01 kg, 0,125 kg y un salto de 0,26 kg), que el motivo concuerda en género y número con el dato (TST-F9-052) y TST-F9-049 suma series con las reps de cada lado. 0.9.0 (2026-12-12) Auditoría pedida por Mauro (hallazgos A1, A2, A12 y A13, lote 159): REQ-F9-14, todo respaldo que la propia app exporta se vuelve a importar y da lo mismo, con lo que sus pantallas dejan guardar y nada más (peso más liviano hasta 500 kg, ejercicios por tiempo hasta 600 s), tope de 50 MB con aviso al exportar, preferencias del archivo solo las que la app escribe y el motivo de un rechazo en palabras con un código para soporte (TST-F9-039 a 051). `[SUPUESTO]` para Mauro: el tope, que una preferencia conocida con un valor inválido se descarte y los textos. 0.8.0 (2026-12-08) Mauro (tarjeta de la auditoría de pantallas): REQ-F9-05, un solo aviso cuando coinciden el recordatorio de exportar y el del almacenamiento (TST-F9-037 y 038). La pestaña pasa a llamarse "Ajustes" y "Mis datos" queda como el nombre de su grupo de exportar, importar y borrar (DES-D4-36): los REQ que dicen "Mis datos" se refieren a ese grupo. 0.7.1 (2026-12-08) Revisión crítica de D123: REQ-F9-13 también neutraliza tabulación y retorno de carro al principio y no deja cancelar a mitad de la entrega. 0.7.0 (2026-12-08) D123 (Mauro: "La planilla entra"): REQ-F9-13, exportar a planilla (TST-F9-034 a 036). 0.6.0 (2026-12-07) D111: REQ-F9-12, fuentes y límites en "Sobre la app" y archivo descargable de fundamentos (TST-F9-031 a 033). 0.5.0 (2026-12-07) D93 (Mauro, opción a): "Mi reloj estaba mal" corrige la hora de referencia sin borrar ni cambiar registros, avisa que los puntos y la racha pueden bajar y deja el respaldo importable (REQ-F9-11, TST-F9-029 y 030). 0.4.1 (2026-12-07) D81: el párrafo de la vista previa pasa al cuerpo de REQ-F9-02. 0.4.0 (2026-12-07) D81: vista previa del archivo antes de confirmar la importación (REQ-F9-02, TST-F9-027 y 028). 0.3.0 (2026-12-07) D75: pantalla "Datos exportados" con el nombre del archivo (REQ-F9-01, TST-F9-024 y 025) y "Elegir otro archivo" ante una importación fallida (REQ-F9-02, TST-F9-026). 0.2.0 (2026-12-02) Grupo de prueba (D47 a D49): versión visible, "Reportar un problema" y sitio no indexado (REQ-F9-08 a 10). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -296,6 +296,174 @@ Dado un ejercicio propio llamado `=SUMA; "press"` y unidades en lb
 Cuando la persona exporta con la columna del dolor
 Entonces el nombre queda entero en una sola celda y como texto, no como fórmula
 Y la carga sale en lb y la columna del dolor trae el número y la zona de cada serie que lo tiene
+
+### REQ-F9-14 · Todo respaldo de la app se vuelve a importar · Must
+
+EL SISTEMA DEBE importar sin error todo archivo que él mismo exportó, con cualquier dato que sus pantallas dejan guardar, y dar los mismos datos (salvo lo que la importación fija por su cuenta y los puntajes, que se recalculan, REQ-F9-02): el peso más liviano de un ejercicio de 0 a 500 kg y su salto de peso de 0,25 a 5 kg, los dos de a 0,25 kg, como los deja guardar su ficha, el salto de peso de un ejercicio propio igual, como lo deja guardar su pantalla, y en una rutina propia los ejercicios por tiempo de 1 a 600 s y los de repeticiones de 1 a 100, también en lo planificado de cada sesión, aunque la sesión haya cambiado un ejercicio por tiempo por su alternativa. La importación NO DEBE aceptar valores que la app no puede guardar; el aviso aceptado del perfil, por ejemplo, solo con una versión y una fecha como las del aviso del inicio, y los días por semana, los minutos por sesión y el equipo solo sin responder o con una respuesta que guarda el cuestionario (de 1 a 6 días, de 20 a 180 minutos y el equipo solo en casa). EL SISTEMA DEBE aceptar archivos de hasta 50 MB y, CUANDO el archivo exportado pese más, DEBE avisarlo en la confirmación de que se exportó. De las preferencias guardadas en el archivo, EL SISTEMA DEBE copiar solo las que la app escribe y con un valor que la app escribe (por ejemplo, el recordatorio de exportar pospuesto a lo sumo 7 días, más 1 de margen, desde lo más tarde entre la hora de la importación y el último hecho del archivo, no desde la hora de referencia que diga el archivo; el inicio con el aviso aceptado de una versión que existe y una fecha que la app escribe (un instante entero, no negativo y a lo sumo 10 años y 1 día después de la hora de la importación), de las preguntas respondidas solo las del cuestionario, sin repetir y con su respuesta guardada en el perfil (una con la respuesta todavía vacía, o sin perfil, se saca y la app la vuelve a preguntar; las demás se sacan y el inicio se conserva), y la recomendación vista de una aptitud del archivo, o sin ella; sin aviso válido, el inicio se descarta entero, pero los puntajes se recalculan desde la fecha del aviso si es válida y, si no (o sin aviso, o sin inicio), desde la del aviso aceptado del perfil, que en un respaldo de la app es la misma, de modo que ninguna tabla difiere del mismo respaldo con el inicio limpio salvo el inicio; el último festejo con su nivel y sus rangos (sin rangos, que la app no escribe, se descarta, y uno guardado sin rangos se lee sin rangos festejados, sin romper `[SUPUESTO]`); el re-test descartado en un lunes); de cada una DEBE guardar solo lo que la app escribe (un campo de más no se guarda) y las demás DEBEN descartarse sin rechazar el archivo, también una preferencia desconocida repetida o una fila de preferencias mal formada (sin un nombre de texto, o que no es un objeto); una preferencia conocida repetida rechaza el archivo, porque no se sabe cuál vale. SI el archivo no se puede importar, ENTONCES EL SISTEMA DEBE decir el motivo en palabras de la persona (qué dato y qué le pasa, en el género y el número del dato, sin nombres internos ni valores) y, aparte, un código para soporte. `[SUPUESTO: 50 MB (≈ 30 años de datos a 1,5 MB por año); una preferencia conocida con un valor que la app no escribe se descarta como una desconocida, salvo el chequeo de un día de descanso y las semanas de descarga, que siguen rechazando el archivo entero (D96, REQ-F6-17); el texto del aviso y de los motivos.]`
+
+#### TST-F9-039 · feliz
+Dado un ejercicio con el peso más liviano en 60 kg y otro en 500 kg, guardados desde su ficha
+Cuando la persona exporta y lo importa en otro dispositivo
+Entonces la importación no da error
+Y los dos ejercicios tienen el mismo peso más liviano
+Y todo peso más liviano de 0 a 500 kg y todo salto de peso de 0,25 a 5 kg, de a 0,25 kg, que la ficha deja guardar, se importa
+Y todo salto de peso de un ejercicio propio que deja guardar su pantalla (de 0,25 a 5 kg, de a 0,25 kg) se importa
+
+#### TST-F9-040 · negativo
+Dado un archivo con un peso más liviano de 500,25 kg, de 25,01 kg, de 0,125 kg, de 25,000000001 kg, de 20,000000005 kg o de 0,000000001 kg, un salto de peso de 0,26 kg o de 0,250000001 kg, o un ejercicio propio con un salto de peso de 0,26, 1,30, 4,99, 0 o 5,25 kg, que la ficha o la pantalla del ejercicio propio no dejan guardar
+Cuando la persona lo importa
+Entonces se rechaza el archivo entero y sus datos no cambian
+Y la capa de datos de la ficha tampoco guarda un peso más liviano de 2.500,0000001 centésimas ni un salto de peso de 25,0000001
+
+#### TST-F9-041 · feliz
+Dado una rutina propia con un ejercicio propio por tiempo de 300 a 600 s y su sesión, también una en la que se cambió por su alternativa por dolor
+Cuando la persona exporta y lo importa en otro dispositivo
+Entonces la importación no da error
+Y la rutina y las sesiones tienen los mismos rangos
+
+#### TST-F9-042 · negativo
+Dado un archivo con un ejercicio por repeticiones de 101, uno por tiempo de 601 s, o una sesión con 300 repeticiones planificadas que no salen de cambiar un ejercicio por tiempo de su rutina
+Cuando la persona lo importa
+Entonces se rechaza el archivo entero y sus datos no cambian
+
+#### TST-F9-043 · feliz
+Dado un archivo exportado con el recordatorio pospuesto, el último festejo, los logros avisados y el re-test descartado, y una preferencia que la app no conoce
+Cuando la persona lo importa
+Entonces la importación no da error y las preferencias que la app escribe vuelven iguales
+Y la desconocida no se guarda
+Y de una preferencia con campos de más (el inicio, el último festejo, el chequeo de un día de descanso) se guardan solo los que escribe la app
+Y de los logros avisados, solo los logros que existen, sin repetir, hasta todos ellos
+Y el inicio que escribe la app (aviso aceptado, preguntas respondidas y recomendación vista) vuelve igual
+Y una recomendación vista que no es de ninguna aptitud del archivo no se guarda y el inicio entra sin ella
+Y una preferencia que se llama como una propiedad de objeto (constructor, toString, hasOwnProperty, __proto__) no se guarda
+
+#### TST-F9-044 · negativo
+Dado un archivo con el recordatorio de exportar pospuesto 300 años (o 9 días), un nivel festejado de 101, logros avisados que no son una lista o que son más que los logros que existen, una semana de re-test que no es un día o que no es un lunes, o un inicio que no es un objeto, sin aviso, con un aviso de una versión que no existe (o de 1 MB) o sin fecha
+Cuando la persona lo importa
+Entonces el archivo entra igual sin esa preferencia
+Y con un aviso válido y preguntas respondidas que no existen, repetidas, de 5 MB, 200.000, que no son una lista o la preferencia de series de aproximación, el inicio entra con el aviso y solo las preguntas del cuestionario, una vez y en su orden, y todos los datos, también los puntajes, quedan como con el inicio limpio
+Y las preguntas respondidas se limpian contra el perfil después de sacar las repetidas y las inventadas: una pregunta repetida con su respuesta vacía se saca igual que sola, y con un aviso que la app no escribe se descarta el inicio entero
+Y a los 31 días de importar, el recordatorio de exportar vuelve a aparecer
+
+#### TST-F9-053 · negativo
+Dado un archivo con el aviso aceptado del inicio con una fecha de 1e300, de -1e300, de 9e15 (más allá de las fechas que existen), en el año 3000, negativa (-1), con decimales (1,5), en un texto ("x") o a más de 10 años y 1 día de la hora de la importación
+Cuando la persona lo importa
+Entonces el archivo entra sin el inicio, sin un error de los puntajes
+Y todas las tablas, también los puntajes, quedan como con el mismo respaldo con el inicio limpio: Disciplina mide desde el aviso aceptado del perfil, la misma fecha en un respaldo de la app
+Y con una fecha que la app escribe (de hace 40 días, o con el reloj adelantado hasta 10 años) el inicio se conserva y Disciplina mide desde ella
+
+#### TST-F9-054 · negativo
+Dado un archivo con el aviso aceptado de una versión que no existe ("2"), numérica o sin versión, y una fecha válida de hace 40 días
+Cuando la persona lo importa
+Entonces el archivo entra sin el inicio
+Y los puntajes miden desde esa fecha: Disciplina tiene las filas desde el alta
+Y ninguna tabla difiere del mismo respaldo con el aviso válido, salvo el inicio
+
+#### TST-F9-055 · feliz
+Dado un último festejo guardado sin rangos ({ nivel: 8 }) `[SUPUESTO: ninguna versión de la app lo escribe; solo puede quedar de un dato dañado]`
+Cuando la app compara lo que subió con lo último festejado
+Entonces lo lee como nivel 8 sin rangos festejados: un rango que subió se festeja y el nivel 8 no, sin romper
+Y un último festejo con rangos que no son un objeto (nulos, una lista o un texto) se descarta al importar y, si ya estaba guardado, la app lo lee sin rangos
+
+#### TST-F9-056 · negativo
+Dado un archivo con una pregunta marcada como respondida y su respuesta en el perfil vacía (objetivo, nivel o lugar vacíos, el equipo vacío en casa, 0 días, 0 minutos, las zonas o las condiciones sin responder), o sin fila de perfil
+Cuando la persona lo importa
+Entonces el archivo entra, el perfil queda igual y esa pregunta ya no figura como respondida
+Y la app la vuelve a preguntar: con el perfil recién creado y todas las preguntas marcadas, quedan solo el sexo, el horario, el trabajo sentado y las unidades, cuyo valor vacío también es una respuesta
+Y con todas respondidas desde la app, el respaldo vuelve igual
+
+#### TST-F9-057 · negativo
+Dado un archivo con el último festejo sin rangos ({ nivel: 8 }), que ninguna versión de la app escribió (solo los fixtures de esquema 1 y 2)
+Cuando la persona lo importa
+Entonces el archivo entra sin el último festejo
+Y un último festejo con rangos, también vacíos, vuelve igual
+
+#### TST-F9-058 · negativo
+Dado un archivo con el aviso aceptado del perfil de una versión que no existe ("zzz" con una fecha de 1e300, o "2"), con una fecha de 1e300, del año 3000, negativa, con decimales o a 10 años, 1 día y 1 ms de la hora de la importación
+Cuando la persona lo importa
+Entonces se rechaza el archivo entero y sus datos no cambian
+Y ve "El aviso aceptado de tu perfil tiene un valor que ArgFit no guarda." con el código ARGFIT-D2-RANGO (perfil.avisoAceptado)
+Y con una fecha 0, de hace 40 días, de 10 años y 12 horas o de 10 años y 1 día, el perfil entra con su aviso
+
+#### TST-F9-059 · negativo
+Dado un archivo con el aviso aceptado del inicio con una fecha de 0, de 10 años y 12 horas o de 10 años y 1 día después de la hora de la importación, o de 10 años, 1 día y 1 ms
+Cuando la persona lo importa
+Entonces el inicio se conserva en los tres primeros casos y en el último se descarta, con todas las tablas como con el respaldo limpio
+Y con un aviso del año 3000, la pregunta del objetivo marcada como respondida y el perfil sin objetivo, el archivo entra sin el inicio
+
+#### TST-F9-060 · negativo
+Dado un archivo con el perfil en 7, -1 o 2,5 días por semana, en 5, 19, 181, 600 o 45,5 minutos por sesión, en gimnasio o sin lugar con mancuernas, o en casa con un equipo que no existe, que el cuestionario no guarda
+Cuando la persona lo importa
+Entonces se rechaza el archivo entero y sus datos no cambian
+Y el motivo culpa al perfil ("Los días por semana de tu perfil tienen un valor que ArgFit no guarda.", con el código ARGFIT-D2-RANGO (perfil.diasPorSemana))
+Y sin responder (0 días, 0 minutos, sin equipo) o con una respuesta del cuestionario (de 1 a 6 días, de 20 a 180 minutos, equipo en casa) el perfil entra igual
+
+#### TST-F9-061 · negativo
+Dado un archivo con el aviso del inicio nulo, sin aviso o sin inicio, y el aviso aceptado del perfil de hace 40 días
+Cuando la persona lo importa
+Entonces el archivo entra sin el inicio
+Y todas las tablas, también Disciplina, quedan como con el respaldo limpio: los puntajes miden desde el aviso del perfil
+Y con la fecha del aviso del inicio válida, los puntajes miden desde ella
+
+#### TST-F9-062 · negativo
+Dado un archivo con la hora de referencia a 9 años y el recordatorio de exportar pospuesto hasta 9 años y 7 días, sin hechos después de hoy
+Cuando la persona lo importa
+Entonces el recordatorio pospuesto se descarta y vuelve a aparecer a los 31 días
+Y la hora de referencia que se guarda es la del último hecho, no la del archivo
+Y un recordatorio pospuesto hasta 7 días u 8 días después de la importación vuelve igual, y 1 ms más se descarta
+
+#### TST-F9-063 · negativo
+Dado un archivo con filas de preferencias desconocidas repetidas (también "__proto__"), con un nombre que es un número o nulo, sin nombre, o que no son un objeto (un texto, un número, nulo, una lista)
+Cuando la persona lo importa
+Entonces el archivo entra y todas las tablas y las preferencias quedan como sin esas filas
+Y con una preferencia conocida repetida (el inicio, la hora de referencia o el recordatorio) se rechaza el archivo entero con "Una preferencia guardada está repetida." y el código ARGFIT-D2-DUPLICADO (meta)
+
+#### TST-F9-045 · feliz
+Dado un archivo válido de 30 MB
+Cuando la persona lo importa
+Entonces no se rechaza por tamaño
+
+#### TST-F9-046 · negativo
+Dado un archivo de más de 50 MB
+Cuando la persona lo importa
+Entonces ve que es demasiado grande (más de 50 MB) y sus datos no cambian
+
+#### TST-F9-047 · feliz
+Dado datos que dan un archivo de más de 50 MB
+Cuando la persona exporta
+Entonces ve "Datos exportados" con el nombre del archivo
+Y un aviso de que pesa más de 50 MB y no se va a poder volver a importar
+
+#### TST-F9-048 · negativo
+Dado datos que dan un archivo de 50 MB o menos
+Cuando la persona exporta
+Entonces ve "Datos exportados" sin ningún aviso de tamaño
+
+#### TST-F9-049 · riesgo
+Dado cualquier combinación de ejercicios propios, ajustes de equipo, una rutina propia, su sesión adaptada al dolor con series (con o sin las reps de cada lado en ejercicios a un lado) y las preferencias, que aceptan las pantallas y las reglas de la app (40 combinaciones al azar)
+Cuando se exporta con la app y se importa en otro dispositivo
+Entonces la importación no da error en ninguna
+Y todas las tablas, salvo los puntajes recalculados y las marcas propias de la importación, quedan iguales
+
+#### TST-F9-050 · feliz
+Dado un archivo con un peso más liviano fuera de rango
+Cuando la persona lo importa
+Entonces ve "El peso más liviano de un ejercicio tiene un valor que ArgFit no guarda. No cambiamos tus datos."
+Y al final, "Código para soporte: ARGFIT-D2-RANGO (ajustesEjercicio.cargaMinima)."
+
+#### TST-F9-051 · negativo
+Dado un archivo rechazado por cualquier motivo, en cualquier tabla y campo
+Cuando la persona lo importa
+Entonces el motivo no muestra nombres internos de tablas ni de campos ni comillas fuera del código para soporte
+Y siempre dice "No cambiamos tus datos."
+Y una tabla que la app no tiene se dice "tabla desconocida" en el código para soporte, sin el texto del archivo
+
+#### TST-F9-052 · negativo
+Dado un archivo rechazado por cualquier motivo que se dice con su dato, en cualquier dato que se dice en palabras
+Cuando la persona lo importa
+Entonces el problema concuerda en género y número con el dato ("Una sesión está repetida", "Las misiones de un día están repetidas", "Los puntajes no se pudieron pasar a esta versión de ArgFit")
+Y ninguna combinación dice "Una sesión está repetido" ni "Una serie está incompleto"
+Y un archivo con más de una sesión en curso dice "El archivo trae más de una sesión en curso."
 
 ## Baterías de la Fase 2
 
