@@ -1,4 +1,4 @@
-// REQ-F2-21 · TST-F2-080 · TST-F2-082 · TST-F2-083 · TST-F2-084 · TST-F2-085 · TST-F2-087 · TASK-F2-23 · TASK-F2-24 · DES-F2-10
+// REQ-F2-21 · TST-F2-080 · TST-F2-082 · TST-F2-083 · TST-F2-084 · TST-F2-085 · TST-F2-087 · TASK-F2-23 · TASK-F2-24 · TASK-D3-23 · DES-F2-10
 // Guía para empezar (DES-F2-10): los apartados para principiantes que abre el libro de la Biblioteca, además de la guía de
 // máquinas. Son datos del bundle, como la guía de máquinas: textos propios que explican lo que la app ya usa (palabras,
 // patrones, primeros pasos, dolor, cómo sube la carga y los tests). No cambian ninguna regla: si una regla cambia, el test de
@@ -310,7 +310,7 @@ export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
               "Por sesión sube hasta 5 %. Si el menor salto de tu equipo pasa ese 5 %, primero te pide más repeticiones; con todas las series en 15 puede subir hasta 10 %. A veces te propone más peso con menos repeticiones.",
               "Si escribís a mano una carga que en la semana pasa el 10 %, te avisa y te pide confirmar.",
               "Con series de distinto peso, decide la más pesada.",
-              "En los ejercicios por segundos no hay RIR: al llegar al tope sin dolor suman 5 segundos, hasta 60. Después te propone una variante más difícil.",
+              "En los ejercicios por segundos no hay RIR: al llegar al tope suman 5 segundos, hasta 60, si ninguna serie de ese ejercicio tuvo dolor de más de 3 ni punzante (un dolor leve, de 1 a 3, no lo frena). Después te propone una variante más difícil.",
             ],
           },
         ],

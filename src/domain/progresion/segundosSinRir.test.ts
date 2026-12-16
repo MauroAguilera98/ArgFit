@@ -1,11 +1,14 @@
 // REQ-F6-02 · REQ-F6-01 · REQ-F6-15 · TST-F6-109 · TST-F6-101 · TST-F6-102 · TST-F6-103 · TST-F6-104 · TST-F6-105 · TST-F6-106 · TST-F6-107 · TST-F6-108 · TST-F6-111 · TST-F6-115 · TST-F6-117 · TASK-D3-18
+// REQ-F6-02 · TST-F6-101 · TST-F6-106 · TST-F6-107 · TST-F6-109 · TST-F6-111 · TST-F6-115 · TST-F6-160 · TST-F6-161 · TST-F6-162 · TST-F6-163 · TST-F6-164 · TASK-D3-23
 // D142: en los ejercicios por segundos no se pide RIR; para subir el tope alcanza con llegar al tope de segundos en todas
-// las series planificadas sin dolor en ninguna serie del ejercicio en la sesión (también calentamiento y extras), y sube
+// las series planificadas con dolor leve (de 0 a 3 y sin punzante; decisión de Mauro "Hasta 3") en toda serie del
+// ejercicio en la sesión (también calentamiento y extras), y sube
 // +5 s desde el tope del rango (no desde lo logrado), hasta 60 s. Topes, freno por dolor, descarga, sesión mala y bajadas siguen igual. Con reps o kg no
 // cambia nada: el diferencial compara con lo que daba main antes de D142 (`segundosSinRir.main.json`).
 import { describe, expect, it } from "vitest";
 import { diaLogico, diasEntre } from "../tiempo";
 import type { ContextoCarga, EjercicioCarga, ModoCarga, Serie, Sesion } from "../tipos";
+import { hayCorteDolor } from "./bajadas";
 import CASOS_MAIN from "./segundosSinRir.main.json";
 import { cotaSegundos, sugerirCarga } from "./sugerirCarga";
 import { objetivoComun, rangoDeLaFoto, topeDeLaFoto } from "./topeVigente";
@@ -110,7 +113,7 @@ describe("por segundos sin RIR (REQ-F6-02, D142)", () => {
     expect(s.repsMax).toBeNull();
     expect(s.carga).toBeNull();
     expect(s.explicacion).toBe(
-      "el tope del rango sube de 45 a 50 s porque llegaste a 45 s en las 3 series, sin dolor en ninguna serie de este ejercicio.",
+      "el tope del rango sube de 45 a 50 s porque llegaste a 45 s en las 3 series, sin dolor de más de 3 ni punzante en ninguna serie de este ejercicio.",
     );
     expect(s.explicacion).not.toContain("RIR");
   });
@@ -120,33 +123,29 @@ describe("por segundos sin RIR (REQ-F6-02, D142)", () => {
     expect(s.segMax).toBe(60);
     expect(s.variante?.criterio).toBe("mas-dificil");
     expect(s.explicacion).toBe(
-      "llegaste al tope de 60 s en las 3 series, sin dolor en ninguna serie de este ejercicio: es el máximo (60 s), así que probá una variante más difícil del mismo patrón.",
+      "llegaste al tope de 60 s en las 3 series, sin dolor de más de 3 ni punzante en ninguna serie de este ejercicio: es el máximo (60 s), así que probá una variante más difícil del mismo patrón.",
     );
   });
 
-  it("TST-F6-101 con dolor 2 en una serie, o punzante, el tope no sube y el texto dice que falta llegar sin dolor", () => {
-    for (const marca of [{ dolor: 2 }, { dolor: 1 }, { dolor: 3 }]) {
+  it("TST-F6-101 con dolor 4 o punzante en una serie el tope no sube (freno); sin llegar al tope el texto dice lo que falta", () => {
+    for (const marca of [{ dolor: 4 }, { dolor: 6 }, { punzante: true }, { dolor: 2, punzante: true }]) {
       const s = sugerir(sesionSeg("vie", VIERNES, [{ seg: 45 }, { seg: 45, ...marca }, { seg: 45 }]));
-      expect(s.regla).toBe("misma-carga");
+      // Dolor de 4 o más, o punzante, es un corte (PAR-34): frena por dolor.
+      expect(s.regla).toBe("freno-dolor");
       expect(s.segMax).toBe(45);
-      expect(s.explicacion).toBe(
-        "mismo tope: llegaste a 45 s en las 3 series, pero con dolor en alguna; para subir no puede haber dolor en ninguna serie de este ejercicio.",
-      );
     }
-    // Sin llegar al tope, el texto dice lo que falta: el tope sin dolor.
+    // Sin llegar al tope, el texto dice lo que falta: el tope sin dolor de más de 3 ni punzante.
     const corta = sugerir(sesionSeg("vie", VIERNES, [{ seg: 45 }, { seg: 40 }, { seg: 45 }]));
     expect(corta.explicacion).toBe(
-      "mismo tope: todavía no hiciste las 3 series al tope (45 s) sin dolor en ninguna serie de este ejercicio.",
+      "mismo tope: todavía no hiciste las 3 series al tope (45 s) sin dolor de más de 3 ni punzante en ninguna serie de este ejercicio.",
     );
-    // Punzante es un corte (PAR-34): frena por dolor.
-    const p = sugerir(sesionSeg("vie", VIERNES, [{ seg: 45 }, { seg: 45, punzante: true }, { seg: 45 }]));
-    expect(p.segMax).toBe(45);
-    expect(p.regla).toBe("freno-dolor");
   });
 
-  it("TST-F6-101 un dolor que no es válido (fuera de 0 a 10) no cuenta como sin dolor", () => {
-    const s = sugerir(sesionSeg("vie", VIERNES, [{ seg: 45 }, { seg: 45, dolor: Number.NaN }, { seg: 45 }]));
-    expect(s.segMax).toBe(45);
+  it("TST-F6-101 un dolor que no es válido (fuera de 0 a 10) cuenta como dolor y no deja subir", () => {
+    for (const dolor of [Number.NaN, -1, 11, 2.5]) {
+      const s = sugerir(sesionSeg("vie", VIERNES, [{ seg: 45 }, { seg: 45, dolor }, { seg: 45 }]));
+      expect(s.segMax).toBe(45);
+    }
   });
 
   it("TST-F6-102 con dolor de 4 o más en una de las 2 últimas sesiones del patrón, frena aunque la última sea sin dolor", () => {
@@ -206,47 +205,31 @@ describe("por segundos sin RIR (REQ-F6-02, D142)", () => {
 });
 
 describe("dolor fuera de las series planificadas (REQ-F6-02, D142)", () => {
-  const TEXTO_FUERA =
-    "mismo tope: llegaste a 45 s en las 3 series, pero hubo dolor en el calentamiento o en una serie extra de este ejercicio; para subir no puede haber dolor en ninguna.";
-
-  it("TST-F6-106 una serie de calentamiento con dolor (1 a 3) o punzante frena la suba aunque las 3 planificadas lleguen sin dolor", () => {
-    for (const marca of [{ dolor: 1 }, { dolor: 3 }]) {
+  it("TST-F6-106 una serie de calentamiento con dolor de 4 o más o punzante frena la suba aunque las 3 planificadas lleguen sin dolor", () => {
+    for (const marca of [{ dolor: 4 }, { dolor: 7 }, { punzante: true }]) {
       const s = sugerir(sesionSeg("vie", VIERNES, [{ seg: 20, calentamiento: true, ...marca }, ...tresSeg(45)]));
-      expect(s.regla).toBe("misma-carga");
+      expect(s.regla).toBe("freno-dolor");
       expect(s.segMax).toBe(45);
-      expect(s.explicacion).toBe(TEXTO_FUERA);
-      expect(s.explicacion).not.toContain("sin dolor");
     }
-    const punzante = sugerir(
-      sesionSeg("vie", VIERNES, [{ seg: 20, calentamiento: true, punzante: true }, ...tresSeg(45)]),
-    );
-    expect(punzante.segMax).toBe(45);
-    expect(punzante.regla).not.toBe("sube-rango");
-    // Control: el mismo calentamiento sin dolor no frena.
-    const sano = sugerir(sesionSeg("vie", VIERNES, [{ seg: 20, calentamiento: true }, ...tresSeg(45)]));
-    expect(sano.segMax).toBe(50);
+    // Decisión de Mauro ("Hasta 3"): el calentamiento con dolor de 1 a 3, sin punzante, no frena; sin dolor, tampoco.
+    for (const dolor of [0, 1, 3]) {
+      const leve = sugerir(sesionSeg("vie", VIERNES, [{ seg: 20, calentamiento: true, dolor }, ...tresSeg(45)]));
+      expect(leve.regla).toBe("sube-rango");
+      expect(leve.segMax).toBe(50);
+    }
   });
 
-  it("TST-F6-106 una serie extra (después de las planificadas) con dolor o punzante frena la suba", () => {
-    for (const marca of [{ dolor: 2 }, { dolor: 1 }]) {
+  it("TST-F6-106 una serie extra (después de las planificadas) con dolor de 4 o más, punzante o no válido frena la suba", () => {
+    for (const marca of [{ dolor: 5 }, { punzante: true }, { dolor: Number.NaN }]) {
       const s = sugerir(sesionSeg("vie", VIERNES, [...tresSeg(45), { seg: 30, ...marca }], { planificadas: 3 }));
-      expect(s.regla).toBe("misma-carga");
       expect(s.segMax).toBe(45);
-      expect(s.explicacion).toBe(TEXTO_FUERA);
+      expect(s.regla).not.toBe("sube-rango");
     }
-    const punzante = sugerir(
-      sesionSeg("vie", VIERNES, [...tresSeg(45), { seg: 30, punzante: true }], { planificadas: 3 }),
-    );
-    expect(punzante.segMax).toBe(45);
-    expect(punzante.regla).not.toBe("sube-rango");
-    // Una extra con un dolor que no es válido tampoco cuenta como sin dolor (la opción que sube menos).
-    const invalida = sugerir(
-      sesionSeg("vie", VIERNES, [...tresSeg(45), { seg: 30, dolor: Number.NaN }], { planificadas: 3 }),
-    );
-    expect(invalida.segMax).toBe(45);
-    // Control: la extra sin dolor no frena.
-    const sana = sugerir(sesionSeg("vie", VIERNES, [...tresSeg(45), { seg: 30 }], { planificadas: 3 }));
-    expect(sana.segMax).toBe(50);
+    // Decisión de Mauro ("Hasta 3"): la extra con dolor de 1 a 3, sin punzante, no frena; sin dolor, tampoco.
+    for (const dolor of [0, 2, 3]) {
+      const leve = sugerir(sesionSeg("vie", VIERNES, [...tresSeg(45), { seg: 30, dolor }], { planificadas: 3 }));
+      expect(leve.segMax).toBe(50);
+    }
   });
 });
 
@@ -257,7 +240,7 @@ describe("el tope sube +5 s desde el tope del rango (REQ-F6-02, D142)", () => {
     expect(a.segMax).toBe(50);
     expect(a.variante).toBeUndefined();
     expect(a.explicacion).toBe(
-      "el tope del rango sube de 45 a 50 s porque llegaste a 45 s en las 3 series, sin dolor en ninguna serie de este ejercicio.",
+      "el tope del rango sube de 45 a 50 s porque llegaste a 45 s en las 3 series, sin dolor de más de 3 ni punzante en ninguna serie de este ejercicio.",
     );
     const b = sugerir(sesionSeg("vie", VIERNES, tresSeg(60), { min: 20, max: 32 }));
     expect(b.segMax).toBe(37);
@@ -267,11 +250,11 @@ describe("el tope sube +5 s desde el tope del rango (REQ-F6-02, D142)", () => {
     expect(c.segMax).toBe(60);
     expect(c.variante).toBeUndefined();
     expect(c.explicacion).toBe(
-      "el tope del rango sube de 58 a 60 s porque llegaste a 58 s en las 3 series, sin dolor en ninguna serie de este ejercicio.",
+      "el tope del rango sube de 58 a 60 s porque llegaste a 58 s en las 3 series, sin dolor de más de 3 ni punzante en ninguna serie de este ejercicio.",
     );
   });
 
-  it("TST-F6-107 oráculo: 400 sesiones al azar nunca suben más de 5 s ni pasan de 60 s, y suben solo al tope sin dolor", () => {
+  it("TST-F6-107 oráculo: 400 sesiones al azar nunca suben más de 5 s ni pasan de 60 s, y suben solo al tope con dolor leve", () => {
     const r = azar(142);
     const entre = (a: number, b: number) => a + Math.floor(r() * (b - a + 1));
     let subidas = 0;
@@ -281,19 +264,27 @@ describe("el tope sube +5 s desde el tope del rango (REQ-F6-02, D142)", () => {
       const min = Math.max(5, max - entre(0, 15));
       const n = entre(1, 4);
       const defs: DefSeg[] = [];
-      if (r() < 0.3) defs.push({ seg: entre(5, 30), calentamiento: true, dolor: r() < 0.3 ? entre(1, 3) : 0 });
+      // Dolor de 1 a 5 y a veces punzante: hasta 3 sin punzante deja subir (decisión de Mauro, "Hasta 3").
+      const dolorAzar = (p: number) => (r() < p ? entre(1, 5) : 0);
+      const punzanteAzar = () => r() < 0.03;
+      if (r() < 0.3)
+        defs.push({ seg: entre(5, 30), calentamiento: true, dolor: dolorAzar(0.3), punzante: punzanteAzar() });
       for (let k = 0; k < n; k++)
-        defs.push({ seg: r() < 0.7 ? entre(max, 60) : entre(min, 60), dolor: r() < 0.1 ? entre(1, 3) : 0 });
-      if (r() < 0.2) defs.push({ seg: entre(5, 60), dolor: r() < 0.3 ? 1 : 0 });
+        defs.push({
+          seg: r() < 0.7 ? entre(max, 60) : entre(min, 60),
+          dolor: dolorAzar(0.1),
+          punzante: punzanteAzar(),
+        });
+      if (r() < 0.2) defs.push({ seg: entre(5, 60), dolor: dolorAzar(0.3), punzante: punzanteAzar() });
       const s = sugerir(sesionSeg(`v${i}`, VIERNES, defs, { min, max, planificadas: n }));
       const tope = s.segMax ?? 0;
       // Nunca más de +5 s por sesión ni más de 60 s, sin importar cuánto se hizo.
       expect(tope - max).toBeLessThanOrEqual(5);
       expect(tope).toBeLessThanOrEqual(60);
       expect(tope).toBe(s.regla === "sube-rango" ? Math.min(60, max + 5) : max);
-      // Sube solo con las planificadas al tope y sin dolor en ninguna serie del ejercicio.
+      // Sube solo con las planificadas al tope y dolor de 0 a 3, sin punzante, en toda serie del ejercicio.
       const plan = defs.filter((d) => d.calentamiento !== true).slice(0, n);
-      const puede = plan.every((d) => d.seg >= max) && defs.every((d) => (d.dolor ?? 0) === 0);
+      const puede = plan.every((d) => d.seg >= max) && defs.every((d) => (d.dolor ?? 0) <= 3 && d.punzante !== true);
       expect(s.regla === "sube-rango").toBe(puede);
       if (tope > max) subidas++;
       else quietas++;
@@ -331,8 +322,8 @@ describe("texto de la bajada por mala sesión por segundos (REQ-F6-15, D142)", (
 });
 
 describe("dolor en una sesión que no da la base (REQ-F6-02, D142)", () => {
-  const TEXTO_SALTEADA =
-    "mismo tope: en tu última sesión hubo dolor en una serie de este ejercicio; para subir no puede haber dolor en ninguna.";
+  const TEXTO_INVALIDA =
+    "mismo tope: en tu última sesión una de las series planificadas tiene datos fuera de rango y quedó para revisar, y para subir tienen que valer todas.";
   /** La sesión que llegó al tope sin dolor (miércoles) y una más nueva (viernes) con las 3 planificadas fuera de PAR-40. */
   const conSalteada = (marca: Partial<DefSeg>, defs?: DefSeg[]) =>
     juntar(
@@ -340,20 +331,21 @@ describe("dolor en una sesión que no da la base (REQ-F6-02, D142)", () => {
       sesionSeg("vie", VIERNES, defs ?? [{ seg: 700 }, { seg: 700, ...marca }, { seg: 700 }], { planificadas: 3 }),
     );
 
-  it("TST-F6-111 la sesión más nueva con las planificadas fuera de rango y dolor 1 a 3 no deja subir con la anterior", () => {
+  it("TST-F6-111 la sesión más nueva con las planificadas fuera de rango no deja subir con la anterior; su dolor de 1 a 3 no cuenta como dolor", () => {
+    // Decisión de Mauro ("Hasta 3"): el dolor de 1 a 3 sin punzante no frena, pero la sesión fuera de rango es la última
+    // con el ejercicio y la garantía única no deja subir (el mismo resultado que sin dolor).
     for (const dolor of [1, 2, 3]) {
       const s = sugerir(conSalteada({ dolor }));
       expect(s.regla).toBe("misma-carga");
       expect(s.segMax).toBe(45);
-      expect(s.explicacion).toBe(TEXTO_SALTEADA);
-      expect(s.explicacion).not.toContain("sin dolor en ninguna serie");
+      expect(s.explicacion).toBe(TEXTO_INVALIDA);
     }
-    // Un dolor que no es válido tampoco cuenta como sin dolor (la opción que sube menos).
+    // Un dolor que no es válido cuenta como dolor (y como corte): tampoco sube.
     expect(sugerir(conSalteada({ dolor: Number.NaN })).segMax).toBe(45);
-    // Dolor solo en una serie de calentamiento de esa sesión (sin series de trabajo): tampoco sube.
+    // Dolor leve solo en una serie de calentamiento de esa sesión (sin series de trabajo): no sube, porque no llegó.
     const soloCalentamiento = sugerir(conSalteada({}, [{ seg: 20, calentamiento: true, dolor: 1 }]));
     expect(soloCalentamiento.segMax).toBe(45);
-    expect(soloCalentamiento.explicacion).toBe(TEXTO_SALTEADA);
+    expect(soloCalentamiento.regla).not.toBe("sube-rango");
   });
 
   it("TST-F6-111 con dolor de 4 o punzante en esa sesión frena por dolor; sin dolor tampoco sube: es la última con el ejercicio", () => {
@@ -366,9 +358,7 @@ describe("dolor en una sesión que no da la base (REQ-F6-02, D142)", () => {
     const sana = sugerir(conSalteada({}));
     expect(sana.regla).toBe("misma-carga");
     expect(sana.segMax).toBe(45);
-    expect(sana.explicacion).toBe(
-      "mismo tope: en tu última sesión una de las series planificadas tiene datos fuera de rango y quedó para revisar, y para subir tienen que valer todas.",
-    );
+    expect(sana.explicacion).toBe(TEXTO_INVALIDA);
   });
 
   it("TST-F6-111 con reps o kg no cambia: la sesión con las planificadas fuera de rango sigue sin contar, con o sin dolor", () => {
@@ -407,15 +397,14 @@ describe("textos por segundos con una sola serie y sin carga (REQ-F6-15, D142)",
   it("TST-F6-109 con una serie planificada el texto va en singular y el prefijo es 'mismo tope', no 'misma carga'", () => {
     const sube = sugerir(sesionSeg("vie", VIERNES, [{ seg: 45 }]));
     expect(sube.explicacion).toBe(
-      "el tope del rango sube de 45 a 50 s porque llegaste a 45 s en la serie, sin dolor en ninguna serie de este ejercicio.",
+      "el tope del rango sube de 45 a 50 s porque llegaste a 45 s en la serie, sin dolor de más de 3 ni punzante en ninguna serie de este ejercicio.",
     );
+    // Decisión de Mauro ("Hasta 3"): con dolor 2 en la única serie, sube igual, y el texto va en singular.
     const conDolor = sugerir(sesionSeg("vie", VIERNES, [{ seg: 45, dolor: 2 }]));
-    expect(conDolor.explicacion).toBe(
-      "mismo tope: llegaste a 45 s en la serie, pero con dolor; para subir no puede haber dolor en ninguna serie de este ejercicio.",
-    );
+    expect(conDolor.explicacion).toBe(sube.explicacion);
     const corta = sugerir(sesionSeg("vie", VIERNES, [{ seg: 40 }]));
     expect(corta.explicacion).toBe(
-      "mismo tope: todavía no hiciste la serie al tope (45 s) sin dolor en ninguna serie de este ejercicio.",
+      "mismo tope: todavía no hiciste la serie al tope (45 s) sin dolor de más de 3 ni punzante en ninguna serie de este ejercicio.",
     );
     const variante = sugerir(sesionSeg("vie", VIERNES, [{ seg: 60 }], { min: 40, max: 60 }));
     expect(variante.explicacion).toContain("llegaste al tope de 60 s en la serie,");
@@ -432,6 +421,139 @@ describe("textos por segundos con una sola serie y sin carga (REQ-F6-15, D142)",
     for (const s of otros) {
       expect(s.explicacion.startsWith("mismo tope: ")).toBe(true);
       expect(s.explicacion).not.toContain("peso");
+    }
+  });
+});
+
+describe('dolor leve de hasta 3 en los ejercicios por segundos (REQ-F6-02, D142, decisión de Mauro: "Hasta 3")', () => {
+  const SUBE =
+    "el tope del rango sube de 45 a 50 s porque llegaste a 45 s en las 3 series, sin dolor de más de 3 ni punzante en ninguna serie de este ejercicio.";
+
+  it("TST-F6-160 dolor 3 sin punzante en cada serie del ejercicio (calentamiento, planificadas y extra): el tope sube 5 s", () => {
+    const h = sesionSeg(
+      "vie",
+      VIERNES,
+      [{ seg: 20, calentamiento: true, dolor: 3 }, ...tresSeg(45, { dolor: 3 }), { seg: 30, dolor: 3 }],
+      { planificadas: 3 },
+    );
+    const s = sugerir(h);
+    expect(s.regla).toBe("sube-rango");
+    expect(s.segMax).toBe(50);
+    expect(s.explicacion).toBe(SUBE);
+    expect(s.explicacion).not.toContain("RIR");
+    // La cota de la garantía única (la sesión deja subir) dice lo mismo: 45 + 5.
+    const cota = cotaSegundos(plancha, h, null);
+    expect(cota?.motivo).toBe("sube");
+    expect(cota?.tope).toBe(50);
+    // Con dolor de 1 a 3 mezclado entre las series, también sube; y con el tope en 60 sugiere la variante.
+    expect(sugerir(sesionSeg("vie", VIERNES, [{ seg: 45, dolor: 1 }, { seg: 46, dolor: 2 }, { seg: 45 }])).segMax).toBe(
+      50,
+    );
+    const alTecho = sugerir(sesionSeg("vie", VIERNES, tresSeg(60, { dolor: 3 }), { min: 40, max: 60 }));
+    expect(alTecho.segMax).toBe(60);
+    expect(alTecho.variante?.criterio).toBe("mas-dificil");
+  });
+
+  it("TST-F6-161 dolor 3 punzante en una serie: el tope no sube (es un corte y frena por dolor)", () => {
+    for (const defs of [
+      [{ seg: 45 }, { seg: 45, dolor: 3, punzante: true }, { seg: 45 }],
+      [{ seg: 20, calentamiento: true, dolor: 3, punzante: true }, ...tresSeg(45)],
+      [...tresSeg(45), { seg: 30, dolor: 3, punzante: true }],
+    ]) {
+      const h = sesionSeg("vie", VIERNES, defs, { planificadas: 3 });
+      const s = sugerir(h);
+      expect(s.regla).toBe("freno-dolor");
+      expect(s.segMax).toBe(45);
+      expect(cotaSegundos(plancha, h, null)?.motivo).toBe("dolor");
+      expect(cotaSegundos(plancha, h, null)?.tope).toBe(45);
+    }
+  });
+
+  it("TST-F6-162 dolor 4 en el calentamiento: es un corte y el tope no sube, tampoco cuando el freno del patrón ya pasó", () => {
+    const defs: DefSeg[] = [{ seg: 20, calentamiento: true, dolor: 4 }, ...tresSeg(45)];
+    const [calentamiento] = sesionSeg("x", VIERNES, defs).series;
+    if (calentamiento === undefined) throw new Error("sin serie");
+    expect(hayCorteDolor(calentamiento)).toBe(true);
+    const hoy = sugerir(sesionSeg("vie", VIERNES, defs));
+    expect(hoy.regla).toBe("freno-dolor");
+    expect(hoy.segMax).toBe(45);
+    // Dos sesiones del mismo patrón (otro ejercicio de core, sin dolor) después: el freno del patrón terminó, pero la
+    // última sesión con la plancha tuvo dolor 4 en el calentamiento y no deja subir.
+    const OTRO = "EJ-OTRO-CORE";
+    const otro = (id: string, inicio: number): Hist => {
+      const h = sesionSeg(id, inicio, tresSeg(10));
+      return {
+        sesiones: h.sesiones.map((x) => ({
+          ...x,
+          fotoPlan: [{ ejercicioId: OTRO, series: 3, repsMin: 8, repsMax: 12 }],
+        })),
+        series: h.series.map((x, i) => ({
+          ...x,
+          id: `${id}:0:${OTRO}:${i + 1}`,
+          ejercicioId: OTRO,
+          reps: 10,
+          segundos: null,
+          rir: 2,
+        })),
+      };
+    };
+    const c = contexto({ patrones: { [PLAN]: "core", [OTRO]: "core" } });
+    const h = juntar(sesionSeg("mie", MIERCOLES, defs), otro("vie", VIERNES), otro("sab", local(2026, 11, 28, 18)));
+    const despues = sugerir(h, c);
+    expect(despues.regla).not.toBe("freno-dolor");
+    expect(despues.regla).not.toBe("sube-rango");
+    expect(despues.segMax).toBe(45);
+    expect(despues.explicacion).toBe(
+      "mismo tope: llegaste a 45 s en las 3 series, pero hubo dolor de más de 3 o punzante en el calentamiento o en una serie extra de este ejercicio; para subir no puede haber dolor de más de 3 ni punzante en ninguna.",
+    );
+  });
+
+  it("TST-F6-163 un dolor que no se puede leer (fuera de 0 a 10 o no entero) cuenta como dolor: el tope no sube", () => {
+    for (const dolor of [Number.NaN, -1, 11, 2.5, Number.POSITIVE_INFINITY, undefined]) {
+      // En el calentamiento (serie 0) o en una planificada (serie 2).
+      for (const indice of [0, 2]) {
+        const h = sesionSeg("vie", VIERNES, [{ seg: 20, calentamiento: true }, ...tresSeg(45)]);
+        const conIlegible: Hist = {
+          ...h,
+          series: h.series.map((x, i) => (i === indice ? { ...x, dolor: dolor as number } : x)),
+        };
+        const s = sugerir(conIlegible);
+        expect(s.segMax).toBe(45);
+        expect(s.regla).not.toBe("sube-rango");
+        expect(cotaSegundos(plancha, conIlegible, null)?.tope).toBe(45);
+      }
+    }
+  });
+
+  it("TST-F6-164 con reps o kg el dolor de 1 a 3 no cambia nada: igual que sin dolor, y el de 4 frena como antes", () => {
+    const flexiones: EjercicioCarga = { ...plancha, id: "EJ-REPS", modo: "reps" };
+    const press: EjercicioCarga = { ...plancha, id: "EJ-KG", modo: "kg", paso: 250, cargaMinima: 100, estandar: 2500 };
+    const conReps = (ej: EjercicioCarga, dolor: number): Hist => {
+      const h = sesionSeg("vie", VIERNES, tresSeg(0), { min: 8, max: 10 });
+      return {
+        sesiones: h.sesiones.map((x) => ({
+          ...x,
+          fotoPlan: [{ ejercicioId: ej.id, series: 3, repsMin: 8, repsMax: 10 }],
+        })),
+        series: h.series.map((x, i) => ({
+          ...x,
+          id: `vie:0:${ej.id}:${i + 1}`,
+          ejercicioId: ej.id,
+          carga: ej.modo === "kg" ? 8000 : 0,
+          cargaIngresada: ej.modo === "kg" ? 80 : 0,
+          reps: 10,
+          segundos: null,
+          rir: 2,
+          dolor: i === 1 ? dolor : 0,
+        })),
+      };
+    };
+    for (const ej of [flexiones, press]) {
+      const c = contexto({ patrones: { [ej.id]: "core" } });
+      const sano = sugerirCarga(ej, conReps(ej, 0), c, AHORA);
+      expect(sano.regla).toBe(ej.modo === "kg" ? "doble-progresion" : "sube-rango");
+      for (const dolor of [1, 2, 3]) expect(sugerirCarga(ej, conReps(ej, dolor), c, AHORA)).toEqual(sano);
+      expect(sugerirCarga(ej, conReps(ej, 4), c, AHORA).regla).toBe("freno-dolor");
     }
   });
 });
@@ -552,7 +674,7 @@ describe("la cadena por segundos con alternativas, ejercicio repetido y cortes, 
    * - ningún objetivo mostrado pasa de 60 s ni de +5 s sobre el último objetivo mostrado (el de la sesión anterior con la
    *   plancha, después de unificarlo);
    * - un objetivo más alto que el último solo si esa sesión tenía la plancha en el plan, no la usó como alternativa, todas
-   *   las series planificadas de todos sus puestos llegaron al tope sin dolor en ninguna serie de la plancha, y no hay un
+   *   las series planificadas de todos sus puestos llegaron al tope con dolor de 0 a 3 en toda serie de la plancha, y no hay un
    *   corte por dolor del patrón en las 2 últimas sesiones terminadas ni en la sesión en curso (freno);
    * - el texto es lo que pasa: "sube de X a Y s" nombra el último objetivo y el nuevo, "mismo tope" deja el último, y la
    *   sesión siguiente (sin pausa en el medio) empieza en lo que dijo el resumen.
@@ -828,7 +950,7 @@ describe("la cadena por segundos con alternativas, ejercicio repetido y cortes, 
             const delPuesto = dePlancha.filter((x) => x.id.split(":")[1] === String(i));
             return delPuesto.length >= 3 && delPuesto.slice(0, 3).every((x) => (x.segundos ?? 0) >= (objetivo ?? 0));
           }) &&
-          dePlancha.every((x) => x.dolor === 0 && !x.punzante);
+          dePlancha.every((x) => x.dolor <= 3 && !x.punzante);
         previa = { objetivo, cumplio };
         // El resumen al terminar: nunca pasa la cota, y el texto es lo que pasa.
         const resumen = sugerirCarga(
