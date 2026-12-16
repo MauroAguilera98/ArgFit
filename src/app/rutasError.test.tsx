@@ -1,4 +1,4 @@
-// REQ-F1-21 · TST-F1-086 · TST-F1-087 · TASK-D4-56 · DES-D4-39
+// REQ-F1-21 · TST-F1-086 · TST-F1-087 · TASK-D4-56 · DES-D4-39 · REQ-F1-23 · TASK-F1-17
 // @vitest-environment jsdom
 // La app completa sobre una base real: una pantalla que falla muestra el aviso con la barra a la vista, y otra pestaña lo saca.
 import "fake-indexeddb/auto";
@@ -36,7 +36,8 @@ async function sembrar() {
   const g = await leerGeneracion(db);
   await aceptarAviso(db, g, AVISO_VERSION, 1);
   await guardarEdad(db, g, 30, 1);
-  await guardarAptitud(db, g, [false, false, false, false, false, false, false], 1, "a");
+  // TASK-F1-17: una respuesta de hoy (reloj fijo); la del instante 1 (1970) ya venció y el inicio pediría el cuestionario.
+  await guardarAptitud(db, g, [false, false, false, false, false, false, false], Date.now(), "a");
   const r = [
     { campo: "objetivo", valor: "fuerza" },
     { campo: "experiencia", valor: "intermedio" },

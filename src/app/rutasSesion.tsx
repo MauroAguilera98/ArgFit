@@ -3,6 +3,7 @@
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-110 · TASK-F5-23
 // REQ-F5-03 · REQ-F5-09 · REQ-F5-13 · TST-F5-100 · TST-F5-102 · TST-F5-104 · TASK-F5-22
 // REQ-F5-13 · REQ-F9-04 · TST-F5-138 · TST-F9-064 · TASK-D2-09
+// REQ-F1-23 · TST-F1-112 · TST-F1-113 · TASK-F1-17
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30 · TASK-F5-19 · DES-D4-28 · REQ-F6-14 · TST-F6-074 · TASK-D3-15
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · REQ-F7-06 · TASK-F7-05 · TST-F5-092 · DES-D4-53
 // REQ-F8-02 · REQ-F5-01 · REQ-F5-04 · TST-F5-008 · TST-F5-018 · TST-F6-030 · REQ-F5-07 · REQ-F5-09 · REQ-F5-10 · REQ-F5-11 · REQ-F6-10 · TST-F5-001 · TST-F5-014 · TST-F5-015 · TST-F5-021 · TST-F5-023 · TST-F6-029 · REQ-F5-16 · TST-F5-044 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · REQ-F2-03 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TASK-D3-13 · REQ-F5-24 · TST-F5-069 · TASK-F5-15 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · REQ-F8-11 · REQ-F7-16 · TST-F8-033 · TST-F7-046 · TST-F7-047 · TST-F5-058 · TASK-F8-04 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07 · TASK-D1-06 · REQ-F4-04 · TST-F4-008 · TST-F4-009 · TST-F4-132 · TST-F4-134 · TST-F5-080 · TASK-F4-29
@@ -17,7 +18,7 @@ import { nombreDe, zonasDeclaradas } from "../catalogo/biblioteca";
 import { notasDeCondiciones } from "../catalogo/condiciones";
 import { type Candado, crearCandado, entornoDelNavegador } from "../data/candado";
 import type { ArgFitDb } from "../data/db";
-import { type EstadoInicio, responderPerfil } from "../data/inicio";
+import { type EstadoInicio, leerAptitudVencida, responderPerfil } from "../data/inicio";
 import { pedirPersistenciaAlTerminar } from "../data/persistencia";
 import { guardarChequeoDescanso } from "../data/progreso";
 import { leerBloqueados } from "../data/rutinas";
@@ -50,7 +51,7 @@ import {
   Sesion as PantallaSesion,
   type ServiciosSesion,
 } from "../features/sesion/Sesion";
-import { EVENTO_SESION_TERMINADA } from "./eventos";
+import { EVENTO_REVISAR_APTITUD, EVENTO_SESION_TERMINADA } from "./eventos";
 import {
   bloquesDe,
   conHistoria,
@@ -212,7 +213,8 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
   const permisoDeEmpezar = useRef(false);
   const candado = candadoDeLaPestana();
   const perfil = estado.perfil;
-  const puede = puedeEntrenar(estado.perfil, estado.aptitudes);
+  // TASK-F1-17: con la aptitud vencida no se entra (las rutas la marcan solo sin una sesión en curso, que no se corta).
+  const puede = puedeEntrenar(estado.perfil, estado.aptitudes, undefined, estado.aptitudVencida === true);
 
   // Al montar, antes que la carga (los efectos corren en orden): se lee y se quita del historial. En el modo estricto el
   // efecto corre dos veces; la segunda ya no encuentra el permiso y no apaga el ref (la carga todavía no lo usó).
@@ -379,6 +381,12 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
     empezando.current = true;
     setOcupado(true);
     try {
+      // TASK-F1-17: la aptitud pudo vencer con la app abierta desde que se miró (8 semanas sin entrenar o un año). Sin
+      // sesión todavía, se mira de nuevo con la hora efectiva; si venció, no se empieza y el inicio pide el cuestionario.
+      if (await leerAptitudVencida(base.db)) {
+        window.dispatchEvent(new Event(EVENTO_REVISAR_APTITUD));
+        return;
+      }
       const ahora = Date.now();
       const efectiva = await ahoraEfectiva(base.db);
       const mia = await candado.tomar();

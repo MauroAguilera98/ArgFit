@@ -1,3 +1,4 @@
+// REQ-F1-23 · TST-F1-114 · TASK-F1-17
 // REQ-F6-02 · TST-F6-118 · TASK-D3-18
 // REQ-F9-14 · TST-F9-044 · TST-F9-056 · TASK-D2-08
 // REQ-F5-27 · TST-F5-119 · TST-F5-120 · TASK-F5-25
@@ -24,6 +25,7 @@ import {
   validarActualV1,
   validarFormaV1,
 } from "./importar";
+import { leerAptitudVencida } from "./inicio";
 import { type ArchivoDatos, abrirDinamico, type DatosPorTabla, ESQUEMA_ACTUAL, migrarHasta } from "./migraciones";
 import { empezarDescarga, guardarChequeoDescanso, leerDescargas } from "./progreso";
 import { aceptarCalentamiento, eliminarRutina, guardarRutina, leerRutinaVigente, rechazarPropuesta } from "./rutinas";
@@ -2144,5 +2146,36 @@ describe("reps de cada lado en la copia de los datos (REQ-F5-27)", () => {
       codigo: "ARGFIT-D2-RANGO",
       campo: "porLado",
     });
+  });
+});
+
+describe("un respaldo con una aptitud vieja (REQ-F1-23, TASK-F1-17)", () => {
+  type FilaAptitud = { id: string; fecha: number };
+  const DIA = 86_400_000;
+  /** El fixture con todas sus respuestas de aptitud corridas para que la última sea de hace `dias` días. */
+  const conAptitudDeHace = (dias: number): string => {
+    const a = clonar();
+    const filas = a.datos.aptitud as FilaAptitud[];
+    const ultima = Math.max(...filas.map((f) => f.fecha));
+    for (const f of filas) f.fecha = f.fecha - ultima + AHORA - dias * DIA;
+    return JSON.stringify(a);
+  };
+
+  it("TST-F1-114 importar un respaldo con la última respuesta de hace más de un año pide el cuestionario, sin borrar las respuestas", async () => {
+    await importarTexto(db, conAptitudDeHace(400));
+    expect(await db.aptitud.count()).toBe((archivoFixture().datos.aptitud as FilaAptitud[]).length);
+    expect(await leerAptitudVencida(db, AHORA)).toBe(true);
+  });
+
+  it("TST-F1-114 con la última respuesta de hace 364 días y sesiones recientes, el respaldo importado no la pide", async () => {
+    await importarTexto(db, conAptitudDeHace(364));
+    expect(await leerAptitudVencida(db, AHORA)).toBe(false);
+  });
+
+  it("TST-F1-114 con la última sesión de fuerza del respaldo de hace 56 días o más, la pide al volver a entrenar", async () => {
+    await importarTexto(db, conAptitudDeHace(100));
+    // El fixture entrena hasta el 27/11/2026: el 22/1/2027 son 56 días sin entrenar.
+    expect(await leerAptitudVencida(db, new Date(2027, 0, 21, 12).getTime())).toBe(false);
+    expect(await leerAptitudVencida(db, new Date(2027, 0, 22, 12).getTime())).toBe(true);
   });
 });
