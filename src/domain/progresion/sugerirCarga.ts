@@ -603,7 +603,7 @@ type MotivoPerdida =
  */
 type TrasDescarga = { decisora: RegistroEjercicio } | { perdida: MotivoPerdida } | null;
 
-/** D149 `[SUPUESTO D149, lo decide Mauro]`: con 14 días o más sin el ejercicio la subida guardada se pierde (sin escalón). */
+/** D149 (Mauro, "Okey a todos"): con 14 días o más sin el ejercicio la subida guardada se pierde (sin escalón). */
 const DIAS_PIERDE_GUARDADA = 14;
 
 /** El instante más nuevo de una sesión: su inicio o la última serie confirmada del ejercicio. */
@@ -618,12 +618,12 @@ const ultimoInstanteDe = (sesion: Sesion, series: readonly Serie[]): number =>
  * - cada sesión terminada posterior con alguna serie del ejercicio sea de descarga (la primera, siempre: si no, la subida
  *   ya le tocó a esa sesión normal y rige lo de siempre), cuente (`regs`) y no tenga nada que hoy frena una subida: dolor
  *   que corta en el patrón (PAR-34, también la ilegible; por segundos es el mismo que el dolor de más de 3), una serie
- *   planificada fuera de rango, series planificadas sin hacer, el ejercicio como alternativa, `[SUPUESTO D149]` RIR sin
+ *   planificada fuera de rango, series planificadas sin hacer, el ejercicio como alternativa, RIR sin
  *   anotar, una sesión mala (PAR-36) o una fecha anterior a la de la `decisora` (reloj);
- * - `[SUPUESTO D149]` cada descarga use la misma carga (base y top set) y el mismo rango que la `decisora` (por segundos,
+ * - (D149; Mauro, "Okey a todos") cada descarga use la misma carga (base y top set) y el mismo rango que la `decisora` (por segundos,
  *   el mismo tope: el mínimo es el del día);
  * - no corresponda ninguna bajada: dos malas sesiones hasta la `decisora`, un desbloqueo posterior a ella, 14 días o más
- *   sin el ejercicio entre esas sesiones o hasta ahora (`[SUPUESTO D149]` sin el escalón del patrón) o una semana que
+ *   sin el ejercicio entre esas sesiones o hasta ahora (D149, Mauro, "Okey a todos": sin el escalón del patrón) o una semana que
  *   empezó con una bajada (D28);
  * - la rutina no se haya editado después de la `decisora` (editar la rutina vuelve al rango de la rutina).
  * Se usa una sola vez: una sesión normal posterior con el ejercicio que no cuenta la gasta (`normal`), y una que cuenta
