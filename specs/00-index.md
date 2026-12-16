@@ -1,12 +1,12 @@
 ---
-version: 0.1.249
+version: 0.1.250
 ---
 
 # Mapa de specs
 
 | Archivo | Fase | Versión | Estado |
 |---|---|---|---|
-| `specs/01-alcance.md` | 1 Alcance y reglas | 0.70.0 | aprobado |
+| `specs/01-alcance.md` | 1 Alcance y reglas | 0.71.0 | aprobado |
 | `specs/requisitos/F1-inicio-perfil.md` | 2 Requisitos | 0.31.0 | aprobado |
 | `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.27.0 | aprobado |
 | `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.44.0 | aprobado |
@@ -20,7 +20,7 @@ version: 0.1.249
 | `specs/requisitos/F11-logros.md` | 2 Requisitos | 0.3.0 | aprobado |
 | `specs/requisitos/F12-suscripcion-cuentas.md` | 2 Requisitos (post-MVP) | 0.6.0 | aprobado |
 | `specs/diseno/D1-arquitectura.md` | 3 Diseño | 0.11.0 | aprobado |
-| `specs/diseno/D2-datos.md` | 3 Diseño | 0.17.0 | aprobado |
+| `specs/diseno/D2-datos.md` | 3 Diseño | 0.18.0 | aprobado |
 | `specs/diseno/F4-plan.md` | 3 Diseño | 0.24.0 | aprobado |
 | `specs/diseno/F5-registro.md` | 3 Diseño | 0.19.0 | aprobado |
 | `specs/diseno/F8-misiones.md` | 3 Diseño | 0.7.0 | aprobado |
