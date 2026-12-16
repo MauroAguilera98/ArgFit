@@ -164,7 +164,17 @@ export type Sesion = {
    * normal.
    */
   descarga?: boolean;
+  /**
+   * D142 `[SUPUESTO D142]` (REQ-F6-02): el objetivo por segundos que se mostró al elegir un ejercicio por segundos como
+   * alternativa por dolor en esta sesión, uno por ejercicio (el menor si se eligió en dos puestos). Es el tope vigente de
+   * ese ejercicio en la sesión: la siguiente arranca de ahí (una sesión como alternativa no sube el tope). Sin índice ni
+   * migración; ausente = ninguno.
+   */
+  objetivosAlternativa?: ObjetivoSegundos[];
 };
+
+/** D142: el rango de un ejercicio por segundos fijado en una sesión (tope = `repsMax`, en segundos). */
+export type ObjetivoSegundos = { ejercicioId: string; repsMin: number; repsMax: number };
 
 export type Serie = {
   /** `sesionId:posición:ejercicioId:número` (DES-D2-02). */
@@ -367,6 +377,12 @@ export type ContextoCarga = {
   marca1RM: Centesimas | null;
   /** Rango de la rutina con la fecha de su versión, para cuando es más nueva que la última sesión. */
   rutina: { repsMin: number; repsMax: number; creadaEn: Instante } | null;
+  /**
+   * D142 `[SUPUESTO D142]`: `rutina` es el rango del propio puesto del ejercicio (el plan del día), no el de un puesto que
+   * reemplaza como alternativa por dolor. Con `true`, por segundos, una última sesión donde fue solo alternativa no le
+   * deja más que su tope propio (TST-F6-126). Ausente = no se sabe: sin ese acote.
+   */
+  rutinaPropia?: boolean;
   /**
    * Zonas no declaradas en las que dolió (4 o más o punzante) y el instante de la última serie (D38): durante 14 días
    * los ejercicios de carga alta para esa zona van en modo estricto. Se saca de las series guardadas.

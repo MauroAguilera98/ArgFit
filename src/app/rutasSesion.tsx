@@ -1,4 +1,5 @@
 // REQ-F5-01 · REQ-F5-04 · TST-F5-001 · TST-F5-007 · TST-F5-008 · TST-F9-016 · TASK-F5-24 · DES-D1-02
+// REQ-F6-02 · TST-F6-110 · TST-F6-113 · TST-F5-133 · TASK-D3-18
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-110 · TASK-F5-23
 // REQ-F5-03 · REQ-F5-09 · REQ-F5-13 · TST-F5-100 · TST-F5-102 · TST-F5-104 · TASK-F5-22
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30 · TASK-F5-19 · DES-D4-28 · REQ-F6-14 · TST-F6-074 · TASK-D3-15
@@ -50,9 +51,11 @@ import { EVENTO_SESION_TERMINADA } from "./eventos";
 import {
   bloquesDe,
   conHistoria,
+  diasDeLaSesion,
   type Entorno,
   type EntornoLeido,
   fichasDeSesion,
+  fotoDelPlan,
   itemsDelDia,
   leerEntorno,
   nombreCorto,
@@ -119,6 +122,8 @@ type Vista =
       items: PlanDeEjercicio[];
       indice: number;
       cerradaSola: boolean;
+      /** D142: con algún ejercicio por segundos, la foto con la que se empezaría (el rango que muestra la tarjeta). */
+      foto?: EjercicioPlanificado[];
     }
   | { t: "dia"; entorno: EntornoLeido; opciones: { indice: number; nombre: string; items: PlanDeEjercicio[] }[] }
   // `directo`: se llegó con el toque del plan sin pasar por la previa (REQ-F5-26).
@@ -241,12 +246,14 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       if (abierta !== null && abierta.sesion.tipo === "movilidad") return irA("/sesion/movilidad");
       if (abierta !== null) {
         const mia = await candado.tomar();
-        const [e, refuerzo] = await Promise.all([
+        const [e, refuerzo, dias] = await Promise.all([
           conHistoria(base.db, liviano, [
             ...abierta.sesion.fotoPlan.map((f) => f.ejercicioId),
             ...abierta.series.map((x) => x.ejercicioId),
           ]),
           refuerzoDeLaSesion(base.db, abierta.sesion),
+          // D142: la alternativa por dolor ya empezada arranca del tope de la rutina de la sesión, no del subido de la foto.
+          diasDeLaSesion(base.db, liviano, abierta.sesion),
         ]);
         const { items, fichas } = fichasDeSesion(
           e,
@@ -254,6 +261,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
           abierta.sesion,
           abierta.series,
           ahora,
+          dias,
         );
         if (!vivo) return;
         const vistaAbierta: Extract<Vista, { t: "sesion" }> = {
@@ -307,6 +315,13 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       if (directo && delDia.length > 0 && cerrada === null && !rearmada) {
         return setVista({ t: "chequeo", entorno: e, items: delDia, indice: hoy.indice, directo: true });
       }
+      // D142 `[SUPUESTO D142]`: con un ejercicio por segundos la previa muestra el rango de la foto que guardaría
+      // "Empezar" (el tope vigente), el mismo que la tarjeta, no el de la rutina; para eso espera el historial.
+      const porSegundos = delDia.some((i) => e.fichas.find((f) => f.id === i.ejercicioId)?.paso === "segundos");
+      const foto = porSegundos
+        ? fotoDelPlan(await historia.current.lectura, { perfil, aptitudes: estado.aptitudes }, delDia, ahora)
+        : undefined;
+      if (!vivo) return;
       setVista({
         t: "previa",
         entorno: e,
@@ -314,6 +329,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         items: delDia,
         indice: hoy.indice,
         cerradaSola: cerrada !== null,
+        ...(foto === undefined ? {} : { foto }),
       });
       // "Sin plan" es solo cuando no hay rutina vigente (arriba); una falla de lectura se avisa con reintento.
     })().catch(() => {
@@ -357,12 +373,16 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       const ahora = Date.now();
       const efectiva = await ahoraEfectiva(base.db);
       const mia = await candado.tomar();
-      const fotoPlan: EjercicioPlanificado[] = adaptados.map((a) => ({
-        ejercicioId: a.ejercicioId,
-        series: a.series,
-        repsMin: a.repsMin,
-        repsMax: a.repsMax,
-      }));
+      // El historial leído al abrir sigue valiendo: la sesión nueva todavía no existe. Si el plan adaptado trae un
+      // ejercicio de otro patrón que los del día, se vuelve a leer con ese también.
+      const ids = adaptados.map((a) => a.ejercicioId);
+      const previa = historia.current;
+      const leido =
+        previa !== null && ids.every((id) => previa.ids.includes(id))
+          ? await previa.lectura
+          : await conHistoria(base.db, e, [...(previa?.ids ?? []), ...ids]);
+      // D142 `[SUPUESTO D142]`: la foto guarda, en los ejercicios por segundos, el tope vigente que sugiere el historial.
+      const fotoPlan = fotoDelPlan(leido, entorno, adaptados, efectiva);
       const r = await empezarSesion(contextoDe(base, candado), {
         id: idNueva.current,
         tipo: "fuerza",
@@ -380,14 +400,6 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         alAbandonada(r.sesion);
         return;
       }
-      // El historial leído al abrir sigue valiendo: la sesión recién creada todavía no tiene series. Si el plan adaptado
-      // trae un ejercicio de otro patrón que los del día, se vuelve a leer con ese también.
-      const ids = adaptados.map((a) => a.ejercicioId);
-      const previa = historia.current;
-      const leido =
-        previa !== null && ids.every((id) => previa.ids.includes(id))
-          ? await previa.lectura
-          : await conHistoria(base.db, e, [...(previa?.ids ?? []), ...ids]);
       const nuevo = { ...leido, sesiones: [...leido.sesiones, r.sesion] };
       // La versión que quedó en la sesión (la vigente al empezar): de ahí sale su refuerzo de postura (REQ-F4-36).
       const refuerzo = await refuerzoDeLaSesion(base.db, r.sesion);
@@ -472,11 +484,15 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         {rearmada && <p role="status">{AVISO_DESCARGA_CAMBIO}</p>}
         {v.entorno.enDescarga && <p>{LINEA_DESCARGA}</p>}
         <ul style={lista}>
-          {v.items.map((i) => (
-            <li key={i.ejercicioId}>
-              {nombreCorto(v.entorno, i.ejercicioId)} · {i.series} × {i.repsMin} a {i.repsMax}
-            </li>
-          ))}
+          {v.items.map((i, posicion) => {
+            // D142: el rango de la foto (en segundos, con el tope vigente), el mismo que el título de la tarjeta.
+            const r = v.foto?.[posicion] ?? i;
+            return (
+              <li key={i.ejercicioId}>
+                {nombreCorto(v.entorno, i.ejercicioId)} · {i.series} × {r.repsMin} a {r.repsMax}
+              </li>
+            );
+          })}
         </ul>
         {v.items.length === 0 ? (
           <p>

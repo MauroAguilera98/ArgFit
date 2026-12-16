@@ -1,12 +1,12 @@
 ---
-version: 0.10.0
+version: 0.11.0
 ---
 
 # F8 · Misiones y racha (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.5.0 (F8, P1, P4, PAR-04 a PAR-06, PAR-50 a PAR-56).
 
-Changelog: 0.10.0 (2026-12-09) D130, Mauro (2026-12-09): "'vuelta a la calma' tiene que tener un nombre acorde a lo que significa el post entreno" y el cierre de postura "debería ser algo más específico a lo que buscan los ejercicios": la vuelta a la calma pasa a llamarse "Estiramientos" y el cierre de postura, "Refuerzo de postura" `[SUPUESTO: los dos nombres los confirma Mauro]`; solo cambia el nombre. (REQ-F8-11 y sus TST). 0.9.0 (2026-12-08) Mauro (tarjeta "Los 6 y también 7 a 9" de la auditoría de pantallas): REQ-F8-10, la semana, la racha y las semanas anteriores pasan a Evolución y la sección del Plan se llama "Pausas y descarga"; TST-F8-024 reescrito con su OK (mismo contenido, otra pantalla), TST-F8-030 y 032 con el nombre nuevo. 0.8.0 (2026-12-08) D124 (Mauro, tarjeta): REQ-F8-11, misiones escondidas y XP por bloque completo (TST-F8-033 a 035). 0.7.1 (2026-12-08) Pedido de Mauro ("el botón declarar otra pausa no sirve de nada"): con una pausa vigente no se ofrece otra; TST-F8-030 y 031 reescritos. Pedido de Mauro ("sacá eso que marca una pausa pasada"): la lista muestra solo las pausas en curso o por empezar; las pasadas se marcan en la constancia de Evolución (REQ-F10-11) (TST-F8-032). 0.7.0 (2026-12-08) Pedido de Mauro: con una pausa en curso o por empezar, el formulario de una pausa nueva queda plegado (REQ-F8-10, TST-F8-030 y 031). 0.6.0 (2026-12-07) D97 (Mauro, opción a): terminar una pausa la termina ya, con un aviso antes de confirmar; la semana actual vuelve a contar (REQ-F8-06, TST-F8-028 y 029). 0.5.0 (2026-12-07) D77: REQ-F8-06 con el tope de 4 semanas de pausa en cualquier tramo de 8 (TST-F8-016 reescrito por decisión de Mauro; TST-F8-026 y 027 nuevos). 0.4.0 (2026-12-03) D71: misiones de hoy plegables (REQ-F8-09, TST-F8-022 y 023) y "Semana y pausas" en tarjetas (REQ-F8-10, TST-F8-024 y 025). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F8-03. 0.2.0 (2026-12-02) D26: los 150 XP de la misión semanal van aparte del tope diario de PAR-06 (REQ-F8-03, TST-F8-021). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.11.0 (2026-12-13) D142 (en los ejercicios por segundos no se pide RIR): REQ-F8-02, la misión "Anotá el RIR de todas tus series" ignora las series por segundos (TST-F8-036); las misiones siguen escondidas (D124). 0.10.0 (2026-12-09) D130, Mauro (2026-12-09): "'vuelta a la calma' tiene que tener un nombre acorde a lo que significa el post entreno" y el cierre de postura "debería ser algo más específico a lo que buscan los ejercicios": la vuelta a la calma pasa a llamarse "Estiramientos" y el cierre de postura, "Refuerzo de postura" `[SUPUESTO: los dos nombres los confirma Mauro]`; solo cambia el nombre. (REQ-F8-11 y sus TST). 0.9.0 (2026-12-08) Mauro (tarjeta "Los 6 y también 7 a 9" de la auditoría de pantallas): REQ-F8-10, la semana, la racha y las semanas anteriores pasan a Evolución y la sección del Plan se llama "Pausas y descarga"; TST-F8-024 reescrito con su OK (mismo contenido, otra pantalla), TST-F8-030 y 032 con el nombre nuevo. 0.8.0 (2026-12-08) D124 (Mauro, tarjeta): REQ-F8-11, misiones escondidas y XP por bloque completo (TST-F8-033 a 035). 0.7.1 (2026-12-08) Pedido de Mauro ("el botón declarar otra pausa no sirve de nada"): con una pausa vigente no se ofrece otra; TST-F8-030 y 031 reescritos. Pedido de Mauro ("sacá eso que marca una pausa pasada"): la lista muestra solo las pausas en curso o por empezar; las pasadas se marcan en la constancia de Evolución (REQ-F10-11) (TST-F8-032). 0.7.0 (2026-12-08) Pedido de Mauro: con una pausa en curso o por empezar, el formulario de una pausa nueva queda plegado (REQ-F8-10, TST-F8-030 y 031). 0.6.0 (2026-12-07) D97 (Mauro, opción a): terminar una pausa la termina ya, con un aviso antes de confirmar; la semana actual vuelve a contar (REQ-F8-06, TST-F8-028 y 029). 0.5.0 (2026-12-07) D77: REQ-F8-06 con el tope de 4 semanas de pausa en cualquier tramo de 8 (TST-F8-016 reescrito por decisión de Mauro; TST-F8-026 y 027 nuevos). 0.4.0 (2026-12-03) D71: misiones de hoy plegables (REQ-F8-09, TST-F8-022 y 023) y "Semana y pausas" en tarjetas (REQ-F8-10, TST-F8-024 y 025). 0.3.0 (2026-12-02) D32 respondida por Mauro (a): REQ-F8-03. 0.2.0 (2026-12-02) D26: los 150 XP de la misión semanal van aparte del tope diario de PAR-06 (REQ-F8-03, TST-F8-021). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -53,6 +53,12 @@ Entonces no suma XP otra vez
 Dado un chequeo de dolor de 5 que adaptó la sesión (REQ-F6-10)
 Cuando la persona termina la sesión adaptada
 Entonces "completá la sesión de hoy" queda cumplida
+
+#### TST-F8-036 · borde
+Dado la misión "Anotá el RIR de todas tus series" y una sesión con series por reps con RIR y series por segundos sin RIR (D142)
+Cuando la persona termina la sesión
+Entonces la misión queda cumplida, porque las series por segundos no piden RIR
+Y una serie por reps sin RIR la sigue impidiendo, y una sesión con solo series por segundos no la cumple
 
 ### REQ-F8-03 · Misión semanal · Should
 

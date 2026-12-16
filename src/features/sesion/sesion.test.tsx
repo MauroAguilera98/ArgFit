@@ -1,5 +1,7 @@
 // REQ-F5-27 · TST-F5-112 · TST-F5-113 · TST-F5-114 · TST-F5-115 · TST-F5-116 · TST-F5-121 · TASK-F5-26
 // REQ-F5-01 · REQ-F5-02 · TST-F5-106 · TST-F5-107 · TST-F5-108 · TST-F5-109 · TST-F5-111 · TASK-F5-23
+// REQ-F5-01 · REQ-F5-17 · TST-F5-111 · TST-F5-125 · TST-F5-127 · TASK-D3-18
+// REQ-F5-01 · REQ-F5-02 · TST-F5-128 · TST-F5-129 · TST-F5-130 · TST-F5-131 · TASK-D3-18
 // REQ-F5-22 · TST-F5-059 · TST-F5-060 · TASK-F5-12 · DES-F5-01 · TST-F5-065 · TST-F5-066 · TST-F5-067 · TST-F5-068 · TASK-F5-14 · TST-F5-074 · TASK-F5-16 · TASK-D1-06 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · TASK-F5-19 · DES-D4-28 · TST-F5-081 · TST-F5-082 · TASK-D4-62 · TASK-D4-64 · TST-F5-085 · TST-F5-086 · TASK-D4-68
 // TST-F5-083 · TST-F5-084 · TASK-F5-20 · TASK-D4-60 · TASK-D4-74 · TST-F5-092 · TST-F5-093 · TASK-D3-15 · DES-D4-53 · REQ-F6-03 · TST-F6-071 · TST-F6-078
 // REQ-F1-08 · REQ-F5-17 · TST-F5-045 · TASK-F5-05 · REQ-F5-18 · TST-F5-037 · TST-F5-038 · TST-F5-039 · TASK-D4-18 · REQ-F5-01 · REQ-F5-02 · REQ-F5-10 · REQ-F6-03 · REQ-F6-10 · REQ-F5-16 · TST-F5-001 · TST-F5-002 · TST-F5-003 · TST-F5-004 · TST-F5-021 · TST-F5-022 · TST-F5-034 · TST-F6-008 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TST-F5-053 · TST-F5-054 · TST-F5-055 · TST-F5-056 · TASK-F5-10 · REQ-F5-21 · TST-F5-042 · TST-F5-043 · TST-F5-044 · TASK-F5-01 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · TASK-F5-04 · TASK-F5-06 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TST-F5-063 · TST-F5-064 · TASK-F5-13 · REQ-F5-24 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F5-15
@@ -1998,7 +2000,9 @@ describe("la serie en foco (REQ-F5-22, DES-F5-01)", () => {
     expect(principales(container)).toHaveLength(1);
     expect(principales(container)[0]).toContainElement(segundos);
     expect(segundos.style.fontSize).toBe("var(--serie-numero)");
-    expect(px(screen.getByRole("button", { name: "RIR 0" }), "fontSize")).toBeLessThan(numero().min * 16);
+    // D142: por segundos no hay RIR; el "Hecha" queda más chico que el número.
+    expect(screen.queryByRole("group", { name: /^RIR/ })).toBeNull();
+    expect(px(screen.getByRole("button", { name: "Hecha" }), "fontSize")).toBeLessThan(numero().min * 16);
     expect(container.querySelector(".serie-secundarios")).toBeNull();
     cleanup();
     const reps = ver("reps", { carga: "", reps: "12", rir: "1" });
@@ -2693,7 +2697,9 @@ describe("el RIR de la primera serie de cada ejercicio lo elige la persona (REQ-
     within(grupoRir())
       .queryAllByRole("button", { pressed: true })
       .map((b) => b.textContent);
-  const PLANCHA = BIBLIOTECA.find((e) => ejercicioCarga(e).modo === "segundos") as Ejercicio;
+  // La biblioteca no trae ejercicios por segundos (son propios, "Por segundos"): las fichas por segundos usan uno de la
+  // biblioteca con `modo: "segundos"`, que es lo que mira la pantalla.
+  const PLANCHA = BIBLIOTECA.find((e) => e.paso === "reps" && e.tipo === "fuerza") as Ejercicio;
 
   it("TST-F5-106 la primera serie arranca sin RIR; con 1 toque en el número y 1 en 'Hecha' queda guardada con ese RIR", async () => {
     const sesion = await abrirSesion();
@@ -2792,26 +2798,229 @@ describe("el RIR de la primera serie de cada ejercicio lo elige la persona (REQ-
     expect(guardar).not.toHaveBeenCalled();
   });
 
-  it("TST-F5-111 un ejercicio por tiempo también arranca sin RIR, lo pide igual y la segunda serie repite el elegido", async () => {
-    const sesion = await abrirSesion();
-    const generacion = base.generacion;
-    const ctx = { db, generacion, candado: { esDueno: () => true } };
-    const plancha: FichaSesion = { ...ficha(PLANCHA), modo: "segundos", repsMin: 20, repsMax: 30 };
-    const s = await servicios({
-      guardar: (serie, sobreTope) =>
-        guardarSerie(ctx, { serie, modo: "segundos", ejercicios: BIBLIOTECA, ahora: Date.now(), sobreTope }),
+  /** Una plancha por segundos de 20 a 30 s, que guarda con la regla real de segundos. */
+  const porSegundos = (e: EjercicioBase = PLANCHA, posicion = 0): FichaSesion => ({
+    ...ficha(e, posicion),
+    modo: "segundos",
+    repsMin: 20,
+    repsMax: 30,
+  });
+  const guardarSegundos = (): ServiciosSesion["guardar"] => {
+    const ctx = { db, generacion: base.generacion, candado: { esDueno: () => true } };
+    return (serie, sobreTope) =>
+      guardarSerie(ctx, { serie, modo: "segundos", ejercicios: BIBLIOTECA, ahora: Date.now(), sobreTope });
+  };
+  const serieDePlancha = (n: number, o: Partial<Serie> = {}): Serie =>
+    serieGuardada(n, {
+      id: idDeSerie(sesionId, 0, PLANCHA.id, n),
+      ejercicioId: PLANCHA.id,
+      carga: 0,
+      cargaIngresada: 0,
+      reps: null,
+      segundos: 25,
+      rir: null,
+      ...o,
     });
-    render(<Sesion datos={datos(sesion, [], { fichas: [plancha] })} servicios={s} />);
-    expect(screen.getByLabelText("Segundos")).toBeInTheDocument();
-    expect(rirElegido()).toEqual([]);
+
+  it("TST-F5-111 un ejercicio por segundos no pide RIR: la primera se guarda al escribir los segundos y la segunda con 1 toque, sin RIR", async () => {
+    const sesion = await abrirSesion();
+    const s = await servicios({ guardar: guardarSegundos() });
+    render(<Sesion datos={datos(sesion, [], { fichas: [porSegundos()] })} servicios={s} />);
+    // Mauro (2026-12-13, "Primera serie vacía"): la primera arranca sin segundos, ni el tope del rango.
+    expect(screen.getByLabelText("Segundos")).toHaveValue("");
+    // D142: ni el RIR ni su explicación.
+    expect(screen.queryByRole("group", { name: /^RIR/ })).toBeNull();
+    expect(screen.queryByText("¿Qué es el RIR?")).toBeNull();
+    escribir(/^Segundos/, "30");
+    toques = 0;
+    tocar(screen.getByRole("button", { name: "Hecha" }));
+    await screen.findByRole("form", { name: "Serie 2 de 3" });
+    expect(toques).toBe(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    expect((await guardadas())[0]).toMatchObject({ rir: null, reps: null, segundos: 30 });
+    // La serie hecha se lista sin "RIR".
+    expect(screen.getByText(/^Serie 1:/).textContent).toBe("Serie 1: 30 s · dolor 0");
+    // La segunda tampoco lo pide (se cambian los segundos: un toque igual a menos de 1 s no cuenta, TASK-F5-22).
+    expect(screen.queryByRole("group", { name: /^RIR/ })).toBeNull();
+    escribir(/^Segundos/, "35");
+    tocar(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(2));
+    expect((await guardadas()).map((x) => [x.segundos, x.rir])).toEqual([
+      [30, null],
+      [35, null],
+    ]);
+  });
+
+  it("TST-F5-128 la primera serie por segundos arranca vacía: 'Hecha' sin escribir no guarda, avisa en el campo y le lleva el foco", async () => {
+    const sesion = await abrirSesion();
+    const guardar = vi.fn(guardarSegundos());
+    render(<Sesion datos={datos(sesion, [], { fichas: [porSegundos()] })} servicios={await servicios({ guardar })} />);
+    const segundos = screen.getByLabelText("Segundos");
+    expect(segundos).toHaveValue("");
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Falta el RIR");
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent("Faltan los segundos: escribí de 0 a 600.");
+    expect(segundos).toHaveAttribute("aria-invalid", "true");
+    expect(segundos.getAttribute("aria-describedby")).toBe(alerta.id);
+    expect(segundos).toHaveFocus();
+    expect(guardar).not.toHaveBeenCalled();
     expect(await guardadas()).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "RIR 2" }));
+    // Escribir borra el aviso y entonces sí guarda lo escrito.
+    escribir(/^Segundos/, "40");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(segundos).toHaveAttribute("aria-invalid", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    expect((await guardadas())[0]).toMatchObject({ segundos: 40, reps: null, rir: null });
+    // La segunda arranca con lo escrito en la primera.
+    await screen.findByRole("form", { name: "Serie 2 de 3" });
+    expect(screen.getByLabelText("Segundos")).toHaveValue("40");
+  });
+
+  it("TST-F5-128 desde vacío, '+' y '−' dejan un valor que la persona eligió: 5 s y 0 s", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion, [], { fichas: [porSegundos()] })} servicios={await servicios()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Más segundos" }));
+    expect(screen.getByLabelText("Segundos")).toHaveValue("5");
+    escribir(/^Segundos/, "");
+    fireEvent.click(screen.getByRole("button", { name: "Menos segundos" }));
+    expect(screen.getByLabelText("Segundos")).toHaveValue("0");
+  });
+
+  it("TST-F5-129 la segunda serie por segundos arranca con lo anotado en la primera, no con el tope, también tras recargar", async () => {
+    const sesion = await abrirSesion();
+    // En la sesión: 1.ª con 22 s escritos, la 2.ª arranca en 22 (el tope del rango es 30).
+    const { unmount } = render(
+      <Sesion
+        datos={datos(sesion, [], { fichas: [porSegundos()] })}
+        servicios={await servicios({ guardar: guardarSegundos() })}
+      />,
+    );
+    escribir(/^Segundos/, "22");
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await screen.findByRole("form", { name: "Serie 2 de 3" });
-    expect((await guardadas())[0]).toMatchObject({ rir: 2, reps: null });
-    expect(rirElegido()).toEqual(["2"]);
+    expect(screen.getByLabelText("Segundos")).toHaveValue("22");
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    unmount();
+    // Recargada a mitad: la serie que sigue toma la última guardada.
+    const guardada = (await guardadas())[0] as Serie;
+    toques = 0;
+    render(
+      <Sesion
+        datos={datos(sesion, [guardada], { fichas: [porSegundos()] })}
+        servicios={await servicios({ guardar: guardarSegundos() })}
+      />,
+    );
+    expect(screen.getByRole("form", { name: "Serie 2 de 3" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Segundos")).toHaveValue("22");
+    tocar(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(2));
+    expect(toques).toBe(1);
+    expect((await guardadas()).map((x) => x.segundos)).toEqual([22, 22]);
+  });
+
+  it("TST-F5-130 tocar 'Hecha' muchas veces sin escribir nunca guarda una serie por segundos ni sube el tope", async () => {
+    const sesion = await abrirSesion();
+    const guardar = vi.fn(guardarSegundos());
+    render(<Sesion datos={datos(sesion, [], { fichas: [porSegundos()] })} servicios={await servicios({ guardar })} />);
+    for (let i = 0; i < 12; i++) {
+      fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    expect(await screen.findByRole("alert")).toHaveTextContent("Faltan los segundos");
+    expect(screen.getByRole("form", { name: "Serie 1 de 3" })).toBeInTheDocument();
+    expect(screen.queryByText(/^Serie 1:/)).toBeNull();
+    expect(guardar).not.toHaveBeenCalled();
+    expect(await guardadas()).toHaveLength(0);
+  });
+
+  it("TST-F5-131 la alternativa por dolor de un ejercicio por segundos arranca vacía y no se guarda sin escribir", async () => {
+    const sesion = await abrirSesion();
+    const cortada = serieDePlancha(1, { diaLogico: sesion.diaLogico, segundos: 30, dolor: 5, zonaDolor: "lumbar" });
+    await db.series.put(cortada);
+    const ALT = BIBLIOTECA.find((e) => e.paso === "reps" && e.tipo === "fuerza" && e.id !== PLANCHA.id) as Ejercicio;
+    const guardar = vi.fn(guardarSegundos());
+    const s = await servicios({
+      guardar,
+      alternativa: async () => ALT,
+      fichaDe: async (posicion, e) => porSegundos(e, posicion),
+    });
+    render(<Sesion datos={datos(sesion, [cortada], { fichas: [porSegundos()] })} servicios={s} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Hacer esta alternativa" }));
+    await screen.findByRole("form", { name: "Serie 1 de 3" });
+    expect(screen.getByRole("heading", { level: 2, name: new RegExp(ALT.nombre) })).toBeInTheDocument();
+    // No hereda los 30 s del ejercicio cortado.
+    expect(screen.getByLabelText("Segundos")).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Faltan los segundos");
+    expect(guardar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F5-131 si la primera serie por segundos no se pudo guardar, vuelve con lo escrito y el reintento guarda eso", async () => {
+    const sesion = await abrirSesion();
+    const real = guardarSegundos();
+    let fallar = true;
+    const guardar = vi.fn<ServiciosSesion["guardar"]>(async (serie, sobreTope) => {
+      if (fallar) throw new Error("ARGFIT-D2-SIN-ESPACIO");
+      return real(serie, sobreTope);
+    });
+    render(<Sesion datos={datos(sesion, [], { fichas: [porSegundos()] })} servicios={await servicios({ guardar })} />);
+    escribir(/^Segundos/, "27");
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(screen.getByRole("form", { name: "Serie 1 de 3" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Segundos")).toHaveValue("27");
+    expect(await guardadas()).toHaveLength(0);
+    fallar = false;
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    expect((await guardadas())[0]).toMatchObject({ segundos: 27, rir: null });
+    await screen.findByRole("form", { name: "Serie 2 de 3" });
+    expect(screen.getByLabelText("Segundos")).toHaveValue("27");
+  });
+
+  it("TST-F5-131 con dolor 4 o más, si no se pudo guardar, la serie por segundos conserva lo escrito", async () => {
+    const sesion = await abrirSesion();
+    const guardar = vi.fn<ServiciosSesion["guardar"]>(async () => {
+      throw new Error("ARGFIT-D2-SIN-ESPACIO");
+    });
+    render(<Sesion datos={datos(sesion, [], { fichas: [porSegundos()] })} servicios={await servicios({ guardar })} />);
+    escribir(/^Segundos/, "18");
+    fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Dolor 5" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
+    expect(guardar).toHaveBeenCalledWith(expect.objectContaining({ segundos: 18, dolor: 5 }), false);
+    expect(screen.getByLabelText("Segundos")).toHaveValue("18");
+  });
+
+  it("TST-F5-125 con reps o con carga el RIR se sigue pidiendo: 'Hecha' sin elegirlo no guarda", async () => {
+    const FLEX = BIBLIOTECA.find((e) => e.paso === "reps" && e.tipo === "fuerza") as Ejercicio;
+    for (const f of [ficha(), { ...ficha(FLEX), modo: "reps" as const }]) {
+      const sesion = await abrirSesion();
+      const guardar = vi.fn<ServiciosSesion["guardar"]>();
+      render(<Sesion datos={datos(sesion, [], { fichas: [f] })} servicios={await servicios({ guardar })} />);
+      expect(grupoRir()).toBeInTheDocument();
+      expect(screen.getByText("¿Qué es el RIR?")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Falta el RIR");
+      expect(guardar).not.toHaveBeenCalled();
+      cleanup();
+    }
+  });
+
+  it("TST-F5-127 una serie vieja por segundos con RIR guardado lo sigue mostrando y no se toca", async () => {
+    const sesion = await abrirSesion();
+    const plancha = porSegundos();
+    const vieja = serieDePlancha(1, { diaLogico: sesion.diaLogico, rir: 2 });
+    await db.series.put(vieja);
+    render(<Sesion datos={datos(sesion, [vieja], { fichas: [plancha] })} servicios={await servicios()} />);
+    expect(screen.getByText(/^Serie 1:/).textContent).toBe("Serie 1: 25 s · RIR 2 · dolor 0");
+    // La serie 2 arranca en los segundos de la anterior y sin RIR que elegir.
+    expect(screen.getByLabelText("Segundos")).toHaveValue("25");
+    expect(screen.queryByRole("group", { name: /^RIR/ })).toBeNull();
+    expect(await db.series.get(vieja.id)).toEqual(vieja);
   });
 });
 

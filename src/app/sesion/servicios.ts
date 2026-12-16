@@ -1,5 +1,6 @@
 // REQ-F5-03 · REQ-F5-04 · REQ-F5-09 · TST-F5-007 · TST-F5-008 · TST-F5-018 · TST-F5-104 · TST-F9-016 · TASK-F5-24 · DES-D1-02
 // REQ-F6-01 · REQ-F6-15 · TST-F6-091 · TST-F6-099 · TASK-D3-17
+// REQ-F6-02 · TST-F6-113 · TST-F6-118 · TST-F6-120 · TASK-D3-18
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-110 · TASK-F5-23
 // REQ-F5-03 · REQ-F5-09 · REQ-F5-13 · TST-F5-100 · TST-F5-102 · TST-F5-104 · TASK-F5-22
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30 · TASK-F5-19 · DES-D4-28 · REQ-F6-14 · TST-F6-074 · TASK-D3-15
@@ -14,9 +15,17 @@ import type { ArgFitDb } from "../../data/db";
 import { type Hechos, hechosTrasTerminar, leerHechos } from "../../data/progreso";
 import { leerRutinaVigente } from "../../data/rutinas";
 import { asignarZonaDolor, type Contexto, ErrorSerie, guardarSerie } from "../../data/series";
-import { ErrorSesion, editarSesion, esAbandonada, revisarAbandonada, terminarSesion } from "../../data/sesiones";
+import {
+  ErrorSesion,
+  editarSesion,
+  esAbandonada,
+  fijarObjetivoAlternativa,
+  revisarAbandonada,
+  terminarSesion,
+} from "../../data/sesiones";
 import { ahoraEfectiva } from "../../data/tests";
 import { ejerciciosConMarca } from "../../domain/marcaNueva";
+import { objetivoComun } from "../../domain/progresion/topeVigente";
 import { ZONA_OTRA } from "../../domain/progresion/zonas";
 import { contarSemana } from "../../domain/semana";
 import { semanaDe } from "../../domain/tiempo";
@@ -30,11 +39,16 @@ import {
   alternativaDe,
   armarFichas,
   conHistoria,
+  conObjetivo,
+  conObjetivoPropio,
   DESCANSO_POR_DEFECTO_SEG,
+  diasDeLaSesion,
   type Entorno,
   leerEntorno,
   nombreCorto,
   type PlanDeEjercicio,
+  rangoDeAlternativa,
+  rangoPorSegundosDe,
 } from "./cargarSesion";
 
 export type Base = { db: ArgFitDb; generacion: number };
@@ -187,6 +201,9 @@ export function crearServiciosSesion(a: {
       const original = plan[posicion];
       const ahora = await ahoraEfectiva(base.db);
       const e = await conHistoria(base.db, await leerEntorno(base.db, ahora), [ejercicio.id]);
+      // D142 `[SUPUESTO D142]`: si el ejercicio cortado es por segundos, la alternativa no hereda su tope subido de la
+      // foto: arranca del tope de la rutina del puesto y su objetivo es su propio tope vigente (`conObjetivoPropio`).
+      const rango = rangoDeAlternativa(e, await diasDeLaSesion(base.db, e, sesion), sesion, posicion, ejercicio.id);
       const [ficha] = armarFichas(
         e,
         entorno,
@@ -195,16 +212,27 @@ export function crearServiciosSesion(a: {
             ejercicioId: ejercicio.id,
             posicion,
             series: original?.series ?? 3,
-            repsMin: original?.repsMin ?? 8,
-            repsMax: original?.repsMax ?? 12,
+            repsMin: rango?.repsMin ?? original?.repsMin ?? 8,
+            repsMax: rango?.repsMax ?? original?.repsMax ?? 12,
             descansoSeg: original?.descansoSeg ?? DESCANSO_POR_DEFECTO_SEG,
+            alternativa: true,
           },
         ],
         ahora,
         sesion.id,
       );
       if (ficha === undefined) throw new Error("ARGFIT-F5-FICHA");
-      return ficha;
+      const propia = conObjetivoPropio(ficha);
+      if (propia.modo !== "segundos") return propia;
+      // D142 `[SUPUESTO D142]` (REQ-F6-02): el objetivo que se muestra queda guardado en la sesión; es el tope vigente de
+      // la alternativa para la sesión siguiente, sin reconstruirlo. Un solo objetivo por ejercicio en la sesión: si ya está
+      // en la foto, o se eligió en otro puesto, el menor (`fijarObjetivoAlternativa`).
+      const enLaFoto = sesion.fotoPlan.filter((f) => f.ejercicioId === ejercicio.id);
+      const objetivo = await fijarObjetivoAlternativa(ctx, sesion.id, {
+        ejercicioId: ejercicio.id,
+        ...(objetivoComun(propia, ...enLaFoto) ?? propia),
+      });
+      return conObjetivo(propia, objetivo);
     },
     declararZona: alDeclarar,
     marcar: async (marcas) => {
@@ -247,8 +275,20 @@ export function crearServiciosSesion(a: {
         // Próxima carga de cada ejercicio hecho, con el historial que ya incluye esta sesión.
         const ahora = await ahoraEfectiva(base.db);
         const e = await conHistoria(base.db, await leerEntorno(base.db, ahora), ids);
+        const diasSesion = await diasDeLaSesion(base.db, e, sesion);
         const items = ids.map((id, posicion) => {
-          const foto = sesion.fotoPlan.find((f) => f.ejercicioId === id);
+          // D142: un ejercicio por segundos hecho solo como alternativa arma su próxima con el objetivo que se guardó; sin
+          // objetivo guardado (una sesión de antes), con su rango por segundos, nunca con las reps por defecto.
+          const objetivo = terminada.objetivosAlternativa?.find((o) => o.ejercicioId === id);
+          const porSegundos = e.fichas.find((f) => f.id === id)?.paso === "segundos";
+          const delPlan = sesion.fotoPlan.find((f) => f.ejercicioId === id);
+          const foto =
+            delPlan ??
+            (objetivo !== undefined
+              ? { ...objetivo, series: 3 }
+              : porSegundos
+                ? { ...rangoPorSegundosDe(diasSesion, id), series: 3 }
+                : undefined);
           return {
             posicion,
             ejercicioId: id,
@@ -256,6 +296,8 @@ export function crearServiciosSesion(a: {
             repsMin: foto?.repsMin ?? 8,
             repsMax: foto?.repsMax ?? 12,
             descansoSeg: DESCANSO_POR_DEFECTO_SEG,
+            // D142: hecho solo como alternativa, su rango no es el de un puesto propio (TST-F6-126).
+            alternativa: delPlan === undefined,
           };
         });
         const fichas = armarFichas(e, entorno, items, ahora);

@@ -5,6 +5,7 @@ import { BIBLIOTECA, nombreDe, PATRONES_FUERZA, zonasDeclaradas } from "../catal
 import { HUECOS, type IdHueco } from "../catalogo/plantillas";
 import { alternativaPara, disponiblesPara } from "./disponible";
 import { duracionSeg, minutosDe, type PerfilPlan, patronesDe, proponible } from "./plan";
+import { SEGUNDOS_MAX_RUTINA } from "./progresion/topeVigente";
 import { marcarCargaAlta } from "./progresion/zonas";
 import type { Confirmacion, EjercicioDeRutina, EjercicioPropio, ModoEjercicio, Perfil, VersionRutina } from "./tipos";
 
@@ -14,7 +15,8 @@ export const SERIES_MIN = 1;
 export const SERIES_MAX = 10;
 export const REPS_MIN = 1;
 export const REPS_MAX = 100;
-export const SEGUNDOS_MAX = 600;
+/** D142: el mismo tope que el de los objetivos por segundos guardados con la sesión (`SEGUNDOS_MAX_RUTINA`). */
+export const SEGUNDOS_MAX = SEGUNDOS_MAX_RUTINA;
 export const DESCANSO_MAX = 600;
 export const NOMBRE_RUTINA_MAX = 60;
 /** Margen de REQ-F4-09: avisa si la duración estimada supera en más de 10 % los minutos del perfil. */

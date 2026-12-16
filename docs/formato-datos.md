@@ -52,7 +52,7 @@ ArgFit exporta todos tus datos en **un solo archivo de texto JSON** (UTF-8). Es 
 | `rutinas` | `id` | Nombre y origen de cada rutina |
 | `versionesRutina` | `id` | Cada versión guardada de una rutina (días y ejercicios) |
 | `plan` | `id` | Qué versión de rutina y qué días rigen desde cada momento |
-| `sesiones` | `id` | Sesiones de fuerza, movilidad y postura, con la foto del plan y su estado (`en curso`, `cargando despues`, `completa`, `incompleta`); una de fuerza empezada en una semana de descarga lleva `descarga: true` (si no, el campo no está; en una sesión que no es de fuerza, el archivo se rechaza) |
+| `sesiones` | `id` | Sesiones de fuerza, movilidad y postura, con la foto del plan y su estado (`en curso`, `cargando despues`, `completa`, `incompleta`); una de fuerza empezada en una semana de descarga lleva `descarga: true` (si no, el campo no está; en una sesión que no es de fuerza, el archivo se rechaza). Opcional, `objetivosAlternativa`: lista de `{ejercicioId, repsMin, repsMax}` con el objetivo en segundos que se mostró al elegir un ejercicio por segundos como alternativa por dolor, uno por ejercicio (enteros de 1 a 600, el mínimo no mayor que el máximo, sin repetir ejercicio; si no, el archivo se rechaza). Si no está, la sesión no tiene ese dato (archivos de antes) y entra igual |
 | `series` | `id` | Cada serie registrada: carga, repeticiones o segundos, RIR, dolor, zona del dolor |
 | `tests` | `id` | Tests de movilidad, postura, resistencia y marcas de fuerza; peso corporal |
 | `misionesDia` | `diaLogico` | Las misiones de cada día |
