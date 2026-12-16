@@ -100,7 +100,10 @@ export function Recorrido({ alTerminar }: { alTerminar: () => void }) {
   }
 
   return createPortal(
-    <div ref={capa} className={hueco === null ? "recorrido-fondo recorrido-fondo-oscuro" : "recorrido-fondo"}>
+    <div
+      ref={capa}
+      className={hueco === null ? "recorrido-fondo recorrido-fondo-oscuro" : "recorrido-fondo"}
+    >
       {hueco !== null && <div className="recorrido-hueco" data-recorrido-hueco={paso.id} style={hueco} />}
       <section
         ref={burbuja}
