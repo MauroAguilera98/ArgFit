@@ -1,5 +1,5 @@
 ---
-version: 0.1.240
+version: 0.1.241
 ---
 
 # Mapa de specs
@@ -9,7 +9,7 @@ version: 0.1.240
 | `specs/01-alcance.md` | 1 Alcance y reglas | 0.67.0 | aprobado |
 | `specs/requisitos/F1-inicio-perfil.md` | 2 Requisitos | 0.27.0 | aprobado |
 | `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.26.0 | aprobado |
-| `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.42.0 | aprobado |
+| `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.42.1 | aprobado |
 | `specs/requisitos/F3-evaluacion.md` | 2 Requisitos | 0.14.0 | aprobado |
 | `specs/requisitos/F4-plan-semanal.md` | 2 Requisitos | 0.46.0 | aprobado |
 | `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.42.0 | aprobado |
