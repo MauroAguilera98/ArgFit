@@ -1,4 +1,4 @@
-// REQ-F2-21 · TST-F2-080 · TST-F2-081 · TST-F2-082 · TST-F2-083 · TST-F2-084 · TST-F2-085 · TST-F2-087 · TASK-F2-23 · TASK-F2-24 · TASK-D3-23 · DES-F2-10
+// REQ-F2-21 · TST-F2-080 · TST-F2-081 · TST-F2-082 · TST-F2-083 · TST-F2-084 · TST-F2-085 · TST-F2-087 · TASK-F2-23 · TASK-F2-24 · TASK-F2-25 · TASK-D3-23 · DES-F2-10
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -12,6 +12,7 @@ import {
   controlarGuia,
   TEXTO_CUANDO_PARAR,
   TEXTO_HORMIGUEO,
+  TEXTO_NO_REEMPLAZA,
 } from "../../catalogo/guiaPrincipiantes";
 import fuente from "../../catalogo/guiaPrincipiantes.ts?raw";
 import { TEXTOS_FICHA } from "../../catalogo/textosFicha";
@@ -72,8 +73,47 @@ describe("guía para empezar (REQ-F2-21, DES-F2-10)", () => {
       "/biblioteca/guia/carga",
       "/biblioteca/guia/tests",
     ]);
-    // Cada fila dice qué tiene, no solo el título.
-    for (const a of enlaces) expect(a.querySelector(".guia-indice-resumen")?.textContent).toMatch(/\S/);
+    // Cada fila dice qué tiene, no solo el título, y lleva la flecha de que abre otra pantalla (TASK-F2-25).
+    for (const a of enlaces) {
+      expect(a.querySelector(".guia-indice-resumen")?.textContent).toMatch(/\S/);
+      expect(a.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    }
+    // Sin texto de relleno entre el título y la lista.
+    expect(screen.getByRole("main").querySelectorAll("p")).toHaveLength(0);
+  });
+
+  it("TST-F2-080 cada apartado termina con el que sigue en el índice, y el último no", () => {
+    for (const [i, a] of APARTADOS_GUIA.entries()) {
+      const { unmount } = abrir(a.id);
+      const siguiente = APARTADOS_GUIA[i + 1];
+      const pie = screen.queryByRole("navigation", { name: "Siguiente apartado" });
+      if (siguiente === undefined) expect(pie).toBeNull();
+      else {
+        const enlace = within(pie as HTMLElement).getByRole("link");
+        expect(enlace).toHaveAttribute("href", `/biblioteca/guia/${siguiente.id}`);
+        expect(enlace).toHaveTextContent(`Siguiente${siguiente.titulo}`);
+        // El mismo apartado no se repite como enlace dentro del texto.
+        expect(
+          screen.getAllByRole("link").filter((l) => l.getAttribute("href") === `/biblioteca/guia/${siguiente.id}`),
+        ).toHaveLength(1);
+      }
+      // Cada sección en su tarjeta, y los enlaces en una fila de botones, no sueltos.
+      for (const s of document.querySelectorAll("section.guia-apartado-seccion"))
+        expect(s.matches(".tarjeta, .aviso-parar")).toBe(true);
+      for (const l of document.querySelectorAll("section.guia-apartado-seccion a"))
+        if (l.closest(".guia-ejemplos") === null) expect(l.parentElement).toHaveClass("fila-botones");
+      unmount();
+    }
+  });
+
+  it("TST-F2-080 Palabras agrupa los términos en tres secciones con título", () => {
+    abrir("palabras");
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "Al entrenar",
+      "La carga",
+      "Tus cuidados",
+    ]);
+    expect(document.querySelectorAll("dt")).toHaveLength(16);
   });
 
   it("TST-F2-080 cada apartado se abre con su título, todo a la vista, y Palabras explica el RIR como la sesión", () => {
@@ -175,6 +215,12 @@ describe("guía para empezar (REQ-F2-21, DES-F2-10)", () => {
     expect(screen.getByText(TEXTO_CUANDO_PARAR)).toBeVisible();
     expect(screen.getByRole("link", { name: "Ir a tu perfil" })).toHaveAttribute("href", "/perfil");
     expect(screen.getByText(/no reemplaza a un profesional de la salud/)).toBeInTheDocument();
+    // Cuándo parar, el hormigueo y que la app no reemplaza a un profesional, juntos en la caja de aviso de la ficha.
+    const aviso = screen.getByText(TEXTO_CUANDO_PARAR).closest(".aviso-parar");
+    expect(aviso).not.toBeNull();
+    expect(within(aviso as HTMLElement).getByRole("heading", { level: 2, name: "Cuándo parar" })).toBeInTheDocument();
+    expect(aviso).toHaveTextContent(TEXTO_HORMIGUEO);
+    expect(aviso).toHaveTextContent(TEXTO_NO_REEMPLAZA);
     expect(container.querySelector("details")).toBeNull();
   });
 
