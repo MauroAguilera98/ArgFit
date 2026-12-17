@@ -126,10 +126,14 @@ test("TST-F1-013 TST-F1-025 TST-F1-029 TST-F1-030 el inicio completo con zona lu
   expect(toques).toBeLessThanOrEqual(33 + SI_DE_APTITUD);
 
   // REQ-F1-09: ni un pedido a otro origen ni uno con cuerpo, y ningún dato del perfil en una URL.
+  // El service worker baja al instalarse todos los archivos de su lista (como "extension-lumbar.webp" de la guía de
+  // máquinas): su nombre es fijo del build y no depende del perfil, así que solo esos quedan fuera del control del nombre.
+  const sw = await (await page.request.get("/sw.js")).text();
+  const precache = new Set([...sw.matchAll(/url:\s*"([^"]+)"/g)].map((m) => new URL(`/${m[1]}`, origen).pathname));
   for (const p of pedidos) {
     expect(p.url.origin).toBe(origen);
     expect(p.cuerpo).toBeNull();
-    expect(p.url.href).not.toMatch(/lumbar|fuerza|intermedio/i);
+    if (!precache.has(p.url.pathname)) expect(p.url.href).not.toMatch(/lumbar|fuerza|intermedio/i);
   }
 
   // REQ-F1-11: con el perfil listo, abrir la app o la dirección del inicio lleva al plan.
