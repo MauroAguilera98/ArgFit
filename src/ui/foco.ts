@@ -1,4 +1,4 @@
-// REQ-F5-16 · TST-F5-042 · TST-F5-043 · TASK-F5-06 · DES-D1-06
+// REQ-F5-16 · TST-F5-042 · TST-F5-043 · TASK-F5-06 · DES-D1-06 · TASK-F1-19
 // Foco atrapado en un diálogo modal (DES-D1-06): mientras está activo, Tab y Mayús + Tab ciclan entre los controles
 // habilitados del contenedor; al desactivarse devuelve el foco a lo que estaba enfocado al activarse. No mueve el foco al
 // activarse: eso lo decide quien lo usa.
@@ -15,7 +15,7 @@ const ENFOCABLES = [
 ].join(",");
 
 /** Oculto por `hidden`, `inert` o `display: none` en él o en un ancestro: no recibe el foco. */
-function oculto(el: Element): boolean {
+export function oculto(el: Element): boolean {
   for (let n: Element | null = el; n !== null; n = n.parentElement) {
     if (n.hasAttribute("hidden") || n.hasAttribute("inert")) return true;
     if (n instanceof HTMLElement && n.style.display === "none") return true;

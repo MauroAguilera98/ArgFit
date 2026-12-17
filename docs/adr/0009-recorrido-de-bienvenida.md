@@ -1,6 +1,6 @@
 # ADR 0009 · Recorrido de bienvenida que señala la pantalla real, hecho a mano
 
-Estado: aceptada · Fuente: decisión de Mauro (2026-12-16, "Señalar en la pantalla"), ADR 0006 · Specs: REQ-F1-23, DES-F1-11, TASK-F1-17
+Estado: aceptada · Fuente: decisión de Mauro (2026-12-16, "Señalar en la pantalla"), ADR 0006 · Specs: REQ-F1-23, DES-F1-11, TASK-F1-17, TASK-F1-19
 
 ## Contexto
 Quien abre ArgFit por primera vez termina el inicio y llega al Plan sin que nada le explique la barra de la semana, cómo se empieza y se anota una sesión, las pestañas ni que sus datos viven solo en el dispositivo. Había tres formatos: señalar en la pantalla real, una ventana con tarjetas o una librería de tours.
@@ -16,3 +16,6 @@ Quien abre ArgFit por primera vez termina el inicio y llega al Plan sin que nada
 - Cada paso depende de que su elemento exista: un e2e de Playwright (`e2e/recorrido.spec.ts`) comprueba en el teléfono y en la compu que cada hueco coincide con su elemento visible, así un cambio de pantalla que lo rompa falla en la CI.
 - Los demás e2e arrancan con la marca de visto (`storageState` de `playwright.config.mjs`).
 - Importar un respaldo con sesiones en un dispositivo nuevo no vuelve a mostrar el recorrido.
+
+## Actualización (2026-12-17, TASK-F1-19)
+Pedido de Mauro: el recorrido no explicaba cómo armar una rutina ni mostraba botones como el libro de la Biblioteca. Pasa a 8 pasos: suma "Mis rutinas", el botón de crear rutina (con los pasos para armarla) y el libro de la guía, y cambia la pestaña Biblioteca por el libro. Esos pasos abren su pantalla, así que el recorrido abierto vive fuera de las rutas, en un pedazo propio que se baja la primera vez que se abre; el JavaScript inicial sigue sin cargar sus textos.
