@@ -1,4 +1,4 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48 · TASK-D4-62 · TST-F6-066 · TST-F6-067 · TASK-D4-71 · DES-D4-48 · TASK-D4-74
+// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48 · TASK-D4-62 · TST-F6-066 · TST-F6-067 · TASK-D4-71 · DES-D4-48 · TASK-D4-74 · TASK-D4-79
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -102,7 +102,7 @@ describe("empezar la descarga con una sesión de fuerza en la semana (REQ-F6-17,
     );
     return alEmpezar;
   };
-  const empezar = () => screen.getByRole("button", { name: "Empezar la semana de descarga" });
+  const empezar = () => screen.getByRole("button", { name: "Empezar esta semana" });
 
   it("TST-F6-065 con una sesión de fuerza en la semana pide confirmar, dice que no se va a poder cancelar y sin confirmar no empieza", () => {
     const alEmpezar = tarjeta(false);
@@ -214,7 +214,7 @@ describe("botón de empezar la descarga según el lugar (DES-D4-44, TASK-D4-62)"
   it("TST-F6-063 en el Plan el botón es secundario para no competir con 'Empezar sesión', y empieza igual", () => {
     const alEmpezar = tarjeta("plan");
     expect(screen.getByRole("region", { name: "Semana de descarga" })).toBeInTheDocument();
-    const empezar = screen.getByRole("button", { name: "Empezar la semana de descarga" });
+    const empezar = screen.getByRole("button", { name: "Empezar esta semana" });
     expect(empezar).not.toHaveClass("primario");
     fireEvent.click(empezar);
     expect(alEmpezar).toHaveBeenCalledTimes(1);
@@ -222,7 +222,7 @@ describe("botón de empezar la descarga según el lugar (DES-D4-44, TASK-D4-62)"
 
   it("TST-F6-063 en 'Pausas y descarga', a mano, sigue como está: principal", () => {
     const alEmpezar = tarjeta("semana");
-    const empezar = screen.getByRole("button", { name: "Empezar la semana de descarga" });
+    const empezar = screen.getByRole("button", { name: "Empezar esta semana" });
     expect(empezar).toHaveClass("primario");
     fireEvent.click(empezar);
     expect(alEmpezar).toHaveBeenCalledTimes(1);
@@ -239,7 +239,7 @@ describe("botón de empezar la descarga según el lugar (DES-D4-44, TASK-D4-62)"
         alCancelar={vi.fn().mockResolvedValue(undefined)}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Empezar la semana de descarga" }));
+    fireEvent.click(screen.getByRole("button", { name: "Empezar esta semana" }));
     const aviso = screen.getByRole("alertdialog");
     expect(aviso).toHaveAccessibleName(TEXTO_CONFIRMAR_EMPEZAR);
     expect(within(aviso).getByRole("button", { name: "Empezar igual" })).toHaveClass("primario");
@@ -268,7 +268,7 @@ describe("descarga en un solo lugar con la explicación plegada (REQ-F6-17, DES-
 
   /** El plegable de la tarjeta: cerrado, con los tres textos exactos que se ven solo al abrirlo. */
   function revisarPlegable(tarjeta: HTMLElement): HTMLDetailsElement {
-    const resumen = within(tarjeta).getByText("¿Qué es la semana de descarga?");
+    const resumen = within(tarjeta).getByText("¿Qué es?");
     expect(resumen.tagName).toBe("SUMMARY");
     expect(resumen).toHaveClass("desplegable", "ayuda");
     const plegable = resumen.closest("details") as HTMLDetailsElement;
@@ -311,9 +311,7 @@ describe("descarga en un solo lugar con la explicación plegada (REQ-F6-17, DES-
     const plegable = revisarPlegable(tarjeta);
     const opcional = within(tarjeta).getByText("Llevás varias semanas seguidas entrenando fuerza. Es opcional.");
     expect(plegable.contains(opcional)).toBe(false);
-    expect(plegable.contains(within(tarjeta).getByRole("button", { name: "Empezar la semana de descarga" }))).toBe(
-      false,
-    );
+    expect(plegable.contains(within(tarjeta).getByRole("button", { name: "Empezar esta semana" }))).toBe(false);
     unmount();
     dibujar(PROPUESTA, "semana");
     const seccion = screen.getByRole("region", { name: "Semana de descarga" });
@@ -322,7 +320,7 @@ describe("descarga en un solo lugar con la explicación plegada (REQ-F6-17, DES-
     expect(within(seccion).getByRole("status")).toHaveTextContent("La descarga de esta semana se ve en tu plan.");
     expect(within(seccion).queryAllByRole("link")).toHaveLength(0);
     expect(within(seccion).queryAllByRole("button")).toHaveLength(0);
-    expect(screen.queryByRole("button", { name: "Empezar la semana de descarga" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Empezar esta semana" })).toBeNull();
     expect(screen.queryByText(TEXTO_PARA_QUE_SIRVE)).toBeNull();
   });
 
@@ -335,7 +333,7 @@ describe("descarga en un solo lugar con la explicación plegada (REQ-F6-17, DES-
     const plegable = revisarPlegable(tarjeta);
     const aMano = within(tarjeta).getByText("Podés empezarla cuando quieras, solo en la semana actual.");
     expect(plegable.contains(aMano)).toBe(false);
-    expect(within(tarjeta).getByRole("button", { name: "Empezar la semana de descarga" })).toHaveClass("primario");
+    expect(within(tarjeta).getByRole("button", { name: "Empezar esta semana" })).toHaveClass("primario");
     expect(within(tarjeta).queryByRole("link")).toBeNull();
   });
 
@@ -358,9 +356,9 @@ describe("descarga en un solo lugar con la explicación plegada (REQ-F6-17, DES-
       [A_MANO, "semana"],
     ] as const) {
       const { unmount } = dibujar({ ...estado, puedeCancelar: false }, lugar);
-      fireEvent.click(screen.getByRole("button", { name: "Empezar la semana de descarga" }));
+      fireEvent.click(screen.getByRole("button", { name: "Empezar esta semana" }));
       const aviso = screen.getByRole("alertdialog");
-      const plegable = screen.getByText("¿Qué es la semana de descarga?").closest("details") as HTMLDetailsElement;
+      const plegable = screen.getByText("¿Qué es?").closest("details") as HTMLDetailsElement;
       expect(plegable.open).toBe(false);
       expect(plegable.contains(aviso)).toBe(false);
       expect(aviso).toBeVisible();

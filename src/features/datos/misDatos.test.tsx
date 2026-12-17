@@ -1,4 +1,4 @@
-// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TST-F9-002 · TST-F9-003 · TST-F9-008 · TASK-F9-04 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · TASK-D4-53 · DES-D4-36 · TASK-D4-54 · REQ-F1-13 · TST-F1-085 · DES-D4-37 · TASK-D4-60 · TST-F9-007 · TASK-D4-62 · TST-F1-041 · TASK-D4-74
+// REQ-F9-01 · REQ-F9-02 · REQ-F9-03 · TST-F9-024 · TST-F9-025 · TST-F9-026 · TST-F9-002 · TST-F9-003 · TST-F9-008 · TASK-F9-04 · TST-F9-027 · TST-F9-028 · TASK-F9-05 · DES-D4-20 · REQ-F9-13 · TST-F9-034 · TST-F9-035 · TST-F9-036 · TASK-F9-08 · TASK-D4-53 · DES-D4-36 · TASK-D4-54 · REQ-F1-13 · TST-F1-085 · DES-D4-37 · TASK-D4-60 · TST-F9-007 · TASK-D4-62 · TST-F1-041 · TASK-D4-74 · TASK-D4-79
 // @vitest-environment jsdom
 // Mis datos con tarjetas (DES-D4-17): confirmación "Datos exportados" con el nombre real del archivo, importación fallida
 // con "Elegir otro archivo" y "Cancelar", vista previa del archivo válido antes de confirmar (DES-D4-20), y que exportar,
@@ -274,9 +274,13 @@ describe("exportar, importar y borrar siguen andando con las tarjetas (DES-D4-17
     const titulos = tarjetas.map(
       (t) =>
         t.querySelector("h2, h3")?.querySelector(".acerca-titulo > span")?.textContent ??
-        t.querySelector("h2, h3")?.textContent,
+        t.querySelector("h2, h3")?.textContent ??
+        t.getAttribute("aria-label"),
     );
+    // DES-D4-54: la tarjeta de borrar no repite "Borrar todo" en un título encima del botón; se nombra con aria-label.
     expect(titulos).toEqual(["Exportar", "Importar", "Borrar todo", "Sobre la app"]);
+    expect(screen.queryByRole("heading", { name: "Borrar todo" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Borrar todo" })).toContainElement(boton("Borrar todo"));
     // DES-D4-37: el botón de tema vive en el encabezado, a la derecha del h1 "Ajustes".
     const encabezado = container.querySelector(".ajustes-encabezado");
     expect(encabezado?.querySelector("h1")).toHaveTextContent("Ajustes");

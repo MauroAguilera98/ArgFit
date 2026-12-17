@@ -1,4 +1,4 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · TST-F6-066 · TST-F6-067 · TASK-D4-71 · DES-D4-48
+// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · TST-F6-066 · TST-F6-067 · TASK-D4-71 · DES-D4-48 · TASK-D4-79
 // @vitest-environment jsdom
 // La tarjeta de la semana de descarga cableada con una base aislada: la oferta, empezar y cancelar escriben de verdad.
 import "fake-indexeddb/auto";
@@ -113,11 +113,11 @@ describe("tarjeta de la semana de descarga (REQ-F6-17)", () => {
     const tarjeta = await screen.findByRole("region", { name: "Semana de descarga" });
     expect(tarjeta).toHaveTextContent(TEXTO_PARA_QUE_SIRVE);
     // La explicación va plegada a un toque (DES-D4-48): arranca cerrada y se abre con su resumen.
-    const resumen = within(tarjeta).getByText("¿Qué es la semana de descarga?");
+    const resumen = within(tarjeta).getByText("¿Qué es?");
     expect(within(tarjeta).getByText(TEXTO_PARA_QUE_SIRVE)).not.toBeVisible();
     fireEvent.click(resumen);
     expect(within(tarjeta).getByText(TEXTO_PARA_QUE_SIRVE)).toBeVisible();
-    fireEvent.click(within(tarjeta).getByRole("button", { name: "Empezar la semana de descarga" }));
+    fireEvent.click(within(tarjeta).getByRole("button", { name: "Empezar esta semana" }));
     const enCurso = await screen.findByRole("region", { name: "Estás en semana de descarga" });
     expect(await leerDescargas(db)).toEqual([SEMANA_ACTUAL]);
     fireEvent.click(within(enCurso).getByRole("button", { name: "Cancelar la descarga" }));
@@ -136,7 +136,7 @@ describe("tarjeta de la semana de descarga (REQ-F6-17)", () => {
     await listos();
     const tarjeta = await enPausas().findByRole("region", { name: "Semana de descarga" });
     expect(tarjeta).toHaveTextContent(TEXTO_PARA_QUE_SIRVE);
-    fireEvent.click(within(tarjeta).getByRole("button", { name: "Empezar la semana de descarga" }));
+    fireEvent.click(within(tarjeta).getByRole("button", { name: "Empezar esta semana" }));
     // Empezada, la tarjeta en curso está en el plan y en "Pausas y descarga" queda la línea (DES-D4-48).
     await enPlan().findByRole("region", { name: "Estás en semana de descarga" });
     expect(await enPausas().findByText(/La descarga de esta semana se ve en/)).toHaveTextContent(LINEA);
@@ -164,7 +164,7 @@ describe("tarjeta de la semana de descarga (REQ-F6-17)", () => {
     render(<Ambos />);
     await listos();
     const tarjeta = await enPausas().findByRole("region", { name: "Semana de descarga" });
-    fireEvent.click(within(tarjeta).getByRole("button", { name: "Empezar la semana de descarga" }));
+    fireEvent.click(within(tarjeta).getByRole("button", { name: "Empezar esta semana" }));
     const aviso = within(tarjeta).getByRole("alertdialog");
     expect(aviso).toHaveTextContent(/esta semana ya no se va a poder cancelar/);
     expect(await leerDescargas(db)).toEqual([]);
@@ -218,7 +218,7 @@ describe("descarga en un solo lugar (REQ-F6-17, DES-D4-48)", () => {
     await listos();
     const tarjeta = await enPlan().findByRole("region", { name: "Estás en semana de descarga" });
     expect(within(tarjeta).getByRole("button", { name: "Cancelar la descarga" })).toBeVisible();
-    const plegable = within(tarjeta).getByText("¿Qué es la semana de descarga?").closest("details");
+    const plegable = within(tarjeta).getByText("¿Qué es?").closest("details");
     expect(plegable).not.toBeNull();
     expect(plegable).not.toHaveAttribute("open");
     const seccion = enPausas().getByRole("region", { name: "Semana de descarga" });
@@ -236,8 +236,8 @@ describe("descarga en un solo lugar (REQ-F6-17, DES-D4-48)", () => {
     await listos();
     await listos();
     const tarjeta = await enPausas().findByRole("region", { name: "Semana de descarga" });
-    expect(within(tarjeta).getByRole("button", { name: "Empezar la semana de descarga" })).toBeVisible();
-    expect(within(tarjeta).getByText("¿Qué es la semana de descarga?").closest("details")).not.toHaveAttribute("open");
+    expect(within(tarjeta).getByRole("button", { name: "Empezar esta semana" })).toBeVisible();
+    expect(within(tarjeta).getByText("¿Qué es?").closest("details")).not.toHaveAttribute("open");
     expect(enPlan().queryByRole("region")).toBeNull();
     unmount();
     // Con 6 semanas se propone: el botón está una sola vez, en el plan.
@@ -245,8 +245,8 @@ describe("descarga en un solo lugar (REQ-F6-17, DES-D4-48)", () => {
     render(<Ambos />);
     await listos();
     await enPlan().findByRole("region", { name: "Semana de descarga" });
-    expect(screen.getAllByRole("button", { name: "Empezar la semana de descarga" })).toHaveLength(1);
-    expect(enPlan().getByRole("button", { name: "Empezar la semana de descarga" })).toBeVisible();
+    expect(screen.getAllByRole("button", { name: "Empezar esta semana" })).toHaveLength(1);
+    expect(enPlan().getByRole("button", { name: "Empezar esta semana" })).toBeVisible();
     expect(enPausas().getByRole("region", { name: "Semana de descarga" })).toHaveTextContent(LINEA);
   });
 });
@@ -304,7 +304,7 @@ describe("descarga sin plan vigente (REQ-F6-17, DES-D4-48)", () => {
     await semanasConFuerza(6);
     render(<PlanSinPlan />);
     const tarjeta = await screen.findByRole("region", { name: "Semana de descarga" });
-    fireEvent.click(within(tarjeta).getByRole("button", { name: "Empezar la semana de descarga" }));
+    fireEvent.click(within(tarjeta).getByRole("button", { name: "Empezar esta semana" }));
     await waitFor(async () => expect(await leerDescargas(db)).toEqual([SEMANA_ACTUAL]));
   });
 });

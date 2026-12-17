@@ -1,4 +1,4 @@
-// REQ-F10-07 · TST-F10-013 · TASK-D4-51 · TASK-D4-53 · DES-D4-36 · TASK-D4-61
+// REQ-F10-07 · TST-F10-013 · TASK-D4-51 · TASK-D4-53 · DES-D4-36 · TASK-D4-61 · TASK-D4-79 · DES-D4-54
 // REQ-F10-08 · REQ-F10-10 · TST-F10-015 · TST-F10-016 · TST-F10-019 · TST-F10-020 · TASK-F10-09 · DES-F10-03
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07 · TASK-D4-48
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
@@ -118,7 +118,8 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
   return (
     <section className="evolucion-resumen" aria-label="Resumen de tu entrenamiento">
       <fieldset className="evolucion-periodos">
-        <legend className="evolucion-selector-rotulo">Resumen y constancia</legend>
+        {/* DES-D4-54: sin rótulo a la vista; "Tu constancia" ya dice qué cambia. El nombre queda para el lector de pantalla. */}
+        <legend className="solo-lector">Período del resumen</legend>
         {PERIODOS.map((x) => (
           <button key={x.id} type="button" aria-pressed={id === x.id} onClick={() => elegir(x.id)}>
             {x.nombre}

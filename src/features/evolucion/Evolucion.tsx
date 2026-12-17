@@ -1,5 +1,5 @@
 // REQ-F10-06 · TST-F10-048 · TASK-D2-07
-// REQ-F10-03 · TST-F10-005 · TST-F10-006 · TASK-F10-11 · DES-F10-01 · TASK-D4-58 · TASK-D4-61 · TASK-D4-63 · TASK-D4-73
+// REQ-F10-03 · TST-F10-005 · TST-F10-006 · TASK-F10-11 · DES-F10-01 · TASK-D4-58 · TASK-D4-61 · TASK-D4-63 · TASK-D4-73 · TASK-D4-79
 // REQ-F10-13 · TST-F10-028 · TST-F10-029 · TASK-F10-07 · REQ-F1-10 · TST-F1-069 · TASK-D4-46 · TASK-D4-48 · TASK-D4-53 · DES-D4-36
 // REQ-F10-07 · TST-F10-013 · TASK-F10-03
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-03 · REQ-F10-04 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-005 · TST-F10-007 · TASK-F10-01
@@ -127,10 +127,10 @@ export function Evolucion({ datos, semana = null }: Props) {
           </button>
         ))}
       </nav>
-      {/* TASK-D4-61: el rótulo dice qué cambia (los gráficos); el período de arriba es el del resumen y la constancia. */}
+      {/* TASK-D4-61 y DES-D4-54: va debajo de "Tus gráficos", así que el rótulo no repite "de los gráficos". */}
       <div className="evolucion-selector">
         <label>
-          <span className="evolucion-selector-rotulo">Período de los gráficos</span>
+          <span className="evolucion-selector-rotulo">Período</span>
           <select style={campoSelect} value={rango} onChange={(e) => setRango(e.target.value as RangoFechas)}>
             {RANGOS_FECHAS.map((r) => (
               <option key={r.id} value={r.id}>
