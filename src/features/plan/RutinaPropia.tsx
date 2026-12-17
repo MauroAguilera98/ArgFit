@@ -1,6 +1,6 @@
 // REQ-F4-37 · TST-F4-149 · TST-F4-150 · REQ-F4-23 · TST-F4-151 · TST-F4-152 · DES-F4-07 · TASK-D4-78
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30 · TASK-D4-60 · TASK-D4-69 · TST-F4-146 · TST-F4-147 · TASK-D4-73
-// REQ-F4-35 · TST-F4-126 · TST-F4-127 · TST-F4-128 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-20 · TST-F4-056 · TASK-F4-21 · TASK-D1-05 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
+// REQ-F4-20 · TST-F4-056 · TST-F4-057 · TST-F4-153 · TASK-F4-33 · REQ-F4-35 · TST-F4-126 · TST-F4-127 · TST-F4-128 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-20 · TST-F4-056 · TASK-F4-21 · TASK-D1-05 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-03 · REQ-F4-06 · REQ-F4-07 · REQ-F4-09 · REQ-F4-12 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-005 · TST-F4-006 · TST-F4-007 · TST-F4-012 · TST-F4-013 · TST-F4-014 · TST-F4-021 · TST-F4-022 · TST-F4-030 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-068 · TASK-F4-03 · TASK-F5-08 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
 // Creador de rutinas (DES-F4-05, DES-F4-07): empezar desde una división o personalizada, días con nombre y grupos musculares,
 // panel para añadir ejercicios sin salir y resumen fijo con "Guardar rutina". La UI muestra y pide; las reglas están en
@@ -13,13 +13,10 @@ import { HUECOS, type IdHueco } from "../../catalogo/plantillas";
 import {
   agregarDia,
   bajarDia,
-  cambiarDivision,
   DIVISIONES,
   type Division,
-  diasDeDivision,
   duplicarDia,
   EJERCICIO_PROPIO,
-  ejerciciosQueSePierden,
   erroresDelCreador,
   fueraDeLugar,
   gruposDelDia,
@@ -39,7 +36,7 @@ import {
 import { gruposDeId, parteDelCuerpo } from "../../domain/gruposMusculares";
 import { diasValidos } from "../../domain/plan";
 import { EQUIPOS_EN_CASA, MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
-import { NOMBRE_RUTINA_AL_AZAR, rutinaAlAzar } from "../../domain/rutinaAlAzar";
+import { divisionPrearmada, NOMBRE_RUTINA_AL_AZAR, rutinaAlAzar } from "../../domain/rutinaAlAzar";
 import {
   agregarEjercicio,
   avisoDuracion,
@@ -103,6 +100,9 @@ const nombre = (id: string, propios: readonly EjercicioPropio[]) => nombreDe(id,
 
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+/** Días que quedaron sin ejercicios al armar; con `conDia`, la cuenta dice "día" (la división no anuncia los días). */
+const textoVacios = (n: number, conDia: boolean): string =>
+  `${conDia ? plural(n, "día", "días") : n} ${n === 1 ? "quedó" : "quedaron"} sin ejercicios posibles con tu equipo, tu nivel, tus zonas declaradas y tus bloqueos: ${n === 1 ? "sumale uno o quitalo" : "sumales uno o quitalos"} antes de guardar.`;
 
 type Pendiente = { dia: number; ejercicioId: string; pos: number | null };
 
@@ -164,16 +164,19 @@ function Creador({
   const [division, setDivision] = useState<Division | null>(
     () => DIVISIONES.find((d) => d.id === borrador?.divisionId) ?? null,
   );
-  const [cambioDivision, setCambioDivision] = useState<{ destino: Division; perdidos: number } | null>(null);
+  /** Aviso de cambio de división con ejercicios cargados: cuántos se reemplazan (REQ-F4-20). */
+  const [cambioDivision, setCambioDivision] = useState<{ destino: Division; reemplazados: number } | null>(null);
   /** Aviso de "Armar al azar" con ejercicios cargados: cuántos se reemplazan (REQ-F4-27). */
   const [reemplazoAlAzar, setReemplazoAlAzar] = useState<number | null>(null);
-  const [armadaAlAzar, setArmadaAlAzar] = useState<{
+  /** Anuncio de lo armado por "Armar al azar" o por una división (REQ-F4-27, REQ-F4-20). */
+  const [armada, setArmada] = useState<{
+    alAzar: boolean;
     dias: number;
     vacios: number;
     faltan: string[];
     vez: number;
   } | null>(null);
-  const vecesAlAzar = useRef(0);
+  const vecesArmada = useRef(0);
   const [quitando, setQuitando] = useState<number | null>(null);
   const [panelDia, setPanelDia] = useState<number | null>(null);
   // Ilustraciones abiertas en los días, por "día:posición". Empiezan cerradas; mover o quitar cierra las del día (REQ-F4-34).
@@ -234,7 +237,7 @@ function Creador({
     // y a contar.
     setCambioDivision(null);
     setReemplazoAlAzar(null);
-    setArmadaAlAzar(null);
+    setArmada(null);
   };
   const poner = (dia: number, f: (d: DiaRutina) => DiaRutina) =>
     aplicar(diasRef.current.map((d, i) => (i === dia ? f(d) : d)));
@@ -287,29 +290,46 @@ function Creador({
     return campo === null ? f.id : idValor(f.id, campo.campo);
   };
 
-  // --- división (REQ-F4-20) ---
+  // --- división (REQ-F4-20): llega prearmada; no guarda nada hasta "Guardar rutina" ---
   function elegirDivision(destino: Division) {
     if (division?.id === destino.id) return;
-    const perdidos = ejerciciosQueSePierden(diasRef.current, destino);
+    const cargados = ejerciciosCargados();
     setReemplazoAlAzar(null);
-    if (perdidos > 0) return setCambioDivision({ destino, perdidos });
+    if (cargados > 0) return setCambioDivision({ destino, reemplazados: cargados });
     aplicarDivision(destino);
   }
   /** La cuenta del aviso se rehace al confirmar: si cambió, se actualiza el aviso y no se aplica nada. */
-  function confirmarDivision(aviso: { destino: Division; perdidos: number }) {
-    const perdidos = ejerciciosQueSePierden(diasRef.current, aviso.destino);
-    if (perdidos !== aviso.perdidos) return setCambioDivision({ destino: aviso.destino, perdidos });
+  function confirmarDivision(aviso: { destino: Division; reemplazados: number }) {
+    const cargados = ejerciciosCargados();
+    if (cargados !== aviso.reemplazados) return setCambioDivision({ destino: aviso.destino, reemplazados: cargados });
     aplicarDivision(aviso.destino);
   }
   function aplicarDivision(destino: Division) {
+    const r = divisionPrearmada(destino, perfilLugar, bloqueados, azar);
     cerrarImagenes();
-    const nuevos = diasRef.current.length === 0 ? diasDeDivision(destino) : cambiarDivision(diasRef.current, destino);
-    aplicar(nuevos);
-    setPlegados((p) => p.filter((x) => x < nuevos.length));
+    aplicar(r.dias);
+    setPlegados(r.dias.flatMap((d, i) => (d.ejercicios.length > 0 ? [i] : [])));
+    setPendiente(null);
     setDivision(destino);
     setCambioDivision(null);
     setPanelDia(null);
     if (nombreRutina.trim() === "" && destino.id !== "en-blanco") setNombreRutina(destino.nombre);
+    anunciarArmada(r, false);
+  }
+  /** Anuncia lo armado: días vacíos y lugares obligatorios sin ejercicio en un día que sí tiene otros (REQ-F4-06). */
+  function anunciarArmada(r: { dias: DiaRutina[]; omitidos: string[][] }, alAzar: boolean) {
+    vecesArmada.current += 1;
+    setArmada({
+      alAzar,
+      dias: r.dias.length,
+      vacios: r.dias.filter((d) => d.ejercicios.length === 0).length,
+      faltan: r.dias.flatMap((d, i) =>
+        d.ejercicios.length === 0
+          ? []
+          : (r.omitidos[i] ?? []).map((h) => `${d.nombre}: ${HUECOS[h as IdHueco]?.nombre ?? h}`),
+      ),
+      vez: vecesArmada.current,
+    });
   }
 
   // --- rutina al azar (REQ-F4-27): llena el creador; no guarda nada hasta "Guardar rutina" ---
@@ -339,18 +359,7 @@ function Creador({
     setDivision(null);
     setPanelDia(null);
     if (nombreRutina.trim() === "") setNombreRutina(NOMBRE_RUTINA_AL_AZAR);
-    vecesAlAzar.current += 1;
-    setArmadaAlAzar({
-      dias: r.dias.length,
-      vacios: r.dias.filter((d) => d.ejercicios.length === 0).length,
-      // Lugares obligatorios que quedaron sin ejercicio en un día que sí tiene otros (REQ-F4-06, por día).
-      faltan: r.dias.flatMap((d, i) =>
-        d.ejercicios.length === 0
-          ? []
-          : (r.omitidos[i] ?? []).map((h) => `${d.nombre}: ${HUECOS[h as IdHueco]?.nombre ?? h}`),
-      ),
-      vez: vecesAlAzar.current,
-    });
+    anunciarArmada(r, true);
   }
 
   // --- días (REQ-F4-21) ---
@@ -651,19 +660,20 @@ function Creador({
             </p>
           </AvisoConfirmar>
         )}
-        {armadaAlAzar !== null && (
+        {armada !== null && (armada.alAzar || armada.vacios > 0 || armada.faltan.length > 0) && (
           // La `key` cambia en cada armado: el lector de pantalla vuelve a anunciarlo aunque el texto sea el mismo.
-          <div role="status" key={armadaAlAzar.vez}>
-            <p>
-              Rutina al azar armada: {plural(armadaAlAzar.dias, "día", "días")}.
-              {armadaAlAzar.vacios > 0 &&
-                ` ${armadaAlAzar.vacios === 1 ? "1 quedó" : `${armadaAlAzar.vacios} quedaron`} sin ejercicios posibles con tu equipo, tu nivel, tus zonas declaradas y tus bloqueos: ${armadaAlAzar.vacios === 1 ? "sumale uno o quitalo" : "sumales uno o quitalos"} antes de guardar.`}
-            </p>
-            {armadaAlAzar.faltan.length > 0 && (
+          <div role="status" key={armada.vez}>
+            {(armada.alAzar || armada.vacios > 0) && (
+              <p>
+                {armada.alAzar && `Rutina al azar armada: ${plural(armada.dias, "día", "días")}.`}
+                {armada.vacios > 0 && `${armada.alAzar ? " " : ""}${textoVacios(armada.vacios, !armada.alAzar)}`}
+              </p>
+            )}
+            {armada.faltan.length > 0 && (
               <>
                 <p>No hay un ejercicio posible para:</p>
                 <ul>
-                  {armadaAlAzar.faltan.map((f) => (
+                  {armada.faltan.map((f) => (
                     <li key={f}>{f}</li>
                   ))}
                 </ul>
@@ -680,9 +690,9 @@ function Creador({
             alCancelar={() => setCambioDivision(null)}
           >
             <p>
-              Con {cambioDivision.destino.nombre} se pierden{" "}
-              {plural(cambioDivision.perdidos, "ejercicio", "ejercicios")} de los días que sobran. Los demás días
-              conservan sus ejercicios. ¿Querés cambiar de división?
+              Con {cambioDivision.destino.nombre} se reemplazan{" "}
+              {plural(cambioDivision.reemplazados, "ejercicio", "ejercicios")} de la rutina que estás armando. ¿Querés
+              cambiar de división?
             </p>
           </AvisoConfirmar>
         )}
