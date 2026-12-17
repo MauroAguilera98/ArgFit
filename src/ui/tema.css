@@ -2173,7 +2173,7 @@ main > .tarjeta-aviso {
 
 .barra-nivel-pie {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
   margin: 6px 0 0;
   font-size: 0.9rem;

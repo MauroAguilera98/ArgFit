@@ -1,8 +1,8 @@
 # ArgFit
 
-<!-- CLAUDE.md 0.1.1 · 2026-12-16 · Lo que todo chat necesita siempre, y nada más (menos de 200 líneas).
+<!-- CLAUDE.md 0.1.2 · 2026-12-17 · Lo que todo chat necesita siempre, y nada más (menos de 200 líneas).
 Lo que vale para una carpeta va en .claude/rules/; los procedimientos, en .claude/skills/.
-Adaptado de Infiltown 1.1.0. Cambios: 0.1.1 (2026-12-16) D150: el merge de un PR es el OK de Mauro para sus TASK críticas. 0.1.0 (2026-12-01) primera versión, en revisión hasta el OK de Mauro. -->
+Adaptado de Infiltown 1.1.0. Cambios: 0.1.2 (2026-12-17) regla de Mauro: sin textos redundantes (DES-D4-54). 0.1.1 (2026-12-16) D150: el merge de un PR es el OK de Mauro para sus TASK críticas. 0.1.0 (2026-12-01) primera versión, en revisión hasta el OK de Mauro. -->
 
 Web app instalable (PWA) de Mauro para entrenar fuerza, movilidad y postura, con progresión estilo RPG (XP, niveles, atributos, misiones). Se especifica con Spec-Driven Development liviano. Equipo de una persona: Mauro decide, Claude (Fable) planifica y orquesta.
 
@@ -69,6 +69,7 @@ TypeScript estricto · React + Vite · `vite-plugin-pwa` (instalable y offline) 
 - Todo plegable arranca cerrado (REQ-F1-10, D134; lo controla `src/app/desplegables.test.ts`). Un aviso de seguridad que está a la vista no pasa a quedar dentro de un plegable cerrado.
 - Cada letra de rango tiene su color fijo en toda la app: se muestra con `src/ui/Rango.tsx` (tokens `--rango-*` de `src/ui/tema.css`), nunca con un color suelto (DES-D4-41).
 - Filas de botones, accesos y menús: `specs/diseno/D4-diseno-visual.md` (DES-D4-33, DES-D4-34 y DES-D4-18).
+- Sin textos redundantes (regla de Mauro, 2026-12-17, DES-D4-54): ningún título, rótulo, leyenda o texto repite lo que ya dice otro a la vista en el mismo bloque. Ejemplos: un título encima de otro que dice lo mismo ("Resumen y constancia" arriba de "Tu constancia"), un título igual al único botón que encabeza, el mismo dato dos veces. Queda uno, el más claro; si un control necesita nombre para el lector de pantalla, va con `solo-lector` o `aria-label`. Si sacar un texto haría perder información (no la repite), se le pregunta a Mauro. Se revisa al escribir la consigna, al implementar y al verificar cada pantalla.
 - Toda decisión sobre pantallas se contrasta con la skill `pulido-visual` (regla de Mauro, 2026-12-10): al proponer un diseño, al escribir la consigna, al implementar y al verificar una TASK que toca pantallas. Si una regla de la skill choca con `specs/`, manda la spec y el choque se le lleva a Mauro.
 
 ## Git

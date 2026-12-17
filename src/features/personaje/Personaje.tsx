@@ -1,4 +1,4 @@
-// REQ-F7-11 · TST-F7-028 · TASK-D4-51 · TASK-D4-58 · TST-F1-099 · TST-F1-100 · TASK-D4-72 · DES-D4-49
+// REQ-F7-11 · TST-F7-028 · TASK-D4-51 · TASK-D4-58 · TST-F1-099 · TST-F1-100 · TASK-D4-72 · DES-D4-49 · TASK-D4-79 · DES-D4-54
 // REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41 · DES-D4-29
 // REQ-F7-10 · REQ-F4-24 · TST-F4-088 · TASK-F4-14 · TASK-D4-63
 // REQ-F7-14 · TST-F7-035 · TST-F7-037 · TASK-F7-02
@@ -40,6 +40,9 @@ export function Personaje({
 }) {
   // Ver esta pantalla basta para que "Seguir" del plan deje de ofrecerla (D85).
   useEffect(() => marcarPersonajeVisto(), []);
+  const reglaComun = p.atributos.every((a) => a.regla === p.atributos[0]?.regla)
+    ? (p.atributos[0]?.regla ?? null)
+    : null;
   return (
     <main style={pantalla}>
       <h1>Tu personaje</h1>
@@ -57,8 +60,8 @@ export function Personaje({
           aria-label={`Progreso al nivel ${p.nivel + 1}`}
           className="barra-nivel"
         />
+        {/* DES-D4-54: el nivel ya está en el título de arriba; el pie solo dice cuánto falta. */}
         <p className="barra-nivel-pie">
-          <span className="texto-suave">Nivel {p.nivel}</span>
           {p.xpParaSiguiente > 0 ? (
             <span>
               <span className="solo-lector">Te faltan </span>
@@ -124,10 +127,12 @@ export function Personaje({
         </ul>
         <details>
           <summary className="desplegable pista ayuda">¿De dónde salen tus atributos?</summary>
+          {/* DES-D4-54: si la regla es la misma para todos, va una vez arriba y no repetida en cada atributo. */}
+          {reglaComun !== null && <p>{reglaComun}</p>}
           {p.atributos.map((a) => (
             <div key={a.atributo}>
               <h3>{a.nombre}</h3>
-              <p>{a.regla}</p>
+              {reglaComun === null && <p>{a.regla}</p>}
               {a.atributo === "resistencia" && a.puntaje !== null && resistenciaProvisoria !== null && (
                 <p>{TEXTO_FALTA[resistenciaProvisoria]}</p>
               )}
