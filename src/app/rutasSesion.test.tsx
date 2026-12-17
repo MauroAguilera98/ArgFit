@@ -614,16 +614,14 @@ const dias = [
  * Los días de la semana de una rutina de 2 días con el primero (`hoyToca`) hoy y el otro el día lógico siguiente (el
  * lunes, si hoy es domingo). Así hay sesión hoy y también después de que un test adelanta el reloj 13 h, que cae hoy o en el
  * día lógico siguiente: el día es el lógico (PAR-55, corte a las 04:00), entre las 00:00 y las 04:00 todavía es el día
- * anterior. La sesión de cada día sale de los días ordenados de lunes a domingo (`sesionesDeSemana`): el domingo es el
- * último, así que con el domingo y el lunes los días de la rutina van al revés. No depende del día ni de la hora en que
- * corre el test (TASK-D2-08: se probó con el reloj en cada día de la semana a las 02:00, 04:40, 14:50 y 16:00).
+ * anterior. `diasSemana[i]` es el día de la sesión `i` en cualquier orden (D152): el domingo va con el lunes ([7, 1]).
+ * No depende del día ni de la hora en que corre el test (TASK-D2-08: se probó con el reloj en cada día de la semana a las
+ * 02:00, 04:40, 14:50 y 16:00).
  */
 function rutinaConHoy<T>(hoyToca: T, otro: T): { dias: T[]; diasSemana: number[] } {
   const referencia = new Date(Date.now() - HORA_DE_CORTE * 60 * 60_000);
   const hoy = referencia.getDay() === 0 ? 7 : referencia.getDay();
-  return hoy === 7
-    ? { dias: [otro, hoyToca], diasSemana: [1, 7] }
-    : { dias: [hoyToca, otro], diasSemana: [hoy, hoy + 1] };
+  return { dias: [hoyToca, otro], diasSemana: [hoy, hoy === 7 ? 1 : hoy + 1] };
 }
 
 /** Una rutina de 2 días con entrenamiento hoy (el día A) y otro día de la semana. */

@@ -373,7 +373,7 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
     return within(seccionMov()).getByRole("group", { name: "Días de movilidad y postura" });
   };
 
-  it("TST-F4-049 cada sesión tiene su selector de día y se guardan en orden", async () => {
+  it("TST-F4-049 cada sesión tiene su selector de día y se guarda su día", async () => {
     const s = servicios();
     verPlan(conDos(), s);
     abrirDias();
@@ -384,13 +384,32 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
     expect(await screen.findByText("Días de la rutina guardados.")).toBeInTheDocument();
   });
 
-  it("TST-F4-050 una sesión en un día igual o anterior se rechaza con su explicación y no guarda", () => {
+  it("TST-F4-049 una sesión puede ir antes que la anterior: se guarda por sesión, sin ordenar (D152)", async () => {
+    const s = servicios();
+    verPlan(conDos(), s);
+    abrirDias();
+    fireEvent.change(within(seccion()).getByLabelText(/Sesión 1: Día A/), { target: { value: "7" } });
+    fireEvent.change(within(seccion()).getByLabelText(/Sesión 2: Día B/), { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar días de la rutina" }));
+    await waitFor(() => expect(s.guardarDias).toHaveBeenCalledWith([7, 4]));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(botonDias()).toHaveTextContent("· jueves y domingo");
+  });
+
+  it("TST-F4-049 un plan guardado sin orden muestra cada sesión con su día", () => {
+    verPlan(conDos({ ...planDos, diasSemana: [7, 4] }));
+    abrirDias();
+    expect(within(seccion()).getByLabelText(/Sesión 1: Día A/)).toHaveValue("7");
+    expect(within(seccion()).getByLabelText(/Sesión 2: Día B/)).toHaveValue("4");
+  });
+
+  it("TST-F4-050 dos sesiones el mismo día se rechazan con su explicación y no guarda", () => {
     const s = servicios();
     verPlan(conDos(), s);
     abrirDias();
     fireEvent.change(within(seccion()).getByLabelText(/Sesión 2: Día B/), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar días de la rutina" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Cada sesión va después de la anterior");
+    expect(screen.getByRole("alert")).toHaveTextContent("Cada sesión va en un día distinto.");
     expect(s.guardarDias).not.toHaveBeenCalled();
   });
 
@@ -587,7 +606,7 @@ describe("días de la rutina y movilidad con días propios (D61)", () => {
     abrirDias();
     fireEvent.change(within(seccion()).getByLabelText(/Sesión 2: Día B/), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar días de la rutina" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Cada sesión va después de la anterior");
+    expect(screen.getByRole("alert")).toHaveTextContent("Cada sesión va en un día distinto.");
     expect(botonDias()).toHaveAttribute("aria-expanded", "true");
     expect(botonDias()).toHaveTextContent(/^Días de tu rutina$/);
     (s.guardarDias as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("x"));

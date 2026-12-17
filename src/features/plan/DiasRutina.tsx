@@ -1,5 +1,5 @@
 // REQ-F4-10 · REQ-F4-11 · REQ-F4-24 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TASK-F4-07 · TST-F4-074 · TST-F4-075 · TASK-F4-12 · REQ-F4-32 · TST-F4-108 · TST-F4-109 · TASK-F4-24
-// "Días de tu rutina" (D61): un día por sesión. Los días de movilidad y postura viven en Mi perfil (D103).
+// "Días de tu rutina" (D61): un día por sesión, en cualquier orden (D152). Los días de movilidad y postura viven en Mi perfil (D103).
 // Panel plegable como el de movilidad (REQ-F4-32): arranca cerrado y su título resume los días guardados.
 import { useId, useState } from "react";
 import { NOMBRES_DIA, validarDiasPorSesion } from "../../domain/dias";
@@ -24,7 +24,7 @@ type Props = {
 };
 
 export function DiasRutina({ version, plan, guardarDias }: Props) {
-  const [dias, setDias] = useState<number[]>(() => [...plan.diasSemana].sort((a, b) => a - b));
+  const [dias, setDias] = useState<number[]>(() => [...plan.diasSemana]);
   const [errorDias, setErrorDias] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   // Arranca cerrado, se cierra al guardar con éxito y el título dice los días guardados (REQ-F4-32).
@@ -71,7 +71,7 @@ export function DiasRutina({ version, plan, guardarDias }: Props) {
         </button>
       </h2>
       <div id={idPanel} hidden={!abierto} className="panel-cuerpo">
-        <p>Elegí el día de cada sesión, en orden.</p>
+        <p>Elegí el día de cada sesión.</p>
         <ul style={lista}>
           {version.dias.map((d, i) => (
             // La posición identifica la sesión: Sesión 1, 2… en el orden de la rutina.

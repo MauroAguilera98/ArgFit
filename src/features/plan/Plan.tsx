@@ -103,7 +103,7 @@ export type ServiciosPlan = {
   elegirPlantilla: (tipo: IdTipo, diasSemana: number[]) => Promise<void>;
   aceptar: (p: Propuesta, nueva: RutinaActual, sugerencia?: string) => Promise<void>;
   rechazar: (p: Propuesta) => Promise<void>;
-  /** REQ-F4-10 (D61): el día de cada sesión de la rutina, en orden. */
+  /** REQ-F4-10 (D61, D152): el día de cada sesión de la rutina, por posición y en cualquier orden. */
   guardarDias: (diasSemana: number[]) => Promise<void>;
   /** REQ-F4-11 (D61): los días de movilidad y postura (pueden repetir los de fuerza). */
   guardarMovilidad: (dias: number[]) => Promise<void>;
