@@ -1,4 +1,5 @@
 // REQ-F10-06 · TST-F10-044 · TST-F10-045 · TST-F10-048 · TST-F10-049 · TASK-D2-07
+// REQ-F7-09 · TST-F7-057 · TASK-F7-07
 // Una sola capa de proyecciones (DES-D1-07): cada una dice si se calcula de los hechos en memoria o vive materializada en
 // una tabla, de qué tablas depende y cómo se calcula. Las calculadas se guardan en memoria por lectura de hechos y por día
 // de la hora efectiva: una lectura nueva sale con cada escritura que la toca y con cada generación (borrar todo, importar,
@@ -63,7 +64,7 @@ export const XP: Proyeccion<ResultadoXp> = {
 export const PERSONAJE: Proyeccion<Personaje> = {
   nombre: "personaje",
   modo: "calculada",
-  depende: [...XP.depende, "puntajesMedidos"],
+  depende: [...XP.depende, "puntajesMedidos", "tests"],
   invalida: POR_LECTURA,
   calcular: enMemoria((h, ahora) => personajeDe(h, ahora, XP.calcular(h, ahora))),
 };
