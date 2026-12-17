@@ -1,4 +1,4 @@
-// REQ-F1-23 · TST-F1-109 · TST-F1-110 · TST-F1-111 · TST-F1-114 · TASK-F1-17 · DES-F1-11 · REQ-F2-21 · TST-F2-086 · TASK-F2-23
+// REQ-F1-23 · TST-F1-109 · TST-F1-110 · TST-F1-111 · TST-F1-114 · TASK-F1-17 · TASK-F1-19 · DES-F1-11 · REQ-F2-21 · TST-F2-086 · TASK-F2-23
 // Recorrido de bienvenida (ADR 0009, DES-F1-11): los pasos, cuándo se muestra solo y la marca de que ya se vio.
 // La marca es de pantalla, como la del personaje (D85): vive en el almacenamiento local, no en la base ni en el respaldo,
 // y "Borrar todo" la borra con el resto. El pedido de volver a verlo desde Ajustes vive solo en memoria.
@@ -11,27 +11,38 @@ const CLAVE_VISTO = "argfit.recorridoVisto";
  */
 export const RUTA_PRIMEROS_PASOS = "/biblioteca/guia/primeros-pasos";
 
-/** A qué apunta cada paso: valores de `data-recorrido` en la pantalla. Sin objetivo, el paso va al centro. */
+/**
+ * A qué apunta cada paso: valores de `data-recorrido` en la pantalla. Sin objetivo, el paso va al centro.
+ * `ruta`: la pantalla donde está el elemento; el recorrido la abre al llegar al paso (TASK-F1-19). Sin `ruta`, el elemento
+ * se ve en cualquier pantalla (las pestañas). `lista`: pasos numerados debajo del texto.
+ */
 export type Paso = {
   readonly id: string;
   readonly titulo: string;
   readonly texto: string;
+  readonly lista?: readonly string[];
   readonly objetivo: readonly string[] | null;
+  readonly ruta?: string;
 };
+
+/** La pantalla donde arranca el recorrido y adonde vuelve al cerrarse. */
+export const RUTA_PLAN = "/";
 
 export const PASOS: readonly Paso[] = [
   {
     id: "bienvenida",
     titulo: "Te muestro lo básico",
     texto:
-      "ArgFit arma tu plan y lo sube de a poco según lo que anotás en cada sesión. Son pocos pasos y los podés saltear cuando quieras.",
+      "ArgFit arma tu plan y lo sube de a poco según lo que anotás en cada sesión. Son pasos cortos y los podés saltear cuando quieras.",
     objetivo: null,
+    ruta: RUTA_PLAN,
   },
   {
     id: "semana",
     titulo: "Tu semana",
     texto: "Cada disco es una sesión de esta semana. Se carga cuando la terminás.",
     objetivo: ["semana"],
+    ruta: RUTA_PLAN,
   },
   {
     id: "hoy",
@@ -39,24 +50,50 @@ export const PASOS: readonly Paso[] = [
     texto:
       "Con este botón empezás a entrenar. En cada serie anotás el peso, las repeticiones y cuántas te quedaron en reserva. Si algo te duele, anotalo y la app no te sube la carga.",
     objetivo: ["hoy"],
+    ruta: RUTA_PLAN,
   },
   {
-    id: "biblioteca",
-    titulo: "Biblioteca",
-    texto: "Acá ves cómo se hace cada ejercicio, con su dibujo y sus consejos.",
-    objetivo: ["/biblioteca"],
+    id: "rutinas",
+    titulo: "Mis rutinas",
+    texto: "Acá guardás tus rutinas y elegís cuál usar. Te muestro cómo armar una.",
+    objetivo: ["rutinas"],
+    ruta: RUTA_PLAN,
+  },
+  {
+    id: "crear",
+    titulo: "Armá tu rutina",
+    texto: "Con este botón creás una nueva:",
+    lista: [
+      "Elegí dónde entrenás: gimnasio o casa.",
+      "Elegí una división, como “Torso y pierna”, o “Personalizado”.",
+      "En cada día, tocá “Añadir ejercicios” y sumá los tuyos.",
+      "Tocá “Guardar rutina” y después “Empezar” acá, en Mis rutinas.",
+    ],
+    objetivo: ["crear-rutina"],
+    ruta: "/plan/rutinas",
+  },
+  {
+    id: "libro",
+    titulo: "La guía de la Biblioteca",
+    texto:
+      "En Biblioteca buscás cada ejercicio y ves cómo se hace. Este libro abre la guía para empezar: las máquinas, las palabras de la app y tus primeros pasos en el gimnasio.",
+    objetivo: ["libro"],
+    ruta: "/biblioteca",
   },
   {
     id: "progreso",
     titulo: "Evolución y Mi perfil",
     texto: "En Evolución seguís tu progreso. En Mi perfil ves tu nivel, tus atributos y tus tests.",
     objetivo: ["/evolucion", "/personaje"],
+    // Las pestañas están en todas las pantallas: los dos últimos pasos vuelven a Tu plan, donde termina el recorrido.
+    ruta: RUTA_PLAN,
   },
   {
     id: "ajustes",
     titulo: "Ajustes y tus datos",
     texto: "Tus datos quedan solo en este dispositivo. Desde Ajustes exportás una copia y volvés a ver este recorrido.",
     objetivo: ["/mis-datos"],
+    ruta: RUTA_PLAN,
   },
 ];
 
@@ -131,7 +168,13 @@ export function rectDeObjetivo(objetivo: readonly string[], raiz: ParentNode = d
   return { top, left, width: derecha - left, height: abajo - top };
 }
 
-/** Los pasos que se pueden mostrar ahora: la bienvenida siempre; los demás, solo si su objetivo está y ocupa lugar. */
-export function pasosVisibles(raiz: ParentNode = document): Paso[] {
-  return PASOS.filter((p) => p.objetivo === null || rectDeObjetivo(p.objetivo, raiz) !== null);
+/**
+ * Los pasos que se pueden mostrar, mirados desde la pantalla `ruta`: la bienvenida siempre; los de esta pantalla o de
+ * cualquiera, solo si su objetivo está y ocupa lugar; los de otra pantalla, siempre (se buscan al llegar).
+ */
+export function pasosVisibles(ruta: string = RUTA_PLAN, raiz: ParentNode = document): Paso[] {
+  return PASOS.filter(
+    (p) =>
+      p.objetivo === null || (p.ruta !== undefined && p.ruta !== ruta) || rectDeObjetivo(p.objetivo, raiz) !== null,
+  );
 }

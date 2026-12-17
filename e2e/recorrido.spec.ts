@@ -1,5 +1,6 @@
-// REQ-F1-23 · TST-F1-109 · TST-F1-110 · TST-F1-112 · TST-F1-113 · TASK-F1-17 · DES-F1-11 · REQ-F2-21 · TST-F2-086 · TASK-F2-23
-// Recorrido de bienvenida (ADR 0009): cada paso marca su elemento real, a la vista, en el teléfono y en la compu.
+// REQ-F1-23 · TST-F1-109 · TST-F1-110 · TST-F1-112 · TST-F1-113 · TST-F1-122 · TASK-F1-17 · TASK-F1-19 · DES-F1-11 · REQ-F2-21 · TST-F2-086 · TASK-F2-23
+// Recorrido de bienvenida (ADR 0009): cada paso marca su elemento real, a la vista, en el teléfono y en la compu; los
+// pasos de Mis rutinas y de la Biblioteca abren esas pantallas (TASK-F1-19).
 import { expect, type Page, test } from "@playwright/test";
 import { llegarAlPlan } from "./datos-generados";
 
@@ -10,10 +11,14 @@ const OBJETIVOS: Record<string, string[] | null> = {
   bienvenida: null,
   semana: ["semana"],
   hoy: ["hoy"],
-  biblioteca: ["/biblioteca"],
+  rutinas: ["rutinas"],
+  crear: ["crear-rutina"],
+  libro: ["libro"],
   progreso: ["/evolucion", "/personaje"],
   ajustes: ["/mis-datos"],
 };
+
+const PASOS_E2E = ["bienvenida", "semana", "hoy", "rutinas", "crear", "libro", "progreso", "ajustes"];
 
 type Caja = { x: number; y: number; width: number; height: number };
 type Medida = { hueco: Caja | null; objetivo: Caja | null; aLaVista: boolean };
@@ -93,12 +98,13 @@ test("TST-F1-109 TST-F1-112 en el teléfono, al elegir el primer plan cada paso 
   page,
 }) => {
   await llegarAlPlan(page);
-  await expect(page.getByRole("dialog")).toContainText("Paso 1 de 6");
+  await expect(page.getByRole("dialog")).toContainText("Paso 1 de 8");
   // Mientras está abierto, tocar la pantalla de abajo no hace nada: la pestaña Biblioteca no navega.
   const pestana = await page.locator('[data-recorrido="/biblioteca"]').boundingBox();
   if (pestana !== null) await page.mouse.click(pestana.x + pestana.width / 2, pestana.y + pestana.height / 2);
   await expect(page).toHaveURL(/\/$/);
-  expect(await recorrerTodo(page)).toEqual(["bienvenida", "semana", "hoy", "biblioteca", "progreso", "ajustes"]);
+  expect(await recorrerTodo(page)).toEqual(PASOS_E2E);
+  await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { level: 1, name: "Tu plan" })).toBeFocused();
   await page.reload();
   await expect(page.getByRole("heading", { name: /Sesión de hoy/ })).toBeVisible();
@@ -119,7 +125,7 @@ test("TST-F1-110 TST-F1-113 Saltear lo cierra para siempre y Ver el recorrido en
   await page.getByRole("link", { name: "Ajustes" }).click();
   await page.getByRole("button", { name: "Ver el recorrido" }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("dialog")).toContainText("Paso 1 de 6");
+  await expect(page.getByRole("dialog")).toContainText("Paso 1 de 8");
   await page.getByRole("button", { name: "Saltear" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
@@ -129,18 +135,18 @@ test("TST-F1-112 en la compu, con la navegación a la izquierda, cada paso tambi
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await llegarAlPlan(page);
-  expect(await recorrerTodo(page)).toEqual(["bienvenida", "semana", "hoy", "biblioteca", "progreso", "ajustes"]);
+  expect(await recorrerTodo(page)).toEqual(PASOS_E2E);
 });
 
 test("TST-F2-086 en el último paso, Ver Primeros pasos lo cierra y abre ese apartado de la guía", async ({ page }) => {
   await llegarAlPlan(page);
   const dialogo = page.getByRole("dialog");
-  await expect(dialogo).toContainText("Paso 1 de 6");
-  for (let i = 1; i < 6; i++) {
+  await expect(dialogo).toContainText("Paso 1 de 8");
+  for (let i = 1; i < 8; i++) {
     await expect(page.getByRole("button", { name: "Ver Primeros pasos" })).toHaveCount(0);
     await page.getByRole("button", { name: "Siguiente" }).click();
+    await expect(dialogo).toContainText(`Paso ${i + 1} de 8`);
   }
-  await expect(dialogo).toContainText("Paso 6 de 6");
   await page.getByRole("button", { name: "Ver Primeros pasos" }).click();
   await expect(page).toHaveURL(/\/biblioteca\/guia\/primeros-pasos$/);
   await expect(page.getByRole("heading", { level: 1, name: "Primeros pasos en el gimnasio" })).toBeVisible();
@@ -149,4 +155,24 @@ test("TST-F2-086 en el último paso, Ver Primeros pasos lo cierra y abre ese apa
   await page.getByRole("link", { name: /Volver/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Tu plan" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("TST-F1-122 abre Mis rutinas y la Biblioteca sin sumar al historial; Saltear vuelve a Tu plan", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  const dialogo = page.getByRole("dialog");
+  for (let i = 1; i <= 4; i++) await page.getByRole("button", { name: "Siguiente" }).click();
+  await expect(dialogo).toHaveAttribute("data-paso", "crear");
+  await expect(page).toHaveURL(/\/plan\/rutinas$/);
+  await expect(dialogo.getByRole("listitem")).toHaveCount(4);
+  await page.getByRole("button", { name: "Siguiente" }).click();
+  await expect(dialogo).toHaveAttribute("data-paso", "libro");
+  await expect(page).toHaveURL(/\/biblioteca$/);
+  await page.getByRole("button", { name: "Saltear" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Tu plan" })).toBeFocused();
+  // Atrás del navegador no vuelve a la Biblioteca ni a Mis rutinas: los pasos reemplazaron la entrada.
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/(biblioteca|plan\/rutinas)$/);
 });
