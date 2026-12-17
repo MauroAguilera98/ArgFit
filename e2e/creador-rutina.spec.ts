@@ -603,6 +603,8 @@ test("TST-F4-135 sin trabajo sentado, crear una rutina con 'Sí, sumarlo' suma e
 
   await aceptarGuardada(page);
   await page.goto("/");
+  // La rutina de hoy arranca plegada bajo "Ver la sesión" (REQ-F4-16): se abre para ver el refuerzo.
+  await hoy.getByText("Ver la sesión").click();
   await expect(hoy.getByRole("heading", { name: /^Refuerzo de postura/ })).toBeVisible();
   await expect(hoy.getByRole("list", { name: "Incluye" })).toContainText("Postura");
 });

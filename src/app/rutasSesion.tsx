@@ -517,17 +517,33 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         {v.cerradaSola && <p role="status">{AVISO_CERRADA_SOLA}</p>}
         {rearmada && <p role="status">{AVISO_DESCARGA_CAMBIO}</p>}
         {v.entorno.enDescarga && <p>{LINEA_DESCARGA}</p>}
-        <ul style={lista}>
-          {v.items.map((i, posicion) => {
-            // D142: el rango de la foto (en segundos, con el tope vigente), el mismo que el título de la tarjeta.
-            const r = v.foto?.[posicion] ?? i;
-            return (
-              <li key={i.ejercicioId}>
-                {nombreCorto(v.entorno, i.ejercicioId)} · {i.series} × {r.repsMin} a {r.repsMax}
-              </li>
-            );
-          })}
-        </ul>
+        {v.items.length > 0 && (
+          // Como en la tarjeta de hoy del plan (REQ-F4-16): los ejercicios plegados, cada uno con su número a la izquierda y
+          // "series × repeticiones" en una ficha a la derecha (pedido de Mauro, 2026-12-17).
+          <details>
+            <summary className="desplegable sin-subrayado">Ver la sesión</summary>
+            <ol className="lista-ejercicios">
+              {v.items.map((i, posicion) => {
+                // D142: el rango de la foto (en segundos, con el tope vigente), el mismo que el título de la tarjeta.
+                const r = v.foto?.[posicion] ?? i;
+                return (
+                  <li key={i.ejercicioId} className="fila-ejercicio">
+                    <span className="fila-ejercicio-numero" data-fuerte="si" aria-hidden="true">
+                      {posicion + 1}
+                    </span>
+                    <span className="fila-ejercicio-cuerpo">
+                      <span className="fila-ejercicio-nombre">{nombreCorto(v.entorno, i.ejercicioId)}</span>
+                    </span>
+                    <span className="fila-ejercicio-ficha">
+                      <span className="solo-lector"> · </span>
+                      {i.series} × {r.repsMin} a {r.repsMax}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </details>
+        )}
         {v.items.length === 0 ? (
           <p>
             Hoy no hay ejercicios de esta sesión para vos. Podés hacer{" "}
