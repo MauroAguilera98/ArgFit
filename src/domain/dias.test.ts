@@ -4,7 +4,7 @@ import {
   type DiaDeLaSemana,
   diasDeMovilidadDelPlan,
   estadoDeDia,
-  MENSAJE_ORDEN_SESIONES,
+  MENSAJE_DIA_REPETIDO,
   sesionesDeSemana,
   validarDiasMovilidad,
   validarDiasPorSesion,
@@ -58,6 +58,21 @@ describe("días por sesión y movilidad con días propios (D61)", () => {
   it("TST-F4-049 martes, jueves y sábado para tres sesiones es válido", () => {
     expect(validarDiasPorSesion([2, 4, 6])).toEqual({ ok: true });
   });
+  it("TST-F4-049 domingo, jueves y martes para las sesiones 1, 2 y 3 es válido (cualquier orden, D152)", () => {
+    expect(validarDiasPorSesion([7, 4, 2])).toEqual({ ok: true });
+    expect(validarDiasPorSesion([4, 2])).toEqual({ ok: true });
+  });
+  it("TST-F4-049 la semana pone la sesión 3 el martes, la 2 el jueves y la 1 el domingo", () => {
+    const plan = { diasSemana: [7, 4, 2], movimientos: [] };
+    const s = sesionesDeSemana(LUNES, plan);
+    expect(s.map((x) => [x.diaLogico, x.indice])).toEqual([
+      ["2026-12-01", 2],
+      ["2026-12-03", 1],
+      ["2026-12-06", 0],
+    ]);
+    const vista = vistaSemana(LUNES, plan, []);
+    expect(vista.map((d) => d.fuerza)).toEqual([null, 2, null, 1, null, null, 0]);
+  });
   it("TST-F4-049 la semana pone la sesión 1 el martes, la 2 el jueves y la 3 el sábado", () => {
     const s = sesionesDeSemana(LUNES, { diasSemana: [2, 4, 6], movimientos: [] });
     expect(s.map((x) => [x.diaLogico, x.indice])).toEqual([
@@ -73,10 +88,12 @@ describe("días por sesión y movilidad con días propios (D61)", () => {
       2, 4,
     ]);
   });
-  it("TST-F4-050 una sesión igual o anterior a la previa se rechaza con su explicación", () => {
-    expect(validarDiasPorSesion([2, 2])).toEqual({ ok: false, motivo: MENSAJE_ORDEN_SESIONES });
-    expect(validarDiasPorSesion([4, 2])).toEqual({ ok: false, motivo: MENSAJE_ORDEN_SESIONES });
+  it("TST-F4-050 dos sesiones el mismo día se rechazan con su explicación", () => {
+    expect(validarDiasPorSesion([2, 2])).toEqual({ ok: false, motivo: MENSAJE_DIA_REPETIDO });
+    expect(validarDiasPorSesion([7, 4, 7])).toEqual({ ok: false, motivo: MENSAJE_DIA_REPETIDO });
     expect(validarDiasPorSesion([1, 2, 3, 4, 5, 6, 7]).ok).toBe(false);
+    expect(validarDiasPorSesion([0, 2]).ok).toBe(false);
+    expect(validarDiasPorSesion([]).ok).toBe(false);
   });
   it("TST-F4-051 la movilidad puede repetir un día de fuerza", () => {
     const plan = { diasSemana: [1, 3], movimientos: [], diasMovilidad: [1, 6] };
