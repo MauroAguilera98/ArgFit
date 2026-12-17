@@ -94,7 +94,7 @@ describe("puntajes medidos por día (DES-D3-02)", () => {
     ]);
   });
 
-  it("TST-F7-025 corregir un 85 tipeado en vez de 60 corrige el rango (el rango mejor sale de las filas)", () => {
+  it("TST-F7-025 corregir un 85 tipeado en vez de 60 corrige el rango (el rango sale de las filas)", () => {
     const mal = [test("t1", "movilidad", "2026-11-02", zonas(17))];
     const bien = [test("t1", "movilidad", "2026-11-02", zonas(12))];
     const antes = reconstruirPuntajes("movilidad", "2026-11-02", { ...vacio, tests: mal }, AHORA);
