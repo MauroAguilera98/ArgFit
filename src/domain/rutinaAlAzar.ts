@@ -1,8 +1,9 @@
-// REQ-F4-27 · TST-F4-093 · TST-F4-094 · TST-F4-096 · TASK-F4-17 · DES-F4-08
+// REQ-F4-27 · TST-F4-093 · TST-F4-094 · TST-F4-096 · TASK-F4-17 · DES-F4-08 · REQ-F4-20 · TST-F4-056 · TST-F4-153 · TASK-F4-33
 // Rutina al azar (DES-F4-08): no es un armador nuevo, es `armarSesion` con otro orden de candidatos. Hereda así el
 // filtro de lugar y equipo, el de nivel (PAR-59), la carga alta por zona (PAR-43), los bloqueos por dolor (PAR-35) y los
 // obligatorios completos (D22). Función pura para un `azar` dado: sin `Math.random` ni fechas acá; la pantalla lo inyecta.
 import { DIAS, type IdTipo, tipoPorId } from "../catalogo/plantillas";
+import type { Division } from "./creadorRutina";
 import { armarSesion, diasValidos, type PerfilPlan, tipoRecomendado, tiposPara } from "./plan";
 import type { DiaRutina } from "./rutinaPropia";
 
@@ -70,5 +71,27 @@ export function rutinaAlAzar(
       return { nombre: n === 1 ? base : `${base} ${n}`, ejercicios: s.ejercicios };
     }),
     omitidos: sesiones.map((s) => s.omitidos),
+  };
+}
+
+export type DivisionPrearmada = { dias: DiaRutina[]; omitidos: string[][] };
+
+/**
+ * Una división del creador prearmada (REQ-F4-20, DES-F4-08): cada día con plantilla se arma como un día de la rutina al
+ * azar (mismo armador, mismos filtros, minutos del perfil, sin cierre y con `ordenAlAzar`); "Personalizado" queda vacío.
+ */
+export function divisionPrearmada(
+  division: Division,
+  perfil: PerfilPlan,
+  bloqueados: readonly string[],
+  azar: Azar,
+): DivisionPrearmada {
+  const orden = ordenAlAzar(azar);
+  const sesiones = division.dias.map((d) =>
+    d.plantilla === null ? null : armarSesion(d.plantilla, perfil, bloqueados, { conCierre: false, orden }),
+  );
+  return {
+    dias: division.dias.map((d, i) => ({ nombre: d.nombre, ejercicios: sesiones[i]?.ejercicios ?? [] })),
+    omitidos: sesiones.map((s) => s?.omitidos ?? []),
   };
 }

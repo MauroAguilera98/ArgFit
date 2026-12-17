@@ -2,7 +2,7 @@
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · TST-F4-128 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-30 · TST-F4-102 · TASK-F4-22 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50
-// REQ-F4-20 · TST-F4-056 · TASK-F4-21
+// REQ-F4-20 · TST-F4-056 · TST-F4-057 · TST-F4-153 · TASK-F4-33 · TASK-F4-21
 // REQ-F4-23 · TST-F4-146 · TST-F4-147 · TASK-D4-69
 // REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-084 · TST-F4-091 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · TASK-F2-14 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
 // @vitest-environment jsdom
@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Route, Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
-import { HUECOS } from "../catalogo/plantillas";
+import { DIAS, HUECOS } from "../catalogo/plantillas";
 import { abrirBaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
 import type { EstadoInicio } from "../data/inicio";
 import { eliminarRutina, guardarRutina, leerRutinaVigente } from "../data/rutinas";
@@ -122,15 +122,35 @@ const alternarElegidos = () => {
   fireEvent(d, new Event("toggle"));
 };
 const anadir = (nombre: string) => fireEvent.click(within(panel()).getByRole("button", { name: `Añadir ${nombre}` }));
+/** Todos los ejercicios a la vista en los días. */
+const totalDeFilas = () => secciones().reduce((n, s) => n + filas(s).length, 0);
+/** Vacía el día n quitando sus ejercicios de a uno, como haría la persona: la división llega prearmada (REQ-F4-20). */
+const vaciarDia = (n: number) => {
+  const seccion = () => secciones()[n - 1] as HTMLElement;
+  const cuenta = within(seccion()).queryByRole("button", { name: /^Ejercicios \(\d+\)$/ });
+  if (cuenta?.getAttribute("aria-expanded") === "false") fireEvent.click(cuenta);
+  for (;;) {
+    const quitar = within(seccion()).queryAllByRole("button", { name: /^Quitar (?!el día )/ })[0];
+    if (quitar === undefined) return;
+    fireEvent.click(quitar);
+  }
+};
 
 describe("crear desde una división o personalizada (REQ-F4-20)", () => {
-  it("TST-F4-056 'Empuje, tirón y pierna' crea 3 días con su nombre, sin ejercicios, y dice que es una forma de organizar la semana", () => {
-    montar();
+  it("TST-F4-056 'Empuje, tirón y pierna' crea 3 días con su nombre, prearmados con ejercicios, y dice que es una forma de organizar la semana", () => {
+    const alGuardar = vi.fn();
+    montar({ alGuardar });
     expect(screen.queryAllByRole("region", { name: /^Día \d+$/ })).toHaveLength(0);
     elegir("Empuje, tirón y pierna");
     expect(nombresDeDias()).toEqual(["Empuje", "Tirón", "Pierna"]);
-    for (const s of secciones()) expect(filas(s)).toHaveLength(0);
+    // Llegan plegados con su cuenta (REQ-F4-35); al desplegarlos, cada día tiene ejercicios.
+    for (const s of secciones())
+      expect(within(s).getByRole("button", { name: /^Ejercicios \(\d+\)$/ })).toHaveAttribute("aria-expanded", "false");
+    desplegarDias();
+    for (const s of secciones()) expect(filas(s).length).toBeGreaterThan(0);
     expect(screen.getByText(/forma de organizar la semana, no una indicación profesional/)).toBeInTheDocument();
+    expect(screen.queryByText(/sin ejercicios posibles/)).toBeNull();
+    expect(alGuardar).not.toHaveBeenCalled();
   });
 
   it("TST-F4-056 las 4 opciones son las divisiones de PAR-58 y 'Personalizado' crea 1 día", () => {
@@ -145,6 +165,7 @@ describe("crear desde una división o personalizada (REQ-F4-20)", () => {
     expect(within(grupo).getAllByRole("button")).toHaveLength(DIVISIONES.length + 1);
     elegir("Personalizado");
     expect(secciones()).toHaveLength(1);
+    expect(secciones()[0]).toHaveTextContent("Sin ejercicios todavía.");
   });
 
   it("TST-F4-091 las tarjetas de división no dicen cuántos días tienen", () => {
@@ -154,60 +175,88 @@ describe("crear desde una división o personalizada (REQ-F4-20)", () => {
     expect(screen.getByRole("button", { name: /^Empuje, tirón y pierna/ })).toBeInTheDocument();
   });
 
-  it("TST-F4-057 cambiar de división con 2 ejercicios que se pierden avisa y pide confirmar; si cancela, sigue igual", () => {
-    montar();
+  it("TST-F4-057 cambiar de división con ejercicios cargados avisa cuántos se reemplazan y pide confirmar; si cancela, sigue igual", () => {
+    montar({ azar: () => 0 });
     elegir("Torso y pierna");
-    expect(secciones()).toHaveLength(4);
-    abrirPanel(4);
-    anadir("Sentadilla goblet con mancuerna");
-    anadir("Sentadilla trasera con barra");
-    fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
-    expect(filas(secciones()[3] as HTMLElement)).toHaveLength(2);
+    desplegarDias();
+    const antes = totalDeFilas();
+    const nombresAntes = secciones().map((s) => filas(s).map((f) => nombreDeFila(f)));
+    expect(antes).toBeGreaterThan(0);
 
     elegir("Empuje, tirón y pierna");
-    expect(screen.getByRole("alertdialog", { name: "Cambiar de división" })).toHaveTextContent(/2 ejercicios/);
+    expect(screen.getByRole("alertdialog", { name: "Cambiar de división" })).toHaveTextContent(
+      `se reemplazan ${antes} ejercicios`,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
-    expect(secciones()).toHaveLength(4);
-    expect(filas(secciones()[3] as HTMLElement)).toHaveLength(2);
+    expect(nombresDeDias()).toEqual(["Torso A", "Pierna A", "Torso B", "Pierna B"]);
+    expect(secciones().map((s) => filas(s).map((f) => nombreDeFila(f)))).toEqual(nombresAntes);
 
     elegir("Empuje, tirón y pierna");
     fireEvent.click(screen.getByRole("button", { name: "Cambiar de división" }));
-    expect(nombresDeDias()).toEqual(["Empuje", "Tirón", "Pierna"]);
     expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(nombresDeDias()).toEqual(["Empuje", "Tirón", "Pierna"]);
+    desplegarDias();
+    for (const s of secciones()) expect(filas(s).length).toBeGreaterThan(0);
   });
 
   it("TST-F4-057 si se suman ejercicios después del aviso, el aviso se cierra y al volver a elegir cuenta los ejercicios de ahora", () => {
-    montar();
+    montar({ azar: () => 0 });
     elegir("Torso y pierna");
-    abrirPanel(4);
-    anadir("Sentadilla goblet con mancuerna");
-    anadir("Sentadilla trasera con barra");
-    fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+    desplegarDias();
+    const antes = totalDeFilas();
     elegir("Empuje, tirón y pierna");
-    expect(screen.getByRole("alertdialog", { name: "Cambiar de división" })).toHaveTextContent(/2 ejercicios/);
+    expect(screen.getByRole("alertdialog", { name: "Cambiar de división" })).toHaveTextContent(`${antes} ejercicios`);
 
     abrirPanel(4);
-    anadir("Sentadilla frontal con barra");
+    fireEvent.click(within(panel()).getAllByRole("button", { name: /^Añadir / })[0] as HTMLElement);
     expect(screen.queryByRole("alertdialog", { name: "Cambiar de división" })).toBeNull();
     fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
     expect(secciones()).toHaveLength(4);
 
     elegir("Empuje, tirón y pierna");
-    expect(screen.getByRole("alertdialog", { name: "Cambiar de división" })).toHaveTextContent(/3 ejercicios/);
+    expect(screen.getByRole("alertdialog", { name: "Cambiar de división" })).toHaveTextContent(
+      `${antes + 1} ejercicios`,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Cambiar de división" }));
     expect(secciones()).toHaveLength(3);
   });
 
-  it("TST-F4-057 sin ejercicios que se pierdan, cambiar de división no pregunta y los ejercicios del día i pasan al día i", () => {
-    montar();
-    elegir("Cuerpo completo");
-    abrirPanel(1);
-    anadir("Sentadilla goblet con mancuerna");
-    fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+  it("TST-F4-057 sin ejercicios cargados, cambiar de división no pregunta y arma la nueva", () => {
+    montar({ azar: () => 0 });
+    elegir("Personalizado");
     elegir("Torso y pierna");
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(nombresDeDias()).toEqual(["Torso A", "Pierna A", "Torso B", "Pierna B"]);
-    expect(filas(secciones()[0] as HTMLElement)).toHaveLength(1);
+    desplegarDias();
+    for (const s of secciones()) expect(filas(s).length).toBeGreaterThan(0);
+  });
+
+  it("TST-F4-153 con todos los candidatos de Tirón bloqueados, Tirón queda vacío y a la vista, el anuncio lo dice y la rutina no se guarda", () => {
+    const alGuardar = vi.fn();
+    const tiron = DIAS.PULL_A;
+    const bloqueados = [...tiron.obligatorios, ...tiron.opcionales].flatMap((o) => [...HUECOS[o.hueco].candidatos]);
+    montar({ bloqueados, alGuardar });
+    elegir("Empuje, tirón y pierna");
+    expect(nombresDeDias()).toEqual(["Empuje", "Tirón", "Pierna"]);
+    expect(secciones()[1]).toHaveTextContent("Sin ejercicios todavía.");
+    desplegarDias();
+    expect(filas(secciones()[0] as HTMLElement).length).toBeGreaterThan(0);
+    expect(filas(secciones()[2] as HTMLElement).length).toBeGreaterThan(0);
+    expect(
+      screen
+        .getByText(/1 día quedó sin ejercicios posibles con tu equipo, tu nivel, tus zonas declaradas y tus bloqueos/)
+        .closest('[role="status"]'),
+    ).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
+    expect(alGuardar).not.toHaveBeenCalled();
+  });
+
+  it("TST-F4-153 un lugar obligatorio sin candidatos en un día con otros ejercicios se nombra debajo del anuncio", () => {
+    montar({ bloqueados: [...HUECOS.BIS_A.candidatos] });
+    elegir("Empuje, tirón y pierna");
+    const anuncio = screen.getByText("No hay un ejercicio posible para:").closest('[role="status"]') as HTMLElement;
+    expect(within(anuncio).getByText(`Pierna: ${HUECOS.BIS_A.nombre}`)).toBeInTheDocument();
+    expect(within(anuncio).queryByText(/Rutina al azar/)).toBeNull();
   });
 });
 
@@ -298,10 +347,6 @@ describe("confirmaciones dentro de la tarjeta (AF-06, DES-D4-50)", () => {
   it("TST-F1-041 la confirmación de cambiar de división abre con el foco en Cancelar, que va primero", () => {
     montar();
     elegir("Torso y pierna");
-    abrirPanel(4);
-    anadir("Sentadilla goblet con mancuerna");
-    anadir("Sentadilla trasera con barra");
-    fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
     elegir("Empuje, tirón y pierna");
     const botones = within(screen.getByRole("alertdialog", { name: "Cambiar de división" })).getAllByRole("button");
     expect(botones[0]).toHaveTextContent("Cancelar");
@@ -325,6 +370,7 @@ describe("añadir ejercicios sin salir del creador (REQ-F4-22)", () => {
   const abrirPierna = () => {
     montar();
     elegir("Empuje, tirón y pierna");
+    vaciarDia(3);
     abrirPanel(3);
   };
 
@@ -601,6 +647,7 @@ describe("resumen fijo y guardar (REQ-F4-23)", () => {
     const alGuardar = vi.fn();
     montar({ alGuardar });
     elegir("Empuje, tirón y pierna");
+    for (const n of [1, 2, 3]) vaciarDia(n);
     fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
     await waitFor(() =>
       expect(within(secciones()[0] as HTMLElement).getByRole("button", { name: "Añadir ejercicios" })).toHaveFocus(),

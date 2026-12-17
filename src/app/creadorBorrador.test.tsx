@@ -81,9 +81,9 @@ const marcado = (texto: string) =>
     .querySelector(`button[aria-pressed="true"]`)?.textContent === texto;
 
 describe("borrador de la rutina a medio armar (REQ-F4-37)", () => {
-  /** Arma "Mi semana" con Torso y pierna, un ejercicio en el día 1 y el refuerzo en "Sí, sumarlo", sin guardar. */
+  /** Arma "Mi semana" con Personalizado, un ejercicio en el día 1 y el refuerzo en "Sí, sumarlo", sin guardar. */
   const armar = () => {
-    fireEvent.click(screen.getByRole("button", { name: /^Torso y pierna/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Personalizado/ }));
     fireEvent.change(nombreRutina(), { target: { value: "Mi semana" } });
     anadirAlDia(1, "Press banca con barra");
     fireEvent.click(screen.getByRole("button", { name: "Sí, sumarlo" }));
@@ -97,13 +97,13 @@ describe("borrador de la rutina a medio armar (REQ-F4-37)", () => {
     montar({ clave: "nueva" });
     expect(screen.getByText(AVISO)).toBeInTheDocument();
     expect(nombreRutina().value).toBe("Mi semana");
-    expect(secciones()).toHaveLength(4);
+    expect(secciones()).toHaveLength(1);
     expect(within(secciones()[0] as HTMLElement).getAllByRole("listitem")).toHaveLength(1);
     expect(
       within(secciones()[0] as HTMLElement).getByRole("group", { name: "Valores de Press banca con barra" }),
     ).toBeInTheDocument();
     expect(marcado("Sí, sumarlo")).toBe(true);
-    expect(screen.getByRole("button", { name: /^Torso y pierna/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /^Personalizado/ })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("TST-F4-149 'Descartar los cambios' deja el creador como arrancó, sin el aviso, y al volver sigue así", async () => {

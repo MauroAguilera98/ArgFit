@@ -1,9 +1,10 @@
-// REQ-F4-20 · TST-F4-056 · TASK-F4-21 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
+// REQ-F4-20 · TST-F4-056 · TST-F4-057 · TST-F4-153 · TASK-F4-33 · TASK-F4-21 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TASK-F4-09
 // Creador de rutinas (DES-F4-07): divisiones de PAR-58, operaciones sobre los días, grupos musculares de cada día, resumen y
 // errores por campo. Todo puro y sobre copias: la UI no calcula reglas. Los ejercicios se suman, suben y sacan con las
 // funciones de `rutinaPropia.ts` (`agregarEjercicio`, `reordenarEjercicio`, `sacarEjercicio`).
 import { BIBLIOTECA } from "../catalogo/biblioteca";
+import type { IdDia } from "../catalogo/plantillas";
 import { disponiblesPara, type PerfilDisponible } from "./disponible";
 import { EJERCICIO_PROPIO, GRUPOS, type Grupo, gruposDeId } from "./gruposMusculares";
 import { EQUIPOS_EN_CASA } from "./puedeEntrenar";
@@ -15,7 +16,8 @@ export const MAX_DIAS = 6;
 export { EJERCICIO_PROPIO };
 
 export type IdDivision = "cuerpo-completo" | "torso-pierna" | "empuje-tiron-pierna" | "en-blanco";
-export type DiaDeDivision = { nombre: string; grupos: readonly Grupo[] };
+/** `plantilla`: el día de plantilla con el que se prearma el día (REQ-F4-20); `null` en "Personalizado", que arranca vacío. */
+export type DiaDeDivision = { nombre: string; grupos: readonly Grupo[]; plantilla: IdDia | null };
 export type Division = { id: IdDivision; nombre: string; dias: readonly DiaDeDivision[] };
 
 const SIN_MOVILIDAD = GRUPOS.filter((g) => g !== "Movilidad");
@@ -24,58 +26,47 @@ const PIERNA: readonly Grupo[] = ["Cuádriceps", "Isquiotibiales", "Glúteos", "
 const EMPUJE: readonly Grupo[] = ["Pecho", "Hombros", "Tríceps"];
 const TIRON: readonly Grupo[] = ["Espalda", "Bíceps"];
 
-/** Las divisiones de PAR-58 y "Personalizado" (1 día; el id sigue siendo `en-blanco`). Los grupos sugeridos no se guardan. */
+/**
+ * Las divisiones de PAR-58 y "Personalizado" (1 día; el id sigue siendo `en-blanco`). Los grupos sugeridos no se guardan.
+ * `[SUPUESTO]` de REQ-F4-20: Cuerpo completo C se prearma con el día de cuerpo completo de 1 día (`CC_U`), para que no
+ * repita A.
+ */
 export const DIVISIONES: readonly Division[] = [
   {
     id: "cuerpo-completo",
     nombre: "Cuerpo completo",
-    dias: ["Cuerpo completo A", "Cuerpo completo B", "Cuerpo completo C"].map((nombre) => ({
-      nombre,
-      grupos: SIN_MOVILIDAD,
-    })),
+    dias: [
+      { nombre: "Cuerpo completo A", grupos: SIN_MOVILIDAD, plantilla: "CC_A" },
+      { nombre: "Cuerpo completo B", grupos: SIN_MOVILIDAD, plantilla: "CC_B" },
+      { nombre: "Cuerpo completo C", grupos: SIN_MOVILIDAD, plantilla: "CC_U" },
+    ],
   },
   {
     id: "torso-pierna",
     nombre: "Torso y pierna",
     dias: [
-      { nombre: "Torso A", grupos: TORSO },
-      { nombre: "Pierna A", grupos: PIERNA },
-      { nombre: "Torso B", grupos: TORSO },
-      { nombre: "Pierna B", grupos: PIERNA },
+      { nombre: "Torso A", grupos: TORSO, plantilla: "TORSO_A" },
+      { nombre: "Pierna A", grupos: PIERNA, plantilla: "PIERNAS_A" },
+      { nombre: "Torso B", grupos: TORSO, plantilla: "TORSO_B" },
+      { nombre: "Pierna B", grupos: PIERNA, plantilla: "PIERNAS_B" },
     ],
   },
   {
     id: "empuje-tiron-pierna",
     nombre: "Empuje, tirón y pierna",
     dias: [
-      { nombre: "Empuje", grupos: EMPUJE },
-      { nombre: "Tirón", grupos: TIRON },
-      { nombre: "Pierna", grupos: PIERNA },
+      { nombre: "Empuje", grupos: EMPUJE, plantilla: "PUSH_A" },
+      { nombre: "Tirón", grupos: TIRON, plantilla: "PULL_A" },
+      { nombre: "Pierna", grupos: PIERNA, plantilla: "PIERNAS_A" },
     ],
   },
-  { id: "en-blanco", nombre: "Personalizado", dias: [{ nombre: "Día 1", grupos: [] }] },
+  { id: "en-blanco", nombre: "Personalizado", dias: [{ nombre: "Día 1", grupos: [], plantilla: null }] },
 ];
-
-/** Los días de una división, con su nombre y sin ejercicios. */
-export const diasDeDivision = (d: Division): DiaRutina[] => d.dias.map((x) => ({ nombre: x.nombre, ejercicios: [] }));
 
 /** Grupos sugeridos del día: los de la división si el nombre coincide con uno de sus días; si no, `null`. */
 export function gruposSugeridosDelDia(nombre: string, division: Division | null): readonly Grupo[] | null {
   if (division === null) return null;
   return division.dias.find((d) => d.nombre === nombre)?.grupos ?? null;
-}
-
-/** Cuántos ejercicios se pierden al cambiar de división: los de los días que sobran (por posición). */
-export function ejerciciosQueSePierden(dias: readonly DiaRutina[], destino: Division): number {
-  return dias.slice(destino.dias.length).reduce((n, d) => n + d.ejercicios.length, 0);
-}
-
-/** Cambia de división: los días se reemplazan por posición y los ejercicios del día i pasan al día i nuevo. */
-export function cambiarDivision(dias: readonly DiaRutina[], destino: Division): DiaRutina[] {
-  return destino.dias.map((d, i) => ({
-    nombre: d.nombre,
-    ejercicios: (dias[i]?.ejercicios ?? []).map((e) => ({ ...e })),
-  }));
 }
 
 // ---------------------------------------------------------------------------------------------------------------

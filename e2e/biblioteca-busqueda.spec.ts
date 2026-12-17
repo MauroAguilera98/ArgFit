@@ -57,9 +57,9 @@ test("TST-F4-141 'Ya elegidos' arranca cerrado al abrir el panel de ejercicios d
   await llegarAlPlan(page);
   await page.getByRole("link", { name: "Mis rutinas" }).click();
   await page.getByRole("link", { name: "Crear mi primera rutina" }).click();
-  await page.getByRole("button", { name: /^Empuje, tirón y pierna/ }).click();
+  await page.getByRole("button", { name: /^Personalizado/ }).click();
   await page.getByRole("button", { name: "Añadir ejercicios" }).first().click();
-  const panel = page.getByRole("dialog", { name: "Añadiendo a Empuje" });
+  const panel = page.getByRole("dialog", { name: "Añadiendo a Día 1" });
   const elegidos = panel.locator("details.creador-elegidos");
   await expect(elegidos).toContainText("Ya elegidos (0)");
   await expect(elegidos).not.toHaveAttribute("open", "");
