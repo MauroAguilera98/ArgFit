@@ -1,6 +1,7 @@
 // REQ-F3-02 · TST-F3-004 · TST-F3-005 · TST-F3-028 · TASK-F3-06
 // REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
 // REQ-F7-06 · REQ-F7-07 · REQ-F7-08 · REQ-F7-09 · REQ-F7-10 · TST-F7-015 · TST-F7-016 · TST-F7-017 · TST-F7-018 · TST-F7-019 · TST-F7-020 · TST-F7-021 · TST-F7-022 · TST-F7-023 · TST-F7-024 · TST-F7-025 · TST-F7-026 · TST-F7-027 · TST-F7-041 · TST-F7-042 · TASK-D3-02 · TASK-F7-04
+// TST-F7-057 · TST-F7-058 · TASK-F7-07
 // TST-F7-048 · TST-F7-049 · TST-F7-050 · TST-F7-051 · TASK-F7-05
 // TST-F7-054 · TST-F7-055 · TASK-F7-06
 import { describe, expect, it } from "vitest";
@@ -443,7 +444,7 @@ describe("Disciplina (PAR-29)", () => {
   });
 });
 
-describe("Rangos sin castigo (PAR-21, PAR-22, PAR-41, PAR-42)", () => {
+describe("Rango de la medida más reciente (PAR-21, PAR-22, PAR-41, PAR-42, D153)", () => {
   const fila = (atributo: Atributo, hace: number, puntaje: number): PuntajeMedido => {
     const fecha = AHORA - hace * DIA_MS;
     const dia = diaLogico(fecha);
@@ -470,15 +471,37 @@ describe("Rangos sin castigo (PAR-21, PAR-22, PAR-41, PAR-42)", () => {
     expect(() => rangoDe(-1, "movilidad")).toThrow(RangeError);
   });
 
-  it("TST-F7-023 mejor rango B con puntaje actual 55 (C) y un test de hace 3 semanas: B y 55 hoy", () => {
+  it("TST-F7-023 un test de 70 (B) hace 5 semanas y uno de 55 (C) hace 3: rango C con 55 (D153)", () => {
     const r = rangoMostrado([fila("movilidad", 35, 70), fila("movilidad", 21, 55)], AHORA);
-    expect(r.valor.rango).toBe("B");
+    expect(r.valor.rango).toBe("C");
     expect(r.valor.puntajeActual).toBe(55);
     expect(r.valor.aRevalidar).toBe(false);
   });
 
+  it("TST-F7-057 el rango sigue a la medida más reciente en los 5 atributos, también hacia abajo", () => {
+    const atributos: Atributo[] = ["fuerza", "movilidad", "postura", "resistencia", "disciplina"];
+    for (const a of atributos) {
+      for (const [antes, despues] of [
+        [100, 0],
+        [65, 10],
+        [10, 95],
+        [45, 44],
+      ] as const) {
+        const r = rangoMostrado([fila(a, 1, antes), fila(a, 0, despues)], AHORA);
+        expect(r.valor.puntajeActual).toBe(despues);
+        expect(r.valor.rango).toBe(rangoDe(despues, a));
+      }
+    }
+  });
+
+  it("TST-F7-058 con el puntaje del último test del día como actual, el rango sale de ese puntaje y no del máximo", () => {
+    const r = rangoMostrado([fila("resistencia", 3, 70), fila("resistencia", 0, 65)], AHORA, 10);
+    expect(r.valor.puntajeActual).toBe(10);
+    expect(r.valor.rango).toBe("E");
+  });
+
   it("TST-F7-024 con el último test hace 9 semanas el rango B se atenúa como a revalidar, sin bajar", () => {
-    const r = rangoMostrado([fila("movilidad", 90, 70), fila("movilidad", 63, 55)], AHORA);
+    const r = rangoMostrado([fila("movilidad", 90, 50), fila("movilidad", 63, 70)], AHORA);
     expect(r.valor.rango).toBe("B");
     expect(r.valor.aRevalidar).toBe(true);
     // Borde: 55 días no es revalidar, 56 días (8 semanas) sí.
@@ -486,11 +509,11 @@ describe("Rangos sin castigo (PAR-21, PAR-22, PAR-41, PAR-42)", () => {
     expect(rangoMostrado([fila("movilidad", 56, 70)], AHORA).valor.aRevalidar).toBe(true);
   });
 
-  it("TST-F7-025 el re-test después de revalidar fija el rango aunque sea más bajo y abre una ventana nueva", () => {
+  it("TST-F7-025 el re-test después de revalidar fija el rango aunque sea más bajo", () => {
     const r = rangoMostrado([fila("movilidad", 100, 70), fila("movilidad", 0, 45)], AHORA);
     expect(r.valor.rango).toBe("C");
     expect(r.valor.aRevalidar).toBe(false);
-    // Una medida posterior más alta sube el rango dentro de la ventana nueva.
+    // Una medida posterior más alta lo sube.
     const mas = rangoMostrado([fila("movilidad", 100, 70), fila("movilidad", 10, 45), fila("movilidad", 0, 62)], AHORA);
     expect(mas.valor.rango).toBe("B");
   });

@@ -1,4 +1,4 @@
-// REQ-F7-10 · TST-F7-039 · TST-F7-027 · TASK-F7-07 · DES-D4-15
+// REQ-F7-10 · TST-F7-039 · TST-F7-027 · TASK-F7-08 · DES-D4-15
 import { describe, expect, it } from "vitest";
 import { ESTANDARES_PAR25 } from "../../domain/atributos";
 import { ATRIBUTOS_ORDEN, type AtributoVista, NOMBRE_ATRIBUTO } from "../../domain/personaje";
@@ -16,7 +16,7 @@ const vista = (atributo: Atributo, puntaje: number | null, datos: [string, strin
   datos,
 });
 
-describe("TASK-F7-07 textos de '¿De dónde salen tus atributos?'", () => {
+describe("TASK-F7-08 textos de '¿De dónde salen tus atributos?'", () => {
   it("TST-F7-039 los ejercicios base nombrados son los de PAR-25, sin uno de más ni de menos", () => {
     expect(Object.keys(NOMBRES_BASE).sort()).toEqual(Object.keys(ESTANDARES_PAR25).sort());
     for (const nombre of Object.values(NOMBRES_BASE)) expect(DE_DONDE.fuerza).toContain(nombre);

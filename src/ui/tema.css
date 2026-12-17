@@ -8232,7 +8232,7 @@ main .biblioteca-encabezado h1 {
   line-height: 1.5;
 }
 
-/* TASK-F7-07 (DES-D4-15): "¿De dónde salen tus atributos?" usa los subtítulos de los términos de la guía (DES-F2-10);
+/* TASK-F7-08 (DES-D4-15): "¿De dónde salen tus atributos?" usa los subtítulos de los términos de la guía (DES-F2-10);
    lo que cuenta ahora va debajo, en negrita, para separarlo de la explicación fija. */
 .origen-atributos-intro {
   max-width: 70ch;

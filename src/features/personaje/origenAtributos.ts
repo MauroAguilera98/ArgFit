@@ -1,4 +1,4 @@
-// REQ-F7-10 · TST-F7-039 · TST-F7-027 · TASK-F7-07 · DES-D4-15
+// REQ-F7-10 · TST-F7-039 · TST-F7-027 · TASK-F7-08 · DES-D4-15
 // Textos de "¿De dónde salen tus atributos?" en palabras de la persona (pedido de Mauro, 2026-12-17): de dónde sale
 // cada atributo y, debajo, lo que cuenta ahora o qué falta para medirlo. Sin nombres de variables ni fórmulas con
 // símbolos, y sin repetir lo que ya dice la lista de arriba (DES-D4-54).
@@ -21,9 +21,9 @@ export const NOMBRES_BASE: Readonly<Record<string, string>> = {
 const enLista = (xs: readonly string[]) =>
   xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}`;
 
-/** Una vez arriba de los cinco: qué es el número y qué es el rango (antes, la regla técnica de `rangoMostrado`). */
+/** Una vez arriba de los cinco: qué es el número y qué es el rango (la regla de `rangoMostrado`, D153, en palabras). */
 export const TEXTO_NUMERO_Y_RANGO =
-  "El número es tu última medida, de 0 a 100. El rango es el mejor que lograste: si pasan 8 semanas sin medir, se ve atenuado, y la medida siguiente lo vuelve a fijar aunque sea más baja.";
+  "El número es tu última medida, de 0 a 100, y el rango sale de ese número, también cuando baja. Si pasan 8 semanas sin medir, el rango se ve atenuado hasta la medida siguiente.";
 
 /** De dónde sale cada atributo, en el orden de la lista. */
 export const DE_DONDE: Readonly<Record<Atributo, string>> = {

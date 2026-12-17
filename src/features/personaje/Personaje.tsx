@@ -2,7 +2,7 @@
 // REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41 · DES-D4-29
 // REQ-F7-10 · REQ-F4-24 · TST-F4-088 · TASK-F4-14 · TASK-D4-63
 // REQ-F7-14 · TST-F7-035 · TST-F7-037 · TASK-F7-02
-// REQ-F7-10 · TST-F7-039 · TST-F7-040 · TASK-F7-03 · TASK-F7-07 · DES-D4-15
+// REQ-F7-10 · TST-F7-039 · TST-F7-040 · TASK-F7-03 · TASK-F7-08 · DES-D4-15
 // REQ-F7-11 · TST-F7-028 · TST-F7-029 · TASK-F7-01 · TASK-D4-22
 // REQ-F7-07 · TST-F7-041 · TST-F7-042 · TASK-F7-04
 // Pantalla de personaje (DES-D1-06): nivel, XP actual y la que falta, y los 5 atributos con puntaje y rango en texto (no solo
@@ -120,7 +120,7 @@ export function Personaje({
         </ul>
         <details>
           <summary className="desplegable pista ayuda">¿De dónde salen tus atributos?</summary>
-          {/* TASK-F7-07: en palabras, sin nombres de variables; lo que ya dice la lista de arriba no se repite. */}
+          {/* TASK-F7-08: en palabras, sin nombres de variables; lo que ya dice la lista de arriba no se repite. */}
           <p className="origen-atributos-intro">{TEXTO_NUMERO_Y_RANGO}</p>
           <dl className="terminos">
             {p.atributos.map((a) => {

@@ -1,6 +1,6 @@
 // REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41 · TASK-D4-58 · TASK-D4-63 · TASK-D4-79
 // REQ-F4-24 · TST-F4-088 · TST-F7-043 · TASK-F4-14
-// REQ-F7-10 · TST-F7-039 · TST-F7-040 · TST-F7-027 · TASK-F7-03 · TASK-F7-07 · DES-D4-15
+// REQ-F7-10 · TST-F7-039 · TST-F7-040 · TST-F7-027 · TASK-F7-03 · TASK-F7-08 · DES-D4-15
 // REQ-F7-07 · TST-F7-041 · TST-F7-042 · TASK-F7-04
 // REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
 // REQ-F7-11 · REQ-F7-12 · TST-F7-028 · TST-F7-029 · TST-F7-030 · TST-F7-031 · TASK-F7-01 · TASK-D4-22 · TASK-D4-57
@@ -180,7 +180,7 @@ describe("de dónde sale cada número (REQ-F7-10)", () => {
     expect(detalle.open).toBe(false);
     fireEvent.click(pista);
     expect(detalle.open).toBe(true);
-    // TASK-F7-07: los nombres son subtítulos de una lista de términos, en el orden de la lista de arriba.
+    // TASK-F7-08: los nombres son subtítulos de una lista de términos, en el orden de la lista de arriba.
     const terminos = detalle.querySelector("dl.terminos") as HTMLElement;
     const nombres = Array.from(terminos.querySelectorAll("dt.termino")).map((d) => d.textContent);
     expect(nombres).toEqual(p.atributos.map((a) => a.nombre));
