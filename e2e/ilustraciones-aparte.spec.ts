@@ -1,4 +1,4 @@
-// REQ-F2-14 · REQ-F2-18 · TST-F2-035 · TST-F2-036 · TST-F2-037 · TST-F2-052 · TST-F2-053 · TST-F2-055 · TST-F2-057 · TST-F2-058 · TST-F2-059 · TST-F2-060 · TST-F2-061 · TST-F2-062 · TASK-D4-27 · TASK-D4-59 · TASK-D4-65 · TASK-D4-66 · DES-D4-27 · DES-D4-42 · TASK-D1-08
+// REQ-F2-14 · REQ-F2-18 · TST-F2-035 · TST-F2-036 · TST-F2-037 · TST-F2-052 · TST-F2-053 · TST-F2-055 · TST-F2-057 · TST-F2-058 · TST-F2-059 · TST-F2-060 · TST-F2-061 · TST-F2-062 · TASK-D4-27 · TASK-D4-59 · TASK-D4-65 · TASK-D4-66 · TASK-D4-80 · DES-D4-27 · DES-D4-42 · TASK-D1-08
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { RUTAS_APARTE } from "../src/catalogo/ilustracionesAparte";
 import { llegarAlPlan } from "./datos-generados";
@@ -57,7 +57,7 @@ test("TST-F2-036 y TST-F2-053 sin descargar la ficha muestra el dibujo incluido 
   page,
   context,
 }) => {
-  // Recorre toda la lista de tarjetas y baja 153 imágenes: con el movimiento de cada tarjeta pasaba cerca de los 30 s.
+  // Recorre toda la lista de tarjetas y baja 185 imágenes: con el movimiento de cada tarjeta pasaba cerca de los 30 s.
   test.setTimeout(90_000);
   await llegarAlPlan(page);
   await instalarYControlar(page);
@@ -86,7 +86,7 @@ test("TST-F2-036 y TST-F2-053 sin descargar la ficha muestra el dibujo incluido 
   // TST-F2-035: la persona la pide en la Biblioteca.
   await irA(page, "/biblioteca");
   const recuadro = page.getByRole("region", { name: "Ilustraciones para descargar" });
-  await expect(recuadro).toContainText("Hay 153 ilustraciones más para descargar (3,1 MB).");
+  await expect(recuadro).toContainText("Hay 185 ilustraciones más para descargar (3,9 MB).");
   await expect(recuadro).toContainText(AVISO);
   expect(deLaDescarga()).toEqual([]);
 
@@ -105,7 +105,7 @@ test("TST-F2-036 y TST-F2-053 sin descargar la ficha muestra el dibujo incluido 
   await expect(page.getByText("Ilustraciones descargadas.")).toBeVisible();
   // Solo los archivos de la lista, del mismo origen, sin parámetros ni cuerpo.
   expect(deLaDescarga().sort()).toEqual([...RUTAS_APARTE].sort());
-  expect(RUTAS_APARTE).toHaveLength(153);
+  expect(RUTAS_APARTE).toHaveLength(185);
 
   // TST-F2-058: con la descarga hecha, las tarjetas a la vista pasan solas a la imagen nueva, entera y del mismo tamaño.
   const sentadilla = await imagenDeTarjeta(page, TRASERA);

@@ -1,4 +1,4 @@
-// REQ-F2-14 · REQ-F2-18 · TST-F2-035 · TST-F2-036 · TST-F2-037 · TST-F2-052 · TST-F2-054 · TST-F2-058 · TST-F2-059 · TASK-D4-27 · TASK-D4-59 · TASK-D4-65 · DES-D4-27 · DES-D4-42
+// REQ-F2-14 · REQ-F2-18 · TST-F2-035 · TST-F2-036 · TST-F2-037 · TST-F2-052 · TST-F2-054 · TST-F2-058 · TST-F2-059 · TASK-D4-27 · TASK-D4-59 · TASK-D4-65 · TASK-D4-80 · DES-D4-27 · DES-D4-42
 // Las ilustraciones nuevas que se descargan aparte (D135) viven en una caché propia del navegador. Se bajan solo cuando la persona
 // lo pide, todas juntas (la operación entra completa o no entra), y la ficha y las tarjetas las leen de esa caché, nunca de la red.
 // No se guarda ninguna marca: "descargadas" es que todas las direcciones del catálogo estén en la caché.
@@ -118,7 +118,7 @@ export function pesoLegible(kb: number): string {
   return kb < 1000 ? `${kb} KB` : `${(kb / 1024).toFixed(1).replace(".", ",")} MB`;
 }
 
-// ¿Está hecha la descarga? Se mira una sola vez para todas las tarjetas de la Biblioteca (sin abrir los 153 archivos) y se
+// ¿Está hecha la descarga? Se mira una sola vez para todas las tarjetas de la Biblioteca (sin abrir los 185 archivos) y se
 // vuelve a mirar cuando la Biblioteca se abre de nuevo. No se guarda ninguna marca: sale de `rutasFaltantes`.
 let hayDescarga: boolean | undefined;
 let comprobacion: Promise<boolean> | undefined;

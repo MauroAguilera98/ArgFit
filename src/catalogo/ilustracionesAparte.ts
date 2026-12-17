@@ -1,10 +1,10 @@
-// REQ-F2-14 · REQ-F2-18 · TST-F2-035 · TST-F2-036 · TST-F2-055 · TASK-D4-27 · TASK-D4-59 · DES-D4-27 · DES-D4-42
+// REQ-F2-14 · REQ-F2-18 · TST-F2-035 · TST-F2-036 · TST-F2-055 · TASK-D4-27 · TASK-D4-59 · TASK-D4-80 · DES-D4-27 · DES-D4-42
 // Ilustraciones nuevas que se descargan aparte (D135): una imagen por ejercicio, con el inicio a la izquierda y el final a la
 // derecha, en `public/ilustraciones/EJ-NNN.webp`. No vienen con la app ni cuentan para PAR-72 (los 14 ejercicios que no tenían
 // otra ilustración van incluidos, en `ilustracionesNuevas.ts`). La persona los baja con "Descargar ilustraciones" (DES-D4-27).
 // Este catálogo solo lleva la lista: no trae ninguna imagen. [SUPUESTO D135: las revisaron Claude y Mauro; entran en PAR-45.]
 
-/** Los ejercicios cuya ilustración nueva se descarga aparte (153). */
+/** Los ejercicios cuya ilustración nueva se descarga aparte (185). */
 export const IDS_APARTE: readonly string[] = [
   "EJ-001",
   "EJ-002",
@@ -159,6 +159,38 @@ export const IDS_APARTE: readonly string[] = [
   "EJ-165",
   "EJ-166",
   "EJ-167",
+  "EJ-224",
+  "EJ-225",
+  "EJ-226",
+  "EJ-227",
+  "EJ-228",
+  "EJ-229",
+  "EJ-230",
+  "EJ-231",
+  "EJ-232",
+  "EJ-233",
+  "EJ-234",
+  "EJ-235",
+  "EJ-236",
+  "EJ-237",
+  "EJ-238",
+  "EJ-239",
+  "EJ-240",
+  "EJ-241",
+  "EJ-242",
+  "EJ-243",
+  "EJ-244",
+  "EJ-245",
+  "EJ-246",
+  "EJ-247",
+  "EJ-248",
+  "EJ-249",
+  "EJ-250",
+  "EJ-251",
+  "EJ-252",
+  "EJ-253",
+  "EJ-254",
+  "EJ-255",
 ];
 
 /**
@@ -222,38 +254,6 @@ export const SIN_NUEVA_TODAVIA: readonly string[] = [
   "EJ-221",
   "EJ-222",
   "EJ-223",
-  "EJ-224",
-  "EJ-225",
-  "EJ-226",
-  "EJ-227",
-  "EJ-228",
-  "EJ-229",
-  "EJ-230",
-  "EJ-231",
-  "EJ-232",
-  "EJ-233",
-  "EJ-234",
-  "EJ-235",
-  "EJ-236",
-  "EJ-237",
-  "EJ-238",
-  "EJ-239",
-  "EJ-240",
-  "EJ-241",
-  "EJ-242",
-  "EJ-243",
-  "EJ-244",
-  "EJ-245",
-  "EJ-246",
-  "EJ-247",
-  "EJ-248",
-  "EJ-249",
-  "EJ-250",
-  "EJ-251",
-  "EJ-252",
-  "EJ-253",
-  "EJ-254",
-  "EJ-255",
 ];
 
 const EN_APARTE: ReadonlySet<string> = new Set(IDS_APARTE);
@@ -261,7 +261,7 @@ const EN_APARTE: ReadonlySet<string> = new Set(IDS_APARTE);
 export const esAparte = (id: string): boolean => EN_APARTE.has(id);
 
 /** Peso de todos los archivos, sin comprimir, en KB: lo dice el recuadro de descarga. Un test lo compara con los archivos. */
-export const PESO_APARTE_KB = 3196;
+export const PESO_APARTE_KB = 3961;
 
 /** Dirección de cada archivo en el mismo origen que la app, sin parámetros (DES-D1-05). */
 export const rutaAparte = (id: string) => `/ilustraciones/${id}.webp`;
