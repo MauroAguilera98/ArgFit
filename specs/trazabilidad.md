@@ -181,7 +181,7 @@ Totales: 216 REQ · 151 DES · 986 TST (939 con test en el código) · 280 TASK.
 | REQ-F6-14 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03, DES-D4-53 | TST-F6-038, TST-F6-039, TST-F6-047, TST-F6-048, TST-F6-049, TST-F6-050, TST-F6-117, TST-F6-074, TST-F6-075, TST-F6-076 | TASK-D3-04, TASK-D3-15, TASK-D3-18 |
 | REQ-F6-15 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D1-02, DES-D3-03 | TST-F6-040, TST-F6-041, TST-F6-108 | TASK-D3-03, TASK-D3-16, TASK-D3-17, TASK-D3-18, TASK-D3-23, TASK-D3-24 |
 | REQ-F6-16 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D2-07, DES-D3-03 | TST-F6-042, TST-F6-043 | TASK-D3-04 |
-| REQ-F6-17 | specs/requisitos/F6-progresion-seguridad.md | Should | DES-D3-09, DES-D4-44, DES-D4-48 | TST-F6-061, TST-F6-062, TST-F6-063, TST-F6-064, TST-F6-065, TST-F6-066, TST-F6-067, TST-F6-165, TST-F6-166, TST-F6-167, TST-F6-168, TST-F6-169, TST-F6-170, TST-F6-171 | TASK-D3-13, TASK-D3-14, TASK-D3-24, TASK-D4-62, TASK-D4-71 |
+| REQ-F6-17 | specs/requisitos/F6-progresion-seguridad.md | Should | DES-D3-09, DES-D4-44, DES-D4-48, DES-D4-54 | TST-F6-061, TST-F6-062, TST-F6-063, TST-F6-064, TST-F6-065, TST-F6-066, TST-F6-067, TST-F6-165, TST-F6-166, TST-F6-167, TST-F6-168, TST-F6-169, TST-F6-170, TST-F6-171 | TASK-D3-13, TASK-D3-14, TASK-D3-24, TASK-D4-62, TASK-D4-71, TASK-D4-79 |
 | REQ-F7-01 | specs/requisitos/F7-personaje.md | Must | DES-D3-01 | TST-F7-001, TST-F7-002, TST-F7-003 | TASK-D3-01 |
 | REQ-F7-02 | specs/requisitos/F7-personaje.md | Must | DES-D3-01 | TST-F7-004, TST-F7-005 | TASK-D3-01 |
 | REQ-F7-03 | specs/requisitos/F7-personaje.md | Must | DES-D3-01 | TST-F7-006, TST-F7-007, TST-F7-008, TST-F7-009 | TASK-D3-01 |
@@ -1040,8 +1040,8 @@ Totales: 216 REQ · 151 DES · 986 TST (939 con test en el código) · 280 TASK.
 | TST-F6-063 | REQ-F6-17 | negativo | TASK-D3-13, TASK-D4-62 | src/app/rutasDescarga.test.tsx, src/app/rutasSesion.test.tsx, src/data/exportar-importar.test.ts, src/data/progreso.test.ts, src/domain/descarga.test.ts, src/features/plan/descarga.test.tsx |
 | TST-F6-064 | REQ-F6-17 | feliz | TASK-D3-14 | src/domain/descarga.test.ts |
 | TST-F6-065 | REQ-F6-17 | negativo | TASK-D3-14 | src/app/rutasDescarga.test.tsx, src/features/plan/descarga.test.tsx |
-| TST-F6-066 | REQ-F6-17 | feliz | TASK-D4-71 | src/app/rutasDescarga.test.tsx, src/features/plan/descarga.test.tsx, src/features/plan/plan.test.tsx, e2e/descarga.spec.ts |
-| TST-F6-067 | REQ-F6-17 | negativo | TASK-D4-71 | src/app/rutasDescarga.test.tsx, src/features/plan/descarga.test.tsx, e2e/descarga.spec.ts |
+| TST-F6-066 | REQ-F6-17 | feliz | TASK-D4-71, TASK-D4-79 | src/app/rutasDescarga.test.tsx, src/features/plan/descarga.test.tsx, src/features/plan/plan.test.tsx, e2e/descarga.spec.ts |
+| TST-F6-067 | REQ-F6-17 | negativo | TASK-D4-71, TASK-D4-79 | src/app/rutasDescarga.test.tsx, src/features/plan/descarga.test.tsx, e2e/descarga.spec.ts |
 | TST-F6-165 | REQ-F6-17 | feliz | TASK-D3-24 | src/domain/progresion/descargaMantieneSubida.test.ts |
 | TST-F6-166 | REQ-F6-17 | feliz | TASK-D3-24 | src/domain/progresion/descargaMantieneSubida.test.ts |
 | TST-F6-167 | REQ-F6-17 | negativo | TASK-D3-24 | src/domain/progresion/descargaMantieneSubida.test.ts |
