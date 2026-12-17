@@ -37,19 +37,36 @@ describe("TASK-F7-07 textos de '¿De dónde salen tus atributos?'", () => {
   });
 
   it("TST-F7-039 Fuerza dice cuántos de los ejercicios base cuentan, en singular y en plural", () => {
-    expect(ahoraDe(vista("fuerza", 67, [["pesoCorporal", "67"], ["ejercicios", "5"]]))).toBe(
-      "Ahora cuentan 5 de esos 8 ejercicios.",
-    );
+    expect(
+      ahoraDe(
+        vista("fuerza", 67, [
+          ["pesoCorporal", "67"],
+          ["ejercicios", "5"],
+        ]),
+      ),
+    ).toBe("Ahora cuentan 5 de esos 8 ejercicios.");
     expect(ahoraDe(vista("fuerza", 40, [["ejercicios", "1"]]))).toBe("Ahora cuenta 1 de esos 8 ejercicios.");
     // Una medida vieja sin la cuenta no muestra nada inventado.
     expect(ahoraDe(vista("fuerza", 55, [["sentadilla", "54"]]))).toBeNull();
   });
 
   it("TST-F7-039 Disciplina dice las sesiones hechas de las planificadas", () => {
-    expect(ahoraDe(vista("disciplina", 83, [["hechas", "10"], ["planificadas", "12"]]))).toBe(
-      "Llevás 10 de 12 sesiones.",
-    );
-    expect(ahoraDe(vista("disciplina", 100, [["hechas", "1"], ["planificadas", "1"]]))).toBe("Llevás 1 de 1 sesión.");
+    expect(
+      ahoraDe(
+        vista("disciplina", 83, [
+          ["hechas", "10"],
+          ["planificadas", "12"],
+        ]),
+      ),
+    ).toBe("Llevás 10 de 12 sesiones.");
+    expect(
+      ahoraDe(
+        vista("disciplina", 100, [
+          ["hechas", "1"],
+          ["planificadas", "1"],
+        ]),
+      ),
+    ).toBe("Llevás 1 de 1 sesión.");
     expect(ahoraDe(vista("disciplina", 50, [["hechas", "1"]]))).toBeNull();
   });
 
