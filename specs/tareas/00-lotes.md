@@ -186,7 +186,7 @@ Changelog: 0.183.0 (2026-12-17) lote 178: el recorrido de bienvenida pasa por Mi
 | 175 | Dolor repetido por zona también en la sesión en curso: los ejercicios que faltan y cargan esa zona cambian por una alternativa o salen de la sesión, con un aviso (D145, decisión de Mauro: "También hoy") | **TASK-D3-22** | 1 de 1 | lote 174 | #319 |
 | 176 | Dolor leve en los ejercicios por segundos: el tope sube 5 s con dolor de hasta 3, sin punzante, en cada serie de ese ejercicio en la sesión (D142, decisión de Mauro: "Hasta 3") | **TASK-D3-23** | 1 de 1 | lote 158 | #332 |
 | 177 | La descarga no hace perder la subida ganada: la primera sesión normal después de la descarga recibe la subida que decidió la última normal, salvo dolor u otro freno en la descarga o una bajada (D149, decisión de Mauro: "Mantener la subida") | **TASK-D3-24** | 1 de 1 | lote 176 | #339 |
-| 178 | Recorrido de bienvenida que también explica cómo crear una rutina (abre Mis rutinas) y muestra el libro de la Biblioteca, con el avance en barras animadas y la burbuja rediseñada (pedido de Mauro) | TASK-F1-19 | 0 de 1 | lote 168 | — |
+| 178 | Recorrido de bienvenida que también explica cómo crear una rutina (abre Mis rutinas) y muestra el libro de la Biblioteca, con el avance en barras animadas y la burbuja rediseñada (pedido de Mauro) | TASK-F1-19 | 0 de 1 | lote 168 | #353 |
 
 Notas de la tabla (auditoría A18, TASK-D1-09):
 - **PR en main:** el PR que llevó el lote a `main`, sacado de la historia de git y de los títulos de los PR. Un lote sin PR no está hecho.
