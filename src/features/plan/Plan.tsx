@@ -599,15 +599,12 @@ function Hoy({ datos }: Pick<Props, "datos">) {
           {estadoHoy === "en curso" ? "Retomar la sesión de hoy" : "Empezar sesión"}
         </Link>
       )}
-      {estadoHoy === "terminada" ? (
-        // Terminada: la rutina queda plegada bajo una flecha hacia abajo y se abre con un toque (REQ-F4-16).
-        <details className="sesion-terminada">
-          <summary className="desplegable sin-subrayado">Ver la sesión</summary>
-          {detalle}
-        </details>
-      ) : (
-        detalle
-      )}
+      {/* REQ-F4-16: la rutina de hoy queda plegada bajo una flecha hacia abajo en todos los estados y se abre con un toque
+          (pedido de Mauro, 2026-12-17: "los ejercicios que haces en la sesión debían ser un desplegable"). */}
+      <details className="sesion-rutina">
+        <summary className="desplegable sin-subrayado">Ver la sesión</summary>
+        {detalle}
+      </details>
     </section>
   );
 }

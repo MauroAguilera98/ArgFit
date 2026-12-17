@@ -4,7 +4,7 @@
 // REQ-F5-01 · TST-F5-106 · TST-F5-108 · TST-F5-110 · TASK-F5-23
 // REQ-F4-36 · REQ-F4-05 · TST-F4-010 · TST-F4-011 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-140 · TASK-F4-30 · TASK-D4-75 · DES-D4-51
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20 · REQ-F7-06 · TASK-F7-05
-// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TST-F1-071 · TASK-D4-47 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TASK-F5-17 · DES-F5-07 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21 · REQ-F4-04 · REQ-F5-25 · TST-F4-008 · TST-F4-009 · TST-F4-132 · TST-F4-134 · TST-F5-080 · TASK-F4-29 · REQ-F3-04 · TST-F3-033 · TASK-F3-07
+// REQ-F6-04 · REQ-F6-05 · REQ-F6-08 · REQ-F5-09 · REQ-F5-10 · TST-F6-004 · TST-F6-010 · TST-F6-029 · TST-F5-018 · TST-F5-021 · TST-F5-001 · TST-F6-030 · REQ-F5-07 · REQ-F5-04 · TST-F5-007 · TST-F5-008 · TST-F5-014 · TST-F5-015 · REQ-F5-16 · TST-F5-044 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F5-01 · TASK-F5-02 · TASK-F5-04 · TASK-F5-06 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · REQ-F5-23 · TST-F5-061 · TST-F5-062 · TASK-F5-13 · REQ-F6-17 · TST-F6-061 · TST-F6-062 · TST-F6-063 · TASK-D3-13 · TST-F1-071 · TASK-D4-47 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TST-F5-077 · TST-F5-139 · TASK-F5-17 · DES-F5-07 · TST-F5-078 · TST-F5-079 · TASK-F5-18 · REQ-F5-21 · REQ-F4-04 · REQ-F5-25 · TST-F4-008 · TST-F4-009 · TST-F4-132 · TST-F4-134 · TST-F5-080 · TASK-F4-29 · REQ-F3-04 · TST-F3-033 · TASK-F3-07
 // @vitest-environment jsdom
 // La conexión de la sesión con los datos (glue): historial leído por índice, cargas sugeridas con el dolor de zonas no
 // declaradas (D38), alternativa por dolor y los servicios reales de la pantalla al terminar.
@@ -1467,6 +1467,27 @@ describe("entrar directo a la sesión desde el plan (REQ-F5-26, DES-F5-07)", () 
     expect(await screen.findByRole("button", { name: "Empezar" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Sesión de hoy/ })).toBeInTheDocument();
     expect(await db.sesiones.count()).toBe(0);
+  });
+
+  it("TST-F5-139 en la previa los ejercicios arrancan plegados bajo 'Ver la sesión' y cada uno lleva 'series × repeticiones' a la derecha", async () => {
+    await conRutinaDeHoy();
+    sinPermiso();
+    render(<SesionRuta base={base} estado={estado()} />);
+    expect(await screen.findByRole("button", { name: "Empezar" })).toBeInTheDocument();
+    const resumen = screen.getByText("Ver la sesión");
+    expect(resumen).toHaveClass("desplegable");
+    const detalle = resumen.closest("details");
+    expect(detalle).not.toBeNull();
+    expect(detalle).not.toHaveAttribute("open");
+    const filas = detalle?.querySelectorAll(".fila-ejercicio") ?? [];
+    expect(filas.length).toBeGreaterThan(0);
+    // La ficha es el último elemento de la fila: el estilo de `.fila-ejercicio` la deja a la derecha, como en el plan.
+    for (const fila of filas) {
+      expect(fila.lastElementChild).toHaveClass("fila-ejercicio-ficha");
+      expect(fila.lastElementChild?.textContent).toMatch(/\d+ × \d+ a \d+/);
+    }
+    fireEvent.click(resumen);
+    expect(detalle).toHaveAttribute("open");
   });
 
   it("TST-F5-076 un permiso vencido (el toque fue hace 11 s) se ignora: previa y ninguna sesión", async () => {
