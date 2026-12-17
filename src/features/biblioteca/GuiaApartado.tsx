@@ -1,9 +1,10 @@
-// REQ-F2-21 · TST-F2-080 · TST-F2-081 · TST-F2-082 · TST-F2-084 · TST-F2-085 · TASK-F2-23 · TASK-F2-25 · DES-F2-10
-// Un apartado de la guía para empezar (DES-F2-10): sus secciones con párrafos, listas, términos, ejemplos que abren la ficha
-// del ejercicio y enlaces a otras pantallas. Todo a la vista, sin plegables: los avisos de dolor no se esconden (AF-03).
+// REQ-F2-21 · TST-F2-080 · TST-F2-081 · TST-F2-082 · TST-F2-084 · TST-F2-085 · TASK-F2-23 · TASK-F2-25 · TASK-F2-29 · DES-F2-10
+// Un apartado de la guía para empezar (DES-F2-10): sus secciones con párrafos, listas, términos (en Patrones, con ejemplos
+// que abren la ficha del ejercicio) y enlaces a otras pantallas. Todo a la vista, sin plegables: los avisos de dolor no se esconden (AF-03).
 // Los rangos salen de las mismas tablas que usa la app (PUNTOS_RANGO y los cortes de Fuerza), así no quedan viejos.
 // Cada sección va en su tarjeta; la de aviso, en la caja de "Cuándo parar" de la ficha. Los enlaces seguidos van juntos en
-// una fila de botones y, al pie, "Siguiente" abre el apartado que sigue en el índice (TASK-F2-25).
+// una fila de botones y, al pie, "Siguiente" abre el apartado que sigue en el índice (TASK-F2-25). Los términos y las listas
+// tienen la misma estética en todos los apartados: cada uno en su renglón, con la barra amarilla, pedido de Mauro (TASK-F2-29).
 import type { ReactNode } from "react";
 import { Link, useParams } from "wouter";
 import { ejercicioPorId } from "../../catalogo/biblioteca";
@@ -66,6 +67,26 @@ function TablaRangos() {
   );
 }
 
+/** Los ejemplos de un patrón, debajo de su explicación: botones que abren la ficha. La lista se nombra para el lector de
+ * pantalla ("Ejemplos de piernas"); a la vista no lleva rótulo, porque los botones ya muestran qué son (TASK-F2-29). */
+function Ejemplos({ patron, ids }: { patron: string; ids: readonly string[] }) {
+  return (
+    <ul className="guia-ejemplos" aria-label={`Ejemplos de ${patron}`}>
+      {ids.map((id) => {
+        const e = ejercicioPorId(id);
+        if (e === undefined) return null;
+        return (
+          <li key={id}>
+            <Link href={`/biblioteca/${id}`} className="boton-enlace">
+              {e.nombre}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function Bloque({ bloque }: { bloque: BloqueGuia }) {
   switch (bloque.tipo) {
     case "parrafo":
@@ -84,31 +105,13 @@ function Bloque({ bloque }: { bloque: BloqueGuia }) {
           {bloque.items.map((t) => (
             <div key={t.termino}>
               <dt className="guia-termino">{t.termino}</dt>
-              <dd className="guia-termino-texto">{t.texto}</dd>
+              <dd className="guia-termino-texto">
+                {t.texto}
+                {t.ejemplos !== undefined && <Ejemplos patron={t.ejemplos.patron} ids={t.ejemplos.ids} />}
+              </dd>
             </div>
           ))}
         </dl>
-      );
-    case "ejemplos":
-      return (
-        <>
-          <p className="texto-suave guia-ejemplos-titulo" aria-hidden="true">
-            Ejemplos
-          </p>
-          <ul className="guia-ejemplos" aria-label={`Ejemplos de ${bloque.patron}`}>
-            {bloque.ids.map((id) => {
-              const e = ejercicioPorId(id);
-              if (e === undefined) return null;
-              return (
-                <li key={id}>
-                  <Link href={`/biblioteca/${id}`} className="boton-enlace">
-                    {e.nombre}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </>
       );
     case "enlace":
       // Los enlaces van en su fila (`Enlaces`): este caso no se dibuja suelto.

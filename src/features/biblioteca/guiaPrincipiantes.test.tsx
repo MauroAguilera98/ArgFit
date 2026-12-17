@@ -1,4 +1,4 @@
-// REQ-F2-21 · TST-F2-080 · TST-F2-081 · TST-F2-082 · TST-F2-083 · TST-F2-084 · TST-F2-085 · TST-F2-087 · TASK-F2-23 · TASK-F2-24 · TASK-F2-25 · TASK-D3-23 · DES-F2-10
+// REQ-F2-21 · TST-F2-080 · TST-F2-081 · TST-F2-082 · TST-F2-083 · TST-F2-084 · TST-F2-085 · TST-F2-087 · TASK-F2-23 · TASK-F2-24 · TASK-F2-25 · TASK-F2-29 · TASK-D3-23 · DES-F2-10
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -138,13 +138,17 @@ describe("guía para empezar (REQ-F2-21, DES-F2-10)", () => {
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
   });
 
-  it("TST-F2-082 cada patrón de fuerza tiene su sección con ejemplos que abren la ficha del ejercicio", () => {
+  it("TST-F2-082 cada patrón de fuerza tiene su término con ejemplos que abren la ficha del ejercicio", () => {
     expect(controlarGuia(BIBLIOTECA)).toEqual([]);
     abrir("patrones");
     const patrones = [...new Set(BIBLIOTECA.filter((e) => e.tipo === "fuerza").map((e) => e.patron))];
     expect(patrones.length).toBeGreaterThan(0);
     for (const p of patrones) {
       const lista = screen.getByRole("list", { name: `Ejemplos de ${p}` });
+      // Los ejemplos van debajo de la explicación del patrón, que es un término con su subtítulo (TASK-F2-29).
+      const termino = lista.closest("dd")?.previousElementSibling;
+      expect(termino?.matches("dt.guia-termino")).toBe(true);
+      expect(termino?.textContent?.toLowerCase()).toBe(p);
       const enlaces = within(lista).getAllByRole("link");
       expect(enlaces.length).toBeGreaterThan(0);
       for (const enlace of enlaces) {
@@ -156,7 +160,7 @@ describe("guía para empezar (REQ-F2-21, DES-F2-10)", () => {
     }
   });
 
-  it("TST-F2-083 un ejemplo que no existe, de otro patrón, o un patrón sin sección, hacen fallar el control", () => {
+  it("TST-F2-083 un ejemplo que no existe, de otro patrón, o un patrón que no está, hacen fallar el control", () => {
     const malo: ApartadoGuia = {
       id: "patrones",
       titulo: "Patrones",
@@ -165,8 +169,13 @@ describe("guía para empezar (REQ-F2-21, DES-F2-10)", () => {
       secciones: [
         {
           bloques: [
-            { tipo: "ejemplos", patron: "piernas", ids: ["EJ-999", "EJ-040"] },
-            { tipo: "ejemplos", patron: "empuje", ids: ["EJ-028"] },
+            {
+              tipo: "terminos",
+              items: [
+                { termino: "Piernas", texto: "x", ejemplos: { patron: "piernas", ids: ["EJ-999", "EJ-040"] } },
+                { termino: "Empuje", texto: "x", ejemplos: { patron: "empuje", ids: ["EJ-028"] } },
+              ],
+            },
           ],
         },
       ],
@@ -174,7 +183,7 @@ describe("guía para empezar (REQ-F2-21, DES-F2-10)", () => {
     const problemas = controlarGuia(BIBLIOTECA, [malo]).join("\n");
     expect(problemas).toMatch(/EJ-999 no existe/);
     expect(problemas).toMatch(/EJ-040 es de "tirón", no de "piernas"/);
-    expect(problemas).toMatch(/el patrón "bisagra de cadera" no tiene sección/);
+    expect(problemas).toMatch(/el patrón "bisagra de cadera" no está en la guía/);
     expect(problemas).not.toMatch(/EJ-028/);
     expect(controlarGuia(BIBLIOTECA, [malo, malo]).join("\n")).toMatch(/el apartado patrones está repetido/);
   });
