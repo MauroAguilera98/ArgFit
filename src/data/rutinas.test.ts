@@ -299,7 +299,8 @@ describe("validaciones de los días y los movimientos (REQ-F4-10)", () => {
     await expect(guardarDiasSemana(db, gen, "p1", [1, 8])).rejects.toThrow(/ARGFIT-F4-RUTINA/);
     await expect(guardarDiasSemana(db, gen, "p1", [2, 2])).rejects.toThrow(/ARGFIT-F4-RUTINA/);
     await expect(guardarDiasSemana(db, gen, "p1", [2])).rejects.toThrow(/ARGFIT-F4-RUTINA/);
-    await expect(guardarDiasSemana(db, gen, "p1", [5, 2])).rejects.toThrow(/ARGFIT-F4-RUTINA/);
+    await guardarDiasSemana(db, gen, "p1", [5, 2]);
+    expect((await db.plan.get("p1"))?.diasSemana).toEqual([5, 2]);
     await guardarDiasSemana(db, gen, "p1", [2, 5]);
     expect((await db.plan.get("p1"))?.diasSemana).toEqual([2, 5]);
   });

@@ -1,7 +1,7 @@
 // REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · TASK-F4-07 · REQ-F4-12 · REQ-F4-18 · TST-F4-047 · TASK-D4-15 · TST-F4-023 · TST-F4-024 · TST-F4-025 · TST-F4-026 · TST-F4-035 · TST-F4-030 · TASK-F4-02 · TST-F4-072 · TST-F4-073 · TASK-F4-12
 // Días de la semana (DES-F4-03): los propuestos por defecto, qué sesión cae cada día, mover una sesión dentro de la misma
 // semana y qué día es "hoy". Funciones puras: la hora entra como argumento. [SUPUESTO] los días de `Plan.diasSemana` son
-// 1 = lunes … 7 = domingo (el fixture de la migración usa 1 a 7).
+// 1 = lunes … 7 = domingo (el fixture de la migración usa 1 a 7), uno por sesión y en el orden de las sesiones (D152).
 import { inicioDeDia } from "./semana";
 import { diaLogico, diasEntre, semanaDe, sumarDias } from "./tiempo";
 import type { DiaLogico, Instante, Plan } from "./tipos";
@@ -56,13 +56,15 @@ export function validarDiasSemana(dias: readonly number[]): ResultadoDias {
   return { ok: true };
 }
 
-export const MENSAJE_ORDEN_SESIONES = "Cada sesión va después de la anterior: elegí días en orden y sin repetir.";
+export const MENSAJE_DIA_REPETIDO = "Cada sesión va en un día distinto.";
 
-/** Un día por sesión (REQ-F4-10, D61): de 1 a 6, del 1 al 7, en orden estricto (cada sesión después de la anterior). */
+/**
+ * Un día por sesión (REQ-F4-10, D61, D152): de 1 a 6, del 1 al 7, sin repetir y en cualquier orden. La posición es la
+ * sesión: `[7, 4, 2]` pone la 1 el domingo, la 2 el jueves y la 3 el martes.
+ */
 export function validarDiasPorSesion(dias: readonly number[]): ResultadoDias {
-  const enOrden = dias.every((d, i) => i === 0 || d > (dias[i - 1] ?? 0));
-  if (!enOrden && dias.every((d) => Number.isInteger(d) && d >= 1 && d <= 7))
-    return { ok: false, motivo: MENSAJE_ORDEN_SESIONES };
+  const validos = dias.every((d) => Number.isInteger(d) && d >= 1 && d <= 7);
+  if (validos && new Set(dias).size !== dias.length) return { ok: false, motivo: MENSAJE_DIA_REPETIDO };
   return validarDiasSemana(dias);
 }
 
@@ -77,11 +79,12 @@ const mismaSemana = (a: DiaLogico, b: DiaLogico) => semanaDe(inicioDeDia(a)) ===
 
 export type SesionDelDia = { diaLogico: DiaLogico; indice: number };
 
-/** Qué sesión (1.ª, 2.ª…, desde 0) cae en cada día lógico de la semana que abre el lunes `semana`, con los movimientos. */
+/**
+ * Qué sesión (1.ª, 2.ª…, desde 0) cae en cada día lógico de la semana que abre el lunes `semana`, con los movimientos.
+ * `diasSemana[i]` es el día de la sesión `i` (D152): no tienen que ir en orden. Sale ordenado por día.
+ */
 export function sesionesDeSemana(semana: DiaLogico, plan: PlanDias): SesionDelDia[] {
-  const base = [...plan.diasSemana]
-    .sort((a, b) => a - b)
-    .map((d, indice) => ({ dia: sumarDias(semana, d - 1), indice }));
+  const base = plan.diasSemana.map((d, indice) => ({ dia: sumarDias(semana, d - 1), indice }));
   return base
     .map(({ dia, indice }) => {
       const mov = [...plan.movimientos].reverse().find((m) => m.de === dia && mismaSemana(m.a, semana));
