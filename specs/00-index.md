@@ -1,5 +1,5 @@
 ---
-version: 0.1.273
+version: 0.1.274
 ---
 
 # Mapa de specs
@@ -31,15 +31,15 @@ version: 0.1.273
 | `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.29.0 | aprobado |
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.3.0 | aprobado |
-| `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.80.0 | aprobado |
-| `specs/tareas/00-lotes.md` | 4 Tareas | 0.191.0 | aprobado |
+| `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.81.0 | aprobado |
+| `specs/tareas/00-lotes.md` | 4 Tareas | 0.192.0 | aprobado |
 | `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.37.1 | aprobado |
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.14.0 | aprobado |
 | `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.26.0 | aprobado |
 | `specs/tareas/F3-evaluacion-tareas.md` | 4 Tareas | 0.8.0 | aprobado |
 | `specs/tareas/F4-plan-tareas.md` | 4 Tareas | 0.27.0 | aprobado |
 | `specs/tareas/F5-registro-tareas.md` | 4 Tareas | 0.21.2 | aprobado |
-| `specs/tareas/F7-personaje-tareas.md` | 4 Tareas | 0.6.0 | aprobado |
+| `specs/tareas/F7-personaje-tareas.md` | 4 Tareas | 0.7.0 | aprobado |
 | `specs/tareas/F8-misiones-tareas.md` | 4 Tareas | 0.3.1 | aprobado |
 | `specs/tareas/F10-evolucion-tareas.md` | 4 Tareas | 0.21.1 | aprobado |
 | `specs/tareas/F11-logros-tareas.md` | 4 Tareas | 0.1.1 | aprobado |
