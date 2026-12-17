@@ -1,4 +1,4 @@
-// REQ-F4-37 · TST-F4-149 · TST-F4-150 · REQ-F4-23 · TST-F4-151 · TST-F4-152 · DES-F4-07 · TASK-D4-78
+// REQ-F4-37 · TST-F4-149 · TST-F4-150 · REQ-F4-23 · TST-F4-151 · TST-F4-152 · DES-F4-07 · TASK-D4-78 · TASK-F4-34
 // Hallazgo A14 de la auditoría de pantallas: el borrador de la rutina a medio armar y los errores del creador junto a
 // su campo, sin ventanas del sistema.
 // @vitest-environment jsdom
@@ -15,6 +15,7 @@ import { diasPropuestos } from "../domain/dias";
 import type { DiaRutina } from "../domain/rutinaPropia";
 import type { EjercicioDeRutina } from "../domain/tipos";
 import { CLAVE_BORRADOR } from "../features/plan/borradorRutina";
+import { irAPregunta, PREGUNTA_EMPEZAR, PREGUNTA_REFUERZO } from "../features/plan/creador/irAPregunta";
 import { RutinaPropia } from "../features/plan/RutinaPropia";
 import { RutinaPropiaRuta } from "./rutasPlan";
 
@@ -75,17 +76,25 @@ const anadirAlDia = (n: number, nombre: string) => {
   fireEvent.click(within(panel).getByRole("button", { name: "Listo" }));
 };
 const AVISO = "Seguís con la rutina que estabas armando.";
-const marcado = (texto: string) =>
-  screen
-    .getByRole("group", { name: "¿Querés sumar un refuerzo de postura?" })
-    .querySelector(`button[aria-pressed="true"]`)?.textContent === texto;
+const marcado = (texto: string) => {
+  irAPregunta(PREGUNTA_REFUERZO);
+  return (
+    screen.getByRole("group", { name: PREGUNTA_REFUERZO }).querySelector(`button[aria-pressed="true"]`)?.textContent ===
+    texto
+  );
+};
+const personalizado = () => {
+  irAPregunta(PREGUNTA_EMPEZAR);
+  return screen.getByRole("button", { name: /^Personalizado/ });
+};
 
 describe("borrador de la rutina a medio armar (REQ-F4-37)", () => {
   /** Arma "Mi semana" con Personalizado, un ejercicio en el día 1 y el refuerzo en "Sí, sumarlo", sin guardar. */
   const armar = () => {
-    fireEvent.click(screen.getByRole("button", { name: /^Personalizado/ }));
+    fireEvent.click(personalizado());
     fireEvent.change(nombreRutina(), { target: { value: "Mi semana" } });
     anadirAlDia(1, "Press banca con barra");
+    irAPregunta(PREGUNTA_REFUERZO);
     fireEvent.click(screen.getByRole("button", { name: "Sí, sumarlo" }));
   };
 
@@ -103,7 +112,7 @@ describe("borrador de la rutina a medio armar (REQ-F4-37)", () => {
       within(secciones()[0] as HTMLElement).getByRole("group", { name: "Valores de Press banca con barra" }),
     ).toBeInTheDocument();
     expect(marcado("Sí, sumarlo")).toBe(true);
-    expect(screen.getByRole("button", { name: /^Personalizado/ })).toHaveAttribute("aria-pressed", "true");
+    expect(personalizado()).toHaveAttribute("aria-pressed", "true");
   });
 
   it("TST-F4-149 'Descartar los cambios' deja el creador como arrancó, sin el aviso, y al volver sigue así", async () => {
@@ -115,8 +124,8 @@ describe("borrador de la rutina a medio armar (REQ-F4-37)", () => {
     expect(screen.queryByText(AVISO)).toBeNull();
     expect(nombreRutina().value).toBe("");
     expect(secciones()).toHaveLength(0);
-    expect(marcado("No")).toBe(true);
     await waitFor(() => expect(nombreRutina()).toHaveFocus());
+    expect(marcado("No")).toBe(true);
     cleanup();
     montar({ clave: "nueva" });
     expect(screen.queryByText(AVISO)).toBeNull();
@@ -134,7 +143,7 @@ describe("borrador de la rutina a medio armar (REQ-F4-37)", () => {
   it("TST-F4-150 al guardar el borrador se borra: la rutina nueva vuelve a arrancar vacía", async () => {
     const alGuardar = vi.fn().mockResolvedValue(undefined);
     montar({ clave: "nueva", alGuardar });
-    fireEvent.click(screen.getByRole("button", { name: /^Personalizado/ }));
+    fireEvent.click(personalizado());
     fireEvent.change(nombreRutina(), { target: { value: "Mía" } });
     anadirAlDia(1, "Press banca con barra");
     expect(sessionStorage.getItem(CLAVE_BORRADOR)).not.toBeNull();
@@ -150,7 +159,7 @@ describe("borrador de la rutina a medio armar (REQ-F4-37)", () => {
   it("TST-F4-150 si el guardado falla, el borrador queda para no perder lo armado", async () => {
     const alGuardar = vi.fn().mockRejectedValue(new Error("x"));
     montar({ clave: "nueva", alGuardar });
-    fireEvent.click(screen.getByRole("button", { name: /^Personalizado/ }));
+    fireEvent.click(personalizado());
     fireEvent.change(nombreRutina(), { target: { value: "Mía" } });
     anadirAlDia(1, "Press banca con barra");
     fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));

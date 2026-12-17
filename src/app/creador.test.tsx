@@ -1,4 +1,4 @@
-// REQ-F4-22 · TST-F4-142 · TASK-F4-32 · TST-F4-061 · TST-F4-141 · TASK-F4-31 · TASK-D4-60 · TASK-D4-61 · TASK-D4-73 · TASK-D4-78
+// REQ-F4-22 · TST-F4-142 · TASK-F4-32 · TST-F4-061 · TST-F4-141 · TASK-F4-31 · TASK-D4-60 · TASK-D4-61 · TASK-D4-73 · TASK-D4-78 · REQ-F4-38 · TST-F4-154 · TST-F4-155 · TST-F4-157 · TASK-F4-34
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · TST-F4-128 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-30 · TST-F4-102 · TASK-F4-22 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50
@@ -35,6 +35,7 @@ import {
   TEXTO_YA_NO_EXISTE,
 } from "../features/plan/MisRutinas";
 import { RutinaPropia } from "../features/plan/RutinaPropia";
+import { irAPregunta, PREGUNTA_DONDE, PREGUNTA_EMPEZAR, RESPUESTAS } from "../features/plan/creador/irAPregunta";
 import css from "../ui/tema.css?inline";
 import { MisRutinasRuta, RutinaPropiaRuta, TEXTO_RUTINA_ELIMINADA } from "./rutasPlan";
 
@@ -97,7 +98,14 @@ const montar = (o: Opciones = {}) =>
       />
     </Router>,
   );
-const elegir = (division: string) => fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${division}`) }));
+const elegir = (division: string) => {
+  irAPregunta(PREGUNTA_EMPEZAR);
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${division}`) }));
+};
+const tocarLugar = (nombre: string) => {
+  irAPregunta(PREGUNTA_DONDE);
+  fireEvent.click(screen.getByRole("button", { name: nombre }));
+};
 const secciones = () => screen.getAllByRole("region", { name: /^Día \d+$/ });
 const nombresDeDias = () =>
   secciones().map((s) => (within(s).getByLabelText("Nombre del día") as HTMLInputElement).value);
@@ -141,6 +149,8 @@ describe("crear desde una división o personalizada (REQ-F4-20)", () => {
     const alGuardar = vi.fn();
     montar({ alGuardar });
     expect(screen.queryAllByRole("region", { name: /^Día \d+$/ })).toHaveLength(0);
+    irAPregunta(PREGUNTA_EMPEZAR);
+    expect(screen.getByText(/forma de organizar la semana, no una indicación profesional/)).toBeInTheDocument();
     elegir("Empuje, tirón y pierna");
     expect(nombresDeDias()).toEqual(["Empuje", "Tirón", "Pierna"]);
     // Llegan plegados con su cuenta (REQ-F4-35); al desplegarlos, cada día tiene ejercicios.
@@ -148,13 +158,13 @@ describe("crear desde una división o personalizada (REQ-F4-20)", () => {
       expect(within(s).getByRole("button", { name: /^Ejercicios \(\d+\)$/ })).toHaveAttribute("aria-expanded", "false");
     desplegarDias();
     for (const s of secciones()) expect(filas(s).length).toBeGreaterThan(0);
-    expect(screen.getByText(/forma de organizar la semana, no una indicación profesional/)).toBeInTheDocument();
     expect(screen.queryByText(/sin ejercicios posibles/)).toBeNull();
     expect(alGuardar).not.toHaveBeenCalled();
   });
 
   it("TST-F4-056 las 4 opciones son las divisiones de PAR-58 y 'Personalizado' crea 1 día", () => {
     montar();
+    irAPregunta(PREGUNTA_EMPEZAR);
     // "Armar al azar" (REQ-F4-27) va en el mismo grupo, aparte de las divisiones.
     const grupo = screen.getByRole("group", { name: "¿Cómo querés empezar?" });
     const opciones = within(grupo)
@@ -170,6 +180,7 @@ describe("crear desde una división o personalizada (REQ-F4-20)", () => {
 
   it("TST-F4-091 las tarjetas de división no dicen cuántos días tienen", () => {
     montar();
+    irAPregunta(PREGUNTA_EMPEZAR);
     const opciones = within(screen.getByRole("group", { name: "¿Cómo querés empezar?" })).getAllByRole("button");
     for (const o of opciones) expect(o).not.toHaveTextContent(/\d+ días?/);
     expect(screen.getByRole("button", { name: /^Empuje, tirón y pierna/ })).toBeInTheDocument();
@@ -1431,6 +1442,7 @@ describe("rutina al azar (REQ-F4-27)", () => {
     };
   };
   const armarAlAzar = () => {
+    irAPregunta(PREGUNTA_EMPEZAR);
     fireEvent.click(screen.getByRole("button", { name: "Armar al azar" }));
     desplegarDias();
   };
@@ -1444,6 +1456,7 @@ describe("rutina al azar (REQ-F4-27)", () => {
   it("TST-F4-093 gimnasio, intermedio, 4 días, 45 min y lumbar: 'Armar al azar' llena 4 días con ejercicios, sin carga alta lumbar, y no guarda nada", () => {
     const alGuardar = vi.fn();
     montar({ perfil: perfil093, azar: secuencia(), alGuardar });
+    irAPregunta(PREGUNTA_EMPEZAR);
     expect(
       screen.getByText(
         "Se arma con tus días, tu nivel, tu equipo y tus zonas declaradas. Podés cambiar lo que quieras antes de guardar.",
@@ -1458,6 +1471,7 @@ describe("rutina al azar (REQ-F4-27)", () => {
     expect(screen.getByText("Rutina al azar armada: 4 días.").closest('[role="status"]')).not.toBeNull();
     expect(screen.getByLabelText("Nombre de la rutina")).toHaveValue("Rutina al azar");
     // La división queda sin marcar.
+    irAPregunta(PREGUNTA_EMPEZAR);
     for (const d of DIVISIONES)
       expect(screen.getByRole("button", { name: new RegExp(`^${d.nombre}`) })).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByText(/A tu semana le falta/)).toBeNull();
@@ -1566,12 +1580,12 @@ describe("rutina al azar (REQ-F4-27)", () => {
   it("TST-F4-095 pedirla con otro aviso abierto (cambio de división) deja un solo aviso, y elegir una división cierra el de reemplazo", () => {
     montar({ perfil: perfil093, azar: secuencia() });
     armarAlAzar();
-    fireEvent.click(screen.getByRole("button", { name: /^Empuje, tirón y pierna/ }));
+    elegir("Empuje, tirón y pierna");
     expect(screen.getByRole("alertdialog", { name: "Cambiar de división" })).toBeInTheDocument();
     armarAlAzar();
     expect(screen.getAllByRole("alertdialog")).toHaveLength(1);
     expect(screen.getByRole("alertdialog", { name: "Reemplazar la rutina" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^Empuje, tirón y pierna/ }));
+    elegir("Empuje, tirón y pierna");
     expect(screen.getAllByRole("alertdialog")).toHaveLength(1);
     expect(screen.getByRole("alertdialog", { name: "Cambiar de división" })).toBeInTheDocument();
   });
@@ -1620,6 +1634,7 @@ describe("rutina al azar (REQ-F4-27)", () => {
     document.head.appendChild(hoja);
     try {
       montar();
+      irAPregunta(PREGUNTA_EMPEZAR);
       const boton = screen.getByRole("button", { name: "Armar al azar" });
       expect(Number.parseFloat(getComputedStyle(boton).minHeight)).toBeGreaterThanOrEqual(44);
     } finally {
@@ -1630,7 +1645,10 @@ describe("rutina al azar (REQ-F4-27)", () => {
 
 describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
   const casaConBandas = { ...perfil, lugar: "casa" as const, equipo: ["bandas"] };
-  const marcado = (nombre: string) => screen.getByRole("button", { name: nombre }).getAttribute("aria-pressed");
+  const marcado = (nombre: string) => {
+    irAPregunta(PREGUNTA_DONDE);
+    return screen.getByRole("button", { name: nombre }).getAttribute("aria-pressed");
+  };
   const nombresDelPanel = () =>
     within(panel())
       .queryAllByRole("listitem")
@@ -1651,7 +1669,7 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
     expect(within(panel()).getByRole("button", { name: "Añadir Press banca con barra" })).toBeInTheDocument();
     fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Casa" }));
+    tocarLugar("Casa");
     expect(screen.getByText("Sin equipo marcado se usan solo ejercicios de peso corporal.")).toBeInTheDocument();
     abrirPanel(1);
     expect(within(panel()).getByText("Ejercicios para hacer en casa sin equipo.")).toBeInTheDocument();
@@ -1659,7 +1677,7 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
     expect(botonesAnadir().length).toBeGreaterThan(0);
     fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Mancuernas" }));
+    tocarLugar("Mancuernas");
     abrirPanel(1);
     const ofrecidos = botonesAnadir();
     expect(within(panel()).getByText("Ejercicios para hacer en casa con mancuernas.")).toBeInTheDocument();
@@ -1683,14 +1701,18 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
       return (((i * 0.618034) % 1) + 1) % 1;
     };
     montar({ perfil: { ...perfil, diasPorSemana: 4 }, azar, alGuardar });
-    fireEvent.click(screen.getByRole("button", { name: "Casa" }));
-    fireEvent.click(screen.getByRole("button", { name: "Mancuernas" }));
+    tocarLugar("Casa");
+    tocarLugar("Mancuernas");
     // Los botones se buscan por su texto y no por rol: `getByRole` arma el árbol de accesibilidad de toda la pantalla en
     // cada llamada y, con unas 9 llamadas en cada una de las 50 vueltas, se llevaba más de la mitad del test (en la CI
     // pasó los 30 s). Los nombres accesibles de estos botones ya los prueban TST-F4-093, TST-F4-095 y TST-F4-127.
     const botones = (texto: RegExp) =>
       [...document.querySelectorAll("button")].filter((b) => texto.test(b.textContent.trim()));
+    irAPregunta(PREGUNTA_EMPEZAR);
     for (let n = 0; n < 50; n++) {
+      // Después de armar se pasa al resumen; su fila "Cómo empezar" vuelve a la pregunta.
+      const volver = botones(/^Cambiar Cómo empezar/);
+      if (volver[0] !== undefined) fireEvent.click(volver[0]);
       const armar = botones(/^Armar al azar$/);
       expect(armar).toHaveLength(1);
       fireEvent.click(armar[0] as HTMLElement);
@@ -1726,7 +1748,7 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
       expect(ofrecidos).not.toContain(e.nombre);
     fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Gimnasio" }));
+    tocarLugar("Gimnasio");
     abrirPanel(1);
     expect(within(panel()).getByText("Ejercicios para hacer en el gimnasio.")).toBeInTheDocument();
     expect(within(panel()).getByText(`${BIBLIOTECA.length} ejercicios`)).toBeInTheDocument();
@@ -1734,10 +1756,10 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
 
   it("TST-F4-117 pasar de 'Casa' a 'Gimnasio' y volver conserva el equipo marcado", () => {
     montar();
-    fireEvent.click(screen.getByRole("button", { name: "Casa" }));
-    fireEvent.click(screen.getByRole("button", { name: "Bandas" }));
-    fireEvent.click(screen.getByRole("button", { name: "Gimnasio" }));
-    fireEvent.click(screen.getByRole("button", { name: "Casa" }));
+    tocarLugar("Casa");
+    tocarLugar("Bandas");
+    tocarLugar("Gimnasio");
+    tocarLugar("Casa");
     expect(marcado("Bandas")).toBe("true");
   });
 
@@ -1747,13 +1769,13 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
     desplegarDias();
     expect(BIBLIOTECA.find((e) => e.id === "EJ-001")?.equipo).toBe("barra");
     expect(screen.queryByText(/No se puede hacer/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Casa" }));
-    fireEvent.click(screen.getByRole("button", { name: "Mancuernas" }));
+    tocarLugar("Casa");
+    tocarLugar("Mancuernas");
     expect(filas(secciones()[0] as HTMLElement)).toHaveLength(1);
     expect(screen.getByText("No se puede hacer en casa con mancuernas.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Gimnasio" }));
+    tocarLugar("Gimnasio");
     expect(screen.queryByText(/No se puede hacer/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Casa" }));
+    tocarLugar("Casa");
     expect(screen.getByText("No se puede hacer en casa con mancuernas.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
     await waitFor(() => expect(alGuardar).toHaveBeenCalledTimes(1));
@@ -1784,7 +1806,7 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
       bloqueados: [otro?.id ?? ""],
     });
     elegir("Personalizado");
-    fireEvent.click(screen.getByRole("button", { name: "Casa" }));
+    tocarLugar("Casa");
     abrirPanel(1);
     expect(within(panel()).getByRole("button", { name: "Añadir Mi ejercicio propio" })).toBeInTheDocument();
     const filaLumbar = within(panel())
@@ -1818,10 +1840,10 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
     montar();
     const nota = () => screen.queryByText(/Arranca con lo que dice tu perfil/);
     expect(nota()).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Gimnasio" }));
+    tocarLugar("Gimnasio");
     expect(nota()).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Casa" }));
-    fireEvent.click(screen.getByRole("button", { name: "Gimnasio" }));
+    tocarLugar("Casa");
+    tocarLugar("Gimnasio");
     expect(nota()).toBeNull();
   });
 
@@ -1900,7 +1922,7 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
     try {
       montar({ inicial: { nombre: "R", dias: [dia("Push", [idDe("Press banca con barra")])] } });
       desplegarDias();
-      fireEvent.click(screen.getByRole("button", { name: "Casa" }));
+      tocarLugar("Casa");
       const select = screen.getAllByLabelText("Ejercicio")[0] as HTMLSelectElement;
       const nombres = [...select.options].map((o) => o.textContent);
       expect(nombres).toContain("Press banca con barra");
@@ -1970,6 +1992,7 @@ describe("ejercicios de cada día plegables (REQ-F4-35)", () => {
     const boton = screen.getByRole("button", { name: cuenta(2) });
     expect(boton).toHaveAttribute("aria-expanded", "true");
     expect(filas(secciones()[0] as HTMLElement)).toHaveLength(2);
+    irAPregunta(PREGUNTA_EMPEZAR);
     fireEvent.click(screen.getByRole("button", { name: "Armar al azar" }));
     fireEvent.click(screen.getByRole("button", { name: "Reemplazar y armar" }));
     const conEjercicios = secciones().filter(
@@ -2021,7 +2044,10 @@ describe("ejercicios de cada día plegables (REQ-F4-35)", () => {
 
 describe("pregunta del refuerzo de postura en el creador (REQ-F4-36, DES-F4-15)", () => {
   const PREGUNTA = "¿Querés sumar un refuerzo de postura?";
-  const grupo = () => screen.getByRole("group", { name: PREGUNTA });
+  const grupo = () => {
+    irAPregunta(PREGUNTA);
+    return screen.getByRole("group", { name: PREGUNTA });
+  };
   const marcado = (n: string) => within(grupo()).getByRole("button", { name: n }).getAttribute("aria-pressed");
   const NOTA =
     "Son 3 ejercicios cortos (unos 3 minutos) para la espalda alta, el cuello y los hombros, después de los estiramientos. En cada sesión lo podés saltear.";
@@ -2030,18 +2056,18 @@ describe("pregunta del refuerzo de postura en el creador (REQ-F4-36, DES-F4-15)"
     ["creando", undefined],
     ["editando", { nombre: "R", dias: [dia("A", ["EJ-001"])] }],
   ] as const)(
-    "TST-F4-138 %s, la pregunta va justo debajo de '¿Dónde vas a hacer esta rutina?' con 'Sí, sumarlo', 'No' y la nota",
-    (_t, inicial) => {
+    "TST-F4-138 %s, la pregunta es la tarjeta que sigue a '¿Dónde vas a hacer esta rutina?', con 'Sí, sumarlo', 'No' y la nota",
+    (t, inicial) => {
       montar(inicial === undefined ? {} : { inicial: { nombre: inicial.nombre, dias: [...inicial.dias] } });
-      const botones = within(grupo()).getAllByRole("button");
+      // Las tarjetas van de a una (REQ-F4-38): la del lugar, después esta y después la que sigue.
+      irAPregunta(PREGUNTA_DONDE);
+      fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+      const grupoALaVista = screen.getByRole("group", { name: PREGUNTA });
+      const botones = within(grupoALaVista).getAllByRole("button");
       expect(botones.map((b) => b.textContent)).toEqual(["Sí, sumarlo", "No"]);
-      expect(within(grupo()).getByText(NOTA)).toBeInTheDocument();
-      const donde = screen.getByRole("group", { name: "¿Dónde vas a hacer esta rutina?" });
-      // Hermano siguiente del fieldset del lugar: nada en el medio.
-      expect(donde.nextElementSibling).toBe(grupo());
-      const empezar = screen.queryByRole("group", { name: "¿Cómo querés empezar?" });
-      if (empezar !== null)
-        expect(grupo().compareDocumentPosition(empezar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(within(grupoALaVista).getByText(NOTA)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+      expect(screen.getByRole("group", { name: t === "creando" ? PREGUNTA_EMPEZAR : RESPUESTAS })).toBeInTheDocument();
     },
   );
 
@@ -2095,6 +2121,7 @@ describe("pregunta del refuerzo de postura en el creador (REQ-F4-36, DES-F4-15)"
   it("TST-F4-138 'Armar al azar' y cambiar de división no cambian la respuesta", () => {
     montar({ refuerzoInicial: false, azar: () => 0.3 });
     fireEvent.click(within(grupo()).getByRole("button", { name: "Sí, sumarlo" }));
+    irAPregunta(PREGUNTA_EMPEZAR);
     fireEvent.click(screen.getByRole("button", { name: "Armar al azar" }));
     const reemplazo = screen.queryByRole("button", { name: "Reemplazar y armar" });
     if (reemplazo !== null) fireEvent.click(reemplazo);
@@ -2112,18 +2139,23 @@ describe("pregunta del refuerzo de postura en el creador (REQ-F4-36, DES-F4-15)"
     document.head.appendChild(hoja);
     try {
       montar();
-      const opciones = within(grupo()).getByRole("button", { name: "No" }).parentElement as HTMLElement;
-      const delLugar = screen.getByRole("button", { name: "Gimnasio" }).parentElement as HTMLElement;
-      expect(getComputedStyle(opciones).display).toBe("grid");
-      expect(getComputedStyle(opciones).gridTemplateColumns).toMatch(/^repeat\(2, minmax\(0(px)?, 1fr\)\)$/);
-      expect(getComputedStyle(opciones).gridTemplateColumns).toBe(getComputedStyle(delLugar).gridTemplateColumns);
-      expect(getComputedStyle(opciones).gap).toBe(getComputedStyle(delLugar).gap);
+      // Cada pregunta tiene su tarjeta (REQ-F4-38): primero se miden las del lugar y después estas.
+      irAPregunta(PREGUNTA_DONDE);
+      const gimnasio = screen.getByRole("button", { name: "Gimnasio" });
+      const delLugar = getComputedStyle(gimnasio.parentElement as HTMLElement);
+      const lugar = { columnas: delLugar.gridTemplateColumns, gap: delLugar.gap };
+      const padding = getComputedStyle(gimnasio).padding;
+      const opciones = getComputedStyle(
+        within(grupo()).getByRole("button", { name: "No" }).parentElement as HTMLElement,
+      );
+      expect(opciones.display).toBe("grid");
+      expect(opciones.gridTemplateColumns).toMatch(/^repeat\(2, minmax\(0(px)?, 1fr\)\)$/);
+      expect(opciones.gridTemplateColumns).toBe(lugar.columnas);
+      expect(opciones.gap).toBe(lugar.gap);
       for (const n of ["Sí, sumarlo", "No"]) {
         const b = within(grupo()).getByRole("button", { name: n });
         expect(Number.parseFloat(getComputedStyle(b).minHeight)).toBeGreaterThanOrEqual(44);
-        expect(getComputedStyle(b).padding).toBe(
-          getComputedStyle(screen.getByRole("button", { name: "Gimnasio" })).padding,
-        );
+        expect(getComputedStyle(b).padding).toBe(padding);
       }
     } finally {
       hoja.remove();
@@ -2154,10 +2186,13 @@ describe("valor inicial de la pregunta del refuerzo desde la ruta (REQ-F4-36, DE
     recomendacionVista: null,
   });
   const PREGUNTA = "¿Querés sumar un refuerzo de postura?";
-  const marcado = async (n: string) =>
-    within(await screen.findByRole("group", { name: PREGUNTA }))
+  const marcado = async (n: string) => {
+    await screen.findByRole("button", { name: "Guardar rutina" });
+    irAPregunta(PREGUNTA);
+    return within(screen.getByRole("group", { name: PREGUNTA }))
       .getByRole("button", { name: n })
       .getAttribute("aria-pressed");
+  };
   const dias = [dia("A", FUERZA.slice(0, 2))];
   const abrir = async (path: string, trabajoSentado: boolean, refuerzo?: boolean) => {
     const base = await abrirBaseDePrueba();
@@ -2271,6 +2306,7 @@ describe("valor inicial de la pregunta del refuerzo desde la ruta (REQ-F4-36, DE
       abrirPanel(1);
       anadir(BIBLIOTECA.find((e) => e.id === FUERZA[0])?.nombre ?? "");
       fireEvent.click(within(panel()).getByRole("button", { name: "Listo" }));
+      irAPregunta(PREGUNTA);
       fireEvent.click(within(screen.getByRole("group", { name: PREGUNTA })).getByRole("button", { name: "No" }));
       fireEvent.click(screen.getByRole("button", { name: "Guardar rutina" }));
       await screen.findByText(/Rutina guardada/);
@@ -2438,5 +2474,81 @@ describe("valor inicial de la pregunta del refuerzo desde la ruta (REQ-F4-36, DE
       cleanup();
       await cerrarBaseDePrueba(base);
     }
+  });
+});
+
+describe("las preguntas del creador de a una por tarjeta (REQ-F4-38, DES-F4-07)", () => {
+  const aLaVista = () => document.querySelector(".preguntas-pregunta")?.textContent;
+  const avance = () =>
+    [...document.querySelectorAll(".preguntas-avance-paso")].map((s) => s.getAttribute("data-estado"));
+  const respuestas = () =>
+    within(screen.getByRole("group", { name: RESPUESTAS }))
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+  const marcadoEn = (nombre: string | RegExp) =>
+    screen.getByRole("button", { name: nombre }).getAttribute("aria-pressed");
+
+  it("TST-F4-154 creando, Gimnasio, No y Torso y pierna van de a una tarjeta hasta el resumen con las tres respuestas y arman los días", () => {
+    montar();
+    expect(aLaVista()).toBe(PREGUNTA_DONDE);
+    expect(avance()).toEqual(["actual", "pendiente", "pendiente", "pendiente"]);
+    expect(screen.queryByRole("group", { name: PREGUNTA_EMPEZAR })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Gimnasio" }));
+    expect(aLaVista()).toBe("¿Querés sumar un refuerzo de postura?");
+    expect(avance()).toEqual(["hecho", "actual", "pendiente", "pendiente"]);
+    fireEvent.click(screen.getByRole("button", { name: "No" }));
+    expect(aLaVista()).toBe(PREGUNTA_EMPEZAR);
+    fireEvent.click(screen.getByRole("button", { name: /^Torso y pierna/ }));
+    expect(aLaVista()).toBe(RESPUESTAS);
+    expect(avance()).toEqual(["hecho", "hecho", "hecho", "actual"]);
+    expect(respuestas()).toEqual([
+      "Cambiar Dónde: Gimnasio",
+      "Cambiar Refuerzo de postura: No",
+      "Cambiar Cómo empezar: Torso y pierna",
+    ]);
+    expect(nombresDeDias()).toEqual(["Torso A", "Pierna A", "Torso B", "Pierna B"]);
+    // La tarjeta nueva toma el foco, para que el lector oiga la pregunta.
+    expect(screen.getByRole("group", { name: RESPUESTAS })).toHaveFocus();
+  });
+
+  it("TST-F4-155 volver con la flecha deja marcada la respuesta, y tocar una respuesta del resumen lleva a su pregunta y vuelve al resumen", () => {
+    montar();
+    fireEvent.click(screen.getByRole("button", { name: "Gimnasio" }));
+    fireEvent.click(screen.getByRole("button", { name: "No" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Torso y pierna/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Anterior" }));
+    expect(aLaVista()).toBe(PREGUNTA_EMPEZAR);
+    expect(marcadoEn(/^Torso y pierna/)).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Anterior" }));
+    expect(marcadoEn("No")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect(aLaVista()).toBe(RESPUESTAS);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar Refuerzo de postura: No" }));
+    expect(aLaVista()).toBe("¿Querés sumar un refuerzo de postura?");
+    expect(marcadoEn("No")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Sí, sumarlo" }));
+    // Vuelve al resumen y no a "¿Cómo querés empezar?": la división ya estaba elegida y no se rearma.
+    expect(aLaVista()).toBe(RESPUESTAS);
+    expect(respuestas()).toContain("Cambiar Refuerzo de postura: Sí");
+    expect(nombresDeDias()).toEqual(["Torso A", "Pierna A", "Torso B", "Pierna B"]);
+  });
+
+  it("TST-F4-157 editando arranca en el resumen sin 'Cómo empezar', y 'Casa' se queda en su tarjeta mostrando el equipo", () => {
+    montar({ inicial: { nombre: "R", dias: [dia("A", ["EJ-001"])] } });
+    expect(aLaVista()).toBe(RESPUESTAS);
+    expect(avance()).toEqual(["hecho", "hecho", "actual"]);
+    expect(respuestas()).toEqual(["Cambiar Dónde: Gimnasio", expect.stringMatching(/^Cambiar Refuerzo de postura: /)]);
+    expect(screen.queryByRole("button", { name: "Siguiente" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar Dónde: Gimnasio" }));
+    fireEvent.click(screen.getByRole("button", { name: "Casa" }));
+    expect(aLaVista()).toBe(PREGUNTA_DONDE);
+    fireEvent.click(screen.getByRole("button", { name: "Mancuernas" }));
+    expect(screen.getByRole("group", { name: "Equipo en casa" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect(aLaVista()).toBe("¿Querés sumar un refuerzo de postura?");
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect(respuestas()[0]).toBe("Cambiar Dónde: Casa con mancuernas");
   });
 });

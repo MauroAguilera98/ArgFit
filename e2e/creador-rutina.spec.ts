@@ -1,9 +1,10 @@
-// REQ-F4-23 · TST-F4-084 · TST-F4-146 · TST-F4-147 · TASK-D4-69
+// REQ-F4-23 · TST-F4-084 · TST-F4-146 · TST-F4-147 · TASK-D4-69 · REQ-F4-38 · TST-F4-154 · TST-F4-155 · TASK-F4-34
 // REQ-F4-36 · TST-F4-135 · TASK-F4-30
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · REQ-F4-20 · TST-F4-056 · TASK-F4-21 · REQ-F4-33 · TST-F4-115 · TASK-F4-26 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-124 · TST-F4-125 · TASK-F4-27
 // REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-054 · TST-F4-056 · TST-F4-057 · TASK-F4-33 · TST-F4-060 · TST-F4-062 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F4-27 · TST-F4-093 · TASK-F4-17 · TST-F4-129 · TST-F4-130 · TST-F4-131 · TASK-F4-28
 import { expect, type Page, test } from "@playwright/test";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
+import { irAPregunta, PREGUNTA_DONDE, PREGUNTA_EMPEZAR, PREGUNTA_REFUERZO, RESPUESTAS } from "./preguntas";
 
 /** "Aceptar" en la ventana "Rutina guardada" de Mis rutinas (DES-D4-46): la cierra y queda la lista. */
 async function aceptarGuardada(page: Page) {
@@ -23,10 +24,12 @@ test("TST-F4-056 TST-F4-057 TST-F4-060 TST-F4-062 crear una rutina desde una div
   await page.getByRole("link", { name: "Crear mi primera rutina" }).click();
 
   // División: 3 días prearmados, plegados con su cuenta (REQ-F4-20, REQ-F4-35).
+  await irAPregunta(page, PREGUNTA_EMPEZAR);
   await page.getByRole("button", { name: /^Empuje, tirón y pierna/ }).click();
   await expect(page.getByRole("region", { name: /^Día \d+$/ })).toHaveCount(3);
   await expect(page.getByRole("button", { name: /^Ejercicios \(\d+\)$/ }).first()).toBeVisible();
   // Pasar a "Personalizado" reemplaza lo cargado: pide confirmar y deja 1 día vacío.
+  await irAPregunta(page, PREGUNTA_EMPEZAR);
   await page.getByRole("button", { name: /^Personalizado/ }).click();
   const cambio = page.getByRole("alertdialog", { name: "Cambiar de división" });
   await expect(cambio).toContainText("se reemplazan");
@@ -130,6 +133,7 @@ test("TST-F4-054 'Empezar' en otra rutina la vuelve el plan activo y las sesione
   await llegarAlPlan(page);
   const crear = async (nombre: string, ejercicio: string) => {
     await page.goto("/plan/rutina");
+    await irAPregunta(page, PREGUNTA_EMPEZAR);
     await page.getByRole("button", { name: /^Personalizado/ }).click();
     await page.getByLabel("Nombre de la rutina").fill(nombre);
     await page.getByRole("button", { name: "Añadir ejercicios" }).click();
@@ -170,6 +174,7 @@ test("TST-F4-080 TST-F4-081 TST-F4-082 TST-F4-083 duplicar una rutina y eliminar
     ["Segunda", "Sentadilla trasera con barra"],
   ] as const) {
     await page.goto("/plan/rutina");
+    await irAPregunta(page, PREGUNTA_EMPEZAR);
     await page.getByRole("button", { name: /^Personalizado/ }).click();
     await page.getByLabel("Nombre de la rutina").fill(nombre);
     await page.getByRole("button", { name: "Añadir ejercicios" }).click();
@@ -249,6 +254,8 @@ test("TST-F4-093 'Armar al azar' llena los días del perfil, no guarda nada hast
   await page.getByRole("link", { name: "Crear mi primera rutina" }).click();
   const planesAntes = await leerFilas(page, "plan");
 
+  await irAPregunta(page, PREGUNTA_EMPEZAR);
+
   await page.getByRole("button", { name: "Armar al azar" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Rutina al azar armada: 3 días." })).toBeVisible();
   const dias = page.getByRole("region", { name: /^Día \d+$/ });
@@ -277,7 +284,9 @@ test("TST-F4-093 'Armar al azar' llena los días del perfil, no guarda nada hast
 test("TST-F4-115 en 360 px 'Casa' cambia el filtro del panel sin desbordar la pantalla", async ({ page }) => {
   await llegarAlPlan(page);
   await page.goto("/plan/rutina");
+  await irAPregunta(page, PREGUNTA_EMPEZAR);
   await page.getByRole("button", { name: /^Personalizado/ }).click();
+  await irAPregunta(page, PREGUNTA_DONDE);
   const gimnasio = page.getByRole("button", { name: "Gimnasio", exact: true });
   const casa = page.getByRole("button", { name: "Casa", exact: true });
   await casa.click();
@@ -303,6 +312,7 @@ test("TST-F4-115 en 360 px 'Casa' cambia el filtro del panel sin desbordar la pa
 async function crearConEjercicios(page: import("@playwright/test").Page, ejercicios: string[]) {
   await llegarAlPlan(page);
   await page.goto("/plan/rutina");
+  await irAPregunta(page, PREGUNTA_EMPEZAR);
   await page.getByRole("button", { name: /^Personalizado/ }).click();
   await page.getByRole("button", { name: "Añadir ejercicios" }).click();
   const panel = page.getByRole("dialog");
@@ -331,12 +341,16 @@ test("TST-F4-120 en 360 px los 4 equipos de casa van en 2 × 2 parejos y la nota
 }) => {
   await llegarAlPlan(page);
   await page.goto("/plan/rutina");
+  await irAPregunta(page, PREGUNTA_EMPEZAR);
   await page.getByRole("button", { name: /^Personalizado/ }).click();
+  await irAPregunta(page, PREGUNTA_DONDE);
   const nota = page.getByText("Arranca con lo que dice tu perfil.");
   await expect(nota).toBeVisible();
   await page.getByRole("button", { name: "Casa", exact: true }).click();
   await expect(nota).toHaveCount(0);
+  // "Gimnasio" responde y pasa a la tarjeta siguiente; al volver, la nota sigue sin estar.
   await page.getByRole("button", { name: "Gimnasio", exact: true }).click();
+  await irAPregunta(page, PREGUNTA_DONDE);
   await expect(nota).toHaveCount(0);
   await page.getByRole("button", { name: "Casa", exact: true }).click();
   const chips = page.getByRole("group", { name: "Equipo en casa" }).getByRole("button");
@@ -362,6 +376,7 @@ test("TST-F4-121 TST-F4-122 la imagen del ejercicio se abre y se cierra en el pa
 }) => {
   await llegarAlPlan(page);
   await page.goto("/plan/rutina");
+  await irAPregunta(page, PREGUNTA_EMPEZAR);
   await page.getByRole("button", { name: /^Personalizado/ }).click();
   await page.getByRole("button", { name: "Añadir ejercicios" }).click();
   const panel = page.getByRole("dialog");
@@ -419,6 +434,7 @@ test("TST-F4-126 TST-F4-127 en 360 px los ejercicios del día se pliegan y se de
   await llegarAlPlan(page);
   await page.getByRole("link", { name: "Mis rutinas" }).click();
   await page.getByRole("link", { name: "Crear mi primera rutina" }).click();
+  await irAPregunta(page, PREGUNTA_EMPEZAR);
   await page.getByRole("button", { name: "Personalizado" }).click();
   const dia = page.getByRole("region", { name: "Día 1" });
   // Un día sin ejercicios no muestra el desplegable.
@@ -450,6 +466,7 @@ test("TST-F4-126 TST-F4-127 en 360 px los ejercicios del día se pliegan y se de
   await expect(dia.getByRole("listitem")).toHaveCount(2);
 
   // "Armar al azar" deja todos los días plegados con su cuenta.
+  await irAPregunta(page, PREGUNTA_EMPEZAR);
   await page.getByRole("button", { name: "Armar al azar" }).click();
   await page.getByRole("button", { name: "Reemplazar y armar" }).click();
   const dias = page.getByRole("region", { name: /^Día \d+$/ });
@@ -471,6 +488,7 @@ async function crearRutinas(page: Pagina, nombres: string[]) {
   await llegarAlPlan(page);
   for (const nombre of nombres) {
     await page.goto("/plan/rutina");
+    await irAPregunta(page, PREGUNTA_EMPEZAR);
     await page.getByRole("button", { name: /^Personalizado/ }).click();
     await page.getByLabel("Nombre de la rutina").fill(nombre);
     await page.getByRole("button", { name: "Añadir ejercicios" }).click();
@@ -582,10 +600,14 @@ test("TST-F4-135 sin trabajo sentado, crear una rutina con 'Sí, sumarlo' suma e
   await page.getByRole("link", { name: "Mis rutinas" }).click();
   await page.getByRole("link", { name: "Crear mi primera rutina" }).click();
 
-  const pregunta = page.getByRole("group", { name: "¿Querés sumar un refuerzo de postura?" });
+  const pregunta = page.getByRole("group", { name: PREGUNTA_REFUERZO });
+  await irAPregunta(page, PREGUNTA_REFUERZO);
   // Arranca con la regla anterior: "No".
   await expect(pregunta.getByRole("button", { name: "No" })).toHaveAttribute("aria-pressed", "true");
   await pregunta.getByRole("button", { name: "Sí, sumarlo" }).click();
+  // Responder pasa a la tarjeta siguiente (REQ-F4-38); al volver, el sí sigue marcado.
+  await expect(page.locator(".preguntas-pregunta")).toHaveText(PREGUNTA_EMPEZAR);
+  await irAPregunta(page, PREGUNTA_REFUERZO);
   await expect(pregunta.getByRole("button", { name: "Sí, sumarlo" })).toHaveAttribute("aria-pressed", "true");
   // Los dos botones, uno al lado del otro y del mismo ancho, sin desbordar los 360 px.
   const [si, no] = await Promise.all([
@@ -598,7 +620,9 @@ test("TST-F4-135 sin trabajo sentado, crear una rutina con 'Sí, sumarlo' suma e
   expect(ancho[0]).toBeLessThanOrEqual(ancho[1] ?? 0);
 
   // "Armar al azar" (3 días: lunes, miércoles y viernes; HOY es miércoles) no cambia la respuesta.
+  await irAPregunta(page, PREGUNTA_EMPEZAR);
   await page.getByRole("button", { name: "Armar al azar" }).click();
+  await irAPregunta(page, PREGUNTA_REFUERZO);
   await expect(pregunta.getByRole("button", { name: "Sí, sumarlo" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Guardar rutina" }).click();
   await expect(page.getByRole("heading", { name: "Rutina guardada" })).toBeVisible();
@@ -611,4 +635,66 @@ test("TST-F4-135 sin trabajo sentado, crear una rutina con 'Sí, sumarlo' suma e
   await hoy.getByText("Ver la sesión").click();
   await expect(hoy.getByRole("heading", { name: /^Refuerzo de postura/ })).toBeVisible();
   await expect(hoy.getByRole("list", { name: "Incluye" })).toContainText("Postura");
+});
+
+/** Desliza el dedo de costado sobre la tarjeta a la vista, con toques de verdad (el proyecto emula un Pixel 7). */
+async function deslizar(page: Page, hacia: "derecha" | "izquierda") {
+  const caja = await page.locator(".preguntas-tarjeta").boundingBox();
+  if (caja === null) throw new Error("No hay tarjeta a la vista");
+  const y = caja.y + Math.min(caja.height / 2, 40);
+  const [desde, hasta] =
+    hacia === "derecha" ? [caja.x + 16, caja.x + caja.width - 16] : [caja.x + caja.width - 16, caja.x + 16];
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: desde, y }] });
+  for (let i = 1; i <= 6; i++)
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: desde + ((hasta - desde) * i) / 6, y }],
+    });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await cdp.detach();
+}
+
+test("TST-F4-154 TST-F4-155 en un celular las preguntas van de a una tarjeta: se responden con un toque, se vuelve deslizando y el resumen lleva a cada pregunta", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  await page.goto("/plan/rutina");
+  const aLaVista = page.locator(".preguntas-pregunta");
+  await expect(aLaVista).toHaveText(PREGUNTA_DONDE);
+  await expect(page.getByRole("button", { name: "Anterior", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Gimnasio", exact: true }).click();
+  await expect(aLaVista).toHaveText(PREGUNTA_REFUERZO);
+  await page.getByRole("button", { name: "No", exact: true }).click();
+  await expect(aLaVista).toHaveText(PREGUNTA_EMPEZAR);
+  // Sin división elegida no hay flecha para seguir.
+  await expect(page.getByRole("button", { name: "Siguiente", exact: true })).toHaveCount(0);
+  // La tarjeta y sus dos flechas entran en los 360 px.
+  for (const parte of [
+    page.locator(".preguntas-tarjeta"),
+    page.getByRole("button", { name: "Anterior", exact: true }),
+  ]) {
+    const c = await parte.boundingBox();
+    expect((c?.x ?? 0) + (c?.width ?? 0)).toBeLessThanOrEqual(360);
+  }
+  await page.getByRole("button", { name: /^Torso y pierna/ }).click();
+  await expect(aLaVista).toHaveText(RESPUESTAS);
+  await expect(page.getByRole("region", { name: /^Día \d+$/ })).toHaveCount(4);
+
+  // Deslizar hacia la derecha vuelve a la pregunta anterior con la respuesta marcada; hacia la izquierda sigue.
+  await deslizar(page, "derecha");
+  await expect(aLaVista).toHaveText(PREGUNTA_EMPEZAR);
+  await expect(page.getByRole("button", { name: /^Torso y pierna/ })).toHaveAttribute("aria-pressed", "true");
+  await deslizar(page, "izquierda");
+  await expect(aLaVista).toHaveText(RESPUESTAS);
+
+  // Tocar una respuesta del resumen lleva a su pregunta y, al responder, vuelve al resumen.
+  await page.getByRole("button", { name: "Cambiar Refuerzo de postura: No" }).click();
+  await expect(aLaVista).toHaveText(PREGUNTA_REFUERZO);
+  await page.getByRole("button", { name: "Sí, sumarlo" }).click();
+  await expect(aLaVista).toHaveText(RESPUESTAS);
+  await expect(page.getByRole("button", { name: "Cambiar Refuerzo de postura: Sí" })).toBeVisible();
+  await expect(page.getByRole("region", { name: /^Día \d+$/ })).toHaveCount(4);
+  const ancho = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  expect(ancho[0]).toBeLessThanOrEqual(ancho[1] ?? 0);
 });

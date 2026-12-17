@@ -6,6 +6,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { BIBLIOTECA } from "../src/catalogo/biblioteca";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
+import { irAPregunta, PREGUNTA_EMPEZAR } from "./preguntas";
 
 /**
  * TST-F5-094: con la barra del descanso a la vista, el final de la sesión se lleva por encima de ella. Se va al fondo de
@@ -298,6 +299,7 @@ test("TST-F5-107 TST-F5-110 TST-F5-108 a 360 px: 'Hecha' sin RIR no guarda y mar
 async function sesionConUnilateral(page: Page, ejercicio: string): Promise<void> {
   await llegarAlPlan(page);
   await page.goto("/plan/rutina");
+  await irAPregunta(page, PREGUNTA_EMPEZAR);
   await page.getByRole("button", { name: /^Personalizado/ }).click();
   await page.getByLabel("Nombre de la rutina").fill("A un lado");
   await page.getByRole("button", { name: "Añadir ejercicios" }).click();
