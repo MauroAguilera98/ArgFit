@@ -1,4 +1,4 @@
-// REQ-F10-07 · TST-F10-013 · TASK-D4-51 · TASK-D4-53 · DES-D4-36 · TASK-D4-61 · TASK-D4-79 · DES-D4-54
+// REQ-F10-07 · TST-F10-013 · TASK-D4-51 · TASK-D4-53 · DES-D4-36 · TASK-D4-61 · TASK-D4-79 · DES-D4-54 · TASK-D4-81
 // REQ-F10-08 · REQ-F10-10 · TST-F10-015 · TST-F10-016 · TST-F10-019 · TST-F10-020 · TASK-F10-09 · DES-F10-03
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07 · TASK-D4-48
 // REQ-F10-12 · TST-F10-026 · TST-F10-027 · TASK-F10-06 · DES-F10-05
@@ -18,7 +18,6 @@ import {
   type PeriodoId,
   periodo,
   resumenPeriodo,
-  SEMANAS_DEL_PERIODO,
   seriesPorGrupo,
   seriesPorMusculo,
   seriesPorZona,
@@ -78,14 +77,10 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
     }),
     [sesiones, series, planes, pausas, p],
   );
-  // El mapa de constancia ocupa todo el ancho y se mueve en el tiempo; el total y la raya de abajo son del período (REQ-F10-08).
+  // El mapa de constancia ocupa todo el ancho y se mueve en el tiempo; la raya de abajo es del período (REQ-F10-08).
   const calcular = useCallback(
     (semanas: number, atras: number) => constancia(sesiones, ahoraEf, semanas, pausas, atras),
     [sesiones, ahoraEf, pausas],
-  );
-  const diasDelPeriodo = useMemo(
-    () => constancia(sesiones, ahoraEf, SEMANAS_DEL_PERIODO[id], pausas).diasEntrenados,
-    [sesiones, ahoraEf, id, pausas],
   );
   const elegir = (nuevo: PeriodoId) => {
     setId(nuevo);
@@ -93,7 +88,7 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
     guardarPeriodo(nuevo);
   };
   const { resumen, grupos, zonas, musculos } = calculo;
-  // La constancia y las cifras del período van en una misma tarjeta (TASK-D4-61).
+  // La constancia y el aviso de un período sin sesiones van en una misma tarjeta (TASK-D4-61).
   // La figura y la lista van siempre, también sin series (pedido de Mauro, 2026-12-12): todos los músculos, en gris
   // los que no tienen, para ver su nombre y ubicarlos.
   const musculosEl = (
@@ -108,7 +103,6 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
     <ConstanciaAncha
       key={id}
       calcular={calcular}
-      total={{ dias: diasDelPeriodo, semanas: SEMANAS_DEL_PERIODO[id] }}
       desdePeriodo={p.desde}
       sesionesDelDia={(dia) => sesionesDelDia(sesiones, series, dia, versiones, unidad)}
       propios={datos.propios}
@@ -144,16 +138,6 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
             {constanciaEl}
             <div aria-live="polite">
               {resumen.sesiones === 0 && <p>No hay sesiones en este período. Cuando entrenes, aparecen acá.</p>}
-              <dl className="datos-grandes evolucion-cifras">
-                {resumen.semanas !== null && (
-                  <div>
-                    <dt>Semanas cumplidas</dt>
-                    <dd>
-                      {resumen.semanas.cumplidas} <span className="datos-grandes-de">de {resumen.semanas.total}</span>
-                    </dd>
-                  </div>
-                )}
-              </dl>
             </div>
           </div>
 

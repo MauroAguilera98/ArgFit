@@ -117,24 +117,23 @@ const nueveSesiones = () => {
 };
 
 describe("período y resumen (REQ-F10-07)", () => {
-  it("TST-F10-013 abre con Mes elegido y dice las semanas cumplidas del período, sin la cantidad de sesiones", () => {
+  it("TST-F10-013 abre con Mes elegido, sin la cantidad de sesiones ni las semanas cumplidas", () => {
     ver(base(nueveSesiones()));
     expect(screen.getByRole("button", { name: "Mes" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Semana" })).toHaveAttribute("aria-pressed", "false");
-    const cifras = Array.from(document.querySelectorAll(".evolucion-cifras div"), (d) => d.textContent);
-    // Sin "Sesiones de fuerza" debajo de la constancia (pedido de Mauro, 2026-12-12).
-    expect(cifras).toEqual(["Semanas cumplidas3 de 4"]);
+    // Sin "Sesiones de fuerza" (pedido de Mauro, 2026-12-12) ni "Semanas cumplidas" (DES-D4-54, pedido del 2026-12-17).
+    expect(document.querySelector(".evolucion-cifras")).toBeNull();
     expect(screen.queryByText("Sesiones de fuerza")).toBeNull();
+    expect(screen.queryByText(/Semanas cumplidas/)).toBeNull();
   });
 
-  it('TST-F10-013 el selector de arriba no repite "Tu constancia" con un rótulo a la vista, se nombra para el lector de pantalla, y las cifras van en la tarjeta de la constancia (TASK-D4-61, TASK-D4-79)', () => {
+  it('TST-F10-013 el selector de arriba no repite "Tu constancia" con un rótulo a la vista, se nombra para el lector de pantalla, y la constancia va en su tarjeta (TASK-D4-61, TASK-D4-79)', () => {
     const { container } = ver(base(nueveSesiones()));
     expect(screen.queryByText("Resumen y constancia")).toBeNull();
     expect(screen.getByRole("group", { name: "Período del resumen" })).toBeInTheDocument();
     expect(container.querySelector("legend")).toHaveClass("solo-lector");
     const tarjeta = container.querySelector(".evolucion-tarjeta") as Element;
     expect(tarjeta).toContainElement(container.querySelector(".constancia"));
-    expect(tarjeta).toContainElement(container.querySelector(".evolucion-cifras"));
   });
 
   it("TST-F10-013 el período elegido se recuerda en la pestaña al volver a abrir la pantalla", () => {
@@ -195,19 +194,19 @@ describe("constancia a todo el ancho, con el período marcado (REQ-F10-08)", () 
   const columnas = (c: HTMLElement) =>
     new Set([...c.querySelectorAll(".constancia-dia")].map((d) => d.getAttribute("x")));
 
-  it("TST-F10-015 el mapa no se achica con el período: el total y la raya de abajo son del período, y no hay gráfico aparte", () => {
+  it("TST-F10-015 el mapa no se achica con el período: la raya de abajo es del período, sin total escrito, y no hay gráfico aparte", () => {
     const { container } = ver(base(nueveSesiones()));
     // Sin medir el ancho (jsdom) se ven 13 semanas; con cualquier período el mapa es el mismo.
     expect(columnas(container).size).toBe(13);
-    expect(total(container)).toHaveTextContent("9 días entrenados en las últimas 4 semanas");
+    // Sin "N días entrenados en las últimas N semanas" (DES-D4-54, pedido de Mauro del 2026-12-17).
+    expect(total(container)).toBeNull();
+    expect(container.querySelector(".constancia")).not.toHaveTextContent(/entrenados? en/);
     const mes = anchoDeRaya(container);
     elegirPeriodo("3 meses");
     expect(columnas(container).size).toBe(13);
-    expect(total(container)).toHaveTextContent("9 días entrenados en las últimas 13 semanas");
     expect(anchoDeRaya(container)).toBeGreaterThan(mes);
     elegirPeriodo("Semana");
     expect(columnas(container).size).toBe(13);
-    expect(total(container)).toHaveTextContent("0 días entrenados en esta semana");
     expect(anchoDeRaya(container)).toBeLessThan(mes);
     expect(container.querySelector('.constancia-leyenda li[data-tipo="periodo"]')).toHaveTextContent("período elegido");
     // Sin el gráfico de barras ni su tabla (pedido de Mauro): el mapa ya lo dice.
@@ -232,8 +231,6 @@ describe("constancia a todo el ancho, con el período marcado (REQ-F10-08)", () 
     fireEvent.click(antes);
     fireEvent.click(screen.getByRole("button", { name: /^martes 2 jun: 1 sesión$/ }));
     expect(screen.getByRole("region", { name: "Sesiones del martes 2 jun" })).toBeInTheDocument();
-    // El total no cambia al moverse: es del período elegido.
-    expect(total(container)).toHaveTextContent("1 día entrenado en las últimas 4 semanas");
     fireEvent.click(despues);
     fireEvent.click(despues);
     expect(despues).toBeDisabled();
@@ -628,7 +625,6 @@ describe("la semana y la racha en Evolución (REQ-F8-10, DES-D4-36)", () => {
               actual={semanaActual}
               anteriores={[anterior("2026-11-23", "cumplida"), anterior("2026-11-16", "no cumplida")]}
               racha={2}
-              xpSemanal={150}
             />
           }
         />

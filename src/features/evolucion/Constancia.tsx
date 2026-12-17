@@ -1,9 +1,9 @@
-// REQ-F10-08 · TST-F10-015 · TST-F10-016 · TASK-F10-09 · DES-F10-04 · REQ-F10-10 · TST-F10-020 · TST-F10-031 · TASK-D4-73
+// REQ-F10-08 · TST-F10-015 · TST-F10-016 · TASK-F10-09 · DES-F10-04 · REQ-F10-10 · TST-F10-020 · TST-F10-031 · TASK-D4-73 · TASK-D4-81
 // REQ-F10-14 · TST-F10-030 · TST-F10-031 · TASK-F10-08 · DES-F10-07 · REQ-F10-11 · TST-F10-032 · TASK-D4-48
 // REQ-F10-11 · TST-F10-024 · TST-F10-025 · TASK-F10-05 · DES-F10-04
 // Mapa de constancia (DES-F10-04): un cuadrado por día, a todo el ancho, con flechas para ir hasta 12 meses atrás y una raya
 // debajo de las semanas del período elegido (REQ-F10-08, pedido de Mauro). Solo dibuja lo que devuelve
-// `constancia`; el total y cada semana van también en texto, para no depender del color. Los días con alguna sesión
+// `constancia`; sin total escrito arriba (DES-D4-54, pedido de Mauro); los días entrenados y cada semana van en texto para el lector de pantalla, para no depender del color. Los días con alguna sesión
 // completa se pueden tocar (DES-F10-07): un botón encima de su cuadrado abre debajo el detalle de ese día. El día elegido
 // vive solo en la pantalla.
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -31,8 +31,6 @@ const altoMapa = PASO * 7 - (PASO - LADO);
 /** Lugar debajo de los días para la raya que marca el período elegido. */
 const ALTO_PERIODO = 10;
 
-/** "esta semana" con una sola columna; si no, "las últimas N semanas". */
-const tramo = (semanas: number): string => (semanas === 1 ? "esta semana" : `las últimas ${semanas} semanas`);
 const dias = (n: number): string => (n === 1 ? "día entrenado" : "días entrenados");
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"] as const;
@@ -64,8 +62,6 @@ export const semanasQueEntran = (px: number): number => {
 
 type Props = {
   datos: DatosConstancia;
-  /** Los días entrenados del período elegido (REQ-F10-08); sin esto, el total es el de las semanas que se ven. */
-  total?: { dias: number; semanas: number };
   /** Lunes de la primera semana del período elegido: sus semanas llevan una raya debajo. */
   desdePeriodo?: DiaLogico;
   /** Flechas para moverse en el tiempo (REQ-F10-08); `null` en la que no se puede usar. */
@@ -77,21 +73,17 @@ type Props = {
 
 const porciento = (n: number, total: number) => `${(100 * n) / total}%`;
 
-export function Constancia({ datos, total, desdePeriodo, navegar, sesionesDelDia, propios }: Props) {
+export function Constancia({ datos, desdePeriodo, navegar, sesionesDelDia, propios }: Props) {
   const [elegido, setElegido] = useState<{ dia: DiaLogico; indice: number } | null>(null);
   const ancho = anchoMapa(datos.semanas.length);
   const enPeriodo =
     desdePeriodo === undefined ? [] : datos.semanas.flatMap((s, i) => (s.lunes >= desdePeriodo ? [i] : []));
   const alto = altoMapa + (desdePeriodo === undefined ? 0 : ALTO_PERIODO);
-  const cuenta = total ?? { dias: datos.diasEntrenados, semanas: datos.semanas.length };
   const conSesiones = datos.semanas.filter((s) => s.fuerza + s.movilidad > 0 || s.pausa);
   const delDia = elegido === null ? [] : sesionesDelDia(elegido.dia);
   return (
     <section className="constancia" aria-labelledby="titulo-constancia">
       <h2 id="titulo-constancia">Tu constancia</h2>
-      <p className="constancia-total">
-        <strong>{cuenta.dias}</strong> {`${dias(cuenta.dias)} en ${tramo(cuenta.semanas)}`}
-      </p>
       {navegar !== undefined && (
         <div className="constancia-navegar">
           <button

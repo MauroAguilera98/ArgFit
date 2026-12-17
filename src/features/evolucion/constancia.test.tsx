@@ -112,9 +112,9 @@ describe("mapa de constancia (REQ-F10-11, DES-F10-04)", () => {
       "2026-12-04",
     ]);
     expect(screen.getByRole("heading", { name: "Tu constancia" })).toBeInTheDocument();
-    expect(container.querySelector(".constancia-total")).toHaveTextContent(
-      "4 días entrenados en las últimas 13 semanas",
-    );
+    // Sin total escrito arriba del mapa (DES-D4-54, pedido de Mauro): la cuenta queda para el lector de pantalla.
+    expect(container.querySelector(".constancia-total")).toBeNull();
+    expect(container.querySelector(".constancia")).not.toHaveTextContent(/entrenados? en/);
     expect(
       screen.getByRole("img", { name: "Mapa de constancia: 7 sep – 6 dic, 4 días entrenados" }),
     ).toBeInTheDocument();
@@ -130,7 +130,7 @@ describe("mapa de constancia (REQ-F10-11, DES-F10-04)", () => {
     );
     const futuros = [...container.querySelectorAll('[data-tipo="futuro"]')].map((d) => d.getAttribute("data-dia"));
     expect(futuros).toEqual(["2026-12-05", "2026-12-06"]);
-    expect(container.querySelector(".constancia-total")).toHaveTextContent("1 día entrenado en las últimas 13 semanas");
+    expect(container.querySelector(".constancia-mapa")?.getAttribute("aria-label")).toMatch(/, 1 día entrenado$/);
   });
 });
 
@@ -269,7 +269,7 @@ describe("ver un día de la constancia (REQ-F10-14, DES-F10-07)", () => {
       "2026-12-03",
     ]);
     expect(container.querySelector('.constancia-leyenda li[data-tipo="cortada"]')).toHaveTextContent("sesión cortada");
-    expect(container.querySelector(".constancia-total")).toHaveTextContent("1 día entrenado");
+    expect(container.querySelector(".constancia-mapa")?.getAttribute("aria-label")).toMatch(/, 1 día entrenado$/);
     fireEvent.click(dia(/^jueves 3 dic: 1 sesión cortada$/));
     expect(
       within(detalle() as HTMLElement).getByRole("article", { name: "Fuerza, cortada: 20 min · 1 ejercicio" }),

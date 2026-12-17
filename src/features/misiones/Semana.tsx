@@ -1,6 +1,6 @@
-// REQ-F8-03 · REQ-F8-04 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-024 · TASK-F8-02 · TASK-F8-03 · DES-D4-14 · TASK-D4-51 · TASK-D4-53 · DES-D4-36
+// REQ-F8-03 · REQ-F8-04 · REQ-F8-10 · TST-F8-007 · TST-F8-008 · TST-F8-021 · TST-F8-024 · TASK-F8-02 · TASK-F8-03 · DES-D4-14 · TASK-D4-51 · TASK-D4-53 · DES-D4-36 · TASK-D4-81 · DES-D4-54
 // Misión semanal, racha y semanas anteriores en tarjetas (DES-D3-07, DES-D4-14): cuántas sesiones llevás, cuántas hacen falta
-// (2/3 redondeado para arriba, PAR-53) y qué pasa al cerrar la semana. El estado va en texto; sin culpa si la semana no se
+// (2/3 redondeado para arriba, PAR-53, en la marca "Mínimo"). Sin explicaciones que repiten la barra (DES-D4-54). El estado va en texto; sin culpa si la semana no se
 // cumplió (P4): "sin cumplir" usa el mismo estilo neutro que el resto.
 import type { EstadoSemana } from "../../domain/semana";
 import { rangoSemana } from "../../ui/fechas";
@@ -12,8 +12,6 @@ type Props = {
   /** Las últimas semanas cerradas, de la más nueva a la más vieja. */
   anteriores: readonly EstadoSemana[];
   racha: number;
-  /** XP de la misión semanal de PAR-05, aparte del tope diario. */
-  xpSemanal: number;
 };
 
 const TEXTO_ESTADO: Record<EstadoSemana["estado"], string> = {
@@ -25,7 +23,7 @@ const TEXTO_ESTADO: Record<EstadoSemana["estado"], string> = {
 
 const porcentaje = (n: number, de: number) => `${Math.min(100, Math.max(0, (n / de) * 100))}%`;
 
-export function Semana({ actual, anteriores, racha, xpSemanal }: Props) {
+export function Semana({ actual, anteriores, racha }: Props) {
   const planificadas = actual.planificadas;
   return (
     <section aria-labelledby="titulo-semana" className="tarjeta semana-tarjeta">
@@ -60,10 +58,6 @@ export function Semana({ actual, anteriores, racha, xpSemanal }: Props) {
               Mínimo: {actual.minimo}
             </span>
           </div>
-          <p className="texto-suave">
-            Con {actual.minimo} la semana queda cumplida y suma {xpSemanal} XP al cerrar (lunes 04:00), aparte del tope
-            diario.
-          </p>
         </>
       )}
       <p className="semana-racha">
@@ -72,7 +66,6 @@ export function Semana({ actual, anteriores, racha, xpSemanal }: Props) {
           {racha} {racha === 1 ? "semana" : "semanas"}
         </span>
       </p>
-      <p className="texto-suave">Las semanas en pausa no la cortan.</p>
       {anteriores.length > 0 && (
         // Plegadas (DES-D4-36): la tarjeta de la semana vive en Evolución y las anteriores son historial.
         <details className="semana-anteriores">
