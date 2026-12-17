@@ -5,6 +5,7 @@
 // guarda sin RIR con 1 toque en "Hecha".
 import { expect, test } from "@playwright/test";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
+import { irAPregunta, PREGUNTA_EMPEZAR } from "./preguntas";
 
 test.use({ viewport: { width: 360, height: 740 } });
 
@@ -26,6 +27,7 @@ test("TST-F5-111 a 360 px la primera serie por segundos arranca vacía, se guard
 
   // Una rutina propia de un día con ese ejercicio: queda como plan activo y hoy toca.
   await page.goto("/plan/rutina");
+  await irAPregunta(page, PREGUNTA_EMPEZAR);
   await page.getByRole("button", { name: /^Personalizado/ }).click();
   await page.getByLabel("Nombre de la rutina").fill("Core");
   await page.getByRole("button", { name: "Añadir ejercicios" }).click();

@@ -2,6 +2,7 @@
 // REQ-F2-17 · TST-F2-050 · TST-F2-051 · TASK-F2-16 · REQ-F4-22 · TST-F4-141 · TASK-F4-31
 import { expect, test } from "@playwright/test";
 import { llegarAlPlan } from "./datos-generados";
+import { irAPregunta, PREGUNTA_EMPEZAR } from "./preguntas";
 
 test.use({ viewport: { width: 360, height: 740 } });
 
@@ -57,6 +58,7 @@ test("TST-F4-141 'Ya elegidos' arranca cerrado al abrir el panel de ejercicios d
   await llegarAlPlan(page);
   await page.getByRole("link", { name: "Mis rutinas" }).click();
   await page.getByRole("link", { name: "Crear mi primera rutina" }).click();
+  await irAPregunta(page, PREGUNTA_EMPEZAR);
   await page.getByRole("button", { name: /^Personalizado/ }).click();
   await page.getByRole("button", { name: "Añadir ejercicios" }).first().click();
   const panel = page.getByRole("dialog", { name: "Añadiendo a Día 1" });
