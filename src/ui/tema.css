@@ -3621,6 +3621,156 @@ button.creador-anadir {
   }
 }
 
+/* REQ-F4-38 · TASK-F4-34 · DES-F4-07: las preguntas del creador de a una por tarjeta (pedido de Mauro). Avance con una barra
+   por tarjeta, como el recorrido; flechas de 44 px a los costados y la tarjeta en el medio. A 360 px la tarjeta mide unos
+   230 px: las divisiones van en una columna para que ningún nombre se parta. */
+.preguntas {
+  margin: 12px 0;
+}
+
+.preguntas-avance {
+  display: flex;
+  gap: 4px;
+  margin: 0 48px 8px;
+}
+
+.preguntas-avance-paso {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--superficie-2);
+  overflow: hidden;
+}
+
+.preguntas-avance-paso::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--primario);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.preguntas-avance-paso[data-estado="hecho"]::after,
+.preguntas-avance-paso[data-estado="actual"]::after {
+  transform: scaleX(1);
+}
+
+.preguntas-fila {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 4px;
+  align-items: center;
+}
+
+button.preguntas-flecha {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.preguntas-flecha-hueco {
+  width: 44px;
+}
+
+fieldset.preguntas-tarjeta {
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1.5px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  touch-action: pan-y;
+}
+
+fieldset.preguntas-tarjeta:focus {
+  outline: none;
+}
+
+fieldset.preguntas-tarjeta:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.preguntas-pregunta {
+  float: left;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.preguntas-pregunta + * {
+  clear: both;
+}
+
+.preguntas-tarjeta .creador-divisiones-opciones {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.preguntas-tarjeta.creador-empezar .creador-divisiones-opciones {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.preguntas-respuestas {
+  display: grid;
+  gap: var(--espacio-botones);
+}
+
+button.preguntas-respuesta {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.preguntas-respuesta-tema {
+  font-weight: 400;
+  font-size: 0.875rem;
+  color: var(--texto-suave);
+}
+
+@media (min-width: 480px) {
+  .preguntas-tarjeta.creador-empezar .creador-divisiones-opciones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .preguntas-avance-paso[data-estado="actual"]::after {
+    animation: recorrido-llena 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .preguntas-tarjeta--desde-derecha {
+    animation: preguntas-desde-derecha 150ms ease-out;
+  }
+
+  .preguntas-tarjeta--desde-izquierda {
+    animation: preguntas-desde-izquierda 150ms ease-out;
+  }
+}
+
+@keyframes preguntas-desde-derecha {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+@keyframes preguntas-desde-izquierda {
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+}
+
 .tarjeta-rutina-aviso {
   color: var(--cuidado);
   font-weight: 600;

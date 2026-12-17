@@ -1,3 +1,4 @@
+// REQ-F4-38 · TST-F4-154 · TST-F4-155 · TST-F4-156 · TST-F4-157 · TASK-F4-34
 // REQ-F4-37 · TST-F4-149 · TST-F4-150 · REQ-F4-23 · TST-F4-151 · TST-F4-152 · DES-F4-07 · TASK-D4-78
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30 · TASK-D4-60 · TASK-D4-69 · TST-F4-146 · TST-F4-147 · TASK-D4-73
 // REQ-F4-20 · TST-F4-056 · TST-F4-057 · TST-F4-153 · TASK-F4-33 · REQ-F4-35 · TST-F4-126 · TST-F4-127 · TST-F4-128 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-20 · TST-F4-056 · TASK-F4-21 · TASK-D1-05 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
@@ -59,6 +60,7 @@ import { propioComoFicha } from "../biblioteca/buscar";
 import { type BorradorRutina, borrarBorrador, guardarBorrador, leerBorrador } from "./borradorRutina";
 import { AvisoConfirmar } from "./creador/AvisoConfirmar";
 import { FilaEjercicio, grupoDeFila, idValor } from "./creador/FilaEjercicio";
+import { Preguntas, type Tarjeta } from "./creador/Preguntas";
 import { PanelEjercicios } from "./PanelEjercicios";
 
 export type RutinaEditable = { nombre: string; dias: DiaRutina[] };
@@ -104,6 +106,7 @@ const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno
 const textoVacios = (n: number, conDia: boolean): string =>
   `${conDia ? plural(n, "día", "días") : n} ${n === 1 ? "quedó" : "quedaron"} sin ejercicios posibles con tu equipo, tu nivel, tus zonas declaradas y tus bloqueos: ${n === 1 ? "sumale uno o quitalo" : "sumales uno o quitalos"} antes de guardar.`;
 
+type IdTarjeta = "donde" | "refuerzo" | "empezar" | "respuestas";
 type Pendiente = { dia: number; ejercicioId: string; pos: number | null };
 
 /**
@@ -164,6 +167,13 @@ function Creador({
   const [division, setDivision] = useState<Division | null>(
     () => DIVISIONES.find((d) => d.id === borrador?.divisionId) ?? null,
   );
+  // REQ-F4-38: la tarjeta a la vista. Con días ya armados (una rutina que se edita o un borrador) arranca en las respuestas;
+  // con `desdeRespuestas`, contestar vuelve a las respuestas en lugar de seguir a la próxima pregunta.
+  const orden: readonly IdTarjeta[] = creando
+    ? ["donde", "refuerzo", "empezar", "respuestas"]
+    : ["donde", "refuerzo", "respuestas"];
+  const [paso, setPaso] = useState<IdTarjeta>(() => (creando && diasIniciales.length === 0 ? "donde" : "respuestas"));
+  const [desdeRespuestas, setDesdeRespuestas] = useState(false);
   /** Aviso de cambio de división con ejercicios cargados: cuántos se reemplazan (REQ-F4-20). */
   const [cambioDivision, setCambioDivision] = useState<{ destino: Division; reemplazados: number } | null>(null);
   /** Aviso de "Armar al azar" con ejercicios cargados: cuántos se reemplazan (REQ-F4-27). */
@@ -290,6 +300,18 @@ function Creador({
     return campo === null ? f.id : idValor(f.id, campo.campo);
   };
 
+  // --- tarjetas (REQ-F4-38): cambiar de tarjeta cierra las confirmaciones de la que queda atrás ---
+  function irA(id: IdTarjeta, desde = false) {
+    setCambioDivision(null);
+    setReemplazoAlAzar(null);
+    setDesdeRespuestas(desde);
+    setPaso(id);
+  }
+  /** Una respuesta que cierra la pregunta pasa a la tarjeta siguiente, o vuelve a las respuestas si vino de ahí. */
+  function responder(id: IdTarjeta) {
+    irA(desdeRespuestas ? "respuestas" : (orden[orden.indexOf(id) + 1] ?? "respuestas"));
+  }
+
   // --- división (REQ-F4-20): llega prearmada; no guarda nada hasta "Guardar rutina" ---
   function elegirDivision(destino: Division) {
     if (division?.id === destino.id) return;
@@ -315,6 +337,7 @@ function Creador({
     setPanelDia(null);
     if (nombreRutina.trim() === "" && destino.id !== "en-blanco") setNombreRutina(destino.nombre);
     anunciarArmada(r, false);
+    responder("empezar");
   }
   /** Anuncia lo armado: días vacíos y lugares obligatorios sin ejercicio en un día que sí tiene otros (REQ-F4-06). */
   function anunciarArmada(r: { dias: DiaRutina[]; omitidos: string[][] }, alAzar: boolean) {
@@ -360,6 +383,7 @@ function Creador({
     setPanelDia(null);
     if (nombreRutina.trim() === "") setNombreRutina(NOMBRE_RUTINA_AL_AZAR);
     anunciarArmada(r, true);
+    responder("empezar");
   }
 
   // --- días (REQ-F4-21) ---
@@ -518,6 +542,189 @@ function Creador({
   const errorNombre = errorDe("nombre");
   const errorRutina = errorDe("rutina");
 
+  // --- preguntas de a una por tarjeta (REQ-F4-38) ---
+  const textoDonde =
+    lugar === "gimnasio"
+      ? "Gimnasio"
+      : equipo.length === 0
+        ? "Casa sin equipo"
+        : `Casa con ${equipo.length === 1 ? equipo[0] : `${equipo.slice(0, -1).join(", ")} y ${equipo[equipo.length - 1]}`}`;
+  const respuestas: { id: IdTarjeta; tema: string; valor: string }[] = [
+    { id: "donde", tema: "Dónde", valor: textoDonde },
+    { id: "refuerzo", tema: "Refuerzo de postura", valor: refuerzo ? "Sí" : "No" },
+    ...(creando
+      ? [
+          {
+            id: "empezar" as const,
+            tema: "Cómo empezar",
+            valor: division?.nombre ?? (dias.length > 0 ? "Al azar" : "Sin elegir"),
+          },
+        ]
+      : []),
+  ];
+  const contenidoDe: Record<IdTarjeta, Omit<Tarjeta, "id">> = {
+    donde: {
+      pregunta: "¿Dónde vas a hacer esta rutina?",
+      respondida: true,
+      className: "creador-lugar",
+      contenido: (
+        <>
+          <div className="creador-divisiones-opciones">
+            {(
+              [
+                ["gimnasio", "Gimnasio"],
+                ["casa", "Casa"],
+              ] as const
+            ).map(([id, texto]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={lugar === id}
+                onClick={() => {
+                  setLugar(id);
+                  setLugarTocado(true);
+                  // "Casa" se queda en la tarjeta para marcar el equipo.
+                  if (id === "gimnasio") responder("donde");
+                }}
+              >
+                <span>{texto}</span>
+              </button>
+            ))}
+          </div>
+          {lugar === "casa" && (
+            <fieldset className="creador-grupos creador-equipo">
+              <legend>Equipo en casa</legend>
+              {EQUIPOS_EN_CASA.map((e) => (
+                <button
+                  key={e}
+                  type="button"
+                  className="creador-chip"
+                  aria-pressed={equipo.includes(e)}
+                  onClick={() => alternarEquipo(e)}
+                >
+                  {mayuscula(e)}
+                </button>
+              ))}
+            </fieldset>
+          )}
+          {lugar === "casa" && equipo.length === 0 && (
+            <p className="creador-nota">Sin equipo marcado se usan solo ejercicios de peso corporal.</p>
+          )}
+          {!lugarTocado && (
+            <p className="creador-nota">
+              Arranca con lo que dice tu perfil. Cambiarlo acá vale para esta rutina y no cambia tus preferencias.
+            </p>
+          )}
+        </>
+      ),
+    },
+    refuerzo: {
+      pregunta: "¿Querés sumar un refuerzo de postura?",
+      respondida: true,
+      className: "creador-lugar creador-refuerzo",
+      contenido: (
+        <>
+          <div className="creador-divisiones-opciones">
+            {(
+              [
+                [true, "Sí, sumarlo"],
+                [false, "No"],
+              ] as const
+            ).map(([valor, texto]) => (
+              <button
+                key={texto}
+                type="button"
+                aria-pressed={refuerzo === valor}
+                onClick={() => {
+                  setRefuerzo(valor);
+                  responder("refuerzo");
+                }}
+              >
+                <span>{texto}</span>
+              </button>
+            ))}
+          </div>
+          <p className="creador-nota">
+            Son 3 ejercicios cortos (unos 3 minutos) para la espalda alta, el cuello y los hombros, después de los
+            estiramientos. En cada sesión lo podés saltear.
+          </p>
+        </>
+      ),
+    },
+    empezar: {
+      pregunta: "¿Cómo querés empezar?",
+      respondida: dias.length > 0,
+      className: "creador-empezar",
+      contenido: (
+        <>
+          <div className="creador-divisiones-opciones">
+            {DIVISIONES.map((d) => (
+              <button key={d.id} type="button" aria-pressed={division?.id === d.id} onClick={() => elegirDivision(d)}>
+                <span>{d.nombre}</span>
+              </button>
+            ))}
+          </div>
+          <p className="creador-nota">Es una forma de organizar la semana, no una indicación profesional.</p>
+          <div className="creador-al-azar">
+            <button type="button" className="creador-al-azar-boton" onClick={pedirAlAzar}>
+              Armar al azar
+            </button>
+            <p className="creador-nota">{TEXTO_AL_AZAR}</p>
+          </div>
+          {reemplazoAlAzar !== null && (
+            <AvisoConfirmar
+              etiqueta="Reemplazar la rutina"
+              claseConfirmar="primario"
+              textoConfirmar="Reemplazar y armar"
+              alConfirmar={() => confirmarAlAzar(reemplazoAlAzar)}
+              alCancelar={() => setReemplazoAlAzar(null)}
+            >
+              <p>
+                {reemplazoAlAzar === 1 ? "Se reemplaza" : "Se reemplazan"}{" "}
+                {plural(reemplazoAlAzar, "ejercicio", "ejercicios")} de la rutina que estás armando.
+              </p>
+            </AvisoConfirmar>
+          )}
+          {cambioDivision !== null && (
+            <AvisoConfirmar
+              etiqueta="Cambiar de división"
+              claseConfirmar="primario"
+              textoConfirmar="Cambiar de división"
+              alConfirmar={() => confirmarDivision(cambioDivision)}
+              alCancelar={() => setCambioDivision(null)}
+            >
+              <p>
+                Con {cambioDivision.destino.nombre} se reemplazan{" "}
+                {plural(cambioDivision.reemplazados, "ejercicio", "ejercicios")} de la rutina que estás armando. ¿Querés
+                cambiar de división?
+              </p>
+            </AvisoConfirmar>
+          )}
+        </>
+      ),
+    },
+    respuestas: {
+      pregunta: "Tus respuestas",
+      respondida: true,
+      contenido: (
+        <div className="preguntas-respuestas">
+          {respuestas.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              className="preguntas-respuesta"
+              aria-label={`Cambiar ${r.tema}: ${r.valor}`}
+              onClick={() => irA(r.id, true)}
+            >
+              <span className="preguntas-respuesta-tema">{r.tema}</span> <span>{r.valor}</span>
+            </button>
+          ))}
+        </div>
+      ),
+    },
+  };
+  const tarjetas: Tarjeta[] = orden.map((id) => ({ id, ...contenidoDe[id] }));
+
   return (
     <main className={`creador${dePanel === undefined ? "" : " creador--con-panel"}`}>
       <div className="creador-contenido">
@@ -553,113 +760,11 @@ function Creador({
           </p>
         )}
 
-        <fieldset className="creador-divisiones creador-lugar">
-          <legend>¿Dónde vas a hacer esta rutina?</legend>
-          <div className="creador-divisiones-opciones">
-            {(
-              [
-                ["gimnasio", "Gimnasio"],
-                ["casa", "Casa"],
-              ] as const
-            ).map(([id, texto]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={lugar === id}
-                onClick={() => {
-                  setLugar(id);
-                  setLugarTocado(true);
-                }}
-              >
-                <span>{texto}</span>
-              </button>
-            ))}
-          </div>
-          {lugar === "casa" && (
-            <fieldset className="creador-grupos creador-equipo">
-              <legend>Equipo en casa</legend>
-              {EQUIPOS_EN_CASA.map((e) => (
-                <button
-                  key={e}
-                  type="button"
-                  className="creador-chip"
-                  aria-pressed={equipo.includes(e)}
-                  onClick={() => alternarEquipo(e)}
-                >
-                  {mayuscula(e)}
-                </button>
-              ))}
-            </fieldset>
-          )}
-          {lugar === "casa" && equipo.length === 0 && (
-            <p className="creador-nota">Sin equipo marcado se usan solo ejercicios de peso corporal.</p>
-          )}
-          {!lugarTocado && (
-            <p className="creador-nota">
-              Arranca con lo que dice tu perfil. Cambiarlo acá vale para esta rutina y no cambia tus preferencias.
-            </p>
-          )}
-        </fieldset>
-        <fieldset className="creador-divisiones creador-lugar creador-refuerzo">
-          <legend>¿Querés sumar un refuerzo de postura?</legend>
-          <div className="creador-divisiones-opciones">
-            {(
-              [
-                [true, "Sí, sumarlo"],
-                [false, "No"],
-              ] as const
-            ).map(([valor, texto]) => (
-              <button
-                key={texto}
-                type="button"
-                aria-pressed={refuerzo === valor}
-                onClick={() => {
-                  setRefuerzo(valor);
-                }}
-              >
-                <span>{texto}</span>
-              </button>
-            ))}
-          </div>
-          <p className="creador-nota">
-            Son 3 ejercicios cortos (unos 3 minutos) para la espalda alta, el cuello y los hombros, después de los
-            estiramientos. En cada sesión lo podés saltear.
-          </p>
-        </fieldset>
-
-        {creando && (
-          <fieldset className="creador-divisiones">
-            <legend>¿Cómo querés empezar?</legend>
-            <div className="creador-divisiones-opciones">
-              {DIVISIONES.map((d) => (
-                <button key={d.id} type="button" aria-pressed={division?.id === d.id} onClick={() => elegirDivision(d)}>
-                  <span>{d.nombre}</span>
-                </button>
-              ))}
-            </div>
-            <p className="creador-nota">Es una forma de organizar la semana, no una indicación profesional.</p>
-            <div className="creador-al-azar">
-              <button type="button" className="creador-al-azar-boton" onClick={pedirAlAzar}>
-                Armar al azar
-              </button>
-              <p className="creador-nota">{TEXTO_AL_AZAR}</p>
-            </div>
-          </fieldset>
-        )}
-        {reemplazoAlAzar !== null && (
-          <AvisoConfirmar
-            etiqueta="Reemplazar la rutina"
-            claseConfirmar="primario"
-            textoConfirmar="Reemplazar y armar"
-            alConfirmar={() => confirmarAlAzar(reemplazoAlAzar)}
-            alCancelar={() => setReemplazoAlAzar(null)}
-          >
-            <p>
-              {reemplazoAlAzar === 1 ? "Se reemplaza" : "Se reemplazan"}{" "}
-              {plural(reemplazoAlAzar, "ejercicio", "ejercicios")} de la rutina que estás armando.
-            </p>
-          </AvisoConfirmar>
-        )}
+        <Preguntas
+          tarjetas={tarjetas}
+          actual={Math.max(0, orden.indexOf(paso))}
+          alIr={(i) => irA(orden[i] ?? "respuestas")}
+        />
         {armada !== null && (armada.alAzar || armada.vacios > 0 || armada.faltan.length > 0) && (
           // La `key` cambia en cada armado: el lector de pantalla vuelve a anunciarlo aunque el texto sea el mismo.
           <div role="status" key={armada.vez}>
@@ -680,21 +785,6 @@ function Creador({
               </>
             )}
           </div>
-        )}
-        {cambioDivision !== null && (
-          <AvisoConfirmar
-            etiqueta="Cambiar de división"
-            claseConfirmar="primario"
-            textoConfirmar="Cambiar de división"
-            alConfirmar={() => confirmarDivision(cambioDivision)}
-            alCancelar={() => setCambioDivision(null)}
-          >
-            <p>
-              Con {cambioDivision.destino.nombre} se reemplazan{" "}
-              {plural(cambioDivision.reemplazados, "ejercicio", "ejercicios")} de la rutina que estás armando. ¿Querés
-              cambiar de división?
-            </p>
-          </AvisoConfirmar>
         )}
         {errorRutina !== undefined && (
           <p id={idCampo.rutina} tabIndex={-1} role="alert" className="creador-error">
