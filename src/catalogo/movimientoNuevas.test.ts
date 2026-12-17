@@ -1,4 +1,4 @@
-// REQ-F2-18 · TST-F2-060 · TST-F2-062 · TASK-D4-66 · TASK-D4-67 · DES-D4-42
+// REQ-F2-18 · TST-F2-060 · TST-F2-062 · TASK-D4-66 · TASK-D4-67 · TASK-D4-80 · DES-D4-42
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "./biblioteca";
 import { IDS_APARTE, SIN_NUEVA_TODAVIA } from "./ilustracionesAparte";
@@ -10,10 +10,10 @@ const CON_NUEVA = new Set([...Object.keys(NUEVAS_INCLUIDAS), ...IDS_APARTE]);
 const entradas = Object.entries(MOVIMIENTO_NUEVAS);
 
 describe("recortes del movimiento de las ilustraciones nuevas (REQ-F2-18, DES-D4-42)", () => {
-  it("TST-F2-062 de los 167 ejercicios con ilustración nueva, 164 tienen el recorte de sus dos posiciones y 3 quedan quietos", () => {
+  it("TST-F2-062 de los 199 ejercicios con ilustración nueva, 196 tienen el recorte de sus dos posiciones y 3 quedan quietos", () => {
     expect(BIBLIOTECA).toHaveLength(255);
-    expect(CON_NUEVA.size).toBe(167);
-    expect(entradas).toHaveLength(164);
+    expect(CON_NUEVA.size).toBe(199);
+    expect(entradas).toHaveLength(196);
     for (const ejercicio of BIBLIOTECA) {
       const sinRecorte = QUIETAS.includes(ejercicio.id) || SIN_NUEVA_TODAVIA.includes(ejercicio.id);
       expect(recorteNuevaDe(ejercicio.id) === undefined, ejercicio.id).toBe(sinRecorte);
@@ -52,9 +52,19 @@ describe("recortes del movimiento de las ilustraciones nuevas (REQ-F2-18, DES-D4
     }
   });
 
-  it("TST-F2-060 el corte en escalón trae su fila y su segunda columna, dentro de la imagen, y solo lo usa el remo invertido", () => {
+  it("TST-F2-060 el corte en escalón trae su fila y su segunda columna, dentro de la imagen, y solo lo usan el remo invertido y los 8 ejercicios cargados a mano", () => {
     const conEscalon = entradas.filter(([, r]) => r.length > 7);
-    expect(conEscalon.map(([id]) => id)).toEqual(["EJ-065"]);
+    expect(conEscalon.map(([id]) => id)).toEqual([
+      "EJ-065",
+      "EJ-225",
+      "EJ-235",
+      "EJ-236",
+      "EJ-239",
+      "EJ-241",
+      "EJ-242",
+      "EJ-252",
+      "EJ-255",
+    ]);
     for (const [id, r] of conEscalon) {
       expect(r, id).toHaveLength(9);
       const [w, , xl, , xr, , , yq, c2] = r;
