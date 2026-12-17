@@ -1,5 +1,5 @@
 ---
-version: 0.1.263
+version: 0.1.264
 ---
 
 # Mapa de specs
@@ -7,7 +7,7 @@ version: 0.1.263
 | Archivo | Fase | Versión | Estado |
 |---|---|---|---|
 | `specs/01-alcance.md` | 1 Alcance y reglas | 0.81.0 | aprobado |
-| `specs/requisitos/F1-inicio-perfil.md` | 2 Requisitos | 0.31.2 | aprobado |
+| `specs/requisitos/F1-inicio-perfil.md` | 2 Requisitos | 0.32.0 | aprobado |
 | `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.32.2 | aprobado |
 | `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.45.1 | aprobado |
 | `specs/requisitos/F3-evaluacion.md` | 2 Requisitos | 0.14.0 | aprobado |
@@ -25,7 +25,7 @@ version: 0.1.263
 | `specs/diseno/F5-registro.md` | 3 Diseño | 0.19.0 | aprobado |
 | `specs/diseno/F8-misiones.md` | 3 Diseño | 0.7.0 | aprobado |
 | `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.36.2 | aprobado |
-| `specs/diseno/F1-inicio.md` | 3 Diseño | 0.12.1 | aprobado |
+| `specs/diseno/F1-inicio.md` | 3 Diseño | 0.13.0 | aprobado |
 | `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.24.0 | aprobado |
 | `specs/diseno/F3-evaluacion.md` | 3 Diseño | 0.10.0 | aprobado |
 | `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.29.0 | aprobado |
@@ -34,7 +34,7 @@ version: 0.1.263
 | `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.78.0 | aprobado |
 | `specs/tareas/00-lotes.md` | 4 Tareas | 0.183.0 | aprobado |
 | `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.37.1 | aprobado |
-| `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.13.0 | aprobado |
+| `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.14.0 | aprobado |
 | `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.23.0 | aprobado |
 | `specs/tareas/F3-evaluacion-tareas.md` | 4 Tareas | 0.8.0 | aprobado |
 | `specs/tareas/F4-plan-tareas.md` | 4 Tareas | 0.25.1 | aprobado |
