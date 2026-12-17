@@ -1,4 +1,4 @@
-// REQ-F2-21 · TST-F2-080 · TST-F2-082 · TST-F2-083 · TST-F2-084 · TST-F2-085 · TST-F2-087 · TASK-F2-23 · TASK-F2-24 · TASK-D3-23 · DES-F2-10
+// REQ-F2-21 · TST-F2-080 · TST-F2-082 · TST-F2-083 · TST-F2-084 · TST-F2-085 · TST-F2-087 · TASK-F2-23 · TASK-F2-24 · TASK-F2-25 · TASK-D3-23 · DES-F2-10
 // Guía para empezar (DES-F2-10): los apartados para principiantes que abre el libro de la Biblioteca, además de la guía de
 // máquinas. Son datos del bundle, como la guía de máquinas: textos propios que explican lo que la app ya usa (palabras,
 // patrones, primeros pasos, dolor, cómo sube la carga y los tests). No cambian ninguna regla: si una regla cambia, el test de
@@ -15,7 +15,12 @@ export type BloqueGuia =
   /** La tabla de rangos de los atributos: la dibuja la pantalla con los cortes de las reglas (PAR-21 y PAR-74). */
   | { readonly tipo: "rangos" };
 
-export type SeccionGuia = { readonly titulo?: string; readonly bloques: readonly BloqueGuia[] };
+export type SeccionGuia = {
+  readonly titulo?: string;
+  /** Va en la caja de aviso de "Cuándo parar", la misma de la ficha del ejercicio (AF-03). */
+  readonly aviso?: boolean;
+  readonly bloques: readonly BloqueGuia[];
+};
 
 export type ApartadoGuia = {
   /** Va en la dirección: `/biblioteca/guia/<id>`. */
@@ -40,6 +45,10 @@ export const TEXTO_CUANDO_PARAR =
 export const TEXTO_HORMIGUEO =
   "Pará si sentís hormigueo o adormecimiento que baja por un brazo o una pierna, o que no se va al descansar. El ardor del músculo cansado es normal, y una mano que se duerme por apretar la barra y se pasa al soltar no preocupa.";
 
+/** Que la app no reemplaza a un profesional: cierra la caja de "Cuándo parar" de su apartado (TASK-F2-25). */
+export const TEXTO_NO_REEMPLAZA =
+  "La app no reemplaza a un profesional de la salud. Si tenés una lesión, o el dolor sigue después de entrenar, consultá antes de seguir.";
+
 /** Los apartados, en el orden del índice (Mauro, 2026-12-16: "Los 6"). */
 export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
   {
@@ -49,6 +58,7 @@ export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
     revisionProfesional: false,
     secciones: [
       {
+        titulo: "Al entrenar",
         bloques: [
           {
             tipo: "terminos",
@@ -70,16 +80,6 @@ export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
                 texto:
                   "Las repeticiones que te quedaban en reserva al terminar la serie: cuántas más habrías podido hacer con buena técnica. 0 es que no podías hacer ninguna más; 2, que te quedaban 2.",
               },
-              { termino: "Carga", texto: "El peso que movés en el ejercicio." },
-              {
-                termino: "Salto de peso",
-                texto:
-                  "Lo menos que podés sumar de una vez con tu equipo. Lo ves y lo cambiás en la ficha de cada ejercicio.",
-              },
-              {
-                termino: "Peso más liviano",
-                texto: "La carga más chica que tenés para un ejercicio, también en su ficha.",
-              },
               {
                 termino: "Descanso",
                 texto: "El tiempo entre series. La app lo cuenta y te avisa cuando termina.",
@@ -98,10 +98,45 @@ export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
                 texto:
                   "Series livianas antes de las de trabajo, con el mismo ejercicio, para entrar en calor. Son opcionales.",
               },
+            ],
+          },
+        ],
+      },
+      {
+        titulo: "La carga",
+        bloques: [
+          {
+            tipo: "terminos",
+            items: [
+              { termino: "Carga", texto: "El peso que movés en el ejercicio." },
+              {
+                termino: "Salto de peso",
+                texto:
+                  "Lo menos que podés sumar de una vez con tu equipo. Lo ves y lo cambiás en la ficha de cada ejercicio.",
+              },
+              {
+                termino: "Peso más liviano",
+                texto: "La carga más chica que tenés para un ejercicio, también en su ficha.",
+              },
+              {
+                termino: "1RM estimado",
+                texto:
+                  "El peso que podrías levantar una sola vez, calculado con la carga, las repeticiones y el RIR de una serie. No hace falta probarlo.",
+              },
               {
                 termino: "Semana de descarga",
                 texto: "Una semana con menos series para que el cuerpo descanse; la carga sigue igual.",
               },
+            ],
+          },
+        ],
+      },
+      {
+        titulo: "Tus cuidados",
+        bloques: [
+          {
+            tipo: "terminos",
+            items: [
               {
                 termino: "Zona sensible",
                 texto:
@@ -115,14 +150,8 @@ export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
                 termino: "Alternativa",
                 texto: "Otro ejercicio del mismo patrón de movimiento que no carga esa zona.",
               },
-              {
-                termino: "1RM estimado",
-                texto:
-                  "El peso que podrías levantar una sola vez, calculado con la carga, las repeticiones y el RIR de una serie. No hace falta probarlo.",
-              },
             ],
           },
-          { tipo: "enlace", texto: "Patrones de movimiento", ruta: rutaApartado("patrones") },
         ],
       },
     ],
@@ -238,7 +267,6 @@ export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
             texto:
               'Sentir el músculo cansado es normal. El dolor en una articulación o en la espalda, no: en ese caso, mirá "Dolor y cuándo parar".',
           },
-          { tipo: "enlace", texto: "Dolor y cuándo parar", ruta: rutaApartado("dolor") },
           { tipo: "enlace", texto: "Guía de máquinas", ruta: "/biblioteca/maquinas" },
         ],
       },
@@ -251,9 +279,12 @@ export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
     revisionProfesional: true,
     secciones: [
       {
+        titulo: "Cuándo parar",
+        aviso: true,
         bloques: [
           { tipo: "parrafo", texto: TEXTO_CUANDO_PARAR },
           { tipo: "parrafo", texto: TEXTO_HORMIGUEO },
+          { tipo: "parrafo", texto: TEXTO_NO_REEMPLAZA },
         ],
       },
       {
@@ -275,11 +306,6 @@ export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
         bloques: [
           { tipo: "parrafo", texto: "Las cambiás cuando quieras desde tu perfil." },
           { tipo: "enlace", texto: "Ir a tu perfil", ruta: "/perfil" },
-          {
-            tipo: "parrafo",
-            texto:
-              "La app no reemplaza a un profesional de la salud. Si tenés una lesión, o el dolor sigue después de entrenar, consultá antes de seguir.",
-          },
         ],
       },
     ],
