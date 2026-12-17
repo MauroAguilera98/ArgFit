@@ -24,6 +24,7 @@ import { MENSAJE_ERROR_GUARDAR } from "../domain/puedeEntrenar";
 import type { DiaRutina } from "../domain/rutinaPropia";
 import type { EjercicioDeRutina, EjercicioPropio } from "../domain/tipos";
 import { buscar, crearIndice, propioComoFicha } from "../features/biblioteca/buscar";
+import { irAPregunta, PREGUNTA_DONDE, PREGUNTA_EMPEZAR, RESPUESTAS } from "../features/plan/creador/irAPregunta";
 import {
   ErrorEmpezar,
   MisRutinas,
@@ -35,7 +36,6 @@ import {
   TEXTO_YA_NO_EXISTE,
 } from "../features/plan/MisRutinas";
 import { RutinaPropia } from "../features/plan/RutinaPropia";
-import { irAPregunta, PREGUNTA_DONDE, PREGUNTA_EMPEZAR, RESPUESTAS } from "../features/plan/creador/irAPregunta";
 import css from "../ui/tema.css?inline";
 import { MisRutinasRuta, RutinaPropiaRuta, TEXTO_RUTINA_ELIMINADA } from "./rutasPlan";
 
