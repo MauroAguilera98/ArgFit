@@ -7,6 +7,7 @@ import {
   IconoAtencion,
   IconoCerrar,
   IconoChevronAbajo,
+  IconoFiltro,
   IconoFlechaAbajo,
   IconoFlechaArriba,
   IconoFlechaDerecha,
@@ -35,6 +36,7 @@ describe("íconos de acciones (DES-D4-13)", () => {
       IconoPulso,
       IconoCerrar,
       IconoFlechaIzquierda,
+      IconoFiltro,
     ]) {
       const { container, unmount } = render(<Icono />);
       const svg = container.querySelector("svg");
