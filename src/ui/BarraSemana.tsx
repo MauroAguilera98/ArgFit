@@ -1,4 +1,4 @@
-// REQ-F4-17 · TST-F4-045 · TST-F4-046 · TST-F4-148 · TASK-D4-13 · DES-D4-07
+// REQ-F4-17 · TST-F4-045 · TST-F4-046 · TST-F4-148 · TASK-D4-13 · DES-D4-07 · TASK-D4-81 · DES-D4-54
 // Barra de la semana (DES-D4-07, pedido de Mauro del 2026-12-11): una barra de pesas con un par de discos por sesión
 // de fuerza planificada; cada sesión hecha carga un disco de cada lado, así la barra nunca queda despareja. Es lo
 // primero que se ve al abrir el Plan. El dibujo es apoyo: el dato que se lee y se anuncia es "N de M sesiones".
@@ -16,13 +16,13 @@ export function discosCargados(hechas: number, planificadas: number): number {
 }
 
 /**
- * La línea debajo de la barra; sin culpa (P4): cómo se carga, o que está cargada. A mitad de semana no dice cuánto falta
- * (pedido de Mauro, 2026-12-12: "sacale el texto que dice “te faltan x sesiones para cargar la barra”"): eso ya lo dice
- * el número de arriba.
+ * La línea debajo de la barra; sin culpa (P4): solo dice que está cargada. Sin sesiones no explica cómo se carga
+ * (pedido de Mauro, 2026-12-17, DES-D4-54: el dibujo ya lo muestra) y a mitad de semana no dice cuánto falta (pedido de
+ * Mauro, 2026-12-12: "sacale el texto que dice “te faltan x sesiones para cargar la barra”"): eso ya lo dice el número
+ * de arriba.
  */
 export function lineaBarra(hechas: number, planificadas: number): string | null {
   if (!Number.isFinite(hechas) || !Number.isFinite(planificadas) || planificadas <= 0) return null;
-  if (hechas <= 0) return "Cada sesión de fuerza carga un disco de cada lado.";
   if (hechas < planificadas) return null;
   if (hechas === planificadas) return "Barra cargada.";
   return `Barra cargada y ${hechas - planificadas} de yapa.`;

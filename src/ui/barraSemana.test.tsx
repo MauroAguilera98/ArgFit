@@ -50,7 +50,8 @@ describe("barra de la semana (REQ-F4-17)", () => {
       expect(n).toBeGreaterThanOrEqual(0);
       expect(n).toBeLessThanOrEqual(Number.isFinite(p) && p > 0 ? p : 0);
     }
-    expect(lineaBarra(0, 4)).toBe("Cada sesión de fuerza carga un disco de cada lado.");
+    // Sin "Cada sesión de fuerza carga un disco de cada lado" (DES-D4-54, pedido de Mauro del 2026-12-17).
+    expect(lineaBarra(0, 4)).toBeNull();
     expect(lineaBarra(2, 3)).toBeNull();
     expect(lineaBarra(3, 3)).toBe("Barra cargada.");
     expect(lineaBarra(1, 0)).toBeNull();

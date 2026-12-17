@@ -106,11 +106,11 @@ describe("misión semanal (REQ-F8-03)", () => {
   it("TST-F8-007 la pantalla dice cuántas sesiones llevás, cuántas hacen falta y la racha, con texto", () => {
     const h = hechos([1, 3, 5], [SEMANA, "2026-11-25"]);
     const actual = estadoSemana(SEMANA, h, []);
-    render(
-      <Semana actual={actual} anteriores={[]} racha={racha([actual], [], CIERRE - 8 * 86_400_000)} xpSemanal={150} />,
-    );
+    render(<Semana actual={actual} anteriores={[]} racha={racha([actual], [], CIERRE - 8 * 86_400_000)} />);
     expect(screen.getByRole("status")).toHaveTextContent("2 de 3");
-    expect(screen.getByText(/150 XP/)).toHaveTextContent("Con 2");
+    expect(screen.getByText(/Mínimo: 2/)).toBeInTheDocument();
+    // Sin la explicación "Con N la semana queda cumplida…" (DES-D4-54, pedido de Mauro del 2026-12-17).
+    expect(screen.queryByText(/queda cumplida/)).toBeNull();
   });
 });
 
@@ -129,7 +129,6 @@ describe("semana en tarjeta (REQ-F8-10)", () => {
         actual={actual()}
         anteriores={[anterior("2026-11-16", "cumplida"), anterior("2026-11-09", "no cumplida")]}
         racha={2}
-        xpSemanal={150}
       />,
     );
     const barra = screen.getByRole("progressbar", { name: "Sesiones de la semana" });
@@ -140,7 +139,8 @@ describe("semana en tarjeta (REQ-F8-10)", () => {
     expect(marca).toHaveStyle({ left: "75%" });
     expect(screen.getByRole("status")).toHaveTextContent("Llevás 2 de 4 sesiones");
     expect(screen.getByText("2 semanas")).toHaveClass("chip");
-    expect(screen.getByText(/Las semanas en pausa no la cortan/)).toBeInTheDocument();
+    // Sin "Las semanas en pausa no la cortan" (DES-D4-54, pedido de Mauro del 2026-12-17).
+    expect(screen.queryByText(/en pausa no la cortan/)).toBeNull();
     // Las semanas anteriores van plegadas en "Semanas anteriores" (DES-D4-36), con un resumen de 44 px o más.
     const resumen = screen.getByText("Semanas anteriores", { selector: "summary" });
     const detalle = resumen.closest("details") as HTMLDetailsElement;
@@ -155,7 +155,7 @@ describe("semana en tarjeta (REQ-F8-10)", () => {
   });
 
   it("TST-F8-024 la racha de una sola semana se escribe en singular y sin plan no hay barra", () => {
-    render(<Semana actual={{ ...actual(), planificadas: 0, hechas: 0 }} anteriores={[]} racha={1} xpSemanal={150} />);
+    render(<Semana actual={{ ...actual(), planificadas: 0, hechas: 0 }} anteriores={[]} racha={1} />);
     expect(screen.getByText("1 semana")).toHaveClass("chip");
     expect(screen.queryByRole("progressbar")).toBeNull();
     // Sin semanas anteriores no hay desplegable.

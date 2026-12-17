@@ -43,7 +43,6 @@ function tarjetaSemana(h: Hechos, ahora: number): ReactNode {
       actual={enCurso}
       anteriores={estados.slice(0, -1).reverse().slice(0, 8)}
       racha={racha(semanas, h.pausas, ahoraEf)}
-      xpSemanal={150}
     />
   );
 }
