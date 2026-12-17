@@ -8006,19 +8006,50 @@ main .biblioteca-encabezado h1 {
   padding-left: 20px;
 }
 
+/* Los términos de un apartado (Palabras de la app, Los tests): sin la caja de los datos (`dl` común) y de a uno por
+   renglón. El término va como subtítulo, más grande, en negrita y del color del texto, con la barra amarilla a la
+   izquierda; la explicación, en letra común debajo. Una línea fina separa un término del siguiente (TASK-F2-28,
+   pedido de Mauro: "los subtitulos estan en gris y del mismo tamaño"). */
 .guia-terminos {
-  display: grid;
-  gap: 12px;
+  display: block;
   margin: 0;
+  padding: 0;
   max-width: 70ch;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.guia-terminos > div {
+  padding: 12px 0;
+}
+
+.guia-terminos > div + div {
+  border-top: 1px solid color-mix(in srgb, var(--borde) 35%, transparent);
+}
+
+.guia-terminos > div:first-child {
+  padding-top: 0;
+}
+
+.guia-terminos > div:last-child {
+  padding-bottom: 0;
 }
 
 .guia-termino {
-  font-weight: 600;
+  color: var(--texto);
+  font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1.25;
+  border-left: 3px solid var(--primario);
+  padding-left: 10px;
 }
 
 .guia-termino-texto {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
+  padding-left: 13px;
+  font-weight: 400;
+  font-size: 0.95rem;
   line-height: 1.5;
 }
 
