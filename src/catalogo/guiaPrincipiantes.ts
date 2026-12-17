@@ -183,17 +183,20 @@ export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
             items: [
               {
                 termino: "Piernas",
-                texto: "Doblás rodillas y cadera a la vez, como al sentarte y pararte. Trabaja sobre todo los cuádriceps y los glúteos.",
+                texto:
+                  "Doblás rodillas y cadera a la vez, como al sentarte y pararte. Trabaja sobre todo los cuádriceps y los glúteos.",
                 ejemplos: { patron: "piernas", ids: ["EJ-003", "EJ-006", "EJ-008"] },
               },
               {
                 termino: "Bisagra de cadera",
-                texto: "Llevás la cadera atrás y adelante con la espalda firme, y las rodillas se mueven poco. Trabaja los glúteos y la parte de atrás de los muslos.",
+                texto:
+                  "Llevás la cadera atrás y adelante con la espalda firme, y las rodillas se mueven poco. Trabaja los glúteos y la parte de atrás de los muslos.",
                 ejemplos: { patron: "bisagra de cadera", ids: ["EJ-020", "EJ-018", "EJ-022"] },
               },
               {
                 termino: "Empuje",
-                texto: "Alejás el peso del cuerpo, hacia adelante o hacia arriba. Trabaja el pecho, los hombros y los tríceps.",
+                texto:
+                  "Alejás el peso del cuerpo, hacia adelante o hacia arriba. Trabaja el pecho, los hombros y los tríceps.",
                 ejemplos: { patron: "empuje", ids: ["EJ-028", "EJ-026", "EJ-029", "EJ-036"] },
               },
               {
@@ -203,7 +206,8 @@ export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
               },
               {
                 termino: "Core",
-                texto: "Mantenés el tronco firme mientras brazos o piernas se mueven, o sostenés una posición. Trabaja el abdomen y la zona media.",
+                texto:
+                  "Mantenés el tronco firme mientras brazos o piernas se mueven, o sostenés una posición. Trabaja el abdomen y la zona media.",
                 ejemplos: { patron: "core", ids: ["EJ-058", "EJ-060", "EJ-061"] },
               },
               {
