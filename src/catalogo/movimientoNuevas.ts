@@ -1,9 +1,10 @@
-// REQ-F2-18 · TST-F2-060 · TST-F2-062 · TASK-D4-66 · TASK-D4-67 · DES-D4-42
+// REQ-F2-18 · TST-F2-060 · TST-F2-062 · TASK-D4-66 · TASK-D4-67 · TASK-D4-80 · DES-D4-42
 // Recorte de las dos posiciones de cada ilustración nueva (DES-D4-42): la misma imagen de 800 × 600 se muestra dos veces,
 // una corrida a la figura de inicio y otra a la de final, y se alternan. Los valores los calcula un script fuera del
 // repositorio (`alinear.py`, junto a las imágenes fuente) y los revisó Claude a ojo. Los ejercicios sin entrada quedan
 // quietos, con la imagen entera, porque muestran una sola posición: EJ-058, EJ-063 y EJ-098. EJ-065 y EJ-109 llevan
-// el recorte cargado a mano: en el remo invertido las figuras se pisan a lo ancho y el corte va en escalón.
+// el recorte cargado a mano: en el remo invertido las figuras se pisan a lo ancho y el corte va en escalón. También llevan
+// corte en escalón EJ-225, EJ-235, EJ-236, EJ-239, EJ-241, EJ-242, EJ-252 y EJ-255.
 
 /** `[w, h, xl, yl, xr, yr, c]` en píxeles de la imagen: tamaño de la ventana, su origen sobre la figura de inicio, su
  * origen sobre la de final y la columna que separa las dos figuras. Un origen puede quedar apenas fuera de la imagen.
@@ -188,6 +189,38 @@ export const MOVIMIENTO_NUEVAS: Readonly<Record<string, RecorteNueva>> = {
   "EJ-165": [377, 306, 22, 177, 402, 177, 400],
   "EJ-166": [261, 510, 96, 48, 443, 48, 400],
   "EJ-167": [240, 518, 148, 45, 417, 45, 372],
+  "EJ-224": [374, 545, 54, 37, 384, 37, 407],
+  "EJ-225": [420, 432, -9, 99, 363, 99, 340, 300, 410],
+  "EJ-226": [354, 549, 40, 32, 416, 32, 405],
+  "EJ-227": [398, 488, 11, 62, 391, 62, 399],
+  "EJ-228": [386, 475, 12, 68, 394, 68, 396],
+  "EJ-229": [384, 348, 20, 135, 404, 135, 404],
+  "EJ-230": [372, 377, 20, 118, 403, 118, 397],
+  "EJ-231": [336, 547, 64, 37, 399, 37, 400],
+  "EJ-232": [326, 552, 58, 31, 416, 31, 400],
+  "EJ-233": [383, 482, 19, 77, 396, 77, 399],
+  "EJ-234": [382, 534, 21, 38, 396, 38, 400],
+  "EJ-235": [407, 452, 21, 93, 389, 93, 418, 200, 391],
+  "EJ-236": [428, 456, -30, 84, 358, 84, 364, 355, 410],
+  "EJ-237": [388, 404, 20, 112, 399, 112, 403],
+  "EJ-238": [408, 294, -36, 167, 362, 167, 367],
+  "EJ-239": [381, 528, 19, 53, 373, 53, 410, 480, 385],
+  "EJ-240": [330, 555, 56, 28, 414, 28, 400],
+  "EJ-241": [387, 546, 41, 37, 372, 37, 430, 368, 350],
+  "EJ-242": [417, 528, 12, 41, 384, 41, 390, 420, 450],
+  "EJ-243": [303, 546, 92, 37, 460, 37, 384],
+  "EJ-244": [350, 555, 48, 28, 401, 28, 399],
+  "EJ-245": [390, 505, 36, 67, 406, 67, 417],
+  "EJ-246": [377, 486, 25, 71, 398, 71, 402],
+  "EJ-247": [369, 379, 30, 125, 397, 125, 397],
+  "EJ-248": [307, 525, 50, 39, 397, 39, 377],
+  "EJ-249": [397, 392, 14, 140, 391, 140, 405],
+  "EJ-250": [339, 402, 56, 111, 409, 111, 402],
+  "EJ-251": [383, 418, 18, 92, 396, 92, 398],
+  "EJ-252": [417, 257, 11, 186, 373, 186, 398, 350, 418],
+  "EJ-253": [385, 508, 26, 50, 395, 50, 398],
+  "EJ-254": [455, 287, 10, 163, 335, 163, 344],
+  "EJ-255": [408, 387, 11, 130, 383, 126, 396, 392, 412],
 };
 
 export const recorteNuevaDe = (id: string): RecorteNueva | undefined => MOVIMIENTO_NUEVAS[id];
