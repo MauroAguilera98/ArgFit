@@ -311,9 +311,7 @@ describe("descarga en un solo lugar con la explicación plegada (REQ-F6-17, DES-
     const plegable = revisarPlegable(tarjeta);
     const opcional = within(tarjeta).getByText("Llevás varias semanas seguidas entrenando fuerza. Es opcional.");
     expect(plegable.contains(opcional)).toBe(false);
-    expect(plegable.contains(within(tarjeta).getByRole("button", { name: "Empezar esta semana" }))).toBe(
-      false,
-    );
+    expect(plegable.contains(within(tarjeta).getByRole("button", { name: "Empezar esta semana" }))).toBe(false);
     unmount();
     dibujar(PROPUESTA, "semana");
     const seccion = screen.getByRole("region", { name: "Semana de descarga" });

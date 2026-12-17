@@ -63,8 +63,6 @@ test("TST-F6-067 y TST-F6-066 se empieza a mano en 'Pausas y descarga', ahí que
   await expect(page.getByRole("region", { name: /descarga/i })).toHaveCount(0);
   await page.getByRole("link", { name: "Pausas y descarga" }).click();
   await expect(
-    page
-      .getByRole("region", { name: "Semana de descarga" })
-      .getByRole("button", { name: "Empezar esta semana" }),
+    page.getByRole("region", { name: "Semana de descarga" }).getByRole("button", { name: "Empezar esta semana" }),
   ).toBeVisible();
 });
