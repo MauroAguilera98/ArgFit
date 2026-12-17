@@ -7803,10 +7803,6 @@ main .biblioteca-encabezado h1 {
 
 /* Tarjetas de la guía de máquinas (pedido de Mauro: solo para reconocerlas). Sin enlace: el nombre es un h2 del tamaño del
    nombre de las tarjetas de la Biblioteca, los otros nombres van chicos y el filtro, en una píldora al pie. */
-.guia-maquinas-intro {
-  margin: 4px 0 16px;
-}
-
 .guia-maquina-nombre {
   font-size: 1rem;
   line-height: 1.2;
@@ -7828,9 +7824,43 @@ main .biblioteca-encabezado h1 {
   margin: 20px 0 8px;
 }
 
-.guia-seccion + .grilla-ejercicios,
-.guia-seccion + .guia-maquinas-intro {
-  margin-top: 0;
+/* El encabezado de cada grupo de la guía de máquinas: el título y, a la derecha, el filtro Equipo de la Biblioteca en una
+   píldora con el embudo, una sola vez por grupo (TASK-F2-26). Si no entra en un renglón, la píldora baja. */
+.guia-grupo-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin: 24px 0 10px;
+}
+
+.guia-grupo-encabezado > .guia-seccion {
+  margin: 0;
+}
+
+.guia-grupo-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.guia-grupo-filtro > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+/* La nota del peso de la barra: un recuadro con el borde del color de la app, no un renglón suelto. */
+.guia-nota {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--primario);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+  font-size: 0.9rem;
+  line-height: 1.4;
 }
 
 .guia-barra-peso {
@@ -7881,15 +7911,6 @@ main .biblioteca-encabezado h1 {
 
 .guia-barra .guia-maquina-nombre {
   margin-top: 0;
-}
-
-.guia-barra > .guia-maquina-filtro {
-  padding-top: 0;
-}
-
-.guia-maquina .guia-maquina-filtro {
-  margin-top: auto;
-  padding-top: 4px;
 }
 
 /* Guía para empezar (DES-F2-10): el índice es una lista de accesos con estilo de botón a todo el ancho, con el título y
