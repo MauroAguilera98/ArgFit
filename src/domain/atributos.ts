@@ -3,6 +3,7 @@
 // REQ-F7-06 · REQ-F7-07 · REQ-F7-08 · REQ-F7-09 · REQ-F7-10 · TST-F7-015 · TST-F7-016 · TST-F7-017 · TST-F7-018 · TST-F7-019 · TST-F7-020 · TST-F7-021 · TST-F7-022 · TST-F7-023 · TST-F7-024 · TST-F7-025 · TST-F7-026 · TST-F7-027 · TST-F7-041 · TST-F7-042 · TASK-D3-02 · TASK-F7-04
 // TST-F7-048 · TST-F7-049 · TST-F7-050 · TST-F7-051 · TASK-F7-05
 // TST-F7-054 · TST-F7-055 · TASK-F7-06
+// TST-F7-057 · TST-F7-058 · TASK-F7-07
 // Atributos y rangos (DES-D3-02). Funciones puras; el puntaje de cada día se guarda como hecho (`puntajes.ts`).
 // [SUPUESTO] Los tipos de test son "movilidad", "postura", "resistencia" y "fuerza"; sus `valores` usan las claves de
 // abajo (F3 las fija al guardar). Las marcas de fuerza guardan el 1RM estimado de cada ejercicio en centésimas de kg.
@@ -376,25 +377,27 @@ export function disciplina(
 }
 
 export type RangoMostrado = {
-  /** Mejor rango alcanzado desde la última revalidación, o null si el atributo está sin medir. */
+  /** Rango del puntaje actual, o null si el atributo está sin medir (D153). */
   rango: Rango | null;
   /** Puntaje de la medida más reciente ("55 hoy"). */
   puntajeActual: number | null;
-  /** Ocho semanas o más sin medidas: el rango se muestra atenuado, sin bajar (PAR-41). */
+  /** Ocho semanas o más sin medidas: el rango se muestra atenuado, "a revalidar" (PAR-41). */
   aRevalidar: boolean;
 };
 
 /**
- * Rango mostrado (PAR-21, PAR-22, PAR-41, PAR-42) con las filas de UN atributo. Una pausa de 8 semanas o más entre
- * dos medidas (o hasta hoy) marca el inicio de una ventana nueva: la medida que la abre fija el rango aunque sea
- * más baja. Con la hora efectiva como `ahora`, el tiempo solo atenúa, nunca baja el rango.
+ * Rango mostrado (PAR-21, PAR-22, PAR-41, PAR-42) con las filas de UN atributo: el rango de la medida más reciente, aunque
+ * sea más bajo que uno anterior (D153). Con 8 semanas o más sin medidas se atenúa como "a revalidar"; el tiempo solo
+ * atenúa, nunca cambia el rango. `actual` es el puntaje de la medida más reciente cuando no es el de la última fila: con
+ * varios tests el mismo día la fila guarda el máximo (DES-D3-02), pero el puntaje actual es el del último (REQ-F7-07).
  */
 export function rangoMostrado(
   filas: readonly PuntajeMedido[],
   ahora: Instante,
+  actual: number | null = null,
 ): { valor: RangoMostrado; regla: string; datos: { filas: number; desde: string | null; ultima: string | null } } {
   const regla =
-    "Mejor rango alcanzado desde la última revalidación; se atenúa a las 8 semanas sin medidas y solo baja con una medida nueva.";
+    "Rango de tu medida más reciente; se atenúa a las 8 semanas sin medidas y cambia solo con una medida nueva.";
   const orden = [...filas].sort((a, b) =>
     a.diaLogico < b.diaLogico ? -1 : a.diaLogico > b.diaLogico ? 1 : a.id < b.id ? -1 : 1,
   );
@@ -406,19 +409,11 @@ export function rangoMostrado(
       datos: { filas: 0, desde: null, ultima: null },
     };
   }
-  let inicioVentana = 0;
-  for (let i = 1; i < orden.length; i++) {
-    const antes = orden[i - 1];
-    const fila = orden[i];
-    if (antes !== undefined && fila !== undefined && diasEntre(antes.diaLogico, fila.diaLogico) >= DIAS_VENTANA)
-      inicioVentana = i;
-  }
-  const ventana = orden.slice(inicioVentana);
-  const mejor = Math.max(...ventana.map((f) => f.puntaje));
+  const puntaje = actual ?? ultima.puntaje;
   const aRevalidar = diasEntre(ultima.diaLogico, diaLogico(ahora)) >= DIAS_VENTANA;
   return {
-    valor: { rango: rangoDe(mejor, ultima.atributo), puntajeActual: ultima.puntaje, aRevalidar },
+    valor: { rango: rangoDe(puntaje, ultima.atributo), puntajeActual: puntaje, aRevalidar },
     regla,
-    datos: { filas: ventana.length, desde: ventana[0]?.diaLogico ?? null, ultima: ultima.diaLogico },
+    datos: { filas: orden.length, desde: orden[0]?.diaLogico ?? null, ultima: ultima.diaLogico },
   };
 }

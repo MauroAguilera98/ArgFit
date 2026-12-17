@@ -1,11 +1,13 @@
+// REQ-F7-07 · REQ-F7-09 · TST-F7-057 · TST-F7-058 · TST-F7-059 · TASK-F7-07
 // REQ-F9-14 · TST-F9-055 · TASK-D2-08
 // REQ-F10-06 · TST-F10-048 · TASK-D2-07
 // REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
 // REQ-F7-11 · REQ-F7-12 · TST-F7-028 · TST-F7-029 · TST-F7-030 · TST-F7-031 · TASK-F7-01
 // Personaje (nivel, XP y 5 atributos) y festejo al subir de nivel o de rango (DES-D3-08). Funciones puras: todo se
 // calcula desde los hechos; solo `meta.ultimoFestejado` se guarda y nunca baja.
-import { percentilAprox, type Rango, rangoMostrado } from "./atributos";
-import type { Atributo, PuntajeMedido } from "./tipos";
+import { percentilAprox, puntajeDeTest, type Rango, rangoMostrado } from "./atributos";
+import { diaLogico } from "./tiempo";
+import type { Atributo, PuntajeMedido, TestFisico } from "./tipos";
 import { type HechosXp, nivelDe, type ResultadoXp, xpTotal } from "./xp";
 
 export const ATRIBUTOS_ORDEN: readonly Atributo[] = ["fuerza", "movilidad", "postura", "resistencia", "disciplina"];
@@ -41,7 +43,37 @@ export type Personaje = {
   atributos: AtributoVista[];
 };
 
-export type HechosPersonaje = HechosXp & { puntajes: readonly PuntajeMedido[] };
+export type HechosPersonaje = HechosXp & {
+  puntajes: readonly PuntajeMedido[];
+  /** Los tests, para el puntaje del último test cuando hubo varios el mismo día (REQ-F7-07). Sin ellos, el de la fila. */
+  tests?: readonly TestFisico[];
+};
+
+/**
+ * Puntaje del último test válido de Movilidad, Postura o Resistencia, si es del día de la última fila: la fila guarda el
+ * máximo del día (DES-D3-02) y el puntaje actual es el del último test (REQ-F7-07). Null en Fuerza y Disciplina, y si no
+ * corresponde (sin tests, de otro día o uno solo ese día), así manda la fila.
+ */
+function puntajeDelUltimoTest(
+  atributo: Atributo,
+  tests: readonly TestFisico[] | undefined,
+  ultima: PuntajeMedido | undefined,
+): number | null {
+  if (tests === undefined || ultima === undefined) return null;
+  if (atributo !== "movilidad" && atributo !== "postura" && atributo !== "resistencia") return null;
+  let elegido: { fecha: number; id: string; puntaje: number } | null = null;
+  let validos = 0;
+  for (const t of tests) {
+    if (diaLogico(t.fecha) !== ultima.diaLogico) continue;
+    const puntaje = puntajeDeTest(atributo, t);
+    if (puntaje === null) continue;
+    validos += 1;
+    if (elegido === null || t.fecha > elegido.fecha || (t.fecha === elegido.fecha && t.id > elegido.id))
+      elegido = { fecha: t.fecha, id: t.id, puntaje };
+  }
+  // Con un solo test ese día la fila ya es su puntaje: se deja la fila guardada (su regla manda, D119).
+  return validos >= 2 ? (elegido?.puntaje ?? null) : null;
+}
 
 /** `xp` es `xpTotal(h, ahora)` si ya está calculada (la capa de proyecciones la comparte, DES-D1-07). */
 export function personajeDe(h: HechosPersonaje, ahora: number, xp?: ResultadoXp): Personaje {
@@ -50,10 +82,10 @@ export function personajeDe(h: HechosPersonaje, ahora: number, xp?: ResultadoXp)
   const ahoraEf = Math.max(ahora, h.maxAhora);
   const atributos = ATRIBUTOS_ORDEN.map((atributo): AtributoVista => {
     const filas = h.puntajes.filter((f) => f.atributo === atributo);
-    const m = rangoMostrado(filas, ahoraEf);
     const ultima = [...filas]
       .sort((a, b) => (a.diaLogico < b.diaLogico ? -1 : a.diaLogico > b.diaLogico ? 1 : 0))
       .pop();
+    const m = rangoMostrado(filas, ahoraEf, puntajeDelUltimoTest(atributo, h.tests, ultima));
     return {
       atributo,
       nombre: NOMBRE_ATRIBUTO[atributo],
