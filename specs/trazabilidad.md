@@ -1,8 +1,8 @@
 # Trazabilidad REQ → DES → TST → TASK
 
-Generado por `npm run specs:matriz` el 2026-12-16. No se edita a mano.
+Generado por `npm run specs:matriz` el 2026-12-17. No se edita a mano.
 
-Totales: 216 REQ · 150 DES · 983 TST (936 con test en el código) · 277 TASK.
+Totales: 216 REQ · 150 DES · 985 TST (938 con test en el código) · 278 TASK.
 
 ## Por requisito
 
@@ -30,7 +30,7 @@ Totales: 216 REQ · 150 DES · 983 TST (936 con test en el código) · 277 TASK.
 | REQ-F1-20 | specs/requisitos/F1-inicio-perfil.md | Could | DES-F1-07 | TST-F1-072, TST-F1-073, TST-F1-074 | TASK-F1-11 |
 | REQ-F1-21 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D4-39, DES-D4-50 | TST-F1-086, TST-F1-087, TST-F1-088 | TASK-D4-56, TASK-D4-73 |
 | REQ-F1-22 | specs/requisitos/F1-inicio-perfil.md | Should | DES-F1-08 | TST-F1-094, TST-F1-095, TST-F1-096, TST-F1-097 | TASK-F1-14 |
-| REQ-F1-23 | specs/requisitos/F1-inicio-perfil.md | Should | DES-F1-11 | TST-F1-109, TST-F1-110, TST-F1-111, TST-F1-112, TST-F1-113, TST-F1-114 | TASK-F1-17 |
+| REQ-F1-23 | specs/requisitos/F1-inicio-perfil.md | Should | DES-F1-11 | TST-F1-109, TST-F1-110, TST-F1-111, TST-F1-112, TST-F1-113, TST-F1-114, TST-F1-122, TST-F1-123 | TASK-F1-17, TASK-F1-19 |
 | REQ-F1-24 | specs/requisitos/F1-inicio-perfil.md | Must | DES-F1-12 | TST-F1-115, TST-F1-116, TST-F1-117, TST-F1-118, TST-F1-119, TST-F1-120, TST-F1-121 | TASK-F1-18 |
 | REQ-F10-01 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-001, TST-F10-002 | TASK-F10-01 |
 | REQ-F10-02 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-003, TST-F10-004 | TASK-F10-01 |
@@ -334,12 +334,14 @@ Totales: 216 REQ · 150 DES · 983 TST (936 con test en el código) · 277 TASK.
 | TST-F1-095 | REQ-F1-22 | negativo | TASK-F1-14 | src/data/inicio.test.ts, src/domain/puedeEntrenar.test.ts, src/features/inicio/inicio.test.tsx, src/features/perfil/editarPerfil.test.tsx |
 | TST-F1-096 | REQ-F1-22 | borde | TASK-F1-14 | src/domain/plan.test.ts |
 | TST-F1-097 | REQ-F1-22 | feliz | TASK-F1-14 | src/features/perfil/editarPerfil.test.tsx |
-| TST-F1-109 | REQ-F1-23 | feliz | TASK-F1-17 | src/features/recorrido/recorrido.test.tsx, e2e/recorrido.spec.ts |
+| TST-F1-109 | REQ-F1-23 | feliz | TASK-F1-17, TASK-F1-19 | src/features/recorrido/recorrido.test.tsx, e2e/recorrido.spec.ts |
 | TST-F1-110 | REQ-F1-23 | negativo | TASK-F1-17 | src/features/recorrido/recorrido.test.tsx, e2e/recorrido.spec.ts |
 | TST-F1-111 | REQ-F1-23 | negativo | TASK-F1-17 | src/features/recorrido/recorrido.test.tsx |
-| TST-F1-112 | REQ-F1-23 | borde | TASK-F1-17 | src/features/recorrido/recorrido.test.tsx, e2e/recorrido.spec.ts |
+| TST-F1-112 | REQ-F1-23 | borde | TASK-F1-17, TASK-F1-19 | src/features/recorrido/recorrido.test.tsx, e2e/recorrido.spec.ts |
 | TST-F1-113 | REQ-F1-23 | feliz | TASK-F1-17 | src/features/recorrido/recorrido.test.tsx, e2e/recorrido.spec.ts |
 | TST-F1-114 | REQ-F1-23 | riesgo | TASK-F1-17 | src/features/recorrido/recorrido.test.tsx |
+| TST-F1-122 | REQ-F1-23 | feliz | TASK-F1-19 | src/features/recorrido/recorrido.test.tsx, e2e/recorrido.spec.ts |
+| TST-F1-123 | REQ-F1-23 | borde | TASK-F1-19 | src/features/recorrido/recorrido.test.tsx |
 | TST-F1-115 | REQ-F1-24 | borde | TASK-F1-18 | src/data/inicio.test.ts, src/domain/aptitud.test.ts |
 | TST-F1-116 | REQ-F1-24 | borde | TASK-F1-18 | src/data/inicio.test.ts, src/domain/aptitud.test.ts |
 | TST-F1-117 | REQ-F1-24 | feliz | TASK-F1-18 | src/app/rutasInicio.test.tsx, src/data/inicio.test.ts, src/domain/aptitud.test.ts |
