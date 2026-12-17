@@ -1707,7 +1707,9 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
     // cada llamada y, con unas 9 llamadas en cada una de las 50 vueltas, se llevaba más de la mitad del test (en la CI
     // pasó los 30 s). Los nombres accesibles de estos botones ya los prueban TST-F4-093, TST-F4-095 y TST-F4-127.
     const botones = (texto: RegExp) =>
-      [...document.querySelectorAll("button")].filter((b) => texto.test(b.textContent.trim()));
+      [...document.querySelectorAll("button")].filter((b) =>
+        texto.test(b.getAttribute("aria-label") ?? b.textContent.trim()),
+      );
     irAPregunta(PREGUNTA_EMPEZAR);
     for (let n = 0; n < 50; n++) {
       // Después de armar se pasa al resumen; su fila "Cómo empezar" vuelve a la pregunta.
@@ -2484,7 +2486,7 @@ describe("las preguntas del creador de a una por tarjeta (REQ-F4-38, DES-F4-07)"
   const respuestas = () =>
     within(screen.getByRole("group", { name: RESPUESTAS }))
       .getAllByRole("button")
-      .map((b) => b.textContent);
+      .map((b) => b.getAttribute("aria-label"));
   const marcadoEn = (nombre: string | RegExp) =>
     screen.getByRole("button", { name: nombre }).getAttribute("aria-pressed");
 

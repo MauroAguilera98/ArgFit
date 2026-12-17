@@ -709,12 +709,14 @@ function Creador({
       contenido: (
         <div className="preguntas-respuestas">
           {respuestas.map((r) => (
-            <button key={r.id} type="button" className="preguntas-respuesta" onClick={() => irA(r.id, true)}>
-              <span className="preguntas-respuesta-tema">
-                <span className="solo-lector">Cambiar</span> {r.tema}
-                <span className="solo-lector">:</span>
-              </span>{" "}
-              <span>{r.valor}</span>
+            <button
+              key={r.id}
+              type="button"
+              className="preguntas-respuesta"
+              aria-label={`Cambiar ${r.tema}: ${r.valor}`}
+              onClick={() => irA(r.id, true)}
+            >
+              <span className="preguntas-respuesta-tema">{r.tema}</span> <span>{r.valor}</span>
             </button>
           ))}
         </div>
