@@ -1,6 +1,6 @@
 // REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41 · TASK-D4-58 · TASK-D4-63 · TASK-D4-79
 // REQ-F4-24 · TST-F4-088 · TST-F7-043 · TASK-F4-14
-// REQ-F7-10 · TST-F7-039 · TST-F7-040 · TASK-F7-03 · DES-D4-15
+// REQ-F7-10 · TST-F7-039 · TST-F7-040 · TST-F7-027 · TASK-F7-03 · TASK-F7-08 · DES-D4-15
 // REQ-F7-07 · TST-F7-041 · TST-F7-042 · TASK-F7-04
 // REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
 // REQ-F7-11 · REQ-F7-12 · TST-F7-028 · TST-F7-029 · TST-F7-030 · TST-F7-031 · TASK-F7-01 · TASK-D4-22 · TASK-D4-57
@@ -16,6 +16,7 @@ import type { Atributo, DiaLogico, Plan, PuntajeMedido, Serie, Sesion, TestFisic
 import { nivelDe } from "../../domain/xp";
 import css from "../../ui/tema.css?raw";
 import { Festejo } from "./Festejo";
+import { DE_DONDE, PARA_MEDIR, TEXTO_NUMERO_Y_RANGO } from "./origenAtributos";
 import { Personaje } from "./Personaje";
 import { personajeVisto } from "./personajeVisto";
 
@@ -169,30 +170,32 @@ describe("de dónde sale cada número (REQ-F7-10)", () => {
     expect(screen.queryByText(/^De dónde sale/)).toBeNull();
   });
 
-  it("TST-F7-039 al tocar la pista se ve, de cada uno de los cinco atributos, su nombre, la fórmula y los datos de siempre", () => {
+  it("TST-F7-039 al tocar la pista se ve, de cada uno de los cinco atributos, su nombre, de dónde sale en palabras y lo que cuenta ahora", () => {
     const base = conFuerza55();
-    const datos = { sentadilla: 54, pressBanca: 57, pesoCorporal: 75 };
+    const datos = { pesoCorporal: 75, ejercicios: 2 };
     const p = personajeDe({ ...base, puntajes: base.puntajes.map((f) => ({ ...f, datos })) }, HOY);
     render(<Personaje personaje={p} />);
-    const fuerza = p.atributos[0];
-    expect(fuerza?.regla.length).toBeGreaterThan(0);
     const pista = screen.getByText("¿De dónde salen tus atributos?");
     const detalle = pista.closest("details") as HTMLDetailsElement;
     expect(detalle.open).toBe(false);
     fireEvent.click(pista);
     expect(detalle.open).toBe(true);
-    const nombres = Array.from(detalle.querySelectorAll("h3")).map((h) => h.textContent);
+    // TASK-F7-08: los nombres son subtítulos de una lista de términos, en el orden de la lista de arriba.
+    const terminos = detalle.querySelector("dl.terminos") as HTMLElement;
+    const nombres = Array.from(terminos.querySelectorAll("dt.termino")).map((d) => d.textContent);
     expect(nombres).toEqual(p.atributos.map((a) => a.nombre));
     for (const a of p.atributos) {
-      expect(a.regla.length).toBeGreaterThan(0);
-      expect(detalle).toHaveTextContent(a.regla);
-      for (const [k, v] of a.datos) expect(detalle).toHaveTextContent(`${k}: ${v}`);
+      const bloque = within(terminos).getByText(a.nombre, { selector: "dt" }).parentElement as HTMLElement;
+      expect(bloque).toHaveTextContent(DE_DONDE[a.atributo]);
     }
-    expect(fuerza?.datos.length).toBeGreaterThan(0);
-    // DES-D4-54 (TASK-D4-79): la misma regla no se repite debajo de cada atributo; cada texto distinto aparece una vez.
-    for (const regla of new Set(p.atributos.map((a) => a.regla))) {
-      expect(Array.from(detalle.querySelectorAll("p")).filter((x) => x.textContent === regla)).toHaveLength(1);
-    }
+    const fuerza = within(terminos).getByText("Fuerza", { selector: "dt" }).parentElement as HTMLElement;
+    expect(fuerza).toHaveTextContent("Ahora cuentan 2 de esos 8 ejercicios.");
+    const movilidad = within(terminos).getByText("Movilidad", { selector: "dt" }).parentElement as HTMLElement;
+    expect(movilidad).toHaveTextContent(PARA_MEDIR.movilidad);
+    // Qué es el número y qué es el rango, una sola vez arriba; sin la regla técnica ni nombres de variables.
+    expect(within(detalle).getAllByText(TEXTO_NUMERO_Y_RANGO)).toHaveLength(1);
+    expect(detalle).not.toHaveTextContent(/revalidación|pesoCorporal|ejercicios: |tests: |Σ|÷|×/);
+    for (const [k, v] of p.atributos.flatMap((a) => a.datos)) expect(detalle).not.toHaveTextContent(`${k}: ${v}`);
     // El nivel ya está en el título; el pie de la barra no lo repite.
     expect(screen.getAllByText(`Nivel ${p.nivel}`)).toHaveLength(1);
     fireEvent.click(screen.getByText("¿De dónde sale tu XP?"));
@@ -418,10 +421,10 @@ describe("Resistencia provisoria (REQ-F7-07, D77)", () => {
     );
     const detalle = screen.getByText("¿De dónde salen tus atributos?").closest("details") as HTMLDetailsElement;
     fireEvent.click(screen.getByText("¿De dónde salen tus atributos?"));
-    const bloque = within(detalle).getByText("Resistencia", { selector: "h3" }).parentElement as HTMLElement;
-    expect(bloque).toHaveTextContent(/Las flexiones no se midieron/);
+    const bloque = within(detalle).getByText("Resistencia", { selector: "dt" }).parentElement as HTMLElement;
+    expect(bloque).toHaveTextContent("Las flexiones no se midieron, así que se calculó con la plancha.");
     expect(r.explicacion).toMatch(/las flexiones no se midieron/);
-    expect(bloque).toHaveTextContent("plancha: 90");
+    expect(bloque).not.toHaveTextContent("plancha: 90");
   });
 
   it("TST-F7-042 test con 20 flexiones y plancha de 90 s: Resistencia muestra 50 sin ningún aviso de provisorio", () => {

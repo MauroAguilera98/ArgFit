@@ -8182,7 +8182,8 @@ main .biblioteca-encabezado h1 {
    renglón. El término va como subtítulo, más grande, en negrita y del color del texto, con la barra amarilla a la
    izquierda; la explicación, en letra común debajo. Una línea fina separa un término del siguiente (TASK-F2-28,
    pedido de Mauro: "los subtitulos estan en gris y del mismo tamaño"). */
-.guia-terminos {
+.guia-terminos,
+.terminos {
   display: block;
   margin: 0;
   padding: 0;
@@ -8192,23 +8193,28 @@ main .biblioteca-encabezado h1 {
   border-radius: 0;
 }
 
-.guia-terminos > div {
+.guia-terminos > div,
+.terminos > div {
   padding: 12px 0;
 }
 
-.guia-terminos > div + div {
+.guia-terminos > div + div,
+.terminos > div + div {
   border-top: 1px solid color-mix(in srgb, var(--borde) 35%, transparent);
 }
 
-.guia-terminos > div:first-child {
+.guia-terminos > div:first-child,
+.terminos > div:first-child {
   padding-top: 0;
 }
 
-.guia-terminos > div:last-child {
+.guia-terminos > div:last-child,
+.terminos > div:last-child {
   padding-bottom: 0;
 }
 
-.guia-termino {
+.guia-termino,
+.termino {
   color: var(--texto);
   font-weight: 700;
   font-size: 1.05rem;
@@ -8217,12 +8223,27 @@ main .biblioteca-encabezado h1 {
   padding-left: 10px;
 }
 
-.guia-termino-texto {
+.guia-termino-texto,
+.termino-texto {
   margin: 4px 0 0;
   padding-left: 13px;
   font-weight: 400;
   font-size: 0.95rem;
   line-height: 1.5;
+}
+
+/* TASK-F7-08 (DES-D4-15): "¿De dónde salen tus atributos?" usa los subtítulos de los términos de la guía (DES-F2-10);
+   lo que cuenta ahora va debajo, en negrita, para separarlo de la explicación fija. */
+.origen-atributos-intro {
+  max-width: 70ch;
+  margin: 8px 0 16px;
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.termino-ahora {
+  font-weight: 600;
 }
 
 /* Los ejemplos de un patrón, debajo de su explicación (TASK-F2-29). */
