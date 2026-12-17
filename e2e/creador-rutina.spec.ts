@@ -1,7 +1,7 @@
 // REQ-F4-23 · TST-F4-084 · TST-F4-146 · TST-F4-147 · TASK-D4-69
 // REQ-F4-36 · TST-F4-135 · TASK-F4-30
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · REQ-F4-20 · TST-F4-056 · TASK-F4-21 · REQ-F4-33 · TST-F4-115 · TASK-F4-26 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-124 · TST-F4-125 · TASK-F4-27
-// REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-054 · TST-F4-056 · TST-F4-060 · TST-F4-062 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F4-27 · TST-F4-093 · TASK-F4-17 · TST-F4-129 · TST-F4-130 · TST-F4-131 · TASK-F4-28
+// REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-054 · TST-F4-056 · TST-F4-057 · TASK-F4-33 · TST-F4-060 · TST-F4-062 · TASK-F4-10 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F4-27 · TST-F4-093 · TASK-F4-17 · TST-F4-129 · TST-F4-130 · TST-F4-131 · TASK-F4-28
 import { expect, type Page, test } from "@playwright/test";
 import { leerFilas, llegarAlPlan } from "./datos-generados";
 
@@ -13,7 +13,7 @@ async function aceptarGuardada(page: Page) {
 
 test.use({ viewport: { width: 360, height: 740 } });
 
-test("TST-F4-056 TST-F4-060 TST-F4-062 crear una rutina desde una división, añadir 2 ejercicios, guardar, verla en Mis rutinas y volver a abrirla para editar", async ({
+test("TST-F4-056 TST-F4-057 TST-F4-060 TST-F4-062 crear una rutina desde una división, pasar a personalizada, añadir 2 ejercicios, guardar, verla en Mis rutinas y volver a abrirla para editar", async ({
   page,
 }) => {
   await llegarAlPlan(page);
@@ -22,16 +22,20 @@ test("TST-F4-056 TST-F4-060 TST-F4-062 crear una rutina desde una división, añ
   await expect(page.getByRole("listitem")).toHaveCount(0);
   await page.getByRole("link", { name: "Crear mi primera rutina" }).click();
 
-  // División: 3 días sin ejercicios; se quedan con el primero.
+  // División: 3 días prearmados, plegados con su cuenta (REQ-F4-20, REQ-F4-35).
   await page.getByRole("button", { name: /^Empuje, tirón y pierna/ }).click();
   await expect(page.getByRole("region", { name: /^Día \d+$/ })).toHaveCount(3);
-  await page.getByRole("button", { name: "Quitar el día Pierna" }).click();
-  await page.getByRole("button", { name: "Quitar el día Tirón" }).click();
+  await expect(page.getByRole("button", { name: /^Ejercicios \(\d+\)$/ }).first()).toBeVisible();
+  // Pasar a "Personalizado" reemplaza lo cargado: pide confirmar y deja 1 día vacío.
+  await page.getByRole("button", { name: /^Personalizado/ }).click();
+  const cambio = page.getByRole("alertdialog", { name: "Cambiar de división" });
+  await expect(cambio).toContainText("se reemplazan");
+  await cambio.getByRole("button", { name: "Cambiar de división" }).click();
   await expect(page.getByRole("region", { name: /^Día \d+$/ })).toHaveCount(1);
 
   // Panel: dos ejercicios sin cerrarlo.
   await page.getByRole("button", { name: "Añadir ejercicios" }).click();
-  const panel = page.getByRole("dialog", { name: "Añadiendo a Empuje" });
+  const panel = page.getByRole("dialog", { name: "Añadiendo a Día 1" });
   await expect(panel).toBeVisible();
   await panel.getByRole("button", { name: "Añadir Press banca con barra" }).click();
   await panel.getByRole("button", { name: "Añadir Press militar de pie con barra" }).click();

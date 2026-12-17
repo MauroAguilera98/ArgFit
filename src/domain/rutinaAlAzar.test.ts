@@ -1,13 +1,14 @@
-// REQ-F4-27 · TST-F4-093 · TST-F4-094 · TST-F4-096 · TASK-F4-17 · REQ-F4-29 · TST-F4-099 · TST-F4-101 · TASK-F4-20
+// REQ-F4-27 · TST-F4-093 · TST-F4-094 · TST-F4-096 · TASK-F4-17 · REQ-F4-20 · TST-F4-056 · TST-F4-153 · TASK-F4-33 · REQ-F4-29 · TST-F4-099 · TST-F4-101 · TASK-F4-20
 // Rutina al azar (DES-F4-08): el mismo armador de plantillas con otro orden de candidatos. Los asserts son invariantes
 // (filtros, patrones, cantidad de días), no listas fijas de ejercicios; el azar es una secuencia con semilla.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ejercicioPorId, ZONAS_CARGA } from "../catalogo/biblioteca";
 import { CLASES, DIAS, HUECOS, type IdDia, type IdHueco, tipoPorId } from "../catalogo/plantillas";
+import { DIVISIONES } from "./creadorRutina";
 import { disponible, MAQUINA_MULTIUSO } from "./disponible";
 import { type PerfilPlan, patronesQueFaltan, proponible, requisitosFaltantes, tiposPara } from "./plan";
-import { NOMBRE_RUTINA_AL_AZAR, ordenAlAzar, rutinaAlAzar, VARIEDAD } from "./rutinaAlAzar";
+import { divisionPrearmada, NOMBRE_RUTINA_AL_AZAR, ordenAlAzar, rutinaAlAzar, VARIEDAD } from "./rutinaAlAzar";
 import { validarRutinaPropia } from "./rutinaPropia";
 
 type PerfilAlAzar = PerfilPlan & { diasPorSemana: number };
@@ -320,5 +321,91 @@ describe("rutinaAlAzar y el volumen según el nivel (REQ-F4-29, D118)", () => {
           expect(e.series).toBe(principal && experiencia !== "principiante" ? 4 : 3);
         }
       }
+  });
+});
+
+describe("división prearmada (REQ-F4-20, DES-F4-08)", () => {
+  const division = (id: string) => {
+    const d = DIVISIONES.find((x) => x.id === id);
+    if (d === undefined) throw new Error(`falta la división ${id}`);
+    return d;
+  };
+
+  it("TST-F4-056 cada día de cada división llega con los lugares de su día de plantilla y 'Personalizado' llega vacío", () => {
+    const azar = conSemilla(56);
+    for (let tirada = 0; tirada < 30; tirada++)
+      for (const d of DIVISIONES) {
+        const r = divisionPrearmada(d, PERFIL_093, [], azar);
+        expect(r.dias.map((x) => x.nombre)).toEqual(d.dias.map((x) => x.nombre));
+        r.dias.forEach((x, i) => {
+          const plantilla = d.dias[i]?.plantilla ?? null;
+          const ids = x.ejercicios.map((e) => e.ejercicioId);
+          if (plantilla === null) {
+            expect(ids).toEqual([]);
+            return;
+          }
+          expect(ids.length).toBeGreaterThan(0);
+          expect(requisitosFaltantes(plantilla, ids)).toEqual([]);
+          for (const id of ids) expect(ficha(id).cargaAltaPara).not.toContain("lumbar");
+        });
+        expect(r.omitidos.every((o) => o.length === 0)).toBe(true);
+      }
+  });
+
+  it("TST-F4-056 'Empuje, tirón y pierna' cubre los 5 patrones de la semana y, sin días vacíos, pasa la validación", () => {
+    const r = divisionPrearmada(division("empuje-tiron-pierna"), PERFIL_093, [], conSemilla(1));
+    expect(patronesQueFaltan(idsDe(r.dias))).toEqual([]);
+    expect(validarRutinaPropia({ nombre: "Empuje, tirón y pierna", dias: r.dias })).toEqual({ ok: true });
+  });
+
+  it("TST-F4-153 un día sin ningún candidato queda vacío con sus lugares omitidos, y los demás días siguen armados", () => {
+    const tiron = DIAS.PULL_A;
+    const sinTiron = [...tiron.obligatorios, ...tiron.opcionales].flatMap((o) => [...HUECOS[o.hueco].candidatos]);
+    const r = divisionPrearmada(division("empuje-tiron-pierna"), PERFIL_093, sinTiron, conSemilla(153));
+    expect(r.dias[1]?.ejercicios).toEqual([]);
+    expect(r.omitidos[1]?.length).toBeGreaterThan(0);
+    expect(r.dias[0]?.ejercicios.length).toBeGreaterThan(0);
+    expect(r.dias[2]?.ejercicios.length).toBeGreaterThan(0);
+    for (const id of idsDe(r.dias)) expect(sinTiron).not.toContain(id);
+  });
+
+  it("TST-F4-153 500 perfiles al azar: 0 ejercicios bloqueados, de carga alta para una zona, sin equipo, intermedios para principiante o repetidos en el día", () => {
+    const perfilArb = fc.record({
+      casa: fc.boolean(),
+      equipoCasa: fc.subarray([...EQUIPOS_CASA], { minLength: 1 }),
+      experiencia: fc.constantFrom(...NIVELES),
+      mascara: fc.integer({ min: 0, max: 2 ** ZONAS_CARGA.length - 1 }),
+      division: fc.constantFrom(...DIVISIONES),
+    });
+    const bloqueoArb = fc
+      .constantFrom(...IDS_HUECOS)
+      .chain((hueco) => fc.subarray([...HUECOS[hueco].candidatos]).map((ids) => ({ hueco, ids })));
+    fc.assert(
+      fc.property(perfilArb, bloqueoArb, fc.integer(), (p, bloqueo, semilla) => {
+        const zonas = zonasDe(p.mascara);
+        const perfil: PerfilAlAzar = {
+          lugar: p.casa ? "casa" : "gimnasio",
+          equipo: p.casa ? p.equipoCasa : [],
+          experiencia: p.experiencia,
+          diasPorSemana: 3,
+          minutosPorSesion: 45,
+          zonasSensibles: zonas.length === 0 ? ["ninguna"] : zonas,
+        };
+        const r = divisionPrearmada(p.division, perfil, bloqueo.ids, conSemilla(semilla));
+        expect(r.dias).toHaveLength(p.division.dias.length);
+        r.dias.forEach((d, i) => {
+          const ids = d.ejercicios.map((e) => e.ejercicioId);
+          expect(new Set(ids).size).toBe(ids.length);
+          for (const id of ids) expect(violaciones(id, perfil, zonas, bloqueo.ids)).toEqual([]);
+          const plantilla = p.division.dias[i]?.plantilla ?? null;
+          if (plantilla === null) expect(ids).toEqual([]);
+          else {
+            const obligatorios = DIAS[plantilla].obligatorios.map((o) => o.hueco as string);
+            for (const hueco of r.omitidos[i] ?? []) expect(obligatorios).toContain(hueco);
+          }
+        });
+      }),
+      { numRuns: 500 },
+    );
   });
 });

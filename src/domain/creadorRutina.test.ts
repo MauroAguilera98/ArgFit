@@ -5,11 +5,8 @@ import { BIBLIOTECA } from "../catalogo/biblioteca";
 import {
   agregarDia,
   bajarDia,
-  cambiarDivision,
   DIVISIONES,
-  diasDeDivision,
   duplicarDia,
-  ejerciciosQueSePierden,
   erroresDelCreador,
   fueraDeLugar,
   gruposDelDia,
@@ -51,12 +48,6 @@ const vacios = (n: number): DiaRutina[] =>
   Array.from({ length: n }, (_x, i) => ({ nombre: `Día ${i + 1}`, ejercicios: [] }));
 
 describe("divisiones del creador (REQ-F4-20)", () => {
-  it("TST-F4-056 'Empuje, tirón y pierna' crea 3 días con su nombre, sin ejercicios", () => {
-    const dias = diasDeDivision(division("empuje-tiron-pierna"));
-    expect(dias.map((d) => d.nombre)).toEqual(["Empuje", "Tirón", "Pierna"]);
-    expect(dias.every((d) => d.ejercicios.length === 0)).toBe(true);
-  });
-
   it("TST-F4-056 las divisiones son las de PAR-58: 3, 4, 3 días y personalizado con 1; ningún día pasa de 30 letras", () => {
     expect(DIVISIONES.map((d) => d.dias.length)).toEqual([3, 4, 3, 1]);
     for (const d of DIVISIONES) {
@@ -78,28 +69,6 @@ describe("divisiones del creador (REQ-F4-20)", () => {
     ]);
     expect(gruposSugeridosDelDia("Mi día", division("torso-pierna"))).toBeNull();
     expect(gruposSugeridosDelDia("Empuje", null)).toBeNull();
-  });
-
-  it("TST-F4-057 cambiar de Torso y pierna a Empuje, tirón y pierna pierde los ejercicios del cuarto día y los demás pasan por posición", () => {
-    const tp = diasDeDivision(division("torso-pierna")).map((d, i) =>
-      i === 3 ? { ...d, ejercicios: [ej("EJ-001"), ej("EJ-006")] } : i === 0 ? { ...d, ejercicios: [ej("EJ-025")] } : d,
-    );
-    const destino = division("empuje-tiron-pierna");
-    expect(ejerciciosQueSePierden(tp, destino)).toBe(2);
-    const nuevos = cambiarDivision(tp, destino);
-    expect(nuevos.map((d) => d.nombre)).toEqual(["Empuje", "Tirón", "Pierna"]);
-    expect(nuevos[0]?.ejercicios).toEqual([ej("EJ-025")]);
-    const antes = tp.flatMap((d) => d.ejercicios).length;
-    expect(nuevos.flatMap((d) => d.ejercicios).length).toBe(antes - ejerciciosQueSePierden(tp, destino));
-  });
-
-  it("TST-F4-057 si la división nueva tiene más días, los que suma quedan vacíos y no se pierde nada", () => {
-    const una = [conEjercicios("Día 1", ["EJ-001"])];
-    expect(ejerciciosQueSePierden(una, division("cuerpo-completo"))).toBe(0);
-    const tres = cambiarDivision(una, division("cuerpo-completo"));
-    expect(tres).toHaveLength(3);
-    expect(tres[0]?.ejercicios).toHaveLength(1);
-    expect(tres.slice(1).every((d) => d.ejercicios.length === 0)).toBe(true);
   });
 });
 
