@@ -853,11 +853,27 @@ describe("la sesión terminada se pliega (REQ-F4-16)", () => {
     expect(detalle).toHaveAttribute("open");
   });
 
-  it("TST-F4-079 sin terminar, la rutina de hoy se ve directamente y no hay 'Ver la sesión'", () => {
-    verPlan(datos({ sesionDeHoy: null }));
-    const hoy = screen.getByRole("region", { name: /Sesión de hoy/ });
-    expect(within(hoy).queryByText("Ver la sesión")).toBeNull();
-    expect(hoy.querySelector("details")).toBeNull();
+  it("TST-F4-079 sin terminar y en curso, la rutina de hoy también arranca plegada bajo 'Ver la sesión', con la ficha a la derecha", () => {
+    for (const estado of [null, "en curso"] as const) {
+      const { unmount } = verPlan(datos({ sesionDeHoy: estado }));
+      const hoy = screen.getByRole("region", { name: /Sesión de hoy/ });
+      const resumen = within(hoy).getByText("Ver la sesión");
+      expect(resumen).toHaveClass("desplegable");
+      const detalle = resumen.closest("details");
+      expect(detalle).not.toHaveAttribute("open");
+      // Toda la rutina (calentamiento, ejercicios y lo que siga) va adentro del plegable, nada suelto en la tarjeta.
+      for (const h3 of hoy.querySelectorAll("h3")) expect(detalle).toContainElement(h3 as HTMLElement);
+      const filas = hoy.querySelectorAll(".ejercicios-hoy .fila-ejercicio");
+      expect(filas.length).toBeGreaterThan(0);
+      // "Series × repeticiones" en la ficha, último elemento de la fila (la que el estilo deja a la derecha).
+      for (const fila of filas) {
+        expect(fila.lastElementChild).toHaveClass("fila-ejercicio-ficha");
+        expect(fila.lastElementChild?.textContent).toMatch(/\d+ × /);
+      }
+      fireEvent.click(resumen);
+      expect(detalle).toHaveAttribute("open");
+      unmount();
+    }
   });
 });
 

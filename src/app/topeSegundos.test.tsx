@@ -287,7 +287,9 @@ describe("la previa muestra lo mismo que la tarjeta (REQ-F5-01, D142)", () => {
     };
     render(<SesionRuta base={base} estado={estado} />);
     const empezar = await screen.findByRole("button", { name: "Empezar" });
-    const linea = screen.getAllByRole("listitem").find((li) => li.textContent?.startsWith("Mi plancha"));
+    const linea = screen
+      .getAllByRole("listitem")
+      .find((li) => li.querySelector(".fila-ejercicio-nombre")?.textContent === "Mi plancha");
     expect(linea).toHaveTextContent("Mi plancha · 3 × 30 a 50");
     expect(screen.queryByText(/30 a 45/)).not.toBeInTheDocument();
     fireEvent.click(empezar);
@@ -1218,7 +1220,9 @@ describe("la alternativa por segundos sin historial no pasa de su propio tope en
     vi.setSystemTime(dia(2));
     render(<SesionRuta base={base} estado={estado()} />);
     const empezarB = await screen.findByRole("button", { name: "Empezar" });
-    const linea = screen.getAllByRole("listitem").find((li) => li.textContent?.startsWith("Mi plancha lateral"));
+    const linea = screen
+      .getAllByRole("listitem")
+      .find((li) => li.querySelector(".fila-ejercicio-nombre")?.textContent === "Mi plancha lateral");
     expect(linea).toHaveTextContent("Mi plancha lateral · 3 × 20 a 40");
     expect(screen.queryByText(/20 a 133/)).not.toBeInTheDocument();
     fireEvent.click(empezarB);
