@@ -31,9 +31,6 @@ version: 0.1.268
 | `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.29.0 | aprobado |
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.4.0 | aprobado |
-| `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.78.0 | aprobado |
-| `specs/tareas/00-lotes.md` | 4 Tareas | 0.185.0 | aprobado |
-| `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.3.0 | aprobado |
 | `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.79.0 | aprobado |
 | `specs/tareas/00-lotes.md` | 4 Tareas | 0.186.0 | aprobado |
 | `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.37.1 | aprobado |
