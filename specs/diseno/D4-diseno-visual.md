@@ -1,11 +1,12 @@
 ---
-version: 0.78.0
+version: 0.79.0
 ---
 
 # D4 · Diseño visual e ilustraciones (diseño)
 
 Estado: **aprobado por Mauro (2026-12-03, plan con D52 a D58: todas a).** Deriva de `specs/01-alcance.md` 0.16.0 (P6, PAR-63 a PAR-65, PAR-72), REQ-F1-10, REQ-F1-13, REQ-F2-10, REQ-F3-01, REQ-F3-02, REQ-F7-11 y REQ-F7-13. Plan: https://claude.ai/artifact/RmVeSm9WsHDQ7rSM3g778v. Sin librerías nuevas: CSS propio y SVG propio (DES-D1-01).
 
+Changelog: 0.79.0 (2026-12-17) DES-D4-54, regla de Mauro ("Ademas hay mas texto redundante como “resumen y constancia” arriba de “tu constancia” no quiero mas tecto redundante, dejalo como regla"): ningún texto repite lo que ya dice otro a la vista en el mismo bloque; DES-D4-44 deja el rótulo "Resumen y constancia" solo para el lector de pantalla y DES-D4-48 acorta los textos de la tarjeta de la semana de descarga.
 Changelog: 0.78.0 (2026-12-15) DES-D4-45, pedido de Mauro ("En “movilidad de hoy” hay un texto que dice “unos 12 min” abajo. Que este en la misma linea de movilidad de hoy, pegado a la derecha, optimizado visualmente y solo “x min” para indicar"): la duración de la tarjeta "Movilidad de hoy" pasa a la fila del título, a la derecha y en su misma línea base, como "N min" con un reloj chico, en texto suave; si no entra a lo ancho baja entera a la línea siguiente, sin partirse.
 Changelog: 0.77.0 (2026-12-12) DES-D4-10 y DES-D4-44, pedido de Mauro (2026-12-12, auditoría: "Revisa a fondo lo que falta. Mientras, aplica todos los puntos que marcaste"): el descanso pasa a una barra fija al pie (DES-F5-02); el aro con la cuenta se achica a 64 px y los tres botones van parejos en una fila dentro de la barra, también a 360 px. `[SUPUESTO]` lo revisa Mauro en el PR.
 Changelog: 0.76.0 (2026-12-12) DES-D4-50, pedido de Mauro ("Cambiá 4,5 y 6 y fijate si hay alguno que no sea necesario (porque se da por entendido) y sacalo si ocupa espacio / da ruido visual"): la leyenda de los gráficos ya no explica el punto o la barra más alta, que se ve sola; queda para la "P" de pausa y la barra cumplida, y sin ellas no hay leyenda.
@@ -527,7 +528,7 @@ Segundo lote de la revisión de pantallas del 2026-12-10 (informe: https://claud
 - **Preferencias.** Los valores se muestran con la primera letra en mayúscula ("Prefiero no decirlo", "Ninguna"). Es solo al mostrar: lo guardado no cambia.
 - **Evolución.**
   - La raya sobre "Semanas anteriores" es recta (el desplegable no hereda las esquinas redondeadas).
-  - Cada selector de período tiene a la vista qué cambia: el de arriba lleva el rótulo "Resumen y constancia" y el de los gráficos "Gráficos" `[SUPUESTO: rótulos; no se unifican porque los períodos que ofrece cada uno son distintos]`.
+  - Cada selector de período está junto a lo que cambia: el de arriba, sobre la tarjeta "Tu constancia", sin rótulo a la vista (DES-D4-54; para el lector de pantalla se llama "Período del resumen"), y el de los gráficos, debajo de "Tus gráficos", con el rótulo "Período". No se unifican porque los períodos que ofrece cada uno son distintos.
   - Las barras de XP y la línea de carga usan el azul de la app (token del tema, con contraste de 3:1 o más contra el fondo en claro y en oscuro) y el valor más alto va en amarillo sol, en vez de `currentColor`. El resumen en texto (REQ-F10-05) no cambia.
   - Sin "Ver barras" ni "Ver como tabla": Evolución no tiene vista de tabla (pedido de Mauro, 2026-12-12).
   - Las fechas del eje se muestran cortas ("6 jun"), como en el resto de la app; en el aviso de un solo dato siguen completas.
@@ -616,7 +617,7 @@ Pedido de Mauro (2026-12-10): "'Estás en semana de descarga' se repite en mi pl
 
 - **Dónde va.** Criterio de pantallas (DES-D4-36): el Plan dice qué hacés; "Pausas y descarga" es para manejar a mano lo que no es de hoy. La descarga propuesta o en curso cambia la sesión de hoy (mitad de las series), así que su tarjeta (`Descarga` con `lugar="plan"`) queda solo en el Plan, con sus botones ("Empezar la semana de descarga" o "Cancelar la descarga"). El Plan la dibuja también cuando todavía no hay un plan vigente (arriba de la elección de plan), para que empezar y cancelar siempre tengan un lugar.
 - **"Pausas y descarga".** `Descarga` con `lugar="semana"` dibuja la tarjeta "Semana de descarga" con el botón principal solo cuando no está propuesta ni en curso. Propuesta o en curso, en su lugar va una línea dentro de la misma sección titulada "Semana de descarga": "La descarga de esta semana se ve en tu plan.", como texto sin enlace, anunciado al lector de pantalla cuando aparece (`role="status"`): la pestaña "Plan" está a la vista en la barra de secciones y REQ-F1-10 no quiere accesos que repitan una pestaña `[SUPUESTO]`. Ni la regla (`ofrecerDescarga`, `esSemanaDeDescarga`) ni lo que se guarda cambian.
-- **Explicación plegada.** Dentro de la tarjeta, un `<details>` cerrado con el resumen "¿Qué es la semana de descarga?" (plegable de explicación, DES-D4-49) junta los textos que hoy están sueltos, sin cambiarles una palabra: `TEXTO_PARA_QUE_SIRVE`, "Esta semana cada ejercicio de fuerza va con la mitad de las series, el mismo peso y el mismo rango." y "Termina sola al cerrar la semana y después vuelven las series de tu rutina.". Los tres van en los tres estados (propuesta, a mano, en curso).
+- **Explicación plegada.** Dentro de la tarjeta, un `<details>` cerrado con el resumen "¿Qué es?" (DES-D4-54; plegable de explicación, DES-D4-49) junta los textos que hoy están sueltos, sin cambiarles una palabra: `TEXTO_PARA_QUE_SIRVE`, "Esta semana cada ejercicio de fuerza va con la mitad de las series, el mismo peso y el mismo rango." y "Termina sola al cerrar la semana y después vuelven las series de tu rutina.". Los tres van en los tres estados (propuesta, a mano, en curso).
 - **Lo que queda a la vista.** El título de estado, "Llevás varias semanas seguidas entrenando fuerza. Es opcional." (propuesta), "Podés empezarla cuando quieras, solo en la semana actual." (a mano), los botones, el botón apagado con su motivo "Como ya entrenaste esta semana, la descarga sigue hasta que cierre." (TST-F1-077), la confirmación de D121 y los errores. Nada de eso entra al plegable.
 - La línea de la previa y del chequeo ("Semana de descarga: la mitad de las series, con el mismo peso.") no cambia.
 
@@ -628,7 +629,7 @@ Pedido de Mauro (2026-12-10): "los desplegables que explican cosas puntuales tie
 
 - **Regla.** Un plegable que explica algo puntual lleva la clase `ayuda` en su `summary` (junto a `desplegable`); uno que muestra contenido sigue con la flecha. Todo plegable nuevo elige uno de los dos.
 - **Cómo se ve.** Delante del texto, un círculo de 22 px con "?" adentro; cerrado: borde y signo en `--acento` sobre el fondo; abierto: círculo relleno `--acento` con el signo en `--sobre-acento`. Sin la flecha del final. El texto sigue en `--acento`, 44 px de alto como hoy. Se dibuja con CSS en `summary.desplegable.ayuda::before` (contenido con texto alternativo vacío, para que el lector no lo lea), sin colores sueltos.
-- **Cuáles (explican).** "Cómo se hace" (`Referencia`), "¿Qué es el RIR?" (`Serie`), "¿De dónde sale tu XP?" y "¿De dónde salen tus atributos?" (`Personaje`), "Qué significa cada rango" (`Resultado`, que pasa a usar `desplegable ayuda`), "¿Qué es la semana de descarga?" (`Descarga`, DES-D4-48) y cualquier botón con `aria-expanded` que abra una explicación y no una lista `[SUPUESTO: la lista la confirma Mauro]`.
+- **Cuáles (explican).** "Cómo se hace" (`Referencia`), "¿Qué es el RIR?" (`Serie`), "¿De dónde sale tu XP?" y "¿De dónde salen tus atributos?" (`Personaje`), "Qué significa cada rango" (`Resultado`, que pasa a usar `desplegable ayuda`), "¿Qué es?" de la semana de descarga (`Descarga`, DES-D4-48) y cualquier botón con `aria-expanded` que abra una explicación y no una lista `[SUPUESTO: la lista la confirma Mauro]`.
 - **Cuáles siguen con flecha (muestran).** "Ver la sesión", "Ver todos los ejercicios", "Semanas anteriores", "Ya elegidos", "Cambiar ejercicio", "Detalle para reportar", "Fuentes y límites", "Créditos de las ilustraciones", y los paneles ("Días de tu rutina", "Movilidad y postura", "Más filtros", "Sobre la app").
 - **Control.** Un test recorre los `summary` de `src/` y exige que los de la lista de explicación lleven `ayuda` y que ninguno de la lista de contenido la lleve.
 
@@ -690,3 +691,19 @@ Mauro (2026-12-11): "Aca se debe aclarar el peso y si cuenta la barra o solo los
 - **Peso corporal de las marcas de fuerza** (Mauro, 2026-12-11: "En el test de fuerza, el recuadro y el texto de “peso corporal” estan desoptimizados visualmente. Arreglalos y dejalos bonito y llamativo."): en vez de un rótulo suelto y un campo angosto entre los párrafos, va en su propia tarjeta arriba de "Cuándo parar": fondo y borde con un toque del acento (`color-mix` de `--acento` con `--superficie`, para distinguirla de las tarjetas de los ejercicios), ícono de balanza SVG con el trazo de Lucide en un círculo (decorativo), el título "Peso corporal" con la letra de los títulos de la app, debajo para qué se usa en texto suave (`[SUPUESTO]` "Tu fuerza se mide en relación con tu peso, y en las dominadas la app lo suma a la carga."; texto a la vista, no descripción del campo, que queda solo para el error) y el número en grande (letra de los títulos, 28 px, centrado, 52 px de alto) con la unidad al lado. El campo y su error quedan alineados con el texto, no con el ícono. El borde del campo y su error no cambian (PV-18, PV-21).
 - **Explicación de la carga sugerida:** la regla `salto-menos-reps` usa la explicación de siempre, en texto, con el peso nuevo y el tope de reps al principio. `[SUPUESTO D138]` sin negrita: el resumen la muestra como texto plano.
 - Contrastado con la skill `pulido-visual`: un solo lugar para cada dato, ícono + texto (nunca solo color), etiquetas cortas, tamaños táctiles intactos y nada que cambie de lugar al abrir la serie.
+
+### DES-D4-54 · Sin textos repetidos
+
+Cubre: REQ-F10-07, REQ-F7-10, REQ-F7-11, REQ-F11-04, REQ-F9-02, REQ-F6-17
+
+Mauro (2026-12-17): "Ademas hay mas texto redundante como “resumen y constancia” arriba de “tu constancia” no quiero mas tecto redundante, dejalo como regla".
+
+- **Regla (vale para toda pantalla, también en `CLAUDE.md` y en la skill `pulido-visual`, AF-09).** Ningún título, rótulo, leyenda o texto repite lo que ya dice otro a la vista en el mismo bloque: un título encima de otro que dice lo mismo, un título igual al único botón que encabeza, el mismo dato dos veces. Queda uno, el más claro. Si un control necesita nombre para el lector de pantalla, se lo da `solo-lector` o `aria-label`, no un texto a la vista. Si sacar un texto haría perder información, no es repetido y se le pregunta a Mauro.
+- **Arreglos del barrido (2026-12-17):**
+  - Evolución: el selector de arriba ya no muestra "Resumen y constancia" sobre "Tu constancia"; el de los gráficos dice "Período" debajo de "Tus gráficos" en vez de "Período de los gráficos" (DES-D4-44).
+  - Mi perfil, personaje: el pie de la barra de nivel ya no repite "Nivel N" del título, solo dice cuánto falta para el siguiente, alineado a la derecha. En "¿De dónde salen tus atributos?", si la regla es la misma para los cinco atributos va una vez arriba, no cinco veces.
+  - Logros: el título "Ganados" ya no lleva la cuenta entre paréntesis; "N de M ganadas" de las insignias es el único lugar.
+  - Semana de descarga (Mauro, 2026-12-17: "Corregi el de semana de descarga"): con el título "Semana de descarga" o "Estás en semana de descarga" a la vista, el plegable se llama "¿Qué es?" y el botón "Empezar esta semana" (antes "¿Qué es la semana de descarga?" y "Empezar la semana de descarga").
+  - Mis datos: sin el título "Exportar a planilla" encima del botón del mismo nombre, y sin el título "Borrar todo" encima del botón "Borrar todo" (la tarjeta se nombra con `aria-label`).
+- Las pantallas del libro de la Biblioteca y del recorrido del inicio se revisan en sus propios lotes.
+- Contrastado con la skill `pulido-visual` (PV-35 y AF-09): un solo lugar para cada dato, nombres accesibles intactos y nada que cambie de lugar.

@@ -1,4 +1,4 @@
-// REQ-F11-05 · TST-F11-010 · TST-F11-011 · TASK-D4-43 · DES-D4-31 · TASK-D4-51 · TASK-D4-73
+// REQ-F11-05 · TST-F11-010 · TST-F11-011 · TASK-D4-43 · DES-D4-31 · TASK-D4-51 · TASK-D4-73 · TASK-D4-79
 // REQ-F11-04 · REQ-F7-11 · TST-F11-007 · TST-F11-008 · TST-F11-009 · TST-F7-029 · TASK-F7-03 · TASK-D4-22 · TASK-F11-01 · DES-D4-15
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -33,7 +33,7 @@ const boton = (titulo: string) => within(seccionInsignias()).getByRole("button",
 describe("pantalla de logros (REQ-F11-04)", () => {
   it("TST-F11-007 con 3 ganados ve los 3 con su fecha y el resto como insignias pendientes, sin lista 'Para ganar'", () => {
     render(<Logros filas={[ganado(1), ganado(2), ganado(3), pendiente(1), pendiente(2)]} />);
-    const ganados = screen.getByRole("heading", { name: "Ganados (3)" }).closest("section") as HTMLElement;
+    const ganados = screen.getByRole("heading", { name: "Ganados" }).closest("section") as HTMLElement;
     const items = within(ganados).getAllByRole("listitem");
     expect(items).toHaveLength(3);
     // Del más nuevo al más viejo, con la fecha escrita para la persona; el lector oye "ganado el".

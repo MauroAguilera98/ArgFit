@@ -1,4 +1,4 @@
-// REQ-F1-10 · TST-F1-098 · TASK-D4-58 · TST-F1-099 · TST-F1-100 · TASK-D4-72 · DES-D4-49
+// REQ-F1-10 · TST-F1-098 · TASK-D4-58 · TST-F1-099 · TST-F1-100 · TASK-D4-72 · DES-D4-49 · TASK-D4-79
 import { describe, expect, it } from "vitest";
 import css from "../ui/tema.css?raw";
 
@@ -90,7 +90,7 @@ const EXPLICAN: readonly RegExp[] = [
   /^¿De dónde sale tu XP\?$/,
   /^¿De dónde salen tus atributos\?$/,
   /^Qué significa cada rango$/,
-  /^¿Qué es la semana de descarga\?$/,
+  /^¿Qué es\?$/, // la semana de descarga (DES-D4-54: el título de la tarjeta ya lo dice)
 ];
 // El texto de `PasoAPaso.tsx` es una expresión JS con dos textos: "Ver todos los ejercicios" y "Ver los ejercicios de …".
 const PASO_A_PASO =

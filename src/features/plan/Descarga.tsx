@@ -1,4 +1,4 @@
-// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48 · DES-D4-44 · TASK-D4-62 · TST-F6-066 · TST-F6-067 · TASK-D4-71 · DES-D4-48 · TASK-D4-72 · DES-D4-49 · TASK-D4-74
+// REQ-F6-17 · TST-F6-061 · TST-F6-063 · TST-F6-065 · TASK-D3-13 · TASK-D3-14 · REQ-F1-10 · TST-F1-077 · TASK-D4-48 · DES-D4-44 · TASK-D4-62 · TST-F6-066 · TST-F6-067 · TASK-D4-71 · DES-D4-48 · TASK-D4-72 · DES-D4-49 · TASK-D4-74 · TASK-D4-79
 // Semana de descarga (DES-D3-09): la tarjeta del plan que la propone o la muestra en curso, y la sección de "Pausas y
 // descarga" que la empieza a mano. Propuesta o en curso, la tarjeta va solo en el plan y "Pausas y descarga" lo dice en
 // una línea (DES-D4-48). Solo pide y muestra: la regla de cuándo se ofrece es `ofrecerDescarga` y la escritura es de `data/`.
@@ -42,7 +42,7 @@ export function Descarga({ enCurso, ofrecida, puedeCancelar, lugar, alEmpezar, a
   useEffect(() => {
     if (confirmando) botonNo.current?.focus();
     else if (volverAEmpezar.current) {
-      // Al cerrar el aviso sin confirmar, el foco vuelve a "Empezar la semana de descarga".
+      // Al cerrar el aviso sin confirmar, el foco vuelve a "Empezar esta semana".
       volverAEmpezar.current = false;
       botonEmpezar.current?.focus();
     }
@@ -88,7 +88,8 @@ export function Descarga({ enCurso, ofrecida, puedeCancelar, lugar, alEmpezar, a
   // botones, el motivo y la confirmación quedan a la vista, fuera del plegable.
   const explicacion = (
     <details className="descarga-explicacion">
-      <summary className="desplegable ayuda">¿Qué es la semana de descarga?</summary>
+      {/* DES-D4-54: el título de la tarjeta ya dice "Semana de descarga"; el plegable y el botón no lo repiten. */}
+      <summary className="desplegable ayuda">¿Qué es?</summary>
       <p>{TEXTO_PARA_QUE_SIRVE}</p>
       <p>Esta semana cada ejercicio de fuerza va con la mitad de las series, el mismo peso y el mismo rango.</p>
       <p>Termina sola al cerrar la semana y después vuelven las series de tu rutina.</p>
@@ -171,7 +172,7 @@ export function Descarga({ enCurso, ofrecida, puedeCancelar, lugar, alEmpezar, a
               disabled={ocupado}
               onClick={() => (pideConfirmar ? setConfirmando(true) : void hacer(alEmpezar))}
             >
-              Empezar la semana de descarga
+              Empezar esta semana
             </button>
           )}
         </>

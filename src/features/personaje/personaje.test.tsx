@@ -1,4 +1,4 @@
-// REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41 · TASK-D4-58 · TASK-D4-63
+// REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41 · TASK-D4-58 · TASK-D4-63 · TASK-D4-79
 // REQ-F4-24 · TST-F4-088 · TST-F7-043 · TASK-F4-14
 // REQ-F7-10 · TST-F7-039 · TST-F7-040 · TASK-F7-03 · DES-D4-15
 // REQ-F7-07 · TST-F7-041 · TST-F7-042 · TASK-F7-04
@@ -189,6 +189,12 @@ describe("de dónde sale cada número (REQ-F7-10)", () => {
       for (const [k, v] of a.datos) expect(detalle).toHaveTextContent(`${k}: ${v}`);
     }
     expect(fuerza?.datos.length).toBeGreaterThan(0);
+    // DES-D4-54 (TASK-D4-79): la misma regla no se repite debajo de cada atributo; cada texto distinto aparece una vez.
+    for (const regla of new Set(p.atributos.map((a) => a.regla))) {
+      expect(Array.from(detalle.querySelectorAll("p")).filter((x) => x.textContent === regla)).toHaveLength(1);
+    }
+    // El nivel ya está en el título; el pie de la barra no lo repite.
+    expect(screen.getAllByText(`Nivel ${p.nivel}`)).toHaveLength(1);
     fireEvent.click(screen.getByText("¿De dónde sale tu XP?"));
     for (const t of p.explicacion) expect(screen.getByText(t)).toBeVisible();
   });

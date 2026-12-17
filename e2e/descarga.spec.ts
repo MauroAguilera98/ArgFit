@@ -1,4 +1,4 @@
-// REQ-F6-17 · TST-F6-066 · TST-F6-067 · TASK-D4-71 · DES-D4-48
+// REQ-F6-17 · TST-F6-066 · TST-F6-067 · TASK-D4-71 · DES-D4-48 · TASK-D4-79
 // La semana de descarga en un solo lugar: se empieza a mano en "Pausas y descarga", ahí queda una línea de texto (sin enlace) y
 // la tarjeta en curso, con la explicación plegada, está en el plan. A 360 px, sin scroll horizontal.
 import { expect, type Page, test } from "@playwright/test";
@@ -21,12 +21,12 @@ test("TST-F6-067 y TST-F6-066 se empieza a mano en 'Pausas y descarga', ahí que
   await page.getByRole("link", { name: "Pausas y descarga" }).click();
   const tarjeta = page.getByRole("region", { name: "Semana de descarga" });
   await expect(tarjeta.getByText("Podés empezarla cuando quieras, solo en la semana actual.")).toBeVisible();
-  const resumenPausas = tarjeta.getByText("¿Qué es la semana de descarga?");
+  const resumenPausas = tarjeta.getByText("¿Qué es?");
   await expect(resumenPausas).toBeVisible();
   await expect(tarjeta.locator("details")).not.toHaveAttribute("open");
   await sinScrollHorizontal(page);
   // Sin sesiones de fuerza en la semana, un toque la empieza (D121).
-  await tarjeta.getByRole("button", { name: "Empezar la semana de descarga" }).click();
+  await tarjeta.getByRole("button", { name: "Empezar esta semana" }).click();
 
   // En "Pausas y descarga" queda la línea, sin botones ni la tarjeta en curso.
   const linea = page.getByRole("region", { name: "Semana de descarga" });
@@ -50,7 +50,7 @@ test("TST-F6-067 y TST-F6-066 se empieza a mano en 'Pausas y descarga', ahí que
   );
   await expect(explicacion).toBeHidden();
   await sinScrollHorizontal(page);
-  await enCurso.getByText("¿Qué es la semana de descarga?").click();
+  await enCurso.getByText("¿Qué es?").click();
   await expect(plegable).toHaveAttribute("open");
   await expect(explicacion).toBeVisible();
   await expect(
@@ -63,8 +63,6 @@ test("TST-F6-067 y TST-F6-066 se empieza a mano en 'Pausas y descarga', ahí que
   await expect(page.getByRole("region", { name: /descarga/i })).toHaveCount(0);
   await page.getByRole("link", { name: "Pausas y descarga" }).click();
   await expect(
-    page
-      .getByRole("region", { name: "Semana de descarga" })
-      .getByRole("button", { name: "Empezar la semana de descarga" }),
+    page.getByRole("region", { name: "Semana de descarga" }).getByRole("button", { name: "Empezar esta semana" }),
   ).toBeVisible();
 });

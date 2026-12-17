@@ -5,7 +5,7 @@ description: 'Lista de revisión de pulido visual y de interacción de las panta
 
 # Pulido visual
 
-v0.2.0 · 2026-12-10 · Reglas adaptadas y traducidas de hallmark, ui-ux-pro-max, taste-skill y stitch-skills, filtradas contra `specs/` (créditos en §6). Complementa `revision-independiente`; no cambia código. 0.2.0: Mauro pidió usarla siempre para contrastar las decisiones de pantallas y aprobó las excepciones de §4.1.
+v0.3.0 · 2026-12-17 · Reglas adaptadas y traducidas de hallmark, ui-ux-pro-max, taste-skill y stitch-skills, filtradas contra `specs/` (créditos en §6). Complementa `revision-independiente`; no cambia código. 0.3.0: AF-09, sin textos redundantes (regla de Mauro). 0.2.0: Mauro pidió usarla siempre para contrastar las decisiones de pantallas y aprobó las excepciones de §4.1.
 
 ## 1. Cuándo usarla y cuándo no
 - **Siempre** (regla de Mauro, 2026-12-10, también en `CLAUDE.md`): toda decisión sobre pantallas se contrasta con esta lista, al proponer un diseño, al escribir la consigna, al implementar y al verificar.
@@ -95,6 +95,7 @@ Formato: **id** regla. *Se comprueba:* cómo. (fuente). Gravedad por defecto: la
 | AF-06 | Las confirmaciones van en `Ventana` o en un `alertdialog` dentro de su tarjeta; en los dos casos "Cancelar" va primero y recibe el foco al abrir. No se usa `window.confirm` ni avisos que se cierran solos. | DES-D4-23, DES-D4-18, DES-D4-50 |
 | AF-07 | Todo menú flotante queda a la vista: zona libre entre la última barra fija de arriba y la barra de pestañas, 8 px de aire, se abre hacia donde entra. | DES-D4-18 |
 | AF-08 | Carga con `Cargando` y fallo con `AlgoFallo`, solo con variables del tema, sin `h1` en la carga. | DES-D4-38, DES-D4-39 |
+| AF-09 | Sin textos redundantes (regla de Mauro, 2026-12-17): ningún título, rótulo, leyenda o texto repite lo que ya dice otro a la vista en el mismo bloque (un título sobre otro igual, un título igual al único botón que encabeza, el mismo dato dos veces). Queda el más claro; el nombre para el lector de pantalla va con `solo-lector` o `aria-label`. Cómo se comprueba: leer en orden los títulos, rótulos y textos a la vista de cada bloque. | DES-D4-54 |
 
 ### 4.1 Excepciones aprobadas por Mauro (2026-12-10)
 - Los días del mapa de constancia miden menos de 44 px (12 semanas no entran a ese tamaño); no es hallazgo de PV-09 (DES-F10-04).
