@@ -2,12 +2,12 @@
 // REQ-F7-15 · TST-F7-044 · TST-F7-045 · TASK-D4-41 · DES-D4-29
 // REQ-F7-10 · REQ-F4-24 · TST-F4-088 · TASK-F4-14 · TASK-D4-63
 // REQ-F7-14 · TST-F7-035 · TST-F7-037 · TASK-F7-02
-// REQ-F7-10 · TST-F7-039 · TST-F7-040 · TASK-F7-03 · DES-D4-15
+// REQ-F7-10 · TST-F7-039 · TST-F7-040 · TASK-F7-03 · TASK-F7-08 · DES-D4-15
 // REQ-F7-11 · TST-F7-028 · TST-F7-029 · TASK-F7-01 · TASK-D4-22
 // REQ-F7-07 · TST-F7-041 · TST-F7-042 · TASK-F7-04
 // Pantalla de personaje (DES-D1-06): nivel, XP actual y la que falta, y los 5 atributos con puntaje y rango en texto (no solo
-// en color). Cada número trae de dónde sale (la regla y los datos de la última medida). No calcula nada: muestra lo que
-// devuelve `personajeDe`.
+// en color). "¿De dónde salen tus atributos?" dice en palabras de dónde sale cada uno y lo que cuenta
+// ahora (`origenAtributos.ts`). No calcula nada: muestra lo que devuelve `personajeDe`.
 
 import { useEffect } from "react";
 import type { ResistenciaProvisoria } from "../../domain/atributos";
@@ -18,16 +18,12 @@ import { miles } from "../../ui/numeros";
 import { Radar } from "../../ui/Radar";
 import { Rango } from "../../ui/Rango";
 import { lista, pantalla } from "../estilos";
+import { ahoraDe, DE_DONDE, TEXTO_NUMERO_Y_RANGO } from "./origenAtributos";
 import { marcarPersonajeVisto } from "./personajeVisto";
 
 const TEXTO_PROVISORIO = {
   plancha: "Provisorio: medido solo con la plancha",
   flexiones: "Provisorio: medido solo con las flexiones",
-} as const;
-/** REQ-F7-10, TST-F7-027: dentro de la pista de los atributos, qué prueba faltó en el último test de Resistencia. */
-const TEXTO_FALTA = {
-  plancha: "Las flexiones no se midieron, así que se calculó con la otra prueba.",
-  flexiones: "La plancha no se midió, así que se calculó con la otra prueba.",
 } as const;
 
 export function Personaje({
@@ -40,9 +36,6 @@ export function Personaje({
 }) {
   // Ver esta pantalla basta para que "Seguir" del plan deje de ofrecerla (D85).
   useEffect(() => marcarPersonajeVisto(), []);
-  const reglaComun = p.atributos.every((a) => a.regla === p.atributos[0]?.regla)
-    ? (p.atributos[0]?.regla ?? null)
-    : null;
   return (
     <main style={pantalla}>
       <h1>Tu personaje</h1>
@@ -127,26 +120,20 @@ export function Personaje({
         </ul>
         <details>
           <summary className="desplegable pista ayuda">¿De dónde salen tus atributos?</summary>
-          {/* DES-D4-54: si la regla es la misma para todos, va una vez arriba y no repetida en cada atributo. */}
-          {reglaComun !== null && <p>{reglaComun}</p>}
-          {p.atributos.map((a) => (
-            <div key={a.atributo}>
-              <h3>{a.nombre}</h3>
-              {reglaComun === null && <p>{a.regla}</p>}
-              {a.atributo === "resistencia" && a.puntaje !== null && resistenciaProvisoria !== null && (
-                <p>{TEXTO_FALTA[resistenciaProvisoria]}</p>
-              )}
-              {a.datos.length > 0 && (
-                <ul style={lista}>
-                  {a.datos.map(([k, v]) => (
-                    <li key={k}>
-                      {k}: {v}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
+          {/* TASK-F7-08: en palabras, sin nombres de variables; lo que ya dice la lista de arriba no se repite. */}
+          <p className="origen-atributos-intro">{TEXTO_NUMERO_Y_RANGO}</p>
+          <dl className="terminos">
+            {p.atributos.map((a) => {
+              const ahora = ahoraDe(a, resistenciaProvisoria);
+              return (
+                <div key={a.atributo}>
+                  <dt className="termino">{a.nombre}</dt>
+                  <dd className="termino-texto">{DE_DONDE[a.atributo]}</dd>
+                  {ahora !== null && <dd className="termino-texto termino-ahora">{ahora}</dd>}
+                </div>
+              );
+            })}
+          </dl>
         </details>
       </section>
       <nav aria-label="Tests" className="atajos">
