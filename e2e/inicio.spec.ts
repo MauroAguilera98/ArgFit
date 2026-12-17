@@ -1,4 +1,6 @@
 // REQ-F1-01 · REQ-F1-05 · REQ-F1-06 · REQ-F1-09 · REQ-F1-10 · REQ-F1-11 · TST-F1-002 · TST-F1-013 · TST-F1-017 · TST-F1-018 · TST-F1-025 · TST-F1-026 · TST-F1-027 · TST-F1-029 · TST-F1-030 · TST-F1-032 · TST-F1-036 · TASK-F1-02 · TST-F1-046 · TST-F1-048 · TST-F1-049 · TASK-F1-05 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-067 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · TST-F1-092 · TASK-F1-12 · REQ-F1-03 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15 · TST-F1-105 · TASK-F1-16
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { avanzar } from "./datos-generados";
 
@@ -126,10 +128,14 @@ test("TST-F1-013 TST-F1-025 TST-F1-029 TST-F1-030 el inicio completo con zona lu
   expect(toques).toBeLessThanOrEqual(33 + SI_DE_APTITUD);
 
   // REQ-F1-09: ni un pedido a otro origen ni uno con cuerpo, y ningún dato del perfil en una URL.
+  // El service worker baja al instalarse todos los archivos del build (como "extension-lumbar.webp" de la guía de
+  // máquinas): su nombre es fijo y no depende del perfil, así que solo esos quedan fuera del control del nombre.
+  const esArchivoDelBuild = (url: URL) =>
+    url.pathname.startsWith("/assets/") && existsSync(join(process.cwd(), "dist", url.pathname));
   for (const p of pedidos) {
     expect(p.url.origin).toBe(origen);
     expect(p.cuerpo).toBeNull();
-    expect(p.url.href).not.toMatch(/lumbar|fuerza|intermedio/i);
+    if (!esArchivoDelBuild(p.url)) expect(p.url.href).not.toMatch(/lumbar|fuerza|intermedio/i);
   }
 
   // REQ-F1-11: con el perfil listo, abrir la app o la dirección del inicio lleva al plan.
