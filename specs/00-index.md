@@ -1,12 +1,12 @@
 ---
-version: 0.1.271
+version: 0.1.272
 ---
 
 # Mapa de specs
 
 | Archivo | Fase | Versión | Estado |
 |---|---|---|---|
-| `specs/01-alcance.md` | 1 Alcance y reglas | 0.81.0 | aprobado |
+| `specs/01-alcance.md` | 1 Alcance y reglas | 0.82.0 | aprobado |
 | `specs/requisitos/F1-inicio-perfil.md` | 2 Requisitos | 0.32.1 | aprobado |
 | `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.32.3 | aprobado |
 | `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.47.0 | aprobado |
