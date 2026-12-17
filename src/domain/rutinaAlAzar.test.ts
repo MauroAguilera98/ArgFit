@@ -5,9 +5,9 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ejercicioPorId, ZONAS_CARGA } from "../catalogo/biblioteca";
 import { CLASES, DIAS, HUECOS, type IdDia, type IdHueco, tipoPorId } from "../catalogo/plantillas";
+import { DIVISIONES } from "./creadorRutina";
 import { disponible, MAQUINA_MULTIUSO } from "./disponible";
 import { type PerfilPlan, patronesQueFaltan, proponible, requisitosFaltantes, tiposPara } from "./plan";
-import { DIVISIONES } from "./creadorRutina";
 import { divisionPrearmada, NOMBRE_RUTINA_AL_AZAR, ordenAlAzar, rutinaAlAzar, VARIEDAD } from "./rutinaAlAzar";
 import { validarRutinaPropia } from "./rutinaPropia";
 
@@ -340,7 +340,10 @@ describe("división prearmada (REQ-F4-20, DES-F4-08)", () => {
         r.dias.forEach((x, i) => {
           const plantilla = d.dias[i]?.plantilla ?? null;
           const ids = x.ejercicios.map((e) => e.ejercicioId);
-          if (plantilla === null) return expect(ids).toEqual([]);
+          if (plantilla === null) {
+            expect(ids).toEqual([]);
+            return;
+          }
           expect(ids.length).toBeGreaterThan(0);
           expect(requisitosFaltantes(plantilla, ids)).toEqual([]);
           for (const id of ids) expect(ficha(id).cargaAltaPara).not.toContain("lumbar");
