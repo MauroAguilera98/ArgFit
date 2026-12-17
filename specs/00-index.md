@@ -1,5 +1,5 @@
 ---
-version: 0.1.268
+version: 0.1.269
 ---
 
 # Mapa de specs
@@ -32,10 +32,10 @@ version: 0.1.268
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.3.0 | aprobado |
 | `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.80.0 | aprobado |
-| `specs/tareas/00-lotes.md` | 4 Tareas | 0.187.0 | aprobado |
+| `specs/tareas/00-lotes.md` | 4 Tareas | 0.188.0 | aprobado |
 | `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.37.1 | aprobado |
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.14.0 | aprobado |
-| `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.24.0 | aprobado |
+| `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.25.0 | aprobado |
 | `specs/tareas/F3-evaluacion-tareas.md` | 4 Tareas | 0.8.0 | aprobado |
 | `specs/tareas/F4-plan-tareas.md` | 4 Tareas | 0.25.1 | aprobado |
 | `specs/tareas/F5-registro-tareas.md` | 4 Tareas | 0.21.2 | aprobado |
