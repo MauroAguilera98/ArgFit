@@ -1,4 +1,4 @@
-// REQ-F2-19 · REQ-F2-21 · TST-F2-065 · TST-F2-069 · TASK-F2-18 · TASK-F2-19 · TASK-F2-20 · TASK-F2-23 · DES-F2-08
+// REQ-F2-19 · REQ-F2-21 · TST-F2-065 · TST-F2-069 · TASK-F2-18 · TASK-F2-19 · TASK-F2-20 · TASK-F2-23 · TASK-F2-26 · DES-F2-08
 import { expect, test } from "@playwright/test";
 import { llegarAlPlan } from "./datos-generados";
 
@@ -43,10 +43,14 @@ test("TST-F2-065 el libro con el signo de pregunta abre la guía, de ahí las m�
   const anchos = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   expect(anchos[0]).toBeLessThanOrEqual(anchos[1] ?? 0);
 
-  // Solo para reconocerla: la tarjeta no tiene ejercicios plegados.
+  // Solo para reconocerla: la tarjeta no tiene ejercicios plegados ni repite el filtro, que va una vez en el encabezado.
   const tarjeta = page.locator("li.guia-maquina").filter({ hasText: "Prensa de piernas" });
-  await expect(tarjeta.getByText("Equipo: Máquina")).toBeVisible();
   await expect(tarjeta.locator("details")).toHaveCount(0);
+  await expect(tarjeta.getByText(/Equipo:/)).toHaveCount(0);
+  const grupo = page
+    .locator(".guia-grupo-encabezado")
+    .filter({ has: page.getByRole("heading", { level: 2, name: "Máquinas", exact: true }) });
+  await expect(grupo.getByText("Equipo: Máquina")).toBeVisible();
 
   // Debajo de las máquinas, las barras con cuánto pesan (TST-F2-069).
   const olimpica = page
@@ -54,7 +58,10 @@ test("TST-F2-065 el libro con el signo de pregunta abre la guía, de ahí las m�
     .filter({ has: page.getByRole("heading", { name: "Barra olímpica", exact: true }) });
   await olimpica.scrollIntoViewIfNeeded();
   await expect(olimpica.getByText("Pesa: 20 kg")).toBeVisible();
-  await expect(olimpica.getByText("Equipo: Barra")).toBeVisible();
+  const barras = page
+    .locator(".guia-grupo-encabezado")
+    .filter({ has: page.getByRole("heading", { level: 2, name: "Barras", exact: true }) });
+  await expect(barras.getByText("Equipo: Barra")).toBeVisible();
 
   await page.getByRole("link", { name: /Volver/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Guía para empezar" })).toBeVisible();

@@ -1,4 +1,4 @@
-// REQ-F4-06 · REQ-F4-21 · TST-F4-064 · TST-F4-068 · TASK-F4-11 · REQ-F4-12 · REQ-F4-24 · TST-F4-070 · TST-F4-076 · TASK-F4-12 · DES-D4-13 · DES-D4-14 · REQ-F4-25 · TST-F4-081 · TASK-F4-13 · DES-D4-18 · TASK-D4-57 · TASK-D4-73 · REQ-F2-19 · TASK-F2-18
+// REQ-F4-06 · REQ-F4-21 · TST-F4-064 · TST-F4-068 · TASK-F4-11 · REQ-F4-12 · REQ-F4-24 · TST-F4-070 · TST-F4-076 · TASK-F4-12 · DES-D4-13 · DES-D4-14 · REQ-F4-25 · TST-F4-081 · TASK-F4-13 · DES-D4-18 · TASK-D4-57 · TASK-D4-73 · REQ-F2-19 · TASK-F2-18 · TASK-F2-26
 // Íconos de Lucide (https://lucide.dev), licencia ISC, Copyright (c) Lucide Icons and Contributors: se permite usar, copiar, modificar y distribuir este software con o sin cargo siempre que este aviso aparezca en todas las copias. EL SOFTWARE SE ENTREGA "TAL CUAL", SIN GARANTÍA.
 // SVG en línea (Lucide 0.468.0), sin dependencia. Son decorativos: el nombre accesible lo da el botón o el texto de al lado.
 import type { ReactNode } from "react";
@@ -92,6 +92,13 @@ export const IconoCerrar = (p: Props) => (
   <Icono {...p}>
     <path d="M18 6 6 18" />
     <path d="m6 6 12 12" />
+  </Icono>
+);
+
+/** Embudo (Lucide `filter`): el filtro Equipo de la Biblioteca en los grupos de la guía de máquinas (DES-F2-08). */
+export const IconoFiltro = (p: Props) => (
+  <Icono {...p}>
+    <path d="M22 3H2l8 9.46V19l4 2v-8.54z" />
   </Icono>
 );
 
