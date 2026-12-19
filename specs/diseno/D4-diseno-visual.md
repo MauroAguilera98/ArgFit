@@ -1,11 +1,12 @@
 ---
-version: 0.84.0
+version: 0.85.0
 ---
 
 # D4 · Diseño visual e ilustraciones (diseño)
 
 Estado: **aprobado por Mauro (2026-12-03, plan con D52 a D58: todas a).** Deriva de `specs/01-alcance.md` 0.16.0 (P6, PAR-63 a PAR-65, PAR-72), REQ-F1-10, REQ-F1-13, REQ-F2-10, REQ-F3-01, REQ-F3-02, REQ-F7-11 y REQ-F7-13. Plan: https://claude.ai/artifact/RmVeSm9WsHDQ7rSM3g778v. Sin librerías nuevas: CSS propio y SVG propio (DES-D1-01).
 
+Changelog: 0.85.0 (2026-12-19) DES-D4-42 (Mauro, 2026-12-19: "Deja anotado que si una imagen no sale como queres, hay que pasarle boceto. Luego, revisa cuales se subieron con duda y apliquemos esa tecnica"): se rehacen con boceto de la pose 8 ilustraciones del paquete que se habían subido con dudas (EJ-174, 183, 216, 217, 218, 219, 222 y 240), con su recorte nuevo; el paquete sigue en 241 archivos (4,8 MB). EJ-230 queda como estaba: con boceto tampoco salió el cambio de tobillo. La regla del boceto queda en `CLAUDE.md`.
 Changelog: 0.84.0 (2026-12-19) DES-D4-42 (Mauro, 2026-12-19: "Busca la manera de que la imagen que falta salga bien"): el paquete suma EJ-169 (241 archivos, 4,8 MB); se generó con un boceto de la pose como referencia y una ilustración del paquete como referencia de estilo, y deja de ser supuesto que quede con su dibujo de contorno.
 Changelog: 0.83.0 (2026-12-19) DES-D4-42 (Mauro, 2026-12-17: "Hay varios ejercicios que me siguen apareciendo la imagen que generaste en vez de las generadas por nano banana"): el paquete de descarga suma las ilustraciones de EJ-168 a EJ-223 menos EJ-169 (240 archivos, 4,8 MB) con su recorte de movimiento; EJ-185 lleva corte en escalón. `[SUPUESTO: EJ-169 sigue con su dibujo de contorno; en cuatro intentos el generador dibujó los pies apoyados enteros.]`
 Changelog: 0.82.0 (2026-12-17) DES-D4-54 y DES-D4-07, Mauro (2026-12-17): "Saca la explicación redundante “cada sesion de fuerza carga un disco de cada lado”, “x dias entrenados en las ultimas x semanas”, “ semanas cumplidas x de y”, “con 4 la semana queda cumplida…” , “las semanas en pausa no la cortan”": salen esas cinco explicaciones de la barra del Plan, de la tarjeta "Tu semana" y de la constancia de Evolución (TASK-D4-81).

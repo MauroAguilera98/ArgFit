@@ -72,6 +72,9 @@ TypeScript estricto · React + Vite · `vite-plugin-pwa` (instalable y offline) 
 - Sin textos redundantes (regla de Mauro, 2026-12-17, DES-D4-54): ningún título, rótulo, leyenda o texto repite lo que ya dice otro a la vista en el mismo bloque. Ejemplos: un título encima de otro que dice lo mismo ("Resumen y constancia" arriba de "Tu constancia"), un título igual al único botón que encabeza, el mismo dato dos veces. Queda uno, el más claro; si un control necesita nombre para el lector de pantalla, va con `solo-lector` o `aria-label`. Si sacar un texto haría perder información (no la repite), se le pregunta a Mauro. Se revisa al escribir la consigna, al implementar y al verificar cada pantalla.
 - Toda decisión sobre pantallas se contrasta con la skill `pulido-visual` (regla de Mauro, 2026-12-10): al proponer un diseño, al escribir la consigna, al implementar y al verificar una TASK que toca pantallas. Si una regla de la skill choca con `specs/`, manda la spec y el choque se le lleva a Mauro.
 
+## Ilustraciones de ejercicios
+- Cada imagen del generador se revisa contra los pasos de su ficha antes de subirla. Si no muestra la posición que piden, o queda una duda, no se sube así: se le pasa al generador un boceto simple de las dos posiciones y una ilustración del paquete como referencia de estilo (regla de Mauro, 2026-12-19: "si una imagen no sale como queres, hay que pasarle boceto").
+
 ## Git
 - Una rama y un PR por lote (`lote/<n>-<tema>`); `main` solo recibe merges con la CI en verde. Mauro mergea. Sin force-push. Mensajes en español: `TASK-…: <qué>`.
 - No se commitean `claude/borradores/`, `.env*` ni lo personal: `CLAUDE.local.md`, `.claude/settings.local.json` y `.claude/worktrees/`.
