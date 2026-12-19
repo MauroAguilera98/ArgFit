@@ -4,7 +4,7 @@
 // otra ilustración van incluidos, en `ilustracionesNuevas.ts`). La persona los baja con "Descargar ilustraciones" (DES-D4-27).
 // Este catálogo solo lleva la lista: no trae ninguna imagen. [SUPUESTO D135: las revisaron Claude y Mauro; entran en PAR-45.]
 
-/** Los ejercicios cuya ilustración nueva se descarga aparte (240). */
+/** Los ejercicios cuya ilustración nueva se descarga aparte (241). */
 export const IDS_APARTE: readonly string[] = [
   "EJ-001",
   "EJ-002",
@@ -160,6 +160,7 @@ export const IDS_APARTE: readonly string[] = [
   "EJ-166",
   "EJ-167",
   "EJ-168",
+  "EJ-169",
   "EJ-170",
   "EJ-171",
   "EJ-172",
@@ -252,14 +253,14 @@ export const IDS_APARTE: readonly string[] = [
  * Los ejercicios sumados después de D135 que todavía no tienen su ilustración nueva: muestran el dibujo de contorno
  * (`ilustraciones.ts`) hasta que Mauro genere y revise la imagen. [SUPUESTO: al llegar, cada uno pasa a `IDS_APARTE`.]
  */
-export const SIN_NUEVA_TODAVIA: readonly string[] = ["EJ-169"];
+export const SIN_NUEVA_TODAVIA: readonly string[] = [];
 
 const EN_APARTE: ReadonlySet<string> = new Set(IDS_APARTE);
 
 export const esAparte = (id: string): boolean => EN_APARTE.has(id);
 
 /** Peso de todos los archivos, sin comprimir, en KB: lo dice el recuadro de descarga. Un test lo compara con los archivos. */
-export const PESO_APARTE_KB = 4950;
+export const PESO_APARTE_KB = 4959;
 
 /** Dirección de cada archivo en el mismo origen que la app, sin parámetros (DES-D1-05). */
 export const rutaAparte = (id: string) => `/ilustraciones/${id}.webp`;
