@@ -10,10 +10,10 @@ const CON_NUEVA = new Set([...Object.keys(NUEVAS_INCLUIDAS), ...IDS_APARTE]);
 const entradas = Object.entries(MOVIMIENTO_NUEVAS);
 
 describe("recortes del movimiento de las ilustraciones nuevas (REQ-F2-18, DES-D4-42)", () => {
-  it("TST-F2-062 de los 199 ejercicios con ilustración nueva, 196 tienen el recorte de sus dos posiciones y 3 quedan quietos", () => {
+  it("TST-F2-062 de los 254 ejercicios con ilustración nueva, 251 tienen el recorte de sus dos posiciones y 3 quedan quietos", () => {
     expect(BIBLIOTECA).toHaveLength(255);
-    expect(CON_NUEVA.size).toBe(199);
-    expect(entradas).toHaveLength(196);
+    expect(CON_NUEVA.size).toBe(254);
+    expect(entradas).toHaveLength(251);
     for (const ejercicio of BIBLIOTECA) {
       const sinRecorte = QUIETAS.includes(ejercicio.id) || SIN_NUEVA_TODAVIA.includes(ejercicio.id);
       expect(recorteNuevaDe(ejercicio.id) === undefined, ejercicio.id).toBe(sinRecorte);
@@ -52,10 +52,11 @@ describe("recortes del movimiento de las ilustraciones nuevas (REQ-F2-18, DES-D4
     }
   });
 
-  it("TST-F2-060 el corte en escalón trae su fila y su segunda columna, dentro de la imagen, y solo lo usan el remo invertido y los 8 ejercicios cargados a mano", () => {
+  it("TST-F2-060 el corte en escalón trae su fila y su segunda columna, dentro de la imagen, y solo lo usan el remo invertido, los 8 ejercicios cargados a mano y la hiperextensión a 45 grados", () => {
     const conEscalon = entradas.filter(([, r]) => r.length > 7);
     expect(conEscalon.map(([id]) => id)).toEqual([
       "EJ-065",
+      "EJ-185",
       "EJ-225",
       "EJ-235",
       "EJ-236",
