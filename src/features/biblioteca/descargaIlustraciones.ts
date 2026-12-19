@@ -118,7 +118,7 @@ export function pesoLegible(kb: number): string {
   return kb < 1000 ? `${kb} KB` : `${(kb / 1024).toFixed(1).replace(".", ",")} MB`;
 }
 
-// ¿Está hecha la descarga? Se mira una sola vez para todas las tarjetas de la Biblioteca (sin abrir los 185 archivos) y se
+// ¿Está hecha la descarga? Se mira una sola vez para todas las tarjetas de la Biblioteca (sin abrir los 240 archivos) y se
 // vuelve a mirar cuando la Biblioteca se abre de nuevo. No se guarda ninguna marca: sale de `rutasFaltantes`.
 let hayDescarga: boolean | undefined;
 let comprobacion: Promise<boolean> | undefined;
