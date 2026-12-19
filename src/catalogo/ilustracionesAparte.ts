@@ -260,7 +260,7 @@ const EN_APARTE: ReadonlySet<string> = new Set(IDS_APARTE);
 export const esAparte = (id: string): boolean => EN_APARTE.has(id);
 
 /** Peso de todos los archivos, sin comprimir, en KB: lo dice el recuadro de descarga. Un test lo compara con los archivos. */
-export const PESO_APARTE_KB = 4959;
+export const PESO_APARTE_KB = 4909;
 
 /** Dirección de cada archivo en el mismo origen que la app, sin parámetros (DES-D1-05). */
 export const rutaAparte = (id: string) => `/ilustraciones/${id}.webp`;
