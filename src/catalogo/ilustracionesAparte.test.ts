@@ -19,11 +19,11 @@ const esWebp = (b: Uint8Array) =>
 const archivo = (ruta: string) => PUBLICAS[`../../public${ruta}`];
 
 describe("ilustraciones nuevas que se descargan aparte (REQ-F2-14, REQ-F2-18, DES-D4-42)", () => {
-  it("TST-F2-055 entre las incluidas (14), las de la descarga (185) y las pendientes (56) están los 255 ejercicios de la biblioteca, sin repetir ninguno", () => {
+  it("TST-F2-055 entre las incluidas (14), las de la descarga (240) y la pendiente (1) están los 255 ejercicios de la biblioteca, sin repetir ninguno", () => {
     const incluidas = Object.keys(NUEVAS_INCLUIDAS);
     expect(incluidas).toHaveLength(14);
-    expect(IDS_APARTE).toHaveLength(185);
-    expect(SIN_NUEVA_TODAVIA).toHaveLength(56);
+    expect(IDS_APARTE).toHaveLength(240);
+    expect(SIN_NUEVA_TODAVIA).toHaveLength(1);
     const todas = [...incluidas, ...IDS_APARTE, ...SIN_NUEVA_TODAVIA];
     expect(new Set(todas).size).toBe(todas.length);
     expect(todas.sort()).toEqual(BIBLIOTECA.map((e) => e.id).sort());
@@ -50,7 +50,7 @@ describe("ilustraciones nuevas que se descargan aparte (REQ-F2-14, REQ-F2-18, DE
 
   it("TST-F2-055 cada archivo, incluido o de la descarga, es una imagen WebP y ninguno pasa de 40 KB", () => {
     const todos = [...Object.entries(PUBLICAS), ...Object.entries(INCLUIDAS)];
-    expect(todos).toHaveLength(199);
+    expect(todos).toHaveLength(254);
     for (const [ruta, uri] of todos) {
       const bytes = bytesDe(uri);
       expect(esWebp(bytes), `${ruta} no es WebP`).toBe(true);

@@ -4,7 +4,7 @@
 // otra ilustración van incluidos, en `ilustracionesNuevas.ts`). La persona los baja con "Descargar ilustraciones" (DES-D4-27).
 // Este catálogo solo lleva la lista: no trae ninguna imagen. [SUPUESTO D135: las revisaron Claude y Mauro; entran en PAR-45.]
 
-/** Los ejercicios cuya ilustración nueva se descarga aparte (185). */
+/** Los ejercicios cuya ilustración nueva se descarga aparte (240). */
 export const IDS_APARTE: readonly string[] = [
   "EJ-001",
   "EJ-002",
@@ -159,47 +159,7 @@ export const IDS_APARTE: readonly string[] = [
   "EJ-165",
   "EJ-166",
   "EJ-167",
-  "EJ-224",
-  "EJ-225",
-  "EJ-226",
-  "EJ-227",
-  "EJ-228",
-  "EJ-229",
-  "EJ-230",
-  "EJ-231",
-  "EJ-232",
-  "EJ-233",
-  "EJ-234",
-  "EJ-235",
-  "EJ-236",
-  "EJ-237",
-  "EJ-238",
-  "EJ-239",
-  "EJ-240",
-  "EJ-241",
-  "EJ-242",
-  "EJ-243",
-  "EJ-244",
-  "EJ-245",
-  "EJ-246",
-  "EJ-247",
-  "EJ-248",
-  "EJ-249",
-  "EJ-250",
-  "EJ-251",
-  "EJ-252",
-  "EJ-253",
-  "EJ-254",
-  "EJ-255",
-];
-
-/**
- * Los ejercicios sumados después de D135 que todavía no tienen su ilustración nueva: muestran el dibujo de contorno
- * (`ilustraciones.ts`) hasta que Mauro genere y revise la imagen. [SUPUESTO: al llegar, cada uno pasa a `IDS_APARTE`.]
- */
-export const SIN_NUEVA_TODAVIA: readonly string[] = [
   "EJ-168",
-  "EJ-169",
   "EJ-170",
   "EJ-171",
   "EJ-172",
@@ -254,14 +214,52 @@ export const SIN_NUEVA_TODAVIA: readonly string[] = [
   "EJ-221",
   "EJ-222",
   "EJ-223",
+  "EJ-224",
+  "EJ-225",
+  "EJ-226",
+  "EJ-227",
+  "EJ-228",
+  "EJ-229",
+  "EJ-230",
+  "EJ-231",
+  "EJ-232",
+  "EJ-233",
+  "EJ-234",
+  "EJ-235",
+  "EJ-236",
+  "EJ-237",
+  "EJ-238",
+  "EJ-239",
+  "EJ-240",
+  "EJ-241",
+  "EJ-242",
+  "EJ-243",
+  "EJ-244",
+  "EJ-245",
+  "EJ-246",
+  "EJ-247",
+  "EJ-248",
+  "EJ-249",
+  "EJ-250",
+  "EJ-251",
+  "EJ-252",
+  "EJ-253",
+  "EJ-254",
+  "EJ-255",
 ];
+
+/**
+ * Los ejercicios sumados después de D135 que todavía no tienen su ilustración nueva: muestran el dibujo de contorno
+ * (`ilustraciones.ts`) hasta que Mauro genere y revise la imagen. [SUPUESTO: al llegar, cada uno pasa a `IDS_APARTE`.]
+ */
+export const SIN_NUEVA_TODAVIA: readonly string[] = ["EJ-169"];
 
 const EN_APARTE: ReadonlySet<string> = new Set(IDS_APARTE);
 
 export const esAparte = (id: string): boolean => EN_APARTE.has(id);
 
 /** Peso de todos los archivos, sin comprimir, en KB: lo dice el recuadro de descarga. Un test lo compara con los archivos. */
-export const PESO_APARTE_KB = 3961;
+export const PESO_APARTE_KB = 4950;
 
 /** Dirección de cada archivo en el mismo origen que la app, sin parámetros (DES-D1-05). */
 export const rutaAparte = (id: string) => `/ilustraciones/${id}.webp`;

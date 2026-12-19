@@ -3,7 +3,7 @@
 // D136): la ilustración nueva, alternando inicio y final (quieta y entera si no tiene recorte o se pide reducir el movimiento) y sin el aviso, si es de las incluidas o si la persona ya descargó las
 // demás; si no hay o no carga, lo de hoy: la de fuente abierta incluida (D98, una posición quieta), si no la propia, o un
 // espacio limpio con la inicial del tipo. Es decorativa: el nombre ya está en la tarjeta.
-// La nueva descargada se lee de la caché recién cuando la tarjeta está por entrar en pantalla (así no se abren 185 archivos al
+// La nueva descargada se lee de la caché recién cuando la tarjeta está por entrar en pantalla (así no se abren 240 archivos al
 // entrar a la Biblioteca). Con la descarga hecha, mientras lee deja el recuadro con el fondo claro de la imagen y no el dibujo
 // de antes; sin descarga muestra lo de hoy desde el principio.
 import { useRef, useState } from "react";
