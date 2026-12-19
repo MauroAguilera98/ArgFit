@@ -10,10 +10,10 @@ const CON_NUEVA = new Set([...Object.keys(NUEVAS_INCLUIDAS), ...IDS_APARTE]);
 const entradas = Object.entries(MOVIMIENTO_NUEVAS);
 
 describe("recortes del movimiento de las ilustraciones nuevas (REQ-F2-18, DES-D4-42)", () => {
-  it("TST-F2-062 de los 254 ejercicios con ilustración nueva, 251 tienen el recorte de sus dos posiciones y 3 quedan quietos", () => {
+  it("TST-F2-062 de los 255 ejercicios con ilustración nueva, 252 tienen el recorte de sus dos posiciones y 3 quedan quietos", () => {
     expect(BIBLIOTECA).toHaveLength(255);
-    expect(CON_NUEVA.size).toBe(254);
-    expect(entradas).toHaveLength(251);
+    expect(CON_NUEVA.size).toBe(255);
+    expect(entradas).toHaveLength(252);
     for (const ejercicio of BIBLIOTECA) {
       const sinRecorte = QUIETAS.includes(ejercicio.id) || SIN_NUEVA_TODAVIA.includes(ejercicio.id);
       expect(recorteNuevaDe(ejercicio.id) === undefined, ejercicio.id).toBe(sinRecorte);

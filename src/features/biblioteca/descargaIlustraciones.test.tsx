@@ -66,7 +66,7 @@ afterEach(() => {
 });
 
 describe("ilustraciones que se descargan aparte (REQ-F2-14)", () => {
-  it("TST-F2-035 al tocar Descargar ilustraciones se bajan las 240 juntas y la ficha de la sentadilla frontal muestra la nueva", async () => {
+  it("TST-F2-035 al tocar Descargar ilustraciones se bajan las 241 juntas y la ficha de la sentadilla frontal muestra la nueva", async () => {
     const { pedidos, abiertas } = cacheFalsa(() => true);
     render(
       <>
@@ -76,16 +76,16 @@ describe("ilustraciones que se descargan aparte (REQ-F2-14)", () => {
     );
     const recuadro = await screen.findByRole("region", { name: "Ilustraciones para descargar" });
     // 0 pedidos de red antes de tocar el botón, y la ficha todavía muestra el dibujo de siempre.
-    expect(recuadro).toHaveTextContent("Hay 240 ilustraciones más para descargar (4,8 MB).");
+    expect(recuadro).toHaveTextContent("Hay 241 ilustraciones más para descargar (4,8 MB).");
     expect(document.querySelector(".ilustracion-nueva")).toBeNull();
     expect(pedidos).toEqual([]);
 
     fireEvent.click(within(recuadro).getByRole("button", { name: "Descargar ilustraciones" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Ilustraciones descargadas.");
     expect(screen.queryByRole("button", { name: "Descargar ilustraciones" })).toBeNull();
-    // Todo o nada: una sola operación con las 240 direcciones de la lista, una por ejercicio.
+    // Todo o nada: una sola operación con las 241 direcciones de la lista, una por ejercicio.
     expect(pedidos).toEqual([...RUTAS_APARTE]);
-    expect(pedidos).toHaveLength(240);
+    expect(pedidos).toHaveLength(241);
     expect(new Set(abiertas)).toEqual(new Set([CACHE_ILUSTRACIONES]));
 
     // La ficha abierta se entera sola de la descarga y la muestra desde una dirección local.
@@ -254,14 +254,14 @@ describe("ilustraciones nuevas (REQ-F2-18, DES-D4-42)", () => {
     expect(img.closest("figure")?.nextElementSibling).toHaveTextContent(AVISO);
   });
 
-  it("TST-F2-057 ningún ejercicio de la biblioteca queda sin ilustración nueva, salvo los sumados después que la esperan: 14 incluidas y 240 en la descarga", () => {
+  it("TST-F2-057 ningún ejercicio de la biblioteca queda sin ilustración nueva, salvo los sumados después que la esperan: 14 incluidas y 241 en la descarga", () => {
     for (const e of BIBLIOTECA)
       expect(
         e.id in NUEVAS_INCLUIDAS || IDS_APARTE.includes(e.id) || SIN_NUEVA_TODAVIA.includes(e.id),
         `${e.id} sin ilustración nueva`,
       ).toBe(true);
     expect(Object.keys(NUEVAS_INCLUIDAS)).toHaveLength(14);
-    expect(IDS_APARTE).toHaveLength(240);
+    expect(IDS_APARTE).toHaveLength(241);
   });
 
   it("TST-F2-055 el recuadro de la Biblioteca dice cuántas son y cuánto pesan, y trae el aviso de errores", async () => {
