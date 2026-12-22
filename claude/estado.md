@@ -6,7 +6,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
-- 2026-12-22: **Lote 203** (D155, **la decide Mauro**): fuerza en pausa con dolor de pecho, mareos o desmayos. Cambia PAR-47 y los textos de D42.
+- 2026-12-22: **Lote 203** (D155, decisión de Mauro): fuerza en pausa con dolor de pecho, mareos o desmayos. Cambia PAR-47 y los textos de D42.
 - 2026-12-22: **Lote 202** (auditoría del 2026-12-22, D154): dibujo de EJ-136 en el piso. Falta rehacer su ilustración descargada con el generador.
 - 2026-12-22: **Lote 201** (auditoría del 2026-12-22, D154): e2e en Safari. Sigue: el PR del dolor de pecho o desmayos, que decide Mauro.
 - 2026-12-22: **Lote 200** (auditoría del 2026-12-22, D154): cronómetro, serie a medio cargar y respaldo revisado. Sigue: probar en Safari.

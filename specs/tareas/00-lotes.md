@@ -211,7 +211,7 @@ Changelog: 0.208.0 (2026-12-22) Lote 203, TASK-F1-20: fuerza en pausa por sínto
 | 200 | Mejoras de sistemas: cronómetro, serie a medio cargar, respaldo revisado y aviso de requisitos sin prueba de pantalla (auditoría del 2026-12-22, D154) | **TASK-F5-32**, **TASK-F9-11** | 0 de 2 | lote 199 | #375 |
 | 201 | La CI también prueba en Safari (auditoría del 2026-12-22, D154) | **TASK-D1-10** | 0 de 1 | lote 200 | #376 |
 | 202 | El dibujo del rezo de dorsal, en el piso (auditoría del 2026-12-22, D154) | **TASK-D4-86** | 0 de 1 | lote 201 | — |
-| 203 | Fuerza en pausa con dolor de pecho, mareos o desmayos (D155, la decide Mauro) | **TASK-F1-20** | 0 de 1 | lote 202 | — |
+| 203 | Fuerza en pausa con dolor de pecho, mareos o desmayos (D155) | **TASK-F1-20** | 0 de 1 | lote 202 | — |
 
 Notas de la tabla (auditoría A18, TASK-D1-09):
 - **PR en main:** el PR que llevó el lote a `main`, sacado de la historia de git y de los títulos de los PR. Un lote sin PR no está hecho.
