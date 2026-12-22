@@ -162,6 +162,7 @@ export function Evolucion({ datos, semana = null, correccion }: Props) {
             key={a}
             atributo={a}
             puntajes={datos.puntajes}
+            tests={datos.tests}
             rango={rango}
             ahoraEf={ahoraEf}
             abierto={abiertos.includes(a)}
@@ -318,6 +319,7 @@ export function Evolucion({ datos, semana = null, correccion }: Props) {
 type PropsPanel = {
   atributo: Atributo;
   puntajes: readonly PuntajeMedido[];
+  tests: readonly TestFisico[];
   rango: RangoFechas;
   ahoraEf: number;
   abierto: boolean;
@@ -325,10 +327,10 @@ type PropsPanel = {
 };
 
 /** Un atributo plegable (REQ-F10-13): el encabezado dice el último puntaje y el rango; el gráfico se arma al abrirlo. */
-function PanelAtributo({ atributo, puntajes, rango, ahoraEf, abierto, alternar }: PropsPanel) {
+function PanelAtributo({ atributo, puntajes, tests, rango, ahoraEf, abierto, alternar }: PropsPanel) {
   const idBoton = useId();
   const idPanel = useId();
-  const s = serieAtributo(puntajes, atributo, rango, ahoraEf);
+  const s = serieAtributo(puntajes, atributo, rango, ahoraEf, tests);
   const nombre = NOMBRE_ATRIBUTO[atributo];
   const primero = s.puntos[0];
   const ultimo = s.puntos[s.puntos.length - 1];

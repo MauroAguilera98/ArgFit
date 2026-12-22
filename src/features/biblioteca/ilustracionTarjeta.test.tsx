@@ -1,9 +1,10 @@
+// REQ-F2-18 · TST-F2-090 · TASK-D4-85
 // REQ-F2-14 · REQ-F2-18 · TST-F2-058 · TST-F2-059 · TST-F2-060 · TST-F2-061 · TASK-D4-65 · TASK-D4-66 · DES-D4-42
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RUTAS_APARTE } from "../../catalogo/ilustracionesAparte";
+import { RUTAS_APARTE, rutaAparte } from "../../catalogo/ilustracionesAparte";
 import { NUEVAS_INCLUIDAS } from "../../catalogo/ilustracionesNuevas";
 import { DescargaIlustraciones } from "./DescargaIlustraciones";
 import { olvidarIlustracionesLeidas } from "./descargaIlustraciones";
@@ -16,9 +17,13 @@ const ORIGEN = "http://localhost";
 const AVISO = "Las ilustraciones pueden tener errores";
 
 /** Una caché de mentira: cuenta cuántas veces se miran las direcciones y qué archivos se leen. `puerta` demora las lecturas. */
-function cacheFalsa(opciones: { descargadas?: boolean; tipo?: string; puerta?: Promise<void> } = {}) {
+function cacheFalsa(
+  opciones: { descargadas?: boolean; tipo?: string; puerta?: Promise<void>; menos?: readonly string[] } = {},
+) {
   const guardado = new Map<string, string>();
-  if (opciones.descargadas === true) for (const ruta of RUTAS_APARTE) guardado.set(ruta, opciones.tipo ?? "image/webp");
+  if (opciones.descargadas === true)
+    for (const ruta of RUTAS_APARTE)
+      if (opciones.menos?.includes(ruta) !== true) guardado.set(ruta, opciones.tipo ?? "image/webp");
   const registro = { listados: 0, lecturas: [] as string[], pedidos: [] as string[] };
   const cache = {
     keys: async () => {
@@ -99,6 +104,26 @@ describe("ilustración nueva en la tarjeta de la Biblioteca (REQ-F2-18, DES-D4-4
     expect(container.querySelector(".abierta-dibujo, svg")).toBeNull();
     expect(red.pedidos).toEqual([]);
     expect(pedir).not.toHaveBeenCalled();
+  });
+
+  it("TST-F2-090 si se rehizo una ilustración, las demás se siguen viendo, el recuadro ofrece solo esa y al bajarla aparece", async () => {
+    // Quien tenía todo descargado antes de rehacer EJ-174: la versión nueva es otro archivo y es la única que falta.
+    const red = cacheFalsa({ descargadas: true, menos: [rutaAparte("EJ-174")] });
+    const { container } = render(
+      <>
+        <DescargaIlustraciones urlReporte={null} />
+        <IlustracionTarjeta id="EJ-001" nombre={TRASERA} tipo="fuerza" />
+        <IlustracionTarjeta id="EJ-174" nombre="Rehecha" tipo="fuerza" />
+      </>,
+    );
+    expect(await screen.findByText(/^Hay 1 ilustración más para descargar/)).toBeInTheDocument();
+    const [trasera, rehecha] = [...container.querySelectorAll<HTMLElement>(".tarjeta-imagen")];
+    await vi.waitFor(() => expect(imagenes(trasera as HTMLElement)).toHaveLength(2));
+    expect(imagenes(rehecha as HTMLElement)).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Descargar ilustraciones" }));
+    await vi.waitFor(() => expect(imagenes(rehecha as HTMLElement).length).toBeGreaterThan(0));
+    expect(imagenes(rehecha as HTMLElement)[0]?.getAttribute("src")).toBe("blob:prueba/ilustraciones/EJ-174-2.webp");
+    expect(red.pedidos).toEqual(["/ilustraciones/EJ-174-2.webp"]);
   });
 
   it("TST-F2-059 sin descargar la tarjeta de la sentadilla trasera muestra el dibujo de siempre y la de colgarse de la barra, la incluida, sin pedir nada (negativo)", async () => {

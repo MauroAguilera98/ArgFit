@@ -13,7 +13,7 @@
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-03 · REQ-F10-04 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-004 · TST-F10-005 · TST-F10-006 · TST-F10-007 · TST-F10-008 · TASK-F10-01
 // Datos de cada gráfico de evolución (DES-F10-01). Funciones puras que recorren arrays en memoria y devuelven puntos
 // `{ fecha, valor, etiqueta }` ya filtrados por el rango elegido, contado hacia atrás desde la hora efectiva. Enteros.
-import { CORTES_RANGO, type Rango, rangoDe } from "./atributos";
+import { CORTES_RANGO, puntajeDelUltimoTest, type Rango, rangoDe } from "./atributos";
 import {
   ACOMPANA,
   EJERCICIO_PROPIO,
@@ -73,18 +73,23 @@ export const lineasRangoDe = (atributo: Atributo): readonly LineaRango[] =>
 
 export type SerieAtributo = { puntos: Punto[]; lineas: readonly LineaRango[]; rango: Rango | null };
 
-/** Atributo (REQ-F10-01): un punto por fila de `puntajesMedidos` del atributo dentro del rango, en orden de fecha. */
+/**
+ * Atributo (REQ-F10-01): un punto por fila de `puntajesMedidos` del atributo dentro del rango, en orden de fecha. Con dos o
+ * más tests el mismo día vale el último, como en el personaje (D153).
+ */
 export function serieAtributo(
   puntajes: readonly PuntajeMedido[],
   atributo: Atributo,
   rango: RangoFechas,
   ahoraEf: number,
+  tests: readonly TestFisico[] = [],
 ): SerieAtributo {
   const desde = desdeDe(rango, ahoraEf);
+  const valorDe = (f: PuntajeMedido) => puntajeDelUltimoTest(atributo, tests, f.diaLogico) ?? f.puntaje;
   const puntos = puntajes
     .filter((f) => f.atributo === atributo && dentro(f.diaLogico, desde))
     .sort((a, b) => (a.diaLogico < b.diaLogico ? -1 : a.diaLogico > b.diaLogico ? 1 : a.id < b.id ? -1 : 1))
-    .map((f) => ({ fecha: f.diaLogico, valor: f.puntaje, etiqueta: `${f.diaLogico}: ${f.puntaje}` }));
+    .map((f) => ({ fecha: f.diaLogico, valor: valorDe(f), etiqueta: `${f.diaLogico}: ${valorDe(f)}` }));
   const ultimo = puntos[puntos.length - 1];
   return {
     puntos,

@@ -21,12 +21,15 @@ export function Rango({
   rango,
   compacta = false,
   enFrase = false,
+  atenuado = false,
 }: {
   rango: TipoRango;
   compacta?: boolean;
   enFrase?: boolean;
+  /** Sin medidas en 8 semanas (PAR-41): sin el color del rango y con borde cortado; el texto conserva su contraste. */
+  atenuado?: boolean;
 }) {
-  const clase = `rango rango-${rango.toLowerCase()}`;
+  const clase = atenuado ? "rango rango-atenuado" : `rango rango-${rango.toLowerCase()}`;
   if (enFrase) return <span className={clase}>rango {rango}</span>;
   if (!compacta) return <span className={clase}>Rango {rango}</span>;
   return (

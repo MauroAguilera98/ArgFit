@@ -118,8 +118,9 @@ export function pesoLegible(kb: number): string {
   return kb < 1000 ? `${kb} KB` : `${(kb / 1024).toFixed(1).replace(".", ",")} MB`;
 }
 
-// ¿Está hecha la descarga? Se mira una sola vez para todas las tarjetas de la Biblioteca (sin abrir los 241 archivos) y se
-// vuelve a mirar cuando la Biblioteca se abre de nuevo. No se guarda ninguna marca: sale de `rutasFaltantes`.
+// ¿Hay ilustraciones descargadas? Se mira una sola vez para todas las tarjetas de la Biblioteca (sin abrir los 241 archivos) y
+// se vuelve a mirar cuando la Biblioteca se abre de nuevo. No se guarda ninguna marca: sale de `rutasFaltantes`. Alcanza con
+// que haya alguna: si faltan unas pocas (una rehecha o un ejercicio nuevo), las demás se siguen viendo (TASK-D4-85).
 let hayDescarga: boolean | undefined;
 let comprobacion: Promise<boolean> | undefined;
 let tarjetasVivas = 0;
@@ -128,7 +129,7 @@ function comprobarDescarga(): Promise<boolean> {
   if (comprobacion !== undefined) return comprobacion;
   const propia: Promise<boolean> = rutasFaltantes()
     .then(
-      (faltan) => faltan !== undefined && faltan.length === 0,
+      (faltan) => faltan !== undefined && faltan.length < RUTAS_APARTE.length,
       () => false,
     )
     .then((hay) => {
@@ -145,7 +146,7 @@ type LecturaTarjeta = { url: string | undefined; estado: EstadoTarjeta };
 
 /**
  * La ilustración descargada para la tarjeta de `id`. Solo lee su archivo de la caché cuando `visible` (la tarjeta está por
- * entrar en pantalla) y la descarga está hecha. Estados: `comprobando` (todavía no se sabe si hay descarga), `leyendo` (hay
+ * entrar en pantalla) y hay algo descargado. Estados: `comprobando` (todavía no se sabe si hay descarga), `leyendo` (hay
  * descarga y se está leyendo: la tarjeta deja el recuadro claro, sin el dibujo de antes) y `listo` (con `url`, o sin ella si
  * no hay descarga o el archivo no sirve: queda el dibujo de siempre).
  */
@@ -153,15 +154,21 @@ export function useIlustracionTarjeta(id: string, visible: boolean): LecturaTarj
   const aplica = esAparte(id) && almacen() !== undefined;
   const [hay, setHay] = useState<boolean | undefined>(() => (aplica ? hayDescarga : false));
   const [leida, setLeida] = useState<{ id: string; url: string | undefined } | undefined>(undefined);
+  // Cuenta las descargas terminadas con la tarjeta a la vista: una que faltaba se vuelve a leer (TASK-D4-85).
+  const [descargas, setDescargas] = useState(0);
   useEffect(() => {
     if (!aplica) return;
     let vigente = true;
     tarjetasVivas += 1;
-    const alTerminarDescarga = () => {
+    const alComprobar = () => {
       if (vigente) setHay(hayDescarga);
     };
+    const alTerminarDescarga = () => {
+      alComprobar();
+      if (vigente) setDescargas((n) => n + 1);
+    };
     oyentes.add(alTerminarDescarga);
-    comprobarDescarga().then(alTerminarDescarga);
+    comprobarDescarga().then(alComprobar);
     return () => {
       vigente = false;
       oyentes.delete(alTerminarDescarga);
@@ -169,6 +176,7 @@ export function useIlustracionTarjeta(id: string, visible: boolean): LecturaTarj
       if (tarjetasVivas === 0) comprobacion = undefined;
     };
   }, [aplica]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `descargas` vuelve a leer al terminar una descarga, a propósito
   useEffect(() => {
     if (!aplica || hay !== true || !visible) return;
     let vigente = true;
@@ -184,7 +192,7 @@ export function useIlustracionTarjeta(id: string, visible: boolean): LecturaTarj
     return () => {
       vigente = false;
     };
-  }, [aplica, hay, visible, id]);
+  }, [aplica, hay, visible, id, descargas]);
   if (!aplica) return { url: undefined, estado: "listo" };
   if (hay === undefined) return { url: undefined, estado: "comprobando" };
   if (!hay) return { url: undefined, estado: "listo" };

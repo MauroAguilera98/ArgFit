@@ -262,7 +262,25 @@ export const esAparte = (id: string): boolean => EN_APARTE.has(id);
 /** Peso de todos los archivos, sin comprimir, en KB: lo dice el recuadro de descarga. Un test lo compara con los archivos. */
 export const PESO_APARTE_KB = 4909;
 
-/** Dirección de cada archivo en el mismo origen que la app, sin parámetros (DES-D1-05). */
-export const rutaAparte = (id: string) => `/ilustraciones/${id}.webp`;
+/**
+ * TASK-D4-85: las que se rehicieron después de publicadas (TASK-D4-84) y qué versión es. El nombre del archivo cambia con la
+ * versión: quien ya tenía la anterior la ve como una que falta y baja solo esa. Al rehacer una, se renombra y se anota acá.
+ */
+export const VERSION_ILUSTRACION: Readonly<Record<string, number>> = {
+  "EJ-174": 2,
+  "EJ-183": 2,
+  "EJ-216": 2,
+  "EJ-217": 2,
+  "EJ-218": 2,
+  "EJ-219": 2,
+  "EJ-222": 2,
+  "EJ-240": 2,
+};
+
+/** Dirección de cada archivo en el mismo origen que la app, sin parámetros (DES-D1-05): `EJ-NNN.webp` o `EJ-NNN-2.webp`. */
+export const rutaAparte = (id: string) => {
+  const version = VERSION_ILUSTRACION[id];
+  return `/ilustraciones/${id}${version === undefined ? "" : `-${version}`}.webp`;
+};
 
 export const RUTAS_APARTE: readonly string[] = IDS_APARTE.map(rutaAparte);

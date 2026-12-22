@@ -1114,7 +1114,15 @@ function metaPermitida(datos: DatosPorTabla, referencia: number, ahora: number):
 
 /** `meta` que la importación fija por su cuenta: no se copian del archivo. */
 // `posturaSinPelvis` tampoco se copia del archivo: es del dispositivo (D119); sin ella el recálculo corre y no cambia nada.
-const META_PROPIA = ["esquema", "generacion", "maxAhora", "ultimaExportacion", "persistencia", "posturaSinPelvis"];
+const META_PROPIA = [
+  "esquema",
+  "generacion",
+  "maxAhora",
+  "ultimaExportacion",
+  "persistencia",
+  "posturaSinPelvis",
+  "puntajesAlDia",
+];
 
 /**
  * Las claves de `meta` que la app conoce (`ClaveMeta`): las que se copian del archivo y las que fija la importación. El tipo
@@ -1133,6 +1141,7 @@ const CLAVES_META_CONOCIDAS: { readonly [K in ClaveMeta]: true } = {
   retestDescartado: true,
   chequeoDescanso: true,
   posturaSinPelvis: true,
+  puntajesAlDia: true,
   descargas: true,
 };
 const esClaveMetaConocida = (clave: unknown): boolean =>

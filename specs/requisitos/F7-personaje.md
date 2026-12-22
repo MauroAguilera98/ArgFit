@@ -1,12 +1,12 @@
 ---
-version: 0.16.0
+version: 0.17.0
 ---
 
 # F7 · Personaje: XP, nivel y atributos (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.2.1).** Deriva de `specs/01-alcance.md` 0.6.0 (F7, P4, P5, PAR-01 a PAR-29, PAR-41, PAR-42, PAR-49, PAR-55). XP, niveles y atributos no son código crítico (`claude/agentes.md` §1.1), pero son funciones puras con tests de invariantes.
 
-Changelog: 0.16.0 (2026-12-17) D153 (alcance 0.83.0), pedido de Mauro: REQ-F7-09, el rango es el de la medida más reciente, también cuando baja (TST-F7-023 reescrito, TST-F7-024 y 025 ajustados, TST-F7-057 nuevo); REQ-F7-07, con dos tests el mismo día cuenta el último (TST-F7-058); REQ-F7-12, volver a un rango ya festejado no lo festeja (TST-F7-059). 0.15.0 (2026-12-12) Revisión crítica de TASK-D2-07 (lote 152): REQ-F7-12 suma TST-F7-056, que el aviso de festejo no aparezca ni un instante con una sesión en curso cuando los hechos ya están leídos en la caché que comparten las pantallas; el texto del REQ no cambia. 0.14.0 (2026-12-12) Pedido de Mauro (auditoría: "Revisa a fondo lo que falta. Mientras, aplica todos los puntos que marcaste"): REQ-F7-06, el 1RM estimado de cada serie cuenta las repeticiones en reserva (reps efectivas = reps + RIR, PAR-24), así una serie de sesión que no llegó al fallo no queda subestimada frente a las marcas del test; las que pasan de 10 reps efectivas no cuentan. Estándares, factor de sexo, rangos y XP sin cambios. `[SUPUESTO]` para Mauro: la fórmula, el tope de 10 reps efectivas y que las marcas del test sigan con RIR 0. TST-F7-052 a 055 lo prueban; en TST-F7-015 a 017 y 048 a 051 las series van sin RIR anotado. 0.13.0 (2026-12-10) Pedido de Mauro en la revisión de pantallas ("La explicación para los cinco atributos me parece bien"): REQ-F7-10, una sola pista "¿De dónde salen tus atributos?" para los cinco atributos, con la fórmula y los datos de cada uno adentro (TST-F7-026, 027, 039 y 043 reescritos). 0.12.0 (2026-12-10) D133: REQ-F7-06, las series de las sesiones cuentan por el código del ejercicio, el remo con mancuernas suma las dos y las dominadas cuentan con el peso corporal (TST-F7-048 a 051). 0.11.0 (2026-12-08) D124 (Mauro, tarjeta): REQ-F7-16, la XP de la sesión y la barra del nivel en el resumen de cierre (TST-F7-046 y 047). 0.10.0 (2026-12-07) Reforma 4 de la propuesta de interfaz (Mauro: "Dale seguí como querés"): REQ-F7-15, atributos de un vistazo en un dibujo de cinco ejes (TST-F7-044 y 045). 0.9.0 (2026-12-07) D85: las pistas de los atributos usan el desplegable de la explicación del RIR (REQ-F7-10, TST-F7-043; TST-F7-040 reescrito). 0.8.0 (2026-12-07) D77: REQ-F7-07 muestra Resistencia como provisoria cuando salió de una sola prueba (TST-F7-041 y 042). 0.7.0 (2026-12-06) D72: pistas "¿De dónde sale medir X?" en gris claro (REQ-F7-10, TST-F7-039 y 040). 0.6.0 (2026-12-03) D69: REQ-F7-06 con el factor de PAR-73 (TST-F7-017 reescrito: da 49) y REQ-F7-14 rango de Fuerza por percentil (TST-F7-035 a 038). 0.5.0 (2026-12-03) D57 (alcance 0.16.0): REQ-F7-13 Figura del personaje con TST-F7-033 y 034. 0.4.0 (2026-12-02) D32, D33 y D37 respondidas por Mauro (a): REQ-F7-03 y REQ-F7-04. 0.3.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F7-04). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) D17 respondida: Disciplina = sesiones hechas ÷ sesiones planificadas. 0.1.0 (2026-12-02) primer borrador.
+Changelog: 0.17.0 (2026-12-22) D154 (auditoría del 2026-12-22): REQ-F7-06, la última marca de cada ejercicio reemplaza lo anterior y cambiar el sexo rehace Fuerza (TST-F7-060 y 062); REQ-F7-08, las semanas sin registrar bajan Disciplina al abrir (TST-F7-061); REQ-F7-09, el rango atenuado se ve atenuado (TST-F7-063). REQ-F7-10: los ejercicios de Fuerza con su puntaje, que estaban pedidos y no se mostraban. 0.16.0 (2026-12-17) D153 (alcance 0.83.0), pedido de Mauro: REQ-F7-09, el rango es el de la medida más reciente, también cuando baja (TST-F7-023 reescrito, TST-F7-024 y 025 ajustados, TST-F7-057 nuevo); REQ-F7-07, con dos tests el mismo día cuenta el último (TST-F7-058); REQ-F7-12, volver a un rango ya festejado no lo festeja (TST-F7-059). 0.15.0 (2026-12-12) Revisión crítica de TASK-D2-07 (lote 152): REQ-F7-12 suma TST-F7-056, que el aviso de festejo no aparezca ni un instante con una sesión en curso cuando los hechos ya están leídos en la caché que comparten las pantallas; el texto del REQ no cambia. 0.14.0 (2026-12-12) Pedido de Mauro (auditoría: "Revisa a fondo lo que falta. Mientras, aplica todos los puntos que marcaste"): REQ-F7-06, el 1RM estimado de cada serie cuenta las repeticiones en reserva (reps efectivas = reps + RIR, PAR-24), así una serie de sesión que no llegó al fallo no queda subestimada frente a las marcas del test; las que pasan de 10 reps efectivas no cuentan. Estándares, factor de sexo, rangos y XP sin cambios. `[SUPUESTO]` para Mauro: la fórmula, el tope de 10 reps efectivas y que las marcas del test sigan con RIR 0. TST-F7-052 a 055 lo prueban; en TST-F7-015 a 017 y 048 a 051 las series van sin RIR anotado. 0.13.0 (2026-12-10) Pedido de Mauro en la revisión de pantallas ("La explicación para los cinco atributos me parece bien"): REQ-F7-10, una sola pista "¿De dónde salen tus atributos?" para los cinco atributos, con la fórmula y los datos de cada uno adentro (TST-F7-026, 027, 039 y 043 reescritos). 0.12.0 (2026-12-10) D133: REQ-F7-06, las series de las sesiones cuentan por el código del ejercicio, el remo con mancuernas suma las dos y las dominadas cuentan con el peso corporal (TST-F7-048 a 051). 0.11.0 (2026-12-08) D124 (Mauro, tarjeta): REQ-F7-16, la XP de la sesión y la barra del nivel en el resumen de cierre (TST-F7-046 y 047). 0.10.0 (2026-12-07) Reforma 4 de la propuesta de interfaz (Mauro: "Dale seguí como querés"): REQ-F7-15, atributos de un vistazo en un dibujo de cinco ejes (TST-F7-044 y 045). 0.9.0 (2026-12-07) D85: las pistas de los atributos usan el desplegable de la explicación del RIR (REQ-F7-10, TST-F7-043; TST-F7-040 reescrito). 0.8.0 (2026-12-07) D77: REQ-F7-07 muestra Resistencia como provisoria cuando salió de una sola prueba (TST-F7-041 y 042). 0.7.0 (2026-12-06) D72: pistas "¿De dónde sale medir X?" en gris claro (REQ-F7-10, TST-F7-039 y 040). 0.6.0 (2026-12-03) D69: REQ-F7-06 con el factor de PAR-73 (TST-F7-017 reescrito: da 49) y REQ-F7-14 rango de Fuerza por percentil (TST-F7-035 a 038). 0.5.0 (2026-12-03) D57 (alcance 0.16.0): REQ-F7-13 Figura del personaje con TST-F7-033 y 034. 0.4.0 (2026-12-02) D32, D33 y D37 respondidas por Mauro (a): REQ-F7-03 y REQ-F7-04. 0.3.0 (2026-12-02) D19: borrar recalcula la XP del día (REQ-F7-04). 0.2.1 (2026-12-02) OK de Mauro. 0.2.0 (2026-12-02) D17 respondida: Disciplina = sesiones hechas ÷ sesiones planificadas. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
 
@@ -126,7 +126,7 @@ Entonces la XP total es la misma que tenía la app después de borrarla
 
 ### REQ-F7-06 · Atributo Fuerza · Must
 
-EL SISTEMA DEBE calcular Fuerza como el promedio de los puntajes de los ejercicios base con datos (PAR-23), usando para cada uno el mejor 1RM estimado (PAR-24) de las últimas 8 semanas `[SUPUESTO: la misma ventana que PAR-41]`, el último peso corporal y el estándar de PAR-25 ajustado por sexo (PAR-73).
+EL SISTEMA DEBE calcular Fuerza como el promedio de los puntajes de los ejercicios base con datos (PAR-23), usando para cada uno el mejor 1RM estimado (PAR-24) de las últimas 8 semanas `[SUPUESTO: la misma ventana que PAR-41]` desde su última marca del test de fuerza, que reemplaza lo anterior de ese ejercicio aunque dé menos `[SUPUESTO D154: como los demás atributos, D153]`, el último peso corporal y el estándar de PAR-25 ajustado por sexo (PAR-73).
 
 EL SISTEMA DEBE estimar el 1RM de cada serie con sus repeticiones efectivas, las hechas más las que quedaban en reserva (RIR); una serie sin RIR anotado cuenta con RIR 0 (PAR-24):
 
@@ -194,6 +194,19 @@ Dado un hombre de 75 kg con sentadilla 80 kg × 8 y press de banca 60 kg × 8 ca
 Cuando además registra en una sesión sentadilla 90 kg × 8 con RIR 3 (11 repeticiones efectivas)
 Entonces Fuerza sigue en 55: la marca del test vale 101,33 kg como antes y la serie con RIR 3 no cuenta
 
+CUANDO la persona cambia su sexo en el perfil, EL SISTEMA DEBE rehacer las medidas de Fuerza guardadas con el estándar que corresponde (PAR-73), igual que al importar un respaldo, sin festejar lo que suba.
+
+#### TST-F7-060 · borde
+Dado una marca de sentadilla de hace un mes y un test nuevo con una marca más baja
+Cuando se calcula Fuerza
+Entonces la sentadilla cuenta con la marca nueva, y los ejercicios que el test nuevo no midió siguen como estaban
+Y una serie registrada después del test sigue contando
+
+#### TST-F7-062 · borde
+Dado una persona con Fuerza medida
+Cuando cambia su sexo en el perfil
+Entonces la lista, el dibujo y Evolución muestran Fuerza con el estándar nuevo, sin festejo
+
 ### REQ-F7-07 · Movilidad, Postura y Resistencia · Must
 
 EL SISTEMA DEBE calcular Movilidad (PAR-26), Postura (PAR-27) y Resistencia (PAR-28) con el último test completo de cada uno (REQ-F3-07), también cuando hay más de uno el mismo día (D153). SI no hay ningún test completo de un atributo, ENTONCES EL SISTEMA DEBE mostrarlo como "sin medir", nunca como 0 ni como rango E. SI el último test de Resistencia midió una sola de sus dos pruebas, ENTONCES EL SISTEMA DEBE mostrar el mismo puntaje con el aviso "Provisorio: medido solo con la plancha" o "Provisorio: medido solo con las flexiones" (PAR-28, D77).
@@ -242,6 +255,13 @@ Dado una persona con 4 días de uso
 Cuando abre su personaje
 Entonces Disciplina dice "sin medir"
 
+CUANDO la persona abre la app, EL SISTEMA DEBE medir las semanas que se cerraron desde la última vez, aunque no haya registrado nada.
+
+#### TST-F7-061 · borde
+Dado una persona con Disciplina 100 que no registra nada durante 3 semanas con plan
+Cuando vuelve a abrir la app
+Entonces Disciplina ya bajó, con un punto por semana en Evolución, sin esperar a la sesión siguiente
+
 ### REQ-F7-09 · Rangos sin castigo · Must
 
 EL SISTEMA DEBE mostrar para cada atributo el puntaje actual y el rango de la medida más reciente, aunque sea más bajo que uno anterior, en la lista y en el dibujo de cinco ejes (PAR-21, PAR-22, D153). SI pasan 8 semanas sin datos nuevos de ese atributo (PAR-41), ENTONCES el rango se muestra atenuado como "a revalidar", sin bajar, y la app propone el test o una sesión con sus ejercicios base. CUANDO llega una medida nueva, el rango sale de esa medida, aunque sea más bajo (PAR-42).
@@ -267,6 +287,11 @@ Dado cualquiera de los cinco atributos con una medida en rango B o más
 Cuando la medida siguiente da menos (por ejemplo, Resistencia de 65 a 0)
 Entonces la lista dice el puntaje nuevo con su rango ("0 de 100, rango E")
 Y en el dibujo de cinco ejes el punto y la letra de ese eje bajan
+
+#### TST-F7-063 · borde
+Dado un atributo con más de 8 semanas sin medir
+Cuando la persona abre su personaje
+Entonces su rango se ve sin el color del rango y con borde cortado, en la lista y en el dibujo, con contraste AA
 
 ### REQ-F7-10 · De dónde sale cada número · Must
 

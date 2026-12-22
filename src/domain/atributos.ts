@@ -9,7 +9,7 @@
 // abajo (F3 las fija al guardar). Las marcas de fuerza guardan el 1RM estimado de cada ejercicio en centésimas de kg.
 import { contarSemana, enPausa, type HechosSemana, inicioDeDia } from "./semana";
 import { diaLogico, diasEntre, semanaDe, sumarDias } from "./tiempo";
-import type { Atributo, Instante, Pausa, Perfil, PuntajeMedido, Serie, TestFisico } from "./tipos";
+import type { Atributo, DiaLogico, Instante, Pausa, Perfil, PuntajeMedido, Serie, TestFisico } from "./tipos";
 import { unoRm } from "./unoRm";
 
 export type Rango = "E" | "D" | "C" | "B" | "A" | "S";
@@ -169,7 +169,7 @@ export function fuerza(
   estandares: Readonly<Record<string, number>> = ESTANDARES_PAR25,
 ): Medicion {
   const regla =
-    "Promedio de los puntajes de los ejercicios base de las últimas 8 semanas: 100 × mín(1, 1RM estimado ÷ peso corporal ÷ estándar del ejercicio). 1RM = peso × (30 + reps + RIR) ÷ 30, contando las reps que te quedaban en reserva (sin RIR anotado, 0), con series de hasta 10 reps contando esas. En el remo con mancuernas cuentan las dos; en las dominadas se suma tu peso corporal.";
+    "Promedio de los puntajes de los ejercicios base de las últimas 8 semanas: 100 × mín(1, 1RM estimado ÷ peso corporal ÷ estándar del ejercicio). 1RM = peso × (30 + reps + RIR) ÷ 30, contando las reps que te quedaban en reserva (sin RIR anotado, 0), con series de hasta 10 reps contando esas. La última marca del test de cada ejercicio reemplaza lo anterior. En el remo con mancuernas cuentan las dos; en las dominadas se suma tu peso corporal.";
   const peso = ultimoPesoCorporal(tests.filter((t) => t.fecha <= ahora));
   if (peso === null) {
     return {
@@ -187,21 +187,29 @@ export function fuerza(
   // Mejor 1RM por ejercicio, en centésimas de kg (coma flotante: se redondea hacia abajo solo el promedio final).
   const mejor = new Map<string, number>();
   const anotar = (id: string, rm: number) => mejor.set(id, Math.max(mejor.get(id) ?? 0, rm));
+  const marcas = tests
+    .filter((t) => t.tipo === "fuerza" && t.fecha <= ahora && enVentana(diaLogico(t.fecha)))
+    .flatMap((t) =>
+      Object.entries(t.valores)
+        .filter(([id, rm]) => Object.hasOwn(estandares, id) && rm > 0)
+        .map(([id, rm]) => ({ id, rm, fecha: t.fecha })),
+    );
+  // D154: la última marca del test de cada ejercicio reemplaza lo anterior (como en los demás atributos, D153). Lo que se
+  // registra después de esa marca sigue contando.
+  const desdeMarca = new Map<string, Instante>();
+  for (const m of marcas) desdeMarca.set(m.id, Math.max(desdeMarca.get(m.id) ?? m.fecha, m.fecha));
+  const vieja = (id: string, fecha: Instante) => fecha < (desdeMarca.get(id) ?? Number.NEGATIVE_INFINITY);
   // Se agrupa por clave de PAR-25: la clave y el código del mismo ejercicio base cuentan como uno (D133).
   for (const s of series) {
     const clave = claveEn(s.ejercicioId, estandares);
-    if (s.calentamiento || clave === null || !enVentana(s.diaLogico)) continue;
+    if (s.calentamiento || clave === null || !enVentana(s.diaLogico) || vieja(clave, s.confirmadaEn)) continue;
     // PAR-24 con el RIR (una sola fórmula, `unoRm`): fuera de 1 a 10 repeticiones efectivas, la serie no cuenta.
     const carga = cargaComparable(s, clave, peso);
     const rm = carga === null ? null : unoRm(carga, s.reps, s.rir);
     if (rm !== null) anotar(clave, rm);
   }
-  for (const t of tests) {
-    if (t.tipo !== "fuerza" || t.fecha > ahora || !enVentana(diaLogico(t.fecha))) continue;
-    // Las marcas vienen por clave; la del remo es por mancuerna y la de dominadas ya trae el peso corporal.
-    for (const [id, rm] of Object.entries(t.valores))
-      if (Object.hasOwn(estandares, id) && rm > 0) anotar(id, id === REMO_MANCUERNAS ? rm * 2 : rm);
-  }
+  // Las marcas vienen por clave; la del remo es por mancuerna y la de dominadas ya trae el peso corporal.
+  for (const m of marcas) if (!vieja(m.id, m.fecha)) anotar(m.id, m.id === REMO_MANCUERNAS ? m.rm * 2 : m.rm);
   const factor = factorSexoRango(perfil.sexo);
   const ejercicios = [...mejor.entries()]
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
@@ -274,6 +282,19 @@ function ultimoTest(atributo: Atributo, tests: readonly TestFisico[]): { test: T
   const test = validos[validos.length - 1];
   if (test === undefined) return null;
   return { test, puntaje: puntajeDeTest(atributo, test) ?? 0 };
+}
+
+/**
+ * Puntaje del último test válido de Movilidad, Postura o Resistencia de ese día, si hubo más de uno: la fila guarda el máximo
+ * del día (DES-D3-02) y lo que se muestra es el último (REQ-F7-07, REQ-F10-01). `null` en Fuerza y Disciplina y con un solo
+ * test: ahí manda la fila guardada (D119).
+ */
+export function puntajeDelUltimoTest(atributo: Atributo, tests: readonly TestFisico[], dia: DiaLogico): number | null {
+  if (atributo !== "movilidad" && atributo !== "postura" && atributo !== "resistencia") return null;
+  const delDia = tests.filter((t) => t.tipo === atributo && diaLogico(t.fecha) === dia);
+  return delDia.filter((t) => puntajeDeTest(atributo, t) !== null).length < 2
+    ? null
+    : (ultimoTest(atributo, delDia)?.puntaje ?? null);
 }
 
 const sinMedir = (nombre: string, regla: string, que: string): Medicion => ({

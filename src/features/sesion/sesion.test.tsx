@@ -1,3 +1,4 @@
+// REQ-F5-16 · TST-F5-150 · TASK-F5-30
 // REQ-F5-27 · TST-F5-112 · TST-F5-113 · TST-F5-114 · TST-F5-115 · TST-F5-116 · TST-F5-121 · TASK-F5-26
 // REQ-F5-01 · REQ-F5-02 · TST-F5-106 · TST-F5-107 · TST-F5-108 · TST-F5-109 · TST-F5-111 · TASK-F5-23
 // REQ-F5-01 · REQ-F5-17 · TST-F5-111 · TST-F5-125 · TST-F5-127 · TASK-D3-18
@@ -528,6 +529,40 @@ describe("carga sobre el tope con el diálogo abierto (REQ-F6-03, REQ-F6-04)", (
     expect(screen.getAllByRole("button", { name: /^Marcar dolor/ })).toHaveLength(1);
     fireEvent.click(within(aviso).getByRole("button", { name: "Confirmar y guardar" }));
     await waitFor(() => expect(guardar).toHaveBeenCalledWith(expect.objectContaining({ dolor: 6 }), true));
+  });
+
+  it("TST-F5-150 después de 'Hecha' el foco pasa a lo que la reemplaza: la serie siguiente y, al final, 'Ejercicio hecho'", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion, [], { fichas: [ficha(PRESS, 0, 2)] })} servicios={await servicios()} />);
+    escribir(/^Carga/, "60");
+    elegirRir();
+    const hecha = screen.getByRole("button", { name: "Hecha" });
+    hecha.focus();
+    fireEvent.click(hecha);
+    await waitFor(() => expect(screen.getByText("Serie 2 de 2")).toHaveFocus());
+    // Sin perder el foco (la persona ya lo movió), no se lo saca de donde está.
+    const terminar = screen.getByRole("button", { name: "Hecha" });
+    await waitFor(async () => expect(await guardadas()).toHaveLength(1));
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 5_000 });
+    terminar.focus();
+    fireEvent.click(terminar);
+    await waitFor(() => expect(screen.getByText("Ejercicio hecho.")).toHaveFocus());
+    vi.useRealTimers();
+  });
+
+  it("TST-F5-150 si la serie corta el ejercicio por dolor el foco va al aviso del corte, que dice qué pasó", async () => {
+    const sesion = await abrirSesion();
+    render(<Sesion datos={datos(sesion, [])} servicios={await servicios()} />);
+    escribir(/^Carga/, "60");
+    elegirRir();
+    fireEvent.click(screen.getByRole("button", { name: /^Marcar dolor/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Dolor 5" }));
+    const hecha = screen.getByRole("button", { name: "Hecha" });
+    hecha.focus();
+    fireEvent.click(hecha);
+    const corte = await screen.findByRole("region", { name: "Ejercicio cortado por dolor" });
+    await waitFor(() => expect(corte).toHaveFocus());
+    expect(corte).toHaveAccessibleDescription("Cortamos este ejercicio por el dolor.");
   });
 
   it("TST-F5-044 mientras la serie se guarda, 'Hecha' se anuncia ocupado y un segundo toque no guarda dos veces", async () => {

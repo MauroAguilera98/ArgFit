@@ -1,3 +1,4 @@
+// REQ-F5-07 · TST-F5-149 · TASK-F5-30
 // REQ-F6-10 · TST-F6-173 · TST-F6-174 · TASK-D3-26
 // REQ-F1-24 · TST-F1-118 · TASK-F1-18
 // REQ-F5-13 · TST-F5-138 · TASK-D2-09
@@ -18,7 +19,7 @@ import { BIBLIOTECA, nombreDe } from "../catalogo/biblioteca";
 import { CONDICIONES } from "../catalogo/condiciones";
 import { MUEVE_LA_ZONA } from "../catalogo/movilidadPorZona";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
-import type { Candado } from "../data/candado";
+import { CANAL_SESION, type Candado } from "../data/candado";
 import type { EstadoInicio } from "../data/inicio";
 import { cancelarDescarga, empezarDescarga } from "../data/progreso";
 import { guardarRutina } from "../data/rutinas";
@@ -761,6 +762,20 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 13 * HORA });
     return abierta as Sesion;
   }
+
+  it("TST-F5-149 si otra pestaña toca 'Seguir', la movilidad de esta pasa a solo lectura en el momento", async () => {
+    render(<MovilidadRuta base={base} estado={estado()} />);
+    await screen.findByRole("heading", { name: "Movilidad y postura" });
+    expect(screen.getByRole("button", { name: "Terminar" })).toBeEnabled();
+    const otra = new BroadcastChannel(CANAL_SESION);
+    otra.postMessage({ t: "seguir", de: "otra" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Terminar" })).toBeDisabled());
+    expect(screen.getAllByRole("button", { name: /^Listo:/ })[0]).toBeDisabled();
+    otra.close();
+    // Y se puede retomar acá.
+    fireEvent.click(screen.getByRole("button", { name: /Seguir/ }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Terminar" })).toBeEnabled());
+  });
 
   it("TST-F5-008 una marca de movilidad 13 h después no cae en la sesión de ayer: se cierra y se avisa", async () => {
     const abierta = await movilidadOlvidada();

@@ -1,3 +1,4 @@
+// REQ-F7-10 · TST-F7-026 · TASK-D3-27
 // REQ-F7-10 · TST-F7-039 · TST-F7-027 · TASK-F7-08 · DES-D4-15
 import { describe, expect, it } from "vitest";
 import { ESTANDARES_PAR25 } from "../../domain/atributos";
@@ -48,6 +49,26 @@ describe("TASK-F7-08 textos de '¿De dónde salen tus atributos?'", () => {
     expect(ahoraDe(vista("fuerza", 40, [["ejercicios", "1"]]))).toBe("Ahora cuenta 1 de esos 8 ejercicios.");
     // Una medida vieja sin la cuenta no muestra nada inventado.
     expect(ahoraDe(vista("fuerza", 55, [["sentadilla", "54"]]))).toBeNull();
+  });
+
+  it("TST-F7-026 Fuerza dice cada ejercicio que promedia con su puntaje y el peso corporal", () => {
+    const detalle = {
+      ejercicios: [
+        { ejercicioId: "press-banca", puntaje: 57 },
+        { ejercicioId: "sentadilla", puntaje: 54 },
+      ],
+      pesoCorporal: "75 kg",
+    };
+    expect(ahoraDe(vista("fuerza", 55, [["ejercicios", "2"]]), null, detalle)).toBe(
+      "Ahora se promedian press de banca 57 y sentadilla 54, con un peso corporal de 75 kg.",
+    );
+    expect(
+      ahoraDe(vista("fuerza", 54, [["ejercicios", "1"]]), null, {
+        ...detalle,
+        ejercicios: detalle.ejercicios.slice(1),
+      }),
+    ).toBe("Ahora cuenta sentadilla 54, con un peso corporal de 75 kg.");
+    expect(DE_DONDE.fuerza).toContain("sumando las que te quedaban en reserva");
   });
 
   it("TST-F7-039 Disciplina dice las sesiones hechas de las planificadas", () => {

@@ -27,7 +27,7 @@ export const TEXTO_NUMERO_Y_RANGO =
 
 /** De dónde sale cada atributo, en el orden de la lista. */
 export const DE_DONDE: Readonly<Record<Atributo, string>> = {
-  fuerza: `Compara lo que levantás en ${enLista(Object.values(NOMBRES_BASE))} con tu peso corporal. Cuentan las series de 1 a 10 repeticiones y las marcas del test de fuerza de las últimas 8 semanas.`,
+  fuerza: `Compara lo que levantás en ${enLista(Object.values(NOMBRES_BASE))} con tu peso corporal. Cuentan las series de hasta 10 repeticiones, sumando las que te quedaban en reserva, de las últimas 8 semanas. Una marca nueva del test de fuerza reemplaza lo anterior de ese ejercicio.`,
   movilidad:
     "Tu último test de movilidad: hombros, columna torácica, cadera, isquiotibiales y tobillos, de 0 a 4 cada zona y con el lado más flojo.",
   postura: "Tu último chequeo de postura: cabeza, hombros y zona lumbar, de 0 a 3 cada uno.",
@@ -52,6 +52,9 @@ export const TEXTO_FALTA: Readonly<Record<Exclude<ResistenciaProvisoria, null>, 
   flexiones: "La plancha no se midió, así que se calculó con las flexiones.",
 };
 
+/** REQ-F7-10: los ejercicios que promedia Fuerza, con su puntaje, y el peso corporal que usa, ya en la unidad de la persona. */
+export type DetalleFuerza = { ejercicios: readonly { ejercicioId: string; puntaje: number }[]; pesoCorporal: string };
+
 const dato = (a: AtributoVista, clave: string): number | null => {
   const v = a.datos.find(([k]) => k === clave)?.[1];
   const n = v === undefined ? Number.NaN : Number(v);
@@ -62,9 +65,18 @@ const dato = (a: AtributoVista, clave: string): number | null => {
  * Lo que cuenta ahora para el atributo, con los datos de su última medida, o qué falta para medirlo. null cuando la
  * última medida no trae nada que agregar a lo que ya se ve arriba (el puntaje y el rango).
  */
-export function ahoraDe(a: AtributoVista, provisoria: ResistenciaProvisoria = null): string | null {
+export function ahoraDe(
+  a: AtributoVista,
+  provisoria: ResistenciaProvisoria = null,
+  detalle?: DetalleFuerza,
+): string | null {
   if (a.puntaje === null) return PARA_MEDIR[a.atributo];
   if (a.atributo === "fuerza") {
+    if (detalle !== undefined && detalle.ejercicios.length > 0) {
+      const lista = enLista(detalle.ejercicios.map((e) => `${NOMBRES_BASE[e.ejercicioId] ?? "otro"} ${e.puntaje}`));
+      const verbo = detalle.ejercicios.length === 1 ? "Ahora cuenta" : "Ahora se promedian";
+      return `${verbo} ${lista}, con un peso corporal de ${detalle.pesoCorporal}.`;
+    }
     const n = dato(a, "ejercicios");
     if (n === null || n < 1) return null;
     const total = Object.keys(NOMBRES_BASE).length;

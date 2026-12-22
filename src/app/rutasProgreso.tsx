@@ -12,8 +12,10 @@ import { asignarZonaDolor, borrarSerie, type Contexto, editarSerie } from "../da
 import { borrarSesion } from "../data/sesiones";
 import { ahoraEfectiva } from "../data/tests";
 import { resistencia } from "../domain/atributos";
+import { detalleDeFuerza } from "../domain/personaje";
 import { contarSemana, estadoSemana, inicioDeDia, racha, validarPausa } from "../domain/semana";
 import { horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
+import { etiquetaUnidad, mostrarCarga } from "../domain/unidades";
 import { propioComoFicha } from "../features/biblioteca/buscar";
 import { boton, pantalla } from "../features/estilos";
 import type { ServiciosCorreccion } from "../features/evolucion/CorregirSesion";
@@ -32,8 +34,18 @@ export function PersonajeRuta({ base }: { base: Base }) {
   const h = useHechos(base);
   const personaje = useMemo(() => (h === undefined ? null : PERSONAJE.calcular(h, Date.now())), [h]);
   const provisorio = useMemo(() => (h === undefined ? null : resistencia(h.tests).provisorio), [h]);
+  const perfil = useLiveQuery(() => base.db.perfil.get("yo"), [base.db]);
+  const detalle = useMemo(() => {
+    const d = h === undefined || perfil === undefined ? null : detalleDeFuerza(h, perfil.sexo);
+    if (d === null || perfil === undefined) return undefined;
+    const peso = { carga: Math.round(d.pesoCorporal * 100), cargaIngresada: d.pesoCorporal, unidad: "kg" } as const;
+    return {
+      ejercicios: d.ejercicios,
+      pesoCorporal: `${mostrarCarga(peso, perfil.unidades)} ${etiquetaUnidad(perfil.unidades)}`,
+    };
+  }, [h, perfil]);
   if (personaje === null) return null;
-  return <Personaje personaje={personaje} resistenciaProvisoria={provisorio} />;
+  return <Personaje personaje={personaje} resistenciaProvisoria={provisorio} detalleFuerza={detalle} />;
 }
 
 /** La tarjeta "Tu semana" (semanas, estados, racha y misión semanal) con los hechos; la dibuja Evolución (DES-D4-36). */
