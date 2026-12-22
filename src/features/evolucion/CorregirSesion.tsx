@@ -3,14 +3,18 @@
 // por separado (en el detalle van juntas las iguales) y el borrado de la sesión entera, las dos cosas con confirmación.
 import { useEffect, useRef, useState } from "react";
 import { BIBLIOTECA, nombreDe, unilateral } from "../../catalogo/biblioteca";
+import { hayCorteDolor } from "../../domain/progresion/bajadas";
 import { type EjercicioPropio, posicionYNumero, type Serie, type Unidad } from "../../domain/tipos";
 import { mostrarCarga } from "../../domain/unidades";
 import { mensajeDeGuardar } from "../errorGuardar";
 import { boton } from "../estilos";
-import { CorregirSerie, modoDe } from "../sesion/CorregirSerie";
+import { CorregirSerie, modoDe, modoDeSerie } from "../sesion/CorregirSerie";
+import { CONSULTAR_PROFESIONAL, PreguntaZona } from "../sesion/Dolor";
 
 export type ServiciosCorreccion = {
   editarSerie: (serie: Serie) => Promise<void>;
+  /** La zona de un dolor que corta (REQ-F6-04); dice si el ejercicio quedó en pausa. */
+  asignarZona: (serie: Serie, zona: string) => Promise<{ bloqueado: boolean }>;
   borrarSerie: (serie: Serie) => Promise<void>;
   borrarSesion: (sesionId: string) => Promise<void>;
 };
@@ -30,6 +34,9 @@ export function CorregirSesion({ sesionId, series, propios, unidad, servicios }:
   const [abierta, setAbierta] = useState<string | null>(null);
   const [borrando, setBorrando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
+  // La serie corregida a un dolor que corta: se le pregunta la zona, como en la sesión (REQ-F6-04).
+  const [zonaDe, setZonaDe] = useState<string | null>(null);
+  const [enPausa, setEnPausa] = useState<string | null>(null);
   const ocupado = useRef(false);
   const volver = useRef<string | null>(null);
   const marco = useRef<HTMLDetailsElement>(null);
@@ -55,12 +62,33 @@ export function CorregirSesion({ sesionId, series, propios, unidad, servicios }:
     .filter((s) => s.sesionId === sesionId && !s.calentamiento)
     .sort((a, b) => a.confirmadaEn - b.confirmadaEn || (a.id < b.id ? -1 : 1));
 
-  async function borrar() {
+  async function elegirZona(s: Serie, zona: string) {
     if (ocupado.current) return;
     ocupado.current = true;
     setFallo(null);
     try {
+      const { bloqueado } = await servicios.asignarZona(s, zona);
+      setEnPausa(bloqueado ? s.id : null);
+      setZonaDe(null);
+    } catch (e) {
+      setFallo(mensajeDeGuardar(e));
+    } finally {
+      ocupado.current = false;
+    }
+  }
+
+  async function borrar() {
+    if (ocupado.current) return;
+    ocupado.current = true;
+    setFallo(null);
+    // La tarjeta de la sesión se va con ella: el foco queda en el título de la pantalla, sin moverla (REQ-F5-16).
+    const titulo = marco.current?.closest("main")?.querySelector<HTMLElement>("h1");
+    try {
       await servicios.borrarSesion(sesionId);
+      if (titulo != null) {
+        titulo.tabIndex = -1;
+        titulo.focus({ preventScroll: true });
+      }
     } catch (e) {
       setFallo(mensajeDeGuardar(e));
     } finally {
@@ -76,7 +104,7 @@ export function CorregirSesion({ sesionId, series, propios, unidad, servicios }:
           {propias.map((s) => {
             const ficha = BIBLIOTECA.find((e) => e.id === s.ejercicioId);
             const propio = propios.find((e) => e.id === s.ejercicioId);
-            const modo = ficha !== undefined ? modoDe(ficha) : (propio?.modo ?? "kg");
+            const modo = modoDeSerie(s, ficha !== undefined ? modoDe(ficha) : (propio?.modo ?? "kg"));
             const nombre = nombreDe(s.ejercicioId, propios) ?? "Un ejercicio tuyo";
             const etiqueta = `${nombre}, serie ${posicionYNumero(s).numero}`;
             if (abierta === s.id) {
@@ -90,6 +118,8 @@ export function CorregirSesion({ sesionId, series, propios, unidad, servicios }:
                     unilateral={ficha !== undefined && unilateral(ficha)}
                     alGuardar={async (nueva) => {
                       await servicios.editarSerie(nueva);
+                      setEnPausa(null);
+                      setZonaDe(hayCorteDolor(nueva) && nueva.zonaDolor === null ? s.id : null);
                       cerrar(s.id);
                     }}
                     alBorrar={async (x) => {
@@ -116,6 +146,12 @@ export function CorregirSesion({ sesionId, series, propios, unidad, servicios }:
                 >
                   Corregir
                 </button>
+                {zonaDe === s.id && hayCorteDolor(s) && s.zonaDolor === null && (
+                  <PreguntaZona soloLectura={false} alElegir={(z) => void elegirZona(s, z)} />
+                )}
+                {enPausa === s.id && (
+                  <p role="status">Este ejercicio quedó en pausa por el dolor. {CONSULTAR_PROFESIONAL}</p>
+                )}
               </li>
             );
           })}
@@ -139,6 +175,7 @@ export function CorregirSesion({ sesionId, series, propios, unidad, servicios }:
           Borrar la sesión
         </button>
       )}
+      {fallo !== null && !borrando && <p role="alert">{fallo}</p>}
     </details>
   );
 }

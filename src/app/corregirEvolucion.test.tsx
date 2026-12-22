@@ -1,4 +1,4 @@
-// REQ-F5-08 · TST-F5-016 · TST-F5-017 · TASK-F5-27
+// REQ-F5-08 · TST-F5-016 · TST-F5-017 · TST-F5-143 · TASK-F5-27
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
@@ -8,7 +8,7 @@ import { BIBLIOTECA } from "../catalogo/biblioteca";
 import { ejercicioCarga } from "../data/ajustes";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
 import { leerHechos } from "../data/progreso";
-import { idDeSerie } from "../data/series";
+import { borrarSerie, idDeSerie } from "../data/series";
 import { sugerirCarga } from "../domain/progresion/sugerirCarga";
 import { diaLogico } from "../domain/tiempo";
 import type { Ejercicio, Serie, Sesion } from "../domain/tipos";
@@ -133,6 +133,43 @@ describe("corregir o borrar lo de otro día desde Evolución (REQ-F5-08, DES-F5-
     fireEvent.click(boton("Sí, borrar"));
     await waitFor(async () => expect(await base.db.sesiones.count()).toBe(0));
     expect(await base.db.series.count()).toBe(0);
+    expect(screen.getByRole("heading", { level: 1, name: "Tu evolución" })).toHaveFocus();
     expect(xpTotal(await leerHechos(base.db), Date.now()).xp).toBe(0);
+  });
+
+  it("TST-F5-017 borrar todas las series de un ejercicio de una sesión completa la deja incompleta y no devuelve XP", async () => {
+    await sesionDeAyer();
+    const [s] = await base.db.sesiones.toArray();
+    const [una] = await base.db.series.toArray();
+    if (s === undefined || una === undefined) throw new Error("sin datos");
+    await base.db.sesiones.put({
+      ...s,
+      fotoPlan: [...s.fotoPlan, { ejercicioId: "EJ-039", series: 2, repsMin: 6, repsMax: 10 }],
+    });
+    const otras = [1, 2].map((n) => ({ ...una, id: idDeSerie("ayer", 1, "EJ-039", n), ejercicioId: "EJ-039" }));
+    await base.db.series.bulkPut(otras);
+    const ctx = { db: base.db, generacion: base.generacion, candado: { esDueno: () => false } };
+    const xp = async () => xpTotal(await leerHechos(base.db), Date.now()).xp;
+    const pasos = [await xp()];
+    for (const x of otras) {
+      await borrarSerie(ctx, x.id, Date.now());
+      pasos.push(await xp());
+    }
+    expect((await base.db.sesiones.get("ayer"))?.estado).toBe("incompleta");
+    expect(pasos[1]).toBeLessThan(pasos[0] ?? 0);
+    expect(pasos[2]).toBeLessThan(pasos[1] ?? 0);
+  });
+
+  it("TST-F5-143 subir a 8 el dolor de una serie de ayer pregunta la zona y avisa que el ejercicio quedó en pausa", async () => {
+    const dia = await sesionDeAyer();
+    await abrirDia(dia);
+    fireEvent.click(boton(`Corregir ${PRESS.nombre}, serie 1`));
+    fireEvent.click(boton(/^Marcar dolor, ahora 0/));
+    fireEvent.click(boton("Dolor 8"));
+    fireEvent.click(boton("Guardar cambios"));
+    fireEvent.click(await screen.findByRole("button", { name: "hombro" }));
+    expect(await screen.findByText(/quedó en pausa por el dolor.*consultá a un profesional/)).toBeInTheDocument();
+    expect((await base.db.series.toArray())[0]).toMatchObject({ dolor: 8, zonaDolor: "hombro" });
+    expect(await base.db.bloqueos.count()).toBe(1);
   });
 });

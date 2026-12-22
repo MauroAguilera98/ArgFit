@@ -42,7 +42,7 @@ import { boton, lista, pantalla } from "../estilos";
 import { Aproximacion } from "./Aproximacion";
 import { leerAvisoDescanso, prepararSonido } from "./avisoDescanso";
 import { AvisoCambiosPorZona, type AvisoZonaHoy, unirAvisos } from "./CambiosPorZona";
-import { CorregirSerie } from "./CorregirSerie";
+import { CorregirSerie, modoDeSerie } from "./CorregirSerie";
 import { Descanso } from "./Descanso";
 import { CorteDolor, type ResultadoZona } from "./Dolor";
 import { borrarDescanso, type DescansoGuardado, retomarDescanso } from "./descansoGuardado";
@@ -147,11 +147,13 @@ export type ServiciosSesion = {
   alinearEmpezados?: (mostradas: readonly { posicion: number; ejercicioId: string }[]) => Promise<FichaSesion[]>;
   marcar: (marcas: string[]) => Promise<void>;
   /** Corregir una serie ya guardada de esta sesión (REQ-F5-08). Como `guardar`, devuelve la reacción al dolor. */
-  editar?: (serie: Serie) => Promise<{ serie: Serie; reaccion: ReaccionDolor }>;
+  editar?: (serie: Serie, sobreTope: boolean) => Promise<{ serie: Serie; reaccion: ReaccionDolor }>;
   /** Borrar una serie de esta sesión (REQ-F5-08); la confirmación es de la pantalla. */
   borrar?: (serie: Serie) => Promise<void>;
   /** Descartar la sesión en curso: se borra con sus series, como si no se hubiera empezado (REQ-F5-08). */
   descartar?: () => Promise<void>;
+  /** Vuelve a armar la sesión con lo guardado: se sacó el dolor que había cambiado o sacado otros puestos (D145). */
+  rearmar?: () => void;
   /** `fuera`: los puestos que salieron de la sesión por la zona del dolor repetido (no cuentan entre las planificadas). */
   terminar: (fuera?: readonly number[]) => Promise<DatosResumen>;
   seguirAqui: () => Promise<boolean>;
@@ -467,7 +469,7 @@ export function Sesion({ datos, servicios }: Props) {
     conteoDescanso.current += 1;
     setDescanso({ n: conteoDescanso.current, seg });
   };
-  const aplicarGuardada = (r: Awaited<ReturnType<ServiciosSesion["guardar"]>>) => {
+  const aplicarGuardada = (r: { serie: Serie; reaccion: ReaccionDolor }) => {
     poner(r.serie);
     setReacciones((x) => ({ ...x, [r.serie.id]: r.reaccion }));
     if (r.reaccion.cortar) {
@@ -516,7 +518,7 @@ export function Sesion({ datos, servicios }: Props) {
       previo !== null &&
       previo.posicion === f.posicion &&
       previo.ejercicioId === f.ejercicio.id &&
-      previo.numero + 1 === numero;
+      previo.numero !== numero;
     if (!extra.tocada && esLaQueSigue && tocadaEn - previo.en < ANTIREBOTE_MS) return;
     ultimoToque.current = { posicion: f.posicion, ejercicioId: f.ejercicio.id, numero, en: tocadaEn };
     if (hayCorteDolor(serie) || extra.sobreTope) {
@@ -544,6 +546,7 @@ export function Sesion({ datos, servicios }: Props) {
       vueltas.current += 1;
       ultimoToque.current = null;
       setSeries((prev) => prev.filter((x) => x.id !== serie.id));
+      setCorrigiendo((id) => (id === serie.id ? null : id));
       borrarDescanso();
       setDescanso(null);
       setSinGuardar((x) => ({ ...x, [f.posicion]: { serie, aviso: mensajeDeFallo(e) } }));
@@ -571,15 +574,20 @@ export function Sesion({ datos, servicios }: Props) {
     if (titulo != null) titulo.tabIndex = -1;
     (botonDe ?? titulo)?.focus();
   }, [corrigiendo]);
-  async function corregir(serie: Serie) {
+  /** Sin el dolor que los cambió, los puestos que cambiaron o salieron por la zona se vuelven a armar (D145). */
+  function rearmarSiCambio(antes: Serie, ahora: Serie | null) {
+    const seFue = hayCorteDolor(antes) && antes.zonaDolor !== null && (ahora === null || !hayCorteDolor(ahora));
+    if (seFue && (avisoZona !== null || fuera.length > 0)) servicios.rearmar?.();
+  }
+  async function corregir(antes: Serie, serie: Serie, sobreTope: boolean) {
     if (servicios.editar === undefined) return;
     await escritura.current;
-    const r = await servicios.editar(serie);
-    poner(r.serie);
-    setReacciones((x) => ({ ...x, [r.serie.id]: r.reaccion }));
+    const r = await servicios.editar(serie, sobreTope);
+    aplicarGuardada(r);
     // El aviso de consultar a un profesional se vuelve a mirar con el dolor corregido.
     consultados.current.delete(r.serie.id);
     cerrarCorreccion(r.serie.id);
+    rearmarSiCambio(antes, r.serie);
   }
   async function borrarSerie(serie: Serie) {
     if (servicios.borrar === undefined) return;
@@ -589,6 +597,7 @@ export function Sesion({ datos, servicios }: Props) {
     consultados.current.delete(serie.id);
     ultimoToque.current = null;
     cerrarCorreccion(serie.id);
+    rearmarSiCambio(serie, null);
   }
 
   // La lista vigente va en una referencia: dos toques seguidos parten de lo último tocado, no de lo último dibujado.
@@ -708,6 +717,8 @@ export function Sesion({ datos, servicios }: Props) {
     (a, f, i) => a + (estados[i]?.estado === "cortado por dolor" ? 0 : f.series - (estados[i]?.hechas ?? 0)),
     0,
   );
+  // Si las series se completan con la pregunta abierta, ya no hay nada que preguntar.
+  const pregunta = preguntando === "terminar" && faltanSeries === 0 ? null : preguntando;
   // REQ-F5-23: con la preferencia en sí y nivel intermedio o avanzado, el primer ejercicio en kg de cada patrón.
   // Después de un corte por dolor no se proponen más en la sesión: un reemplazo puede cambiar de patrón.
   const conAproximacion =
@@ -863,10 +874,11 @@ export function Sesion({ datos, servicios }: Props) {
                       <CorregirSerie
                         serie={s}
                         etiqueta={`Corregir la serie ${posicionYNumero(s).numero}`}
-                        modo={f.modo}
+                        modo={modoDeSerie(s, f.modo)}
                         paso={f.paso}
                         unilateral={f.unilateral === true}
-                        alGuardar={corregir}
+                        topeSemana={topeSemanaDeSerie(f.sugerencia, posicionYNumero(s).numero)}
+                        alGuardar={(nueva, sobreTope) => corregir(s, nueva, sobreTope)}
                         alBorrar={borrarSerie}
                         alCancelar={() => cerrarCorreccion(s.id)}
                       />
@@ -1095,19 +1107,18 @@ export function Sesion({ datos, servicios }: Props) {
           Terminar sesión
         </button>
       </p>
-      {(preguntando === "descartar" || (preguntando === "terminar" && faltanSeries > 0)) && (
+      {pregunta !== null && (
         <PreguntaCierre
-          que={preguntando}
+          que={pregunta}
           faltan={faltanSeries}
           alSeguir={() => setPreguntando(null)}
           alConfirmar={() => {
-            const que = preguntando;
             setPreguntando(null);
-            void (que === "terminar" ? terminar() : descartar());
+            void (pregunta === "terminar" ? terminar() : descartar());
           }}
         />
       )}
-      {duena && servicios.descartar !== undefined && preguntando === null && (
+      {duena && servicios.descartar !== undefined && pregunta === null && (
         <p className="descartar-sesion">
           <button type="button" className="corregir-boton" onClick={() => setPreguntando("descartar")}>
             Descartar sesión

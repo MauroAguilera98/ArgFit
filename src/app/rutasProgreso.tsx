@@ -8,7 +8,7 @@ import { entornoDelNavegador } from "../data/candado";
 import type { ArgFitDb } from "../data/db";
 import { ErrorPausa, guardarPausa, type Hechos, terminarPausa } from "../data/progreso";
 import { FILAS_LOGROS, PERSONAJE, XP } from "../data/proyecciones";
-import { borrarSerie, type Contexto, editarSerie } from "../data/series";
+import { asignarZonaDolor, borrarSerie, type Contexto, editarSerie } from "../data/series";
 import { borrarSesion } from "../data/sesiones";
 import { ahoraEfectiva } from "../data/tests";
 import { resistencia } from "../domain/atributos";
@@ -22,7 +22,7 @@ import { Logros } from "../features/logros/Logros";
 import { Pausas } from "../features/misiones/Pausas";
 import { Semana } from "../features/misiones/Semana";
 import { Personaje } from "../features/personaje/Personaje";
-import { modoDe } from "../features/sesion/CorregirSerie";
+import { modoDe, modoDeSerie } from "../features/sesion/CorregirSerie";
 import { DescargaConectada } from "./rutasDescarga";
 import { useHechos, useHechosONulo } from "./useHechos";
 
@@ -73,9 +73,10 @@ export function EvolucionRuta({ base }: { base: Base }) {
     return {
       editarSerie: async (serie) => {
         const ejercicios = [...BIBLIOTECA, ...(await base.db.ejerciciosPropios.toArray()).map(propioComoFicha)];
-        const modo = modoDe(ejercicios.find((e) => e.id === serie.ejercicioId));
+        const modo = modoDeSerie(serie, modoDe(ejercicios.find((e) => e.id === serie.ejercicioId)));
         await editarSerie(ctx, { serie, modo, ejercicios, ahora: Date.now() });
       },
+      asignarZona: (serie, zona) => asignarZonaDolor(ctx, serie.id, zona, Date.now()),
       borrarSerie: (serie) => borrarSerie(ctx, serie.id, Date.now()),
       borrarSesion: (id) => borrarSesion(ctx, id, Date.now()),
     };

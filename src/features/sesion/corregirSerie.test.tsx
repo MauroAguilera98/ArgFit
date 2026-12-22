@@ -12,8 +12,8 @@ import { borrarSesion, empezarSesion } from "../../data/sesiones";
 import { sugerirCarga } from "../../domain/progresion/sugerirCarga";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { Ejercicio, Serie, Sesion as SesionGuardada } from "../../domain/tipos";
-import { serieCorregida, valoresDeSerie } from "./CorregirSerie";
-import { type FichaSesion, type ServiciosSesion, Sesion } from "./Sesion";
+import { modoDeSerie, serieCorregida, valoresDeSerie } from "./CorregirSerie";
+import { type DatosSesion, type FichaSesion, type ServiciosSesion, Sesion } from "./Sesion";
 
 afterEach(cleanup);
 
@@ -75,7 +75,8 @@ function servicios(o: Partial<ServiciosSesion> = {}): ServiciosSesion {
   const d = { modo: "kg", ejercicios: BIBLIOTECA } as const;
   return {
     guardar: (serie, sobreTope) => guardarSerie(ctx, { ...d, serie, ahora: Date.now(), sobreTope }),
-    editar: (serie) => editarSerie(ctx, { ...d, serie, ahora: Date.now() }),
+    editar: (serie, sobreTope) =>
+      editarSerie(ctx, { ...d, serie, modo: modoDeSerie(serie, "kg"), ahora: Date.now(), sobreTope }),
     borrar: (serie) => borrarSerie(ctx, serie.id, Date.now()),
     descartar: async () => {
       await borrarSesion(ctx, sesion.id, Date.now());
@@ -95,9 +96,14 @@ function servicios(o: Partial<ServiciosSesion> = {}): ServiciosSesion {
     ...o,
   };
 }
-async function abrir(series: Serie[], o: Partial<ServiciosSesion> = {}) {
+async function abrir(series: Serie[], o: Partial<ServiciosSesion> = {}, mas: Partial<DatosSesion> = {}) {
   await db.series.bulkPut(series);
-  render(<Sesion datos={{ sesion, series, fichas: [ficha()], unidad: "kg", duena: true }} servicios={servicios(o)} />);
+  render(
+    <Sesion
+      datos={{ sesion, series, fichas: [ficha()], unidad: "kg", duena: true, ...mas }}
+      servicios={servicios(o)}
+    />,
+  );
 }
 const boton = (name: string | RegExp) => screen.getByRole("button", { name });
 const escribir = (campo: RegExp, valor: string, en: HTMLElement) =>
@@ -204,6 +210,60 @@ describe("corregir o borrar una serie en la sesión (REQ-F5-08, DES-F5-09)", () 
     expect((await db.series.toArray()).map((s) => s.id).sort()).toEqual([hecha(1).id, hecha(2).id].sort());
   });
 
+  it("TST-F5-141 con la 1 borrada, dos toques seguidos en 'Hecha' guardan solo la 1", async () => {
+    await abrir([hecha(2)]);
+    fireEvent.click(boton("Hecha"));
+    fireEvent.click(await screen.findByRole("button", { name: "Hecha" }));
+    await new Promise((ok) => setTimeout(ok, 30));
+    expect((await db.series.toArray()).map((s) => s.id).sort()).toEqual([hecha(1).id, hecha(2).id].sort());
+  });
+
+  it("TST-F5-140 una serie vieja en repeticiones de un ejercicio que hoy va por segundos se corrige en repeticiones", () => {
+    const vieja = hecha(1, { reps: 12 });
+    expect(modoDeSerie(vieja, "segundos")).toBe("reps");
+    const enSegundos = hecha(1, { reps: null, segundos: 40, rir: 2 });
+    expect(modoDeSerie(enSegundos, "kg")).toBe("segundos");
+    // El RIR que ya tenía no se pierde.
+    const r = serieCorregida(
+      enSegundos,
+      { carga: 0, cargaIngresada: 0, reps: null, segundos: 45, rir: null },
+      0,
+      false,
+    );
+    expect(r).toMatchObject({ segundos: 45, rir: 2 });
+  });
+
+  it("TST-F5-140 corregir una carga por encima del tope de la semana pide confirmar, como al cargarla (REQ-F6-03)", async () => {
+    const f = ficha();
+    const conTope: FichaSesion = {
+      ...f,
+      sugerencia: {
+        ...f.sugerencia,
+        datos: { ...f.sugerencia.datos, referencia: 6000, estricto: false },
+        topeSemana: 6600,
+      },
+    };
+    await abrir([hecha(1)], {}, { fichas: [conTope] });
+    fireEvent.click(boton("Corregir la serie 1"));
+    escribir(/^Carga/, "120", formulario());
+    fireEvent.click(boton("Guardar cambios"));
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(/tope semanal/i);
+    expect((await db.series.toArray())[0]).toMatchObject({ carga: 6000 });
+    fireEvent.click(boton("Confirmar y guardar"));
+    await waitFor(async () => expect((await db.series.toArray())[0]).toMatchObject({ carga: 12000 }));
+    expect(await db.confirmaciones.get(`${hecha(1).id}:sobre-tope`)).toBeDefined();
+  });
+
+  it("TST-F5-143 sacar el dolor vuelve a armar los puestos que habían cambiado por esa zona", async () => {
+    const rearmar = vi.fn();
+    await abrir([hecha(1, { dolor: 5, zonaDolor: "hombro" })], { rearmar }, { fuera: [1] });
+    fireEvent.click(boton("Corregir la serie 1"));
+    fireEvent.click(within(formulario()).getByRole("button", { name: /^Marcar dolor, ahora 5/ }));
+    fireEvent.click(within(formulario()).getByRole("button", { name: "Dolor 0" }));
+    fireEvent.click(boton("Guardar cambios"));
+    await waitFor(() => expect(rearmar).toHaveBeenCalledTimes(1));
+  });
+
   it("TST-F5-143 un dolor tocado sin querer se corrige: el ejercicio vuelve y la serie queda sin zona", async () => {
     await abrir([hecha(1, { dolor: 5, zonaDolor: "hombro" })]);
     expect(screen.queryByRole("button", { name: "Hecha" })).toBeNull();
@@ -224,6 +284,8 @@ describe("corregir o borrar una serie en la sesión (REQ-F5-08, DES-F5-09)", () 
     expect(await screen.findByText(/dónde te duele/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Hecha" })).toBeNull();
     expect(await db.bloqueos.get(hecha(1).id)).toBeDefined();
+    // Con dolor no queda un descanso corriendo que empuje a seguir.
+    expect(screen.queryByRole("region", { name: "Descanso" })).toBeNull();
   });
 });
 
@@ -245,6 +307,15 @@ describe("terminar con series sin hacer y descartar (REQ-F5-09, REQ-F5-08)", () 
     await abrir([hecha(1), hecha(2), hecha(3)]);
     fireEvent.click(boton("Terminar sesión"));
     await waitFor(() => expect(terminar).toHaveBeenCalledTimes(1));
+  });
+
+  it("TST-F5-142 si las series se completan con la pregunta abierta, la pregunta se va y 'Descartar sesión' vuelve", async () => {
+    await abrir([hecha(1), hecha(2)]);
+    fireEvent.click(boton("Terminar sesión"));
+    expect(screen.queryByRole("button", { name: "Descartar sesión" })).toBeNull();
+    fireEvent.click(boton("Hecha"));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(boton("Descartar sesión")).toBeInTheDocument();
   });
 
   it("TST-F5-142 un ejercicio cortado por dolor no debe series: no empuja a seguir", async () => {

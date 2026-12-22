@@ -4797,6 +4797,7 @@ section.aviso-eliminar h3 {
 /* TASK-F5-27 · DES-F5-09: corregir o borrar una serie, en la sesión y en el detalle de Evolución. */
 .serie-hecha-fila {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -4804,7 +4805,13 @@ section.aviso-eliminar h3 {
 }
 
 .serie-hecha-fila > span {
+  flex: 1;
   min-width: 0;
+}
+
+.serie-hecha-fila > fieldset,
+.serie-hecha-fila > p {
+  flex: 1 0 100%;
 }
 
 .corregir-boton {

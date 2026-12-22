@@ -387,6 +387,13 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
     irA("/");
   }, [base, candado, irA]);
 
+  /** Se sacó el dolor que había cambiado o sacado otros puestos (D145): la sesión se vuelve a armar con lo guardado. */
+  const alRearmar = useCallback(() => {
+    retomadas.delete(base.db);
+    setVista({ t: "cargando" });
+    setRecarga((n) => n + 1);
+  }, [base]);
+
   if (!puede || perfil === null) return <Redirect to="/inicio" />;
   const entorno = { perfil, aptitudes: estado.aptitudes };
 
@@ -659,6 +666,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       candado={candado}
       alAbandonada={alAbandonada}
       alDescartada={alDescartada}
+      alRearmar={alRearmar}
       alDeclarar={(zona) =>
         responderPerfil(base.db, base.generacion, {
           campo: "zonas",
@@ -677,6 +685,7 @@ function SesionEnCurso({
   candado,
   alAbandonada,
   alDescartada,
+  alRearmar,
   alDeclarar,
 }: {
   base: Base;
@@ -686,6 +695,7 @@ function SesionEnCurso({
   candado: Candado;
   alAbandonada: (cerrada: Sesion) => void;
   alDescartada: () => void;
+  alRearmar: () => void;
   alDeclarar: (zona: string) => Promise<void>;
 }) {
   const { sesion, plan } = vista;
@@ -752,8 +762,21 @@ function SesionEnCurso({
         alDeclarar,
         alAbandonada,
         alDescartada,
+        alRearmar,
       }),
-    [base, candado, entorno, sesion, plan, alDeclarar, alAbandonada, alDescartada, vista.ejercicios, vista.bloques],
+    [
+      base,
+      candado,
+      entorno,
+      sesion,
+      plan,
+      alDeclarar,
+      alAbandonada,
+      alDescartada,
+      alRearmar,
+      vista.ejercicios,
+      vista.bloques,
+    ],
   );
   return <PantallaSesion datos={datos} servicios={servicios} />;
 }

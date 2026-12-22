@@ -788,7 +788,7 @@ Totales: 217 REQ · 153 DES · 1004 TST (957 con test en el código) · 297 TASK
 | TST-F5-017 | REQ-F5-08 | negativo | TASK-D2-03, TASK-F5-27 | src/app/corregirEvolucion.test.tsx, src/data/progreso.test.ts, src/data/sesiones.test.ts |
 | TST-F5-140 | REQ-F5-08 | feliz | TASK-F5-27 | src/features/sesion/corregirSerie.test.tsx |
 | TST-F5-141 | REQ-F5-08 | negativo | TASK-F5-27 | src/features/sesion/corregirSerie.test.tsx |
-| TST-F5-143 | REQ-F5-08 | riesgo | TASK-F5-27 | src/features/sesion/corregirSerie.test.tsx |
+| TST-F5-143 | REQ-F5-08 | riesgo | TASK-F5-27 | src/app/corregirEvolucion.test.tsx, src/data/series.test.ts, src/features/sesion/corregirSerie.test.tsx |
 | TST-F5-144 | REQ-F5-08 | negativo | TASK-F5-27 | src/features/sesion/corregirSerie.test.tsx |
 | TST-F5-018 | REQ-F5-09 | feliz | TASK-F5-02, TASK-F5-24 | src/app/rutasSesion.test.tsx, src/app/terminar.test.tsx, src/features/sesion/sesion.test.tsx |
 | TST-F5-019 | REQ-F5-09 | negativo | TASK-F5-02 | src/app/terminar.test.tsx |

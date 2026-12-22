@@ -1,12 +1,18 @@
 // REQ-F5-27 · TST-F5-113 · TST-F5-115 · TST-F5-116 · TASK-F5-25
-// REQ-F5-03 · REQ-F5-04 · REQ-F5-05 · REQ-F5-07 · REQ-F5-13 · TST-F5-008 · TST-F5-005 · TST-F5-006 · TST-F5-009 · TST-F5-010 · TST-F5-011 · TST-F5-014 · TST-F5-015 · TST-F5-016 · TST-F5-027 · TST-F5-028 · TASK-D2-02 · REQ-F1-18 · TST-F1-062 · TASK-F1-09
+// REQ-F5-03 · REQ-F5-04 · REQ-F5-05 · REQ-F5-07 · REQ-F5-13 · TST-F5-008 · TST-F5-005 · TST-F5-006 · TST-F5-009 · TST-F5-010 · TST-F5-011 · TST-F5-014 · TST-F5-015 · TST-F5-016 · TST-F5-143 · TST-F5-027 · TST-F5-028 · TASK-D2-02 · REQ-F1-18 · TST-F1-062 · TASK-F1-09
 // REQ-F7-06 · TST-F7-048 · TST-F7-050 · TASK-F7-05
 // REQ-F5-15 · TST-F5-105 · TASK-F5-22
 import "fake-indexeddb/auto";
 import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BIBLIOTECA, zonasDeclaradas } from "../catalogo/biblioteca";
-import { desbloqueosDe, estadoEjercicio, type ReaccionDolor, reaccionDolor } from "../domain/progresion/dolor";
+import {
+  CONFIRMACION_DESBLOQUEO,
+  desbloqueosDe,
+  estadoEjercicio,
+  type ReaccionDolor,
+  reaccionDolor,
+} from "../domain/progresion/dolor";
 import { reconstruirPuntajes } from "../domain/puntajes";
 import type { Perfil, Serie, Sesion, TestFisico } from "../domain/tipos";
 import { ErrorCandado, type LocksLike, NOMBRE_LOCK_ESCRITURA } from "./candado";
@@ -235,6 +241,26 @@ describe("dolor alto (DES-D2-02, DES-D3-04)", () => {
     await borrarSerie(ctx, s.id, s.confirmadaEn + 1_000);
     expect(await db.series.count()).toBe(0);
     expect(await db.bloqueos.get(s.id)).toBeDefined();
+  });
+
+  it("TST-F5-143 borrada la serie y desbloqueado el ejercicio, un dolor nuevo en la misma serie lo vuelve a bloquear", async () => {
+    const s = serieBase(1, { dolor: 8 });
+    await guardarSerie(ctx, datos(s));
+    await borrarSerie(ctx, s.id, s.confirmadaEn + 1_000);
+    const desbloqueo = s.confirmadaEn + 2_000;
+    await db.confirmaciones.put({
+      id: `${CONFIRMACION_DESBLOQUEO}:${s.ejercicioId}`,
+      tipo: CONFIRMACION_DESBLOQUEO,
+      ejercicioId: s.ejercicioId,
+      zona: null,
+      fecha: desbloqueo,
+    });
+    await guardarSerie(ctx, datos({ ...s, dolor: 9 }, { ahora: s.confirmadaEn + 3_000 }));
+    expect((await db.bloqueos.get(s.id))?.fecha).toBeGreaterThan(desbloqueo);
+    // Corregir otra cosa de esa serie no mueve la fecha.
+    const fecha = (await db.bloqueos.get(s.id))?.fecha;
+    await editarSerie(ctx, datos({ ...s, dolor: 9, reps: 5 }, { ahora: s.confirmadaEn + 9_000 }));
+    expect((await db.bloqueos.get(s.id))?.fecha).toBe(fecha);
   });
 
   it("TST-F5-005 la confirmación de sobre-tope tiene id determinista y se escribe una sola vez", async () => {

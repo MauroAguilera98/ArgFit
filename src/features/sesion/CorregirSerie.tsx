@@ -3,7 +3,7 @@
 // "Borrar serie" con su confirmación. La usan la sesión en curso y el detalle de un día en Evolución. No escribe: pide.
 import { useEffect, useRef, useState } from "react";
 import { hayCorteDolor } from "../../domain/progresion/bajadas";
-import type { EjercicioBase, ModoCarga, Serie } from "../../domain/tipos";
+import type { Centesimas, EjercicioBase, ModoCarga, Serie } from "../../domain/tipos";
 import { mostrarCarga } from "../../domain/unidades";
 import { mensajeDeGuardar } from "../errorGuardar";
 import { boton } from "../estilos";
@@ -12,6 +12,15 @@ import { SerieForm, type SerieValida, type ValoresSerie } from "./Serie";
 /** Cómo se anota un ejercicio: por kg, por segundos o por repeticiones. */
 export const modoDe = (e: Pick<EjercicioBase, "paso"> | undefined): ModoCarga =>
   e === undefined || typeof e.paso === "number" ? "kg" : e.paso;
+
+/**
+ * El modo de una serie ya guardada: si está en segundos o en repeticiones lo dice ella, no la ficha de hoy (una plancha
+ * de antes de D143 quedó en repeticiones y así se corrige).
+ */
+export function modoDeSerie(s: Pick<Serie, "segundos">, deLaFicha: ModoCarga): ModoCarga {
+  if (s.segundos !== null) return "segundos";
+  return deLaFicha === "segundos" ? "reps" : deLaFicha;
+}
 
 /** Lo anotado en la serie, como texto para el formulario y en la unidad en que se cargó: así lo que no se toca no cambia. */
 export function valoresDeSerie(s: Serie, modo: ModoCarga, unilateral: boolean): ValoresSerie {
@@ -32,7 +41,8 @@ export function serieCorregida(s: Serie, v: SerieValida, dolor: number, punzante
     cargaIngresada: v.cargaIngresada,
     reps: v.reps,
     segundos: v.segundos,
-    rir: v.rir,
+    // Una serie por segundos no pide RIR (D142), pero una vieja que lo tiene lo conserva.
+    rir: v.segundos === null ? v.rir : s.rir,
     dolor,
     punzante,
     ...(v.porLado === undefined ? {} : { porLado: v.porLado }),
@@ -47,7 +57,9 @@ type Props = {
   /** Paso del equipo en centésimas de kg. */
   paso: number;
   unilateral?: boolean;
-  alGuardar: (serie: Serie) => Promise<void>;
+  /** El tope de la semana del ejercicio en la sesión en curso (REQ-F6-03); en una sesión pasada no hay aviso. */
+  topeSemana?: Centesimas | null;
+  alGuardar: (serie: Serie, sobreTope: boolean) => Promise<void>;
   alBorrar: (serie: Serie) => Promise<void>;
   alCancelar: () => void;
 };
@@ -103,10 +115,13 @@ export function CorregirSerie(p: Props) {
             paso={p.paso}
             inicial={valoresDeSerie(serie, modo, unilateral)}
             correccion={{ dolor: serie.dolor, punzante: serie.punzante }}
-            topeSemana={null}
+            // Una carga que ya estaba sobre el tope ya se confirmó: solo se avisa si la corrección lo pasa.
+            topeSemana={p.topeSemana != null && serie.carga <= p.topeSemana ? p.topeSemana : null}
             soloLectura={false}
             unilateral={unilateral}
-            alConfirmar={(v, extra) => p.alGuardar(serieCorregida(serie, v, extra.dolor, extra.punzante))}
+            alConfirmar={(v, extra) =>
+              p.alGuardar(serieCorregida(serie, v, extra.dolor, extra.punzante), extra.sobreTope)
+            }
           />
           <div className="corregir-acciones">
             <button type="button" style={boton} onClick={p.alCancelar}>
