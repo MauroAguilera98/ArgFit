@@ -99,15 +99,65 @@ export type EjercicioDeFicha = {
   patron?: string;
   /** Músculos que trabaja; el primero es el principal (preferencia de `elegirAlternativa`). */
   musculos?: readonly string[];
+  /** Nivel de la ficha: con dolor, la alternativa no puede ser de un nivel más alto (REQ-F2-03). */
+  nivel?: string;
+  /** Equipo: con dolor en un ejercicio sin peso van primero las alternativas sin peso. */
+  equipo?: string;
 };
 
 /** Lo que `elegirAlternativa` lee de una candidata. */
-export type CandidataAlternativa = { id: string; patron?: string; musculos?: readonly string[] };
+export type CandidataAlternativa = {
+  id: string;
+  patron?: string;
+  musculos?: readonly string[];
+  nivel?: string;
+  equipo?: string;
+  cargaAltaPara?: readonly string[];
+};
+
+const ORDEN_NIVEL: Readonly<Record<string, number>> = { principiante: 0, intermedio: 1, avanzado: 2 };
+
+/**
+ * La candidata no es más exigente que el ejercicio (REQ-F2-03, TASK-D3-25): su nivel no es más alto y no es de carga alta
+ * para ninguna zona que el ejercicio no cargue. Un nivel que falta no se compara (las fichas siempre lo traen).
+ */
+export function noMasExigente(
+  ejercicio: Pick<EjercicioDeFicha, "cargaAltaPara" | "nivel">,
+  candidata: Pick<CandidataAlternativa, "cargaAltaPara" | "nivel">,
+): boolean {
+  const propio = ORDEN_NIVEL[ejercicio.nivel ?? ""];
+  const suyo = ORDEN_NIVEL[candidata.nivel ?? ""];
+  if (propio !== undefined && suyo !== undefined && suyo > propio) return false;
+  return (candidata.cargaAltaPara ?? []).every((z) => ejercicio.cargaAltaPara.includes(z));
+}
+
+const SIN_PESO = "peso corporal";
+/** Cuanto menor, más suave: zonas de carga alta y, si el ejercicio era sin peso, si la candidata agrega peso. */
+function exigencia(ejercicio: Pick<EjercicioDeFicha, "equipo">, c: CandidataAlternativa): number {
+  const agregaPeso = ejercicio.equipo === SIN_PESO && c.equipo !== undefined && c.equipo !== SIN_PESO;
+  return (c.cargaAltaPara ?? []).length * 2 + (agregaPeso ? 1 : 0);
+}
+
+/**
+ * Con dolor: las candidatas que no son más exigentes que el ejercicio y, de esas, solo las más suaves (las de menor
+ * `exigencia`). El orden de las listas y de la biblioteca decide entre ellas.
+ */
+function lasMasSuaves<T extends CandidataAlternativa>(
+  ejercicio: Pick<EjercicioDeFicha, "cargaAltaPara" | "nivel" | "equipo">,
+  candidatas: readonly T[],
+): T[] {
+  const posibles = candidatas.filter((c) => noMasExigente(ejercicio, c));
+  const minima = Math.min(...posibles.map((c) => exigencia(ejercicio, c)));
+  return posibles.filter((c) => exigencia(ejercicio, c) === minima);
+}
 
 /**
  * La elección única de la alternativa (REQ-F2-03, DES-F2-02, DES-D3-05), compartida por `alternativaPara` y
  * `marcarCargaAlta`. `candidatos` llega ya filtrado (disponible, sin carga alta para ninguna zona a evitar, no bloqueado).
  * - Candidatas: las de `candidatos` distintas del ejercicio y **del mismo patrón**. Sin patrón, `null`.
+ * - Con dolor (`zonas.dolor` con algo, o `porDolor` si el ejercicio está pausado) quedan solo las que no son más exigentes
+ *   que el ejercicio y, de esas, las más suaves (`lasMasSuaves`); si no queda ninguna, `null`. Sin dolor (solo zonas
+ *   declaradas) se miran todas, con su marca de nivel (D76).
  * - Listas que se miran, en orden y sin repetir zona: las de `zonas.dolor` (si el ejercicio no trae lista para esa zona,
  *   la de `respaldoDolor`, PAR-43) y después las de las zonas de `zonas.evitar` que el ejercicio carga, en el orden de su
  *   `cargaAltaPara`. Las listas de las zonas que no están entre las que se evitan no se miran.
@@ -117,14 +167,19 @@ export type CandidataAlternativa = { id: string; patron?: string; musculos?: rea
  *   `[SUPUESTO]` la preferencia por el músculo principal.
  */
 export function elegirAlternativa<T extends CandidataAlternativa>(
-  ejercicio: Pick<EjercicioDeFicha, "id" | "cargaAltaPara" | "alternativas" | "patron" | "musculos">,
-  zonas: { dolor: readonly string[]; evitar: readonly string[] },
+  ejercicio: Pick<
+    EjercicioDeFicha,
+    "id" | "cargaAltaPara" | "alternativas" | "patron" | "musculos" | "nivel" | "equipo"
+  >,
+  zonas: { dolor: readonly string[]; evitar: readonly string[]; porDolor?: boolean },
   candidatos: readonly T[],
   respaldoDolor: Readonly<Record<string, readonly string[] | undefined>> = {},
 ): T | null {
   const patron = ejercicio.patron;
   if (patron === undefined) return null;
-  const mismos = candidatos.filter((c) => c.id !== ejercicio.id && c.patron === patron);
+  const delPatron = candidatos.filter((c) => c.id !== ejercicio.id && c.patron === patron);
+  const hayDolor = zonas.dolor.length > 0 || zonas.porDolor === true;
+  const mismos = hayDolor ? lasMasSuaves(ejercicio, delPatron) : delPatron;
   const porId = new Map(mismos.map((c) => [c.id, c]));
   const ordenZonas = [...new Set([...zonas.dolor, ...ejercicio.cargaAltaPara.filter((z) => zonas.evitar.includes(z))])];
   const deListas: T[] = [];
@@ -185,7 +240,10 @@ export type MarcaCargaAlta = {
  * `zonas` de la marca no cambia: son las declaradas que chocan.
  */
 export function marcarCargaAlta(
-  rutina: readonly Pick<EjercicioDeFicha, "id" | "cargaAltaPara" | "alternativas" | "patron" | "musculos">[],
+  rutina: readonly Pick<
+    EjercicioDeFicha,
+    "id" | "cargaAltaPara" | "alternativas" | "patron" | "musculos" | "nivel" | "equipo"
+  >[],
   zonas: readonly string[],
   confirmaciones: readonly Pick<Confirmacion, "tipo" | "ejercicioId">[],
   biblioteca: readonly EjercicioDeFicha[],
@@ -204,7 +262,7 @@ export function marcarCargaAlta(
       ejercicioId: e.id,
       zonas: [...choca].sort(),
       // REQ-F2-03, DES-D3-05, D94: un ejercicio propio llega sin patrón y queda sin sugerencia.
-      alternativa: elegirAlternativa(e, { dolor: [], evitar }, candidatas)?.id ?? null,
+      alternativa: elegirAlternativa(e, { dolor: [], evitar, porDolor: delPausado.length > 0 }, candidatas)?.id ?? null,
       pedirConfirmacion: !confirmaciones.some((c) => c.tipo === CONFIRMACION_MANTENER && c.ejercicioId === e.id),
     });
   }

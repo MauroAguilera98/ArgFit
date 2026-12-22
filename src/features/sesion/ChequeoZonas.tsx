@@ -16,8 +16,8 @@ type Props = {
   alEmpezar: (chequeo: Chequeo, adaptada: SesionAdaptada) => void;
   /** "Descansar hoy": no se crea ninguna sesión; el chequeo se guarda para las misiones del día. */
   alDescansar: (chequeo: Chequeo) => void;
-  /** Ofrece la sesión de movilidad suave en lugar de la de fuerza. */
-  alMovilidad: () => void;
+  /** Movilidad suave en lugar de la de fuerza: el chequeo se guarda para no proponer nada que mueva la zona que duele. */
+  alMovilidad: (chequeo: Chequeo) => void;
   nombres?: (id: string) => string;
   /** La sesión se está abriendo: los botones que la empiezan se anuncian ocupados. */
   ocupado?: boolean;
@@ -67,7 +67,7 @@ export function ChequeoZonas({ zonas, adaptar, alEmpezar, alDescansar, alMovilid
               Con lo que marcaste, no queda ningún ejercicio de la sesión sin cargar esa zona. Podés hacer movilidad
               suave o descansar hoy.
             </p>
-            <button type="button" style={{ ...boton, width: "100%" }} onClick={alMovilidad}>
+            <button type="button" style={{ ...boton, width: "100%" }} onClick={() => alMovilidad(chequeo)}>
               Hacer movilidad suave
             </button>
             {!adaptada.proponerDescanso && (
@@ -123,7 +123,7 @@ export function ChequeoZonas({ zonas, adaptar, alEmpezar, alDescansar, alMovilid
         )}
         {adaptada.ejercicios.length > 0 && adaptada.movilidadSuave !== null && (
           <p>
-            <button type="button" style={{ ...boton, width: "100%" }} onClick={alMovilidad}>
+            <button type="button" style={{ ...boton, width: "100%" }} onClick={() => alMovilidad(chequeo)}>
               Hacer movilidad suave en su lugar
             </button>
           </p>

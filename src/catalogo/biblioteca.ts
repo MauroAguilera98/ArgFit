@@ -517,12 +517,13 @@ export const BIBLIOTECA: readonly EjercicioBase[] = [
     equipo: "barra",
     lugar: "gimnasio",
     nivel: "intermedio",
-    cargaAltaPara: ["lumbar", "cervical"],
+    cargaAltaPara: ["lumbar", "cervical", "hombro"],
     paso: 125,
     cargaMinima: 125,
     alternativas: {
       lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-027", "EJ-028"],
       cervical: ["EJ-035", "EJ-047", "EJ-003", "EJ-006", "EJ-027", "EJ-028", "EJ-029", "EJ-031"],
+      hombro: ["EJ-026", "EJ-030", "EJ-048", "EJ-040"],
     },
   },
   {
@@ -2731,10 +2732,13 @@ export const BIBLIOTECA: readonly EjercicioBase[] = [
     equipo: "mancuernas",
     lugar: "gimnasio y casa",
     nivel: "principiante",
-    cargaAltaPara: [],
+    cargaAltaPara: ["codo", "muñeca"],
     paso: 100,
     cargaMinima: 100,
-    alternativas: {},
+    alternativas: {
+      codo: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-041", "EJ-042", "EJ-043", "EJ-044"],
+      muñeca: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-041", "EJ-042", "EJ-043", "EJ-044"],
+    },
   },
   {
     id: "EJ-190",
@@ -2745,10 +2749,13 @@ export const BIBLIOTECA: readonly EjercicioBase[] = [
     equipo: "mancuernas",
     lugar: "gimnasio y casa",
     nivel: "principiante",
-    cargaAltaPara: [],
+    cargaAltaPara: ["codo", "muñeca"],
     paso: 100,
     cargaMinima: 100,
-    alternativas: {},
+    alternativas: {
+      codo: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-041", "EJ-042", "EJ-043", "EJ-044"],
+      muñeca: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-041", "EJ-042", "EJ-043", "EJ-044"],
+    },
   },
   {
     id: "EJ-191",
@@ -2759,10 +2766,13 @@ export const BIBLIOTECA: readonly EjercicioBase[] = [
     equipo: "barra",
     lugar: "gimnasio",
     nivel: "principiante",
-    cargaAltaPara: [],
+    cargaAltaPara: ["codo", "muñeca"],
     paso: 125,
     cargaMinima: 125,
-    alternativas: {},
+    alternativas: {
+      codo: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-041", "EJ-042", "EJ-043", "EJ-044"],
+      muñeca: ["EJ-056", "EJ-054", "EJ-026", "EJ-003", "EJ-041", "EJ-042", "EJ-043", "EJ-044"],
+    },
   },
   {
     id: "EJ-192",
@@ -3510,11 +3520,12 @@ export const BIBLIOTECA: readonly EjercicioBase[] = [
     equipo: "barra",
     lugar: "gimnasio",
     nivel: "intermedio",
-    cargaAltaPara: ["lumbar"],
+    cargaAltaPara: ["lumbar", "cadera"],
     paso: 250,
     cargaMinima: 250,
     alternativas: {
       lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-021", "EJ-022"],
+      cadera: ["EJ-020", "EJ-006", "EJ-014", "EJ-017"],
     },
   },
   {

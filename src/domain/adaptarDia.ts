@@ -3,13 +3,14 @@
 // REQ-F6-10 · REQ-F6-04 · TST-F6-028 · TST-F6-029 · TST-F6-030 · TST-F6-031 · TASK-F5-04 · TASK-D1-06 · REQ-F6-05 · TST-F6-137 · TASK-D3-20
 // Chequeo del día y sesión adaptada (DES-D3-04, PAR-46). Función pura: con 4 o más en una zona, la sesión deja afuera los
 // ejercicios de carga alta para esa zona (los cambia por su alternativa o, si no hay, salen) y suma movilidad suave filtrada
-// por todas las zonas declaradas; con 7 o más propone descansar. La sesión adaptada da la XP normal.
+// por todas las zonas declaradas y sin nada que mueva la que duele (TASK-D3-26); con 7 o más propone descansar. La sesión adaptada da la XP normal.
 import { BIBLIOTECA, zonasDeclaradas } from "../catalogo/biblioteca";
-import { armarSesionMovilidad, type PasoMovilidad } from "./calentamiento";
+import { armarSesionMovilidad, movilidadAEvitar, type PasoMovilidad } from "./calentamiento";
 import { alternativaPara, type PerfilDisponible } from "./disponible";
 import type { PerfilPlan } from "./plan";
-import { type DolorZona, zonasDolorVigentes } from "./progresion/zonas";
-import type { Ejercicio, EjercicioBase, EjercicioDeRutina, TestFisico } from "./tipos";
+import { type DolorZona, zonasDolorNoDeclaradas, zonasDolorVigentes } from "./progresion/zonas";
+import { diaLogico } from "./tiempo";
+import type { Ejercicio, EjercicioBase, EjercicioDeRutina, Instante, Serie, TestFisico } from "./tipos";
 import { dolorValido } from "./validacion";
 
 /** Dolor de una zona desde el que la sesión se adapta (PAR-46). */
@@ -57,6 +58,29 @@ export type SesionAdaptada = {
 /** El ejercicio es de carga alta para alguna de las zonas a evitar. */
 export const descartaPorZona = (e: Pick<Ejercicio, "cargaAltaPara">, zonas: readonly string[]): boolean =>
   e.cargaAltaPara.some((z) => zonas.includes(z));
+
+/** Las zonas con 4 o más de un chequeo ya guardado, en orden alfabético. Un valor ilegible cuenta como 7 (`dolorDe`). */
+export const zonasConDolorHoy = (chequeo: ChequeoZonas): string[] =>
+  Object.keys(chequeo)
+    .filter((z) => dolorDe(chequeo[z]) >= DOLOR_ADAPTAR)
+    .sort();
+
+/**
+ * Zonas cuya movilidad no se propone (REQ-F6-10, DES-D3-10): las que hoy se marcaron con 4 o más (`chequeo`), las del dolor
+ * repetido sin desbloquear (D145) y las que dolieron en una serie de los últimos 14 días (D38). Un chequeo de hoy con menos
+ * de 4 deja pasar un dolor de días anteriores en esa zona, nunca uno de hoy: pudo ser después del chequeo.
+ */
+export function zonasSinMovilidad(
+  recientes: readonly Serie[],
+  repetidas: readonly string[],
+  chequeo: ChequeoZonas,
+  ahora: Instante,
+): string[] {
+  const hoy = diaLogico(ahora);
+  const deHoy = recientes.filter((s) => diaLogico(s.confirmadaEn) === hoy);
+  const dolieron = [...zonasDolorNoDeclaradas(recientes, Object.keys(chequeo)), ...zonasDolorNoDeclaradas(deHoy, [])];
+  return [...new Set([...zonasConDolorHoy(chequeo), ...repetidas, ...zonasDolorVigentes(dolieron, ahora)])];
+}
 
 /** Un dolor fuera de 0 a 10 no se puede leer: ante la duda se lo trata como 7 o más (igual que `dolor.ts`). */
 const dolorDe = (valor: number | undefined): number => (dolorValido(valor) ? valor : DOLOR_DESCANSO);
@@ -124,7 +148,8 @@ export function adaptarDia(
       0,
       { ...entorno.perfil, zonasSensibles: [...entorno.perfil.zonasSensibles, ...extras] },
       entorno.tests,
-      entorno.bloqueados,
+      // Nada que mueva, estire o apoye una zona que hoy duele (DES-D3-10).
+      [...entorno.bloqueados, ...movilidadAEvitar(zonasAEvitar)],
     ).ejercicios,
     proponerDescanso,
     sugerirProfesional: proponerDescanso,

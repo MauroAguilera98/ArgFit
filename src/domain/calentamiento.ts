@@ -3,6 +3,7 @@
 // puras. Todo pasa por el mismo filtro que los ejercicios de fuerza (`proponible`): zonas declaradas, bloqueos, equipo
 // y nivel. Segundos enteros.
 import { BIBLIOTECA } from "../catalogo/biblioteca";
+import { MUEVE_LA_ZONA } from "../catalogo/movilidadPorZona";
 import { puntajeDeTest, ZONAS_MOVILIDAD } from "./atributos";
 import { correspondeCierre } from "./cierrePostura";
 import { type PerfilPlan, proponible } from "./plan";
@@ -62,6 +63,14 @@ export function zonasDebiles(tests: readonly TestFisico[]): string[] | null {
 }
 
 const ficha = (e: EjercicioBase): EjercicioBase => e;
+
+/**
+ * REQ-F6-10 (DES-D3-10): los ejercicios de movilidad y postura que no se proponen con dolor en esas zonas, porque las
+ * mueven, estiran o apoyan. Se suman a los `bloqueados` de las funciones de este archivo.
+ */
+export function movilidadAEvitar(zonas: readonly string[]): string[] {
+  return [...new Set(zonas.flatMap((z) => MUEVE_LA_ZONA[z] ?? []))];
+}
 
 /** Ejercicios de movilidad de una zona que la persona puede hacer, en el orden de la biblioteca. */
 export function ejerciciosDeZona(zona: string, perfil: PerfilPlan, bloqueados: readonly string[]): EjercicioBase[] {
@@ -163,6 +172,12 @@ function repartoDeZonas(cantidad: number): number[] {
 
 const suma = (pasos: readonly PasoMovilidad[]) => pasos.reduce((a, p) => a + p.segundos, 0);
 
+/** Con dolor en varias zonas a la vez puede no quedar nada de las zonas del calentamiento: sale del resto, hasta 4. */
+function completarCalentamiento(pasos: PasoMovilidad[], perfil: PerfilPlan, bloqueados: readonly string[]): void {
+  for (const e of restoDeMovilidad(perfil, bloqueados, new Set()).slice(0, 4))
+    pasos.push({ ejercicioId: e.id, segundos: SEG_CALENTAMIENTO });
+}
+
 export type Calentamiento = {
   ejercicios: PasoMovilidad[];
   /** Zonas que trabaja, en orden. Vacío si es general. */
@@ -210,6 +225,7 @@ export function armarCalentamiento(
       }
     }
   }
+  if (pasos.length === 0) completarCalentamiento(pasos, perfil, bloqueados);
   return {
     ejercicios: pasos,
     zonas: general ? [] : zonas,
@@ -252,6 +268,7 @@ function calentamientoDeLaSesion(
     if (pasos.length >= 4) break;
     agregar(z, 4);
   }
+  if (pasos.length === 0) completarCalentamiento(pasos, perfil, bloqueados);
   return {
     ejercicios: pasos,
     zonas,
@@ -344,8 +361,28 @@ function tomar<T>(lista: readonly T[], desde: number, n: number): T[] {
 export type SesionMovilidad = { variante: number; ejercicios: PasoMovilidad[]; duracionSeg: number };
 
 /**
+ * El resto de la movilidad y la postura que la persona puede hacer, en el orden de la biblioteca: completa un bloque cuando
+ * las zonas de siempre quedan cortas (dolor en varias zonas, `movilidadAEvitar`).
+ */
+function restoDeMovilidad(
+  perfil: PerfilPlan,
+  bloqueados: readonly string[],
+  usados: ReadonlySet<string>,
+): EjercicioBase[] {
+  return BIBLIOTECA.filter(
+    (e) =>
+      (e.tipo === "movilidad" || e.tipo === "postura") && !usados.has(e.id) && proponible(ficha(e), perfil, bloqueados),
+  );
+}
+
+/** Lo que dura como mínimo una sesión de movilidad (REQ-F4-11), si quedan ejercicios para completarla. */
+export const MIN_MOVILIDAD_SEG = 480;
+
+/**
  * Sesión de movilidad y postura (REQ-F4-11): de las 2 zonas débiles (o las generales sin test) 3 ejercicios por zona y 2 de
- * postura, de 90 s. La variante 1 toma otros ejercicios que la 0. Dura de 8 a 20 minutos con los candidatos de la biblioteca.
+ * postura, de 90 s. La variante 1 toma otros ejercicios que la 0. Dura de 8 a 20 minutos con los candidatos de la biblioteca:
+ * si las zonas quedan cortas (dolor de hoy, `movilidadAEvitar`), se completa con el resto de la movilidad y la postura. Con
+ * dolor en muchas zonas a la vez puede quedar más corta.
  */
 export function armarSesionMovilidad(
   variante: 0 | 1,
@@ -363,6 +400,10 @@ export function armarSesionMovilidad(
       pasos.push({ ejercicioId: e.id, segundos: SEG_MOVILIDAD });
   }
   for (const e of tomar(ejerciciosDePostura(perfil, bloqueados), variante * 2, 2)) {
+    pasos.push({ ejercicioId: e.id, segundos: SEG_MOVILIDAD });
+  }
+  for (const e of restoDeMovilidad(perfil, bloqueados, new Set(pasos.map((p) => p.ejercicioId)))) {
+    if (suma(pasos) >= MIN_MOVILIDAD_SEG) break;
     pasos.push({ ejercicioId: e.id, segundos: SEG_MOVILIDAD });
   }
   return { variante, ejercicios: pasos, duracionSeg: suma(pasos) };

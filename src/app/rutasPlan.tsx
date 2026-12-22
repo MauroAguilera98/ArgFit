@@ -15,7 +15,7 @@ import { useHistoryState } from "wouter/use-browser-location";
 import { nombreDe } from "../catalogo/biblioteca";
 import { type IdTipo, TIPOS, tipoPorId } from "../catalogo/plantillas";
 import type { ArgFitDb } from "../data/db";
-import { leerRecordatoriosDolorZona, marcarRecordatorioDolorZonaVisto } from "../data/dolorZona";
+import { leerMovilidadExcluida, leerRecordatoriosDolorZona, marcarRecordatorioDolorZonaVisto } from "../data/dolorZona";
 import type { EstadoInicio } from "../data/inicio";
 import type { Hechos } from "../data/progreso";
 import {
@@ -92,6 +92,8 @@ export function useDatos(base: Base) {
   const propios = useLiveQuery(() => db.ejerciciosPropios.toArray(), [db]);
   // Ids bloqueados por dolor (REQ-F6-05): un bloqueo sin un desbloqueo posterior.
   const bloqueados = useLiveQuery(() => leerBloqueados(db), [db]);
+  // Movilidad que no se propone por una zona que duele (REQ-F6-10): así el Plan muestra lo mismo que arma la sesión.
+  const movilidadExcluida = useLiveQuery(async () => leerMovilidadExcluida(db, await ahoraEfectiva(db)), [db]);
   // La sesión de fuerza de hoy (día lógico): `null` si no empezó; `undefined` mientras carga (REQ-F4-16).
   const sesionHoy = useLiveQuery(async () => {
     const hoy = diaLogico(horaEfectiva(Date.now(), Number((await db.meta.get("maxAhora"))?.valor ?? 0)));
@@ -99,7 +101,7 @@ export function useDatos(base: Base) {
     if (delDia.some((x) => x.estado === "en curso")) return "en curso" as const;
     return delDia.some((x) => x.estado === "completa" || x.estado === "incompleta") ? ("terminada" as const) : null;
   }, [db]);
-  return { vigente, tests, confirmaciones, maxAhora, descartado, propios, bloqueados, sesionHoy };
+  return { vigente, tests, confirmaciones, maxAhora, descartado, propios, bloqueados, movilidadExcluida, sesionHoy };
 }
 
 /** Aceptar y rechazar propuestas: cada una por separado; la rutina cambia solo al aceptar (REQ-F4-08). */
@@ -321,6 +323,7 @@ export function PlanRuta({
           },
     tests: d.tests,
     bloqueados,
+    movilidadExcluida: d.movilidadExcluida ?? [],
     confirmaciones: d.confirmaciones,
     propios: d.propios,
     ahora: horaEfectiva(Date.now(), d.maxAhora),
