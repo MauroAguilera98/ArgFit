@@ -66,8 +66,8 @@ export const PASOS: readonly Paso[] = [
     lista: [
       "Elegí dónde entrenás: gimnasio o casa.",
       "Elegí una división, como “Torso y pierna”, o “Personalizado”.",
-      "En cada día, tocá “Añadir ejercicios” y sumá los tuyos.",
-      "Tocá “Guardar rutina” y después “Empezar” acá, en Mis rutinas.",
+      "Los días llegan con ejercicios: cambiá, sumá o sacá los que quieras.",
+      "Tocá “Guardar rutina”: queda como tu rutina actual.",
     ],
     objetivo: ["crear-rutina"],
     ruta: "/plan/rutinas",

@@ -1,6 +1,7 @@
 // REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · TST-F4-001 · TST-F4-002 · TST-F4-003 · TST-F4-028 · TASK-F4-01 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18 · TASK-F4-19
 // Plantillas como datos (DES-F4-01): huecos con candidatos en orden de preferencia, días con huecos obligatorios y
 // opcionales, y los 10 tipos de rutina (PAR-58). Los ids `EJ-…` son los de la biblioteca aprobada.
+import { RANGO_SEGUNDOS, type Rango, rangoPropio } from "./medida";
 
 export type ClaseHueco = "P" | "A" | "C";
 
@@ -8,8 +9,16 @@ export type ClaseHueco = "P" | "A" | "C";
 export const CLASES: Readonly<Record<ClaseHueco, { repsMin: number; repsMax: number; descansoSeg: number }>> = {
   P: { repsMin: 6, repsMax: 10, descansoSeg: 90 },
   A: { repsMin: 10, repsMax: 15, descansoSeg: 60 },
-  C: { repsMin: 20, repsMax: 45, descansoSeg: 60 },
+  C: { ...RANGO_SEGUNDOS, descansoSeg: 60 },
 };
+
+/** Core por repeticiones (dead bug, Pallof, bird dog, leñador): los 20 a 45 de la clase C son segundos (D154). */
+const CORE_POR_REPETICIONES: Rango = { repsMin: CLASES.A.repsMin, repsMax: CLASES.A.repsMax };
+
+/** El rango con que un ejercicio entra en un hueco: el propio si va por tiempo o en pasos; si no, el de la clase. */
+export const rangoEnHueco = (id: string, clase: ClaseHueco, porSegundos: boolean): Rango =>
+  rangoPropio(id, porSegundos) ??
+  (clase === "C" ? CORE_POR_REPETICIONES : { repsMin: CLASES[clase].repsMin, repsMax: CLASES[clase].repsMax });
 
 /** PAR-76 (D111): los principales con barra descansan más, porque ahí la carga es la más alta de la sesión. */
 export const DESCANSO_PRINCIPAL_CON_BARRA_SEG = 150;
@@ -51,87 +60,121 @@ export type IdHueco =
   | "CORE1"
   | "CORE2";
 
-export type Hueco = { id: IdHueco; nombre: string; candidatos: readonly string[] };
+/**
+ * `buenos`: los que valen lo mismo como primera opción del hueco; el azar elige entre ellos (REQ-F4-27). Los demás son el
+ * último recurso (sin carga, con banda o de otro músculo) y solo entran si no se puede hacer ninguno de los buenos.
+ */
+export type Hueco = { id: IdHueco; nombre: string; candidatos: readonly string[]; buenos: readonly string[] };
 
 export const HUECOS: Readonly<Record<IdHueco, Hueco>> = {
   PIE_A: {
     id: "PIE_A",
     nombre: "Piernas principal A",
     candidatos: ["EJ-001", "EJ-003", "EJ-006", "EJ-010", "EJ-004", "EJ-005"],
+    buenos: ["EJ-001", "EJ-003", "EJ-006", "EJ-010"],
   },
   PIE_B: {
     id: "PIE_B",
     nombre: "Piernas principal B",
     candidatos: ["EJ-006", "EJ-007", "EJ-010", "EJ-008", "EJ-004", "EJ-005"],
+    buenos: ["EJ-006", "EJ-007", "EJ-010", "EJ-008"],
   },
   PIE_ACC: {
     id: "PIE_ACC",
     nombre: "Piernas accesorio",
     candidatos: ["EJ-014", "EJ-074", "EJ-072", "EJ-008"],
+    buenos: ["EJ-014", "EJ-074", "EJ-072"],
   },
   BIS_A: {
     id: "BIS_A",
     nombre: "Bisagra principal A",
     candidatos: ["EJ-015", "EJ-064", "EJ-018", "EJ-017", "EJ-019", "EJ-020"],
+    buenos: ["EJ-015", "EJ-064", "EJ-018", "EJ-017", "EJ-019"],
   },
   BIS_B: {
     id: "BIS_B",
     nombre: "Bisagra principal B",
     candidatos: ["EJ-017", "EJ-018", "EJ-019", "EJ-024", "EJ-021", "EJ-020"],
+    buenos: ["EJ-017", "EJ-018", "EJ-019", "EJ-024"],
   },
   BIS_ACC: {
     id: "BIS_ACC",
     nombre: "Bisagra accesorio",
     candidatos: ["EJ-022", "EJ-075", "EJ-019", "EJ-021", "EJ-020"],
+    buenos: ["EJ-022", "EJ-075"],
   },
   EMP_H: {
     id: "EMP_H",
     nombre: "Empuje horizontal",
     candidatos: ["EJ-025", "EJ-026", "EJ-028", "EJ-030", "EJ-038", "EJ-029", "EJ-031"],
+    buenos: ["EJ-025", "EJ-026", "EJ-028"],
   },
   EMP_V: {
     id: "EMP_V",
     nombre: "Empuje vertical",
-    candidatos: ["EJ-034", "EJ-035", "EJ-036", "EJ-031", "EJ-038"],
+    candidatos: ["EJ-034", "EJ-035", "EJ-036", "EJ-164", "EJ-031", "EJ-038"],
+    buenos: ["EJ-034", "EJ-035", "EJ-036"],
   },
   EMP_INC: {
     id: "EMP_INC",
     nombre: "Empuje inclinado",
     candidatos: ["EJ-027", "EJ-028", "EJ-071", "EJ-031", "EJ-038", "EJ-029"],
+    buenos: ["EJ-027", "EJ-028", "EJ-071"],
   },
   PEC_ACC: {
     id: "PEC_ACC",
     nombre: "Pecho accesorio",
     candidatos: ["EJ-033", "EJ-027", "EJ-031", "EJ-029"],
+    buenos: ["EJ-033", "EJ-027"],
   },
-  HOM_LAT: { id: "HOM_LAT", nombre: "Hombro lateral", candidatos: ["EJ-070", "EJ-037"] },
-  TRI: { id: "TRI", nombre: "Tríceps", candidatos: ["EJ-056", "EJ-057"] },
+  HOM_LAT: {
+    id: "HOM_LAT",
+    nombre: "Hombro lateral",
+    candidatos: ["EJ-070", "EJ-037", "EJ-214"],
+    buenos: ["EJ-070", "EJ-037"],
+  },
+  TRI: { id: "TRI", nombre: "Tríceps", candidatos: ["EJ-056", "EJ-173", "EJ-057"], buenos: ["EJ-056", "EJ-173"] },
   TIR_H: {
     id: "TIR_H",
     nombre: "Tirón horizontal",
     candidatos: ["EJ-039", "EJ-042", "EJ-040", "EJ-041", "EJ-043", "EJ-065", "EJ-066"],
+    buenos: ["EJ-039", "EJ-042", "EJ-040", "EJ-041"],
   },
   TIR_V: {
     id: "TIR_V",
     nombre: "Tirón vertical",
     candidatos: ["EJ-044", "EJ-047", "EJ-048", "EJ-046", "EJ-067", "EJ-065", "EJ-041", "EJ-043"],
+    buenos: ["EJ-044", "EJ-047", "EJ-048", "EJ-046"],
   },
   TIR_POST: {
     id: "TIR_POST",
     nombre: "Hombro posterior",
     candidatos: ["EJ-049", "EJ-050", "EJ-066"],
+    buenos: ["EJ-049", "EJ-050", "EJ-066"],
   },
-  BIC: { id: "BIC", nombre: "Bíceps", candidatos: ["EJ-053", "EJ-068", "EJ-054"] },
-  GEM: { id: "GEM", nombre: "Pantorrillas", candidatos: ["EJ-013", "EJ-012"] },
+  BIC: {
+    id: "BIC",
+    nombre: "Bíceps",
+    candidatos: ["EJ-053", "EJ-068", "EJ-054"],
+    buenos: ["EJ-053", "EJ-068", "EJ-054"],
+  },
+  GEM: {
+    id: "GEM",
+    nombre: "Pantorrillas",
+    candidatos: ["EJ-013", "EJ-012", "EJ-172", "EJ-163"],
+    buenos: ["EJ-013", "EJ-012", "EJ-172"],
+  },
   CORE1: {
     id: "CORE1",
     nombre: "Core 1",
     candidatos: ["EJ-060", "EJ-062", "EJ-058", "EJ-061"],
+    buenos: ["EJ-060", "EJ-062", "EJ-058", "EJ-061"],
   },
   CORE2: {
     id: "CORE2",
     nombre: "Core 2",
     candidatos: ["EJ-062", "EJ-059", "EJ-077", "EJ-061", "EJ-058"],
+    buenos: ["EJ-062", "EJ-059", "EJ-077", "EJ-061", "EJ-058"],
   },
 };
 

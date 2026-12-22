@@ -1,3 +1,4 @@
+// REQ-F2-06 · TST-F2-093 · TASK-D3-28
 // REQ-F2-01 · REQ-F5-21 · TST-F2-001 · TST-F2-002 · TST-F5-055 · TASK-D1-06
 import { describe, expect, it } from "vitest";
 import type { Ejercicio, EjercicioBase } from "../domain/tipos";
@@ -15,7 +16,8 @@ import { conTextos, TEXTOS_FICHA } from "./textosFicha";
  */
 // D154 (TASK-F2-30): cambia a propósito por las etiquetas de carga alta de EJ-034, 189, 190, 191 y 242; los textos, iguales.
 // D143 (TASK-D3-19): cambia a propósito por el `paso` de EJ-058, EJ-059 y EJ-195 ("reps" → "segundos"); los textos, iguales.
-const HASH_CATALOGO = "edd2cd973b9327f3c4313c4f05c28cba643865684ad2a91f50bb5ba3855ecc93";
+// D154 (TASK-D3-28): cambia a propósito por los topes del rack en EJ-001, 235 y 249 y por el `paso` por tiempo de EJ-063 y EJ-203 a 206.
+const HASH_CATALOGO = "dcd9d2eb06bb35407f5e605121214bb9b167ed1f591962f4b08458d61f864598";
 
 /** SHA-256 en hexadecimal con Web Crypto (el proyecto no tiene los tipos de Node para `node:crypto`). */
 async function sha256(texto: string): Promise<string> {
@@ -75,6 +77,16 @@ describe("textos de la ficha en un módulo aparte (DES-D1-06)", () => {
       expect(t.pasos.length, id).toBeLessThanOrEqual(5);
       for (const p of t.pasos) expect(p.length, `${id}: ${p}`).toBeLessThanOrEqual(60);
       expect(new Set([...t.pasos, ...t.errores]).size, id).toBe(t.pasos.length + t.errores.length);
+    }
+  });
+
+  it("TST-F2-093 los presses acostados con barra y la sentadilla con barra piden los topes del rack o a alguien que asista", () => {
+    for (const id of ["EJ-001", "EJ-025", "EJ-235", "EJ-249"]) {
+      expect(TEXTOS_FICHA[id]?.pasos[0], id).toMatch(/^Topes del rack puestos/);
+      expect(
+        TEXTOS_FICHA[id]?.errores.some((e) => /Entrenar solo sin los topes del rack/.test(e)),
+        id,
+      ).toBe(true);
     }
   });
 

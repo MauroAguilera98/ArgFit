@@ -1,9 +1,11 @@
 // REQ-F5-08 · TST-F5-016 · TST-F5-017 · TST-F5-141 · TASK-F5-27
 // Corregir o borrar lo de una sesión ya terminada (DES-F5-09), al pie de su detalle en Evolución: plegado, con cada serie
 // por separado (en el detalle van juntas las iguales) y el borrado de la sesión entera, las dos cosas con confirmación.
+
 import { useEffect, useRef, useState } from "react";
 import { TEXTO_PECHO_DESPUES, TEXTO_SENALES_ALARMA } from "../../catalogo/alarma";
 import { BIBLIOTECA, nombreDe, unilateral } from "../../catalogo/biblioteca";
+import { tiempoDe } from "../../catalogo/medida";
 import { hayCorteDolor } from "../../domain/progresion/bajadas";
 import { ZONA_PECHO } from "../../domain/progresion/zonas";
 import { type EjercicioPropio, posicionYNumero, type Serie, type Unidad } from "../../domain/tipos";
@@ -140,7 +142,7 @@ export function CorregirSesion({ sesionId, series, propios, unidad, servicios }:
               <li key={s.id} className="serie-hecha-fila">
                 <span>
                   {etiqueta}: {modo === "kg" ? `${mostrarCarga(s, unidad)} ${unidad} × ` : ""}
-                  {s.reps ?? `${s.segundos} s`}
+                  {s.reps ?? tiempoDe(s.ejercicioId, s.segundos ?? 0)}
                 </span>
                 <button
                   type="button"

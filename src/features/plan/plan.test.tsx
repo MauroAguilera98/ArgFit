@@ -1,3 +1,4 @@
+// REQ-F4-10 · TST-F4-162 · TASK-D3-28
 // REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · REQ-F4-04 · TST-F4-132 · TST-F4-009 · TASK-F4-29 · TASK-D4-60 · TASK-D4-61 · TST-F4-143 · TST-F4-144 · TST-F4-145 · TASK-D4-68 · DES-D4-45 · TST-F6-066 · TASK-D4-71 · DES-D4-48 · TASK-D4-73
 // REQ-F4-30 · TST-F4-102 · TST-F4-103 · TASK-F4-22 · DES-F4-11 · TST-F4-113 · TST-F4-114 · TASK-D4-50 · TASK-D4-51 · TASK-D4-53
 // REQ-F4-18 · TST-F4-047 · TST-F4-072 · TST-F4-073 · TASK-D4-42 · DES-D4-30
@@ -672,6 +673,16 @@ describe("elegir el tipo de rutina (REQ-F4-12, REQ-F4-13, D71)", () => {
     expect(contador()).toHaveTextContent(String(aviso.diasSugeridos));
     expect(screen.queryByRole("button", { name: /^Usar \d/ })).toBeNull();
     expect(screen.getAllByText(/recomendamos/)).toHaveLength(1);
+  });
+
+  it("TST-F4-162 'Usar este plan' con cuerpo completo de 4 días guarda los días separados", async () => {
+    const s = servicios();
+    verPlan(sinPlan(), s);
+    fireEvent.click(screen.getByRole("button", { name: "Más días" }));
+    const i = tiposPara(4, "avanzado").findIndex((t) => t.id === "T4b");
+    fireEvent.click(radios()[i] as HTMLInputElement);
+    fireEvent.click(screen.getByRole("button", { name: "Usar este plan" }));
+    await waitFor(() => expect(s.elegirPlantilla).toHaveBeenCalledWith("T4b", [1, 3, 5, 6]));
   });
 
   it("TST-F4-071 el + no pasa del máximo ni el − baja del mínimo", () => {

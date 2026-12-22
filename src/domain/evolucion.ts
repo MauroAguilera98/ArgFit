@@ -13,6 +13,7 @@
 // REQ-F10-01 · REQ-F10-02 · REQ-F10-03 · REQ-F10-04 · TST-F10-001 · TST-F10-002 · TST-F10-003 · TST-F10-004 · TST-F10-005 · TST-F10-006 · TST-F10-007 · TST-F10-008 · TASK-F10-01
 // Datos de cada gráfico de evolución (DES-F10-01). Funciones puras que recorren arrays en memoria y devuelven puntos
 // `{ fecha, valor, etiqueta }` ya filtrados por el rango elegido, contado hacia atrás desde la hora efectiva. Enteros.
+import { tiempoDe } from "../catalogo/medida";
 import { CORTES_RANGO, puntajeDelUltimoTest, type Rango, rangoDe } from "./atributos";
 import {
   ACOMPANA,
@@ -516,7 +517,7 @@ export type SesionDelHistorial = {
 };
 
 const textoDeSerie = (s: Serie, unidad: Unidad): string => {
-  if (s.segundos !== null && s.reps === null) return `${s.segundos} s`;
+  if (s.segundos !== null && s.reps === null) return tiempoDe(s.ejercicioId, s.segundos);
   const reps = s.reps ?? 0;
   if (s.carga <= 0) return `${reps} reps`;
   return `${reps} × ${textoCentesimas(unidad === "kg" ? s.carga : centesimasALb(s.carga))} ${unidad}`;

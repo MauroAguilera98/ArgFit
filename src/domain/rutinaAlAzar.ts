@@ -2,14 +2,16 @@
 // Rutina al azar (DES-F4-08): no es un armador nuevo, es `armarSesion` con otro orden de candidatos. Hereda así el
 // filtro de lugar y equipo, el de nivel (PAR-59), la carga alta por zona (PAR-43), los bloqueos por dolor (PAR-35) y los
 // obligatorios completos (D22). Función pura para un `azar` dado: sin `Math.random` ni fechas acá; la pantalla lo inyecta.
-import { DIAS, type IdTipo, tipoPorId } from "../catalogo/plantillas";
-import type { Division } from "./creadorRutina";
+import { DIAS, HUECOS, type IdHueco, type IdTipo, tipoPorId } from "../catalogo/plantillas";
+import { type Division, NOMBRE_RUTINA_AL_AZAR } from "./creadorRutina";
 import { armarSesion, diasValidos, type PerfilPlan, tipoRecomendado, tiposPara } from "./plan";
 import type { DiaRutina } from "./rutinaPropia";
 
-/** `[SUPUESTO]` de REQ-F4-27: el azar elige entre los 3 primeros candidatos que la persona puede hacer de cada hueco. */
+/**
+ * `[SUPUESTO]` de REQ-F4-27: el azar elige entre los 3 primeros de los buenos de cada hueco (`HUECOS[…].buenos`) que la
+ * persona puede hacer. Si no puede hacer ninguno, entre los 3 primeros de los que quedan.
+ */
 export const VARIEDAD = 3;
-export const NOMBRE_RUTINA_AL_AZAR = "Rutina al azar";
 
 export type Azar = () => number;
 export type RutinaAlAzar = { tipo: IdTipo; nombre: string; dias: DiaRutina[]; omitidos: string[][] };
@@ -23,10 +25,12 @@ function tirada(azar: Azar): number {
 /** Índice al azar de 0 a `n - 1`. */
 const indice = (azar: Azar, n: number): number => Math.min(n - 1, Math.floor(tirada(azar) * n));
 
-/** Mezcla (Fisher-Yates) solo los primeros `VARIEDAD` candidatos; el resto queda en el orden de la tabla. */
-export function ordenAlAzar(azar: Azar): (candidatos: readonly string[]) => string[] {
-  return (candidatos) => {
-    const cabeza = candidatos.slice(0, VARIEDAD);
+/** Mezcla (Fisher-Yates) solo los primeros `VARIEDAD` candidatos buenos; el resto queda detrás, en el orden de la tabla. */
+export function ordenAlAzar(azar: Azar): (candidatos: readonly string[], hueco: IdHueco) => string[] {
+  return (candidatos, hueco) => {
+    const buenos = candidatos.filter((id) => HUECOS[hueco].buenos.includes(id));
+    const cabeza = (buenos.length > 0 ? buenos : candidatos).slice(0, VARIEDAD);
+    const resto = candidatos.filter((id) => !cabeza.includes(id));
     for (let i = cabeza.length - 1; i > 0; i--) {
       const j = indice(azar, i + 1);
       const a = cabeza[i];
@@ -35,7 +39,7 @@ export function ordenAlAzar(azar: Azar): (candidatos: readonly string[]) => stri
       cabeza[i] = b;
       cabeza[j] = a;
     }
-    return [...cabeza, ...candidatos.slice(VARIEDAD)];
+    return [...cabeza, ...resto];
   };
 }
 

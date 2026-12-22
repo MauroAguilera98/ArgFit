@@ -2,23 +2,28 @@
 // D143 (decisión de Mauro, 2026-12-16): los isométricos de sostén de la biblioteca pasan a medirse por segundos de acá en
 // adelante, sin migrar lo guardado. Lo guardado antes de este cambio trae sus rangos en repeticiones: una rutina o una
 // sesión se marca con las unidades del catálogo con que se guardó (`unidadesCatalogo`), y sin la marca es de antes.
+import { EN_MINUTOS, RANGO_SEGUNDOS, type Rango, rangoPropio, seriesPropias } from "../catalogo/medida";
 import { CLASES } from "../catalogo/plantillas";
 import type { Serie, Sesion, VersionRutina } from "./tipos";
 
-/** Unidades del catálogo vigentes. 1 (o sin marca): las planchas por repeticiones. 2: por segundos (D143). */
-export const UNIDADES_CATALOGO = 2;
-
-/** Los ejercicios de la biblioteca que pasaron de repeticiones a segundos en las unidades 2 (D143, REQ-F2-20). */
-export const PASARON_A_SEGUNDOS: ReadonlySet<string> = new Set(["EJ-058", "EJ-059", "EJ-195"]);
-
 /**
- * El rango por defecto de un ejercicio por segundos: el de la clase C del plan (REQ-F4-01, 20 a 45 s,
- * decisión de Mauro en D143). Lo toma una rutina guardada antes de D143 con una plancha en repeticiones.
+ * Unidades del catálogo vigentes. 1 (o sin marca): las planchas por repeticiones. 2: las planchas por segundos (D143).
+ * 3: el acondicionamiento en máquina por tiempo, y los paseos con rango en pasos (D154, TASK-D3-28).
  */
-export const RANGO_SEGUNDOS_POR_DEFECTO: { readonly repsMin: number; readonly repsMax: number } = {
-  repsMin: CLASES.C.repsMin,
-  repsMax: CLASES.C.repsMax,
-};
+export const UNIDADES_CATALOGO = 3;
+
+/** Los ejercicios de la biblioteca que pasaron de repeticiones a segundos, y en qué unidades (D143, D154). */
+const A_SEGUNDOS: ReadonlyMap<string, number> = new Map([
+  ...["EJ-058", "EJ-059", "EJ-195"].map((id) => [id, 2] as const),
+  ...[...EN_MINUTOS].map((id) => [id, 3] as const),
+]);
+export const PASARON_A_SEGUNDOS: ReadonlySet<string> = new Set(A_SEGUNDOS.keys());
+
+/** El rango por defecto de un sostén por segundos (20 a 45 s, decisión de Mauro en D143). */
+export const RANGO_SEGUNDOS_POR_DEFECTO = RANGO_SEGUNDOS;
+
+/** El rango por defecto de un ejercicio que pasó a segundos: el de los sostenes o el de los minutos. */
+export const rangoAlPasar = (id: string): Rango => rangoPropio(id, true) ?? RANGO_SEGUNDOS;
 
 /** Unidades con que se guardó una fila: sin marca, o con una marca que no es un entero de 1 en adelante, las de antes (1). */
 export const unidadesDe = (fila: { unidadesCatalogo?: number }): number =>
@@ -26,25 +31,46 @@ export const unidadesDe = (fila: { unidadesCatalogo?: number }): number =>
     ? fila.unidadesCatalogo
     : 1;
 
+/** La fila se guardó antes de que ese ejercicio pasara a segundos: ahí está en repeticiones. */
+const enRepsEn = (fila: { unidadesCatalogo?: number }, id: string): boolean =>
+  unidadesDe(fila) < (A_SEGUNDOS.get(id) ?? 0);
+
+const mismoRango = (e: Rango, r: Rango) => e.repsMin === r.repsMin && e.repsMax === r.repsMax;
+/** Lo que ponía la app al sumar cualquier ejercicio a mano, contara lo que contara. */
+const AGREGADO_A_MANO: Rango = { repsMin: 8, repsMax: 12 };
+
 /**
- * Una versión de rutina en las unidades vigentes (D143): si se guardó antes (sin marca), cada ejercicio que pasó a segundos
- * toma el rango por defecto en segundos, con sus mismas series y su mismo descanso; el resto queda igual. La rutina
- * guardada no se toca: el cambio se ve al leerla (al próximo uso). Ya en las unidades vigentes, la misma versión.
+ * El rango de una fila guardada con unidades anteriores (D154): un ejercicio que pasó a segundos toma el suyo, y uno que
+ * quedó con el rango por defecto de otra unidad (una plancha de 8 a 12 s, un dead bug de 20 a 45 repeticiones, un paseo de 8
+ * a 12 pasos) toma el que corresponde. Un rango que la persona eligió queda como está.
+ */
+function alDia<E extends Rango & { ejercicioId: string; series: number }>(v: { unidadesCatalogo?: number }, e: E): E {
+  const id = e.ejercicioId;
+  if (!id.startsWith("EJ-")) return e; // los propios los midió la persona
+  if (enRepsEn(v, id)) return { ...e, series: seriesPropias(id, e.series), ...rangoAlPasar(id) };
+  const propio = rangoPropio(id, PASARON_A_SEGUNDOS.has(id));
+  if (propio !== null) return mismoRango(e, AGREGADO_A_MANO) ? { ...e, ...propio } : e;
+  return mismoRango(e, CLASES.C) ? { ...e, repsMin: CLASES.A.repsMin, repsMax: CLASES.A.repsMax } : e;
+}
+
+/**
+ * Una versión de rutina en las unidades vigentes (D143, D154): si se guardó antes, cada ejercicio toma el rango de su unidad
+ * (`alDia`), con su mismo descanso. La rutina guardada no se toca: el cambio se ve al leerla (al próximo uso). Ya en las
+ * unidades vigentes, la misma versión.
  */
 export function versionEnUnidadesVigentes(v: VersionRutina): VersionRutina {
   if (unidadesDe(v) >= UNIDADES_CATALOGO) return v;
-  // Sin planchas no hay nada que poner al día: la misma versión, tal como se guardó.
-  if (!v.dias.some((d) => d.ejercicios.some((e) => PASARON_A_SEGUNDOS.has(e.ejercicioId)))) return v;
-  return {
-    ...v,
-    unidadesCatalogo: UNIDADES_CATALOGO,
-    dias: v.dias.map((d) => ({
-      ...d,
-      ejercicios: d.ejercicios.map((e) =>
-        PASARON_A_SEGUNDOS.has(e.ejercicioId) ? { ...e, ...RANGO_SEGUNDOS_POR_DEFECTO } : e,
-      ),
-    })),
-  };
+  let cambio = false;
+  const dias = v.dias.map((d) => ({
+    ...d,
+    ejercicios: d.ejercicios.map((e) => {
+      const nuevo = alDia(v, e);
+      if (nuevo !== e) cambio = true;
+      return nuevo;
+    }),
+  }));
+  // Sin nada que poner al día: la misma versión, tal como se guardó.
+  return cambio ? { ...v, unidadesCatalogo: UNIDADES_CATALOGO, dias } : v;
 }
 
 /**
@@ -58,7 +84,7 @@ export function sesionEnSegundosPara(
   ejercicioId: string,
   seriesDelEjercicio: readonly Pick<Serie, "segundos">[],
 ): boolean {
-  if (!PASARON_A_SEGUNDOS.has(ejercicioId) || unidadesDe(sesion) >= UNIDADES_CATALOGO) return true;
+  if (!enRepsEn(sesion, ejercicioId)) return true;
   return seriesDelEjercicio.some((s) => s.segundos !== null);
 }
 
@@ -68,7 +94,7 @@ export function sesionEnSegundosPara(
  * tampoco deja subir el tope (la opción que sube menos: nunca deja una cota arriba del rango por defecto).
  */
 export const deTransicion = (sesion: Pick<Sesion, "unidadesCatalogo">, ejercicioId: string): boolean =>
-  PASARON_A_SEGUNDOS.has(ejercicioId) && unidadesDe(sesion) < UNIDADES_CATALOGO;
+  enRepsEn(sesion, ejercicioId);
 
 type ConFoto = Pick<Sesion, "fotoPlan" | "unidadesCatalogo"> & Partial<Pick<Sesion, "objetivosAlternativa">>;
 
@@ -80,22 +106,17 @@ type ConFoto = Pick<Sesion, "fotoPlan" | "unidadesCatalogo"> & Partial<Pick<Sesi
  */
 export function fotoEnSegundos<S extends ConFoto>(sesion: S): S {
   if (unidadesDe(sesion) >= UNIDADES_CATALOGO) return sesion;
-  const tocadas =
-    sesion.fotoPlan.some((f) => PASARON_A_SEGUNDOS.has(f.ejercicioId)) ||
-    (sesion.objetivosAlternativa ?? []).some((o) => PASARON_A_SEGUNDOS.has(o.ejercicioId));
-  if (!tocadas) return sesion;
-  const tope = RANGO_SEGUNDOS_POR_DEFECTO.repsMax;
+  const enReps = (x: { ejercicioId: string }) => enRepsEn(sesion, x.ejercicioId);
+  if (!sesion.fotoPlan.some(enReps) && !(sesion.objetivosAlternativa ?? []).some(enReps)) return sesion;
   return {
     ...sesion,
-    fotoPlan: sesion.fotoPlan.map((f) =>
-      PASARON_A_SEGUNDOS.has(f.ejercicioId) ? { ...f, ...RANGO_SEGUNDOS_POR_DEFECTO } : f,
-    ),
+    fotoPlan: sesion.fotoPlan.map((f) => (enReps(f) ? { ...f, ...rangoAlPasar(f.ejercicioId) } : f)),
     ...(sesion.objetivosAlternativa === undefined
       ? {}
       : {
           objetivosAlternativa: sesion.objetivosAlternativa.map((o) => {
-            if (!PASARON_A_SEGUNDOS.has(o.ejercicioId)) return o;
-            const repsMax = Math.min(o.repsMax, tope);
+            if (!enReps(o)) return o;
+            const repsMax = Math.min(o.repsMax, rangoAlPasar(o.ejercicioId).repsMax);
             return { ...o, repsMin: Math.min(o.repsMin, repsMax), repsMax };
           }),
         }),

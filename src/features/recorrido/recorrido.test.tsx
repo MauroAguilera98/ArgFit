@@ -324,7 +324,7 @@ describe("Recorrido por Mis rutinas y la Biblioteca (REQ-F1-23, TASK-F1-19)", ()
     const pasos = screen.getAllByRole("listitem").map((li) => li.textContent);
     expect(pasos).toHaveLength(4);
     expect(pasos[0]).toMatch(/gimnasio o casa/);
-    expect(pasos[2]).toMatch(/Añadir ejercicios/);
+    expect(pasos[2]).toMatch(/llegan con ejercicios/);
     expect(pasos[3]).toMatch(/Guardar rutina/);
     siguiente();
     // El libro de la guía, en la Biblioteca.

@@ -5,12 +5,13 @@
 // zonas débiles solo sirven al calentamiento, que arma `calentamiento.ts` (TASK-F4-02); acá no se usan.
 import { BIBLIOTECA, PATRONES_FUERZA, zonasDeclaradas } from "../catalogo/biblioteca";
 import {
-  CLASES,
   DIAS,
   descansoDe,
   HUECOS,
   type IdDia,
+  type IdHueco,
   type IdTipo,
+  rangoEnHueco,
   TIPOS,
   type TipoDeRutina,
   tipoPorId,
@@ -86,7 +87,7 @@ export type OpcionesArmado = {
    * Reordena los candidatos ya filtrados de cada hueco (DES-F4-08, rutina al azar). Solo puede reordenarlos: si lo que
    * devuelve no es una permutación exacta de lo que recibió, se ignora y queda el orden de la tabla.
    */
-  orden?: (candidatos: readonly string[]) => readonly string[];
+  orden?: (candidatos: readonly string[], hueco: IdHueco) => readonly string[];
   /**
    * Series de los huecos principales en lugar de las del nivel (PAR-77). Lo usan las recomendaciones para comparar una
    * rutina guardada con lo que armaría hoy con las mismas series: las guardadas no cambian por el volumen (D118). Un
@@ -96,10 +97,10 @@ export type OpcionesArmado = {
 };
 
 /** `orden(candidatos)` si devuelve los mismos ids, la misma cantidad y sin repetidos; si no, los candidatos tal cual. */
-function reordenar(candidatos: readonly string[], orden: OpcionesArmado["orden"]): readonly string[] {
+function reordenar(candidatos: readonly string[], orden: OpcionesArmado["orden"], hueco: IdHueco): readonly string[] {
   if (orden === undefined) return candidatos;
   // `orden` recibe una copia: si la cambia en el lugar, la validación sigue comparando contra los candidatos de verdad.
-  const devuelto: unknown = orden([...candidatos]);
+  const devuelto: unknown = orden([...candidatos], hueco);
   if (!Array.isArray(devuelto)) return candidatos;
   // Se valida una copia ya leída, y esa misma copia es la que se usa.
   const r: unknown[] = [...devuelto];
@@ -163,30 +164,27 @@ export function armarSesion(
     return e !== undefined && proponible(e, perfil, bloqueados);
   };
   /** Los candidatos que la persona puede hacer, en el orden de la tabla o en el de `opciones.orden`. */
-  const candidatosDe = (candidatos: readonly string[]): readonly string[] =>
-    reordenar(candidatos.filter(esProponible), opciones.orden);
-  const elegir = (candidatos: readonly string[]): string | null =>
-    candidatosDe(candidatos).find((id) => !usados.has(id)) ?? null;
+  const candidatosDe = (hueco: IdHueco): readonly string[] =>
+    reordenar(HUECOS[hueco].candidatos.filter(esProponible), opciones.orden, hueco);
+  const elegir = (hueco: IdHueco): string | null => candidatosDe(hueco).find((id) => !usados.has(id)) ?? null;
   const fijas = opciones.seriesPrincipal;
   const series = (clase: "P" | "A" | "C"): number =>
     clase === "P" && fijas !== undefined && Number.isInteger(fijas) && fijas > 0
       ? fijas
       : seriesDe(clase, perfil.experiencia);
   const agregar = (id: string, clase: "P" | "A" | "C") => {
-    const c = CLASES[clase];
     usados.add(id);
     ejercicios.push({
       ejercicioId: id,
       series: series(clase),
-      repsMin: c.repsMin,
-      repsMax: c.repsMax,
+      ...rangoEnHueco(id, clase, PORID.get(id)?.paso === "segundos"),
       descansoSeg: descansoDe(id, clase),
     });
   };
   // Obligatorios: siempre completos con sus series (PAR-77), aunque pasen los minutos (D22). Se asignan de modo que ningún hueco
   // quede vacío por haber gastado el único candidato de otro: primero la asignación más completa y, entre esas, la
   // de mejor orden de preferencia (el primer hueco decide primero).
-  const asignacion = asignarObligatorios(plantilla.obligatorios.map((o) => candidatosDe(HUECOS[o.hueco].candidatos)));
+  const asignacion = asignarObligatorios(plantilla.obligatorios.map((o) => candidatosDe(o.hueco)));
   plantilla.obligatorios.forEach((o, i) => {
     const id = asignacion[i] ?? null;
     if (id === null) omitidos.push(o.hueco);
@@ -194,7 +192,7 @@ export function armarSesion(
   });
   // Opcionales en orden: si no entra lo saltea y sigue con el próximo.
   for (const o of plantilla.opcionales) {
-    const id = elegir(HUECOS[o.hueco].candidatos);
+    const id = elegir(o.hueco);
     if (id === null) continue;
     // El descanso real (PAR-76) y las series del nivel (PAR-77) cuentan: si con ellos un opcional ya no entra en los
     // minutos, queda afuera (REQ-F4-01).

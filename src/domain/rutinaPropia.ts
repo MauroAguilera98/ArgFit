@@ -3,6 +3,7 @@
 // Rutina propia (DES-F4-05): validación con los rangos de REQ-F4-03, patrones faltantes con sugerencias, duración
 // estimada, ejercicios bloqueados y edición. Funciones puras sobre `VersionRutina["dias"]`; la UI no calcula reglas.
 import { BIBLIOTECA, nombreDe, PATRONES_FUERZA, zonasDeclaradas } from "../catalogo/biblioteca";
+import { medidaDe, rangoPropio, seriesPropias } from "../catalogo/medida";
 import { HUECOS, type IdHueco } from "../catalogo/plantillas";
 import { alternativaPara, disponiblesPara } from "./disponible";
 import { duracionSeg, minutosDe, type PerfilPlan, patronesDe, proponible } from "./plan";
@@ -40,12 +41,16 @@ export function campoConError(
 ): { campo: CampoEjercicio; motivo: string } | null {
   if (!entero(e.series) || e.series < SERIES_MIN || e.series > SERIES_MAX)
     return { campo: "series", motivo: `Las series van de ${SERIES_MIN} a ${SERIES_MAX}.` };
+  const medida = medidaDe(e.ejercicioId);
+  const enMinutos = medida === "minutos" && modo === "segundos";
   const tope = modo === "segundos" ? SEGUNDOS_MAX : REPS_MAX;
-  const unidad = modo === "segundos" ? "segundos" : "repeticiones";
+  const unidad = enMinutos ? "minutos" : modo === "segundos" ? "segundos" : (medida ?? "repeticiones");
+  // Lo que se escribe en minutos se nombra en minutos: 60 a 600 segundos son 1 a 10.
+  const en = (n: number) => (enMinutos ? n / 60 : n);
   if (!entero(e.repsMin) || e.repsMin < 1 || e.repsMin > tope)
-    return { campo: "repsMin", motivo: `El mínimo de ${unidad} va de 1 a ${tope}.` };
+    return { campo: "repsMin", motivo: `El mínimo de ${unidad} va de 1 a ${en(tope)}.` };
   if (!entero(e.repsMax) || e.repsMax < e.repsMin || e.repsMax > tope)
-    return { campo: "repsMax", motivo: `El máximo de ${unidad} va de ${e.repsMin} (el mínimo) a ${tope}.` };
+    return { campo: "repsMax", motivo: `El máximo de ${unidad} va de ${en(e.repsMin)} (el mínimo) a ${en(tope)}.` };
   if (!entero(e.descansoSeg) || e.descansoSeg < 0 || e.descansoSeg > DESCANSO_MAX)
     return { campo: "descansoSeg", motivo: `El descanso va de 0 a ${DESCANSO_MAX} segundos.` };
   return null;
@@ -237,21 +242,32 @@ export const MOTIVO_BLOQUEADO =
   "Este ejercicio está bloqueado por dolor. Para sumarlo tenés que desbloquearlo: arranca con 30 % menos de carga y topes estrictos por 14 días.";
 
 /**
+ * Un ejercicio recién sumado, con el rango de su unidad (D154): 3 × 8 a 12 en repeticiones, 3 × 20 a 45 s si se sostiene,
+ * 3 × 20 a 40 pasos si se camina y 1 × 5 a 10 minutos si es acondicionamiento. [SUPUESTO] editables.
+ */
+export const ejercicioNuevo = (ejercicioId: string, modo: ModoEjercicio = modoDe(ejercicioId)): EjercicioDeRutina => ({
+  ejercicioId,
+  series: seriesPropias(ejercicioId, 3),
+  ...(rangoPropio(ejercicioId, modo === "segundos") ?? { repsMin: 8, repsMax: 12 }),
+  descansoSeg: 60,
+});
+
+/**
  * Suma a mano un ejercicio al final del día con los rangos por defecto de un accesorio. Uno bloqueado por dolor pasa por el
- * desbloqueo (REQ-F6-05): sin `desbloqueado`, no se agrega. [SUPUESTO] 3 series de 8 a 12 y 60 s, editables.
+ * desbloqueo (REQ-F6-05): sin `desbloqueado`, no se agrega. `modo` es el del ejercicio propio, que no está en la biblioteca.
  */
 export function agregarEjercicio(
   dia: DiaRutina,
   ejercicioId: string,
   bloqueados: readonly string[],
   desbloqueado = false,
+  modo: ModoEjercicio = modoDe(ejercicioId),
 ): ResultadoAgregar {
   if (dia.ejercicios.length >= 30)
     return { ok: false, requiereDesbloqueo: false, motivo: "Un día admite hasta 30 ejercicios." };
   if (bloqueados.includes(ejercicioId) && !desbloqueado)
     return { ok: false, requiereDesbloqueo: true, motivo: MOTIVO_BLOQUEADO };
-  const nuevo: EjercicioDeRutina = { ejercicioId, series: 3, repsMin: 8, repsMax: 12, descansoSeg: 60 };
-  return { ok: true, dia: { ...dia, ejercicios: [...dia.ejercicios, nuevo] } };
+  return { ok: true, dia: { ...dia, ejercicios: [...dia.ejercicios, ejercicioNuevo(ejercicioId, modo)] } };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -272,13 +288,14 @@ export function reemplazarControlado(
   ejercicioId: string,
   bloqueados: readonly string[],
   desbloqueado = false,
+  modos: (id: string) => ModoEjercicio = modoDe,
 ): ResultadoAgregar {
   const actual = dia.ejercicios[posicion];
   if (actual === undefined)
     return { ok: false, requiereDesbloqueo: false, motivo: "Ese ejercicio ya no está en el día." };
   if (actual.ejercicioId !== ejercicioId && bloqueados.includes(ejercicioId) && !desbloqueado)
     return { ok: false, requiereDesbloqueo: true, motivo: MOTIVO_BLOQUEADO };
-  return { ok: true, dia: reemplazarEjercicio(dia, posicion, ejercicioId) };
+  return { ok: true, dia: reemplazarEjercicio(dia, posicion, ejercicioId, modos) };
 }
 
 /** Los días de la rutina como quedan hoy: cada ejercicio bloqueado por dolor, cambiado por su alternativa o sacado (REQ-F4-08). */
@@ -294,8 +311,24 @@ export function rutinaSinBloqueados(
   }));
 }
 
-export function reemplazarEjercicio(dia: DiaRutina, posicion: number, ejercicioId: string): DiaRutina {
-  return { ...dia, ejercicios: dia.ejercicios.map((e, i) => (i === posicion ? { ...e, ejercicioId } : e)) };
+export function reemplazarEjercicio(
+  dia: DiaRutina,
+  posicion: number,
+  ejercicioId: string,
+  modos: (id: string) => ModoEjercicio = modoDe,
+): DiaRutina {
+  return {
+    ...dia,
+    ejercicios: dia.ejercicios.map((e, i) => (i === posicion ? enUnidadDe(e, ejercicioId, modos) : e)),
+  };
+}
+
+/** La fila con otro ejercicio: conserva sus valores, salvo el rango si el nuevo se cuenta en otra cosa (D154). */
+function enUnidadDe(e: EjercicioDeRutina, id: string, modos: (id: string) => ModoEjercicio): EjercicioDeRutina {
+  const de = (x: string) => rangoPropio(x, modos(x) === "segundos");
+  if (de(e.ejercicioId) === de(id)) return { ...e, ejercicioId: id };
+  const { repsMin, repsMax } = ejercicioNuevo(id, modos(id));
+  return { ...e, ejercicioId: id, series: seriesPropias(id, e.series), repsMin, repsMax };
 }
 
 export function reordenarEjercicio(dia: DiaRutina, de: number, a: number): DiaRutina {

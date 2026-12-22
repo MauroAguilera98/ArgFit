@@ -9,7 +9,9 @@
 // con 1 toque entre 0 y 5 (vacío en la primera serie de cada ejercicio, TASK-F5-23; en los ejercicios por segundos no se
 // pide, D142, y son los segundos los que arrancan vacíos en la primera serie), validación con los rangos de PAR-40 y el dolor. Muestra y pide; las reglas (rangos, tope semanal) vienen de
 // `domain/`.
+
 import { type CSSProperties, type RefObject, useEffect, useId, useRef, useState } from "react";
+import type { Medida } from "../../catalogo/medida";
 import { ErrorCandado } from "../../data/candado";
 import { barraYDiscos } from "../../domain/discos";
 import { kgTexto, superaTopeDeSemana } from "../../domain/progresion/topes";
@@ -65,11 +67,20 @@ export const mensajeDeFallo = (e: unknown): string =>
 
 const entero = (t: string): number | null => (/^-?\d+$/.test(t.trim()) ? Number(t.trim()) : null);
 
+/** De cuánto a cuánto se puede escribir en el campo de reps, segundos o minutos (1 a 10: los mismos 600 s de tope). */
+const limitesDe = (modo: ModoCarga, enMinutos: boolean): [number, number] =>
+  enMinutos
+    ? [1, RANGOS.planchaMax / 60]
+    : modo === "segundos"
+      ? [0, RANGOS.planchaMax]
+      : [RANGOS.repsMin, RANGOS.repsMax];
+
 /** Valida lo escrito contra PAR-40. En lb el rango se muestra convertido. */
 export function validarValores(
   v: ValoresSerie,
   modo: ModoCarga,
   unidad: Unidad,
+  medida: Medida | null = null,
 ): { ok: true; valor: SerieValida } | { ok: false; errores: ErroresSerie } {
   const errores: ErroresSerie = {};
   let carga = 0;
@@ -84,7 +95,8 @@ export function validarValores(
       ingresada = c.ingresada;
     }
   }
-  const [min, max] = modo === "segundos" ? [0, RANGOS.planchaMax] : [RANGOS.repsMin, RANGOS.repsMax];
+  const enMinutos = medida === "minutos" && modo === "segundos";
+  const [min, max] = limitesDe(modo, enMinutos);
   const fueraDeRango = (x: number | null): x is null => x === null || x < min || x > max;
   // REQ-F5-27: con el detalle por lado abierto se validan los dos lados y la serie cuenta el lado peor.
   const conLados = modo !== "segundos" && v.izq !== undefined && v.der !== undefined;
@@ -99,11 +111,12 @@ export function validarValores(
   if (!conLados && fueraDeRango(n)) {
     // La primera serie por segundos arranca vacía (Mauro, 2026-12-13): sin escribirlos no se guarda, como el RIR.
     if (modo === "segundos") {
+      const que = enMinutos ? "los minutos" : "los segundos";
       errores.reps =
         v.reps.trim() === ""
-          ? `Faltan los segundos: escribí de ${min} a ${max}.`
-          : `Los segundos van de ${min} a ${max}.`;
-    } else errores.reps = `Las repeticiones van de ${min} a ${max}.`;
+          ? `Faltan ${que}: escribí de ${min} a ${max}.`
+          : `L${que.slice(1)} van de ${min} a ${max}.`;
+    } else errores.reps = `${medida === "pasos" ? "Los pasos" : "Las repeticiones"} van de ${min} a ${max}.`;
   }
   // D142: en los ejercicios por segundos no se pide el RIR ni se guarda; lo que haya escrito no cuenta.
   const conRir = modo !== "segundos";
@@ -122,7 +135,7 @@ export function validarValores(
       carga,
       cargaIngresada: ingresada,
       reps: modo === "segundos" ? null : n,
-      segundos: modo === "segundos" ? n : null,
+      segundos: modo === "segundos" ? (enMinutos ? n * 60 : n) : null,
       rir,
       ...(lados === null ? {} : { porLado: lados }),
     },
@@ -424,6 +437,8 @@ type Props = {
    * tenía y el aviso, para reintentar con lo mismo que había en pantalla.
    */
   sinGuardar?: { dolor: number; punzante: boolean; aviso: string };
+  /** En qué se cuenta si no es en repeticiones ni en segundos (D154): los pasos se guardan como reps, y los minutos en segundos. */
+  medida?: Medida | null;
   /** Se corrige una serie ya guardada (REQ-F5-08): parte del dolor que tenía y el botón dice "Guardar cambios". */
   correccion?: { dolor: number; punzante: boolean };
 };
@@ -443,7 +458,14 @@ export function SerieForm(p: Props) {
   const base = useId();
   const detallePeso: TipoPeso | null =
     p.pesoAnotado !== undefined ? p.pesoAnotado : p.porMancuerna === true ? "por-mancuerna" : null;
-  const [v, setV] = useState<ValoresSerie>(p.inicial);
+  // Un tiempo que no es de minutos enteros (un respaldo, por ejemplo) se muestra y se corrige en segundos.
+  const [medida] = useState(() =>
+    p.medida === "minutos" && Number(p.inicial.reps) % 60 !== 0 ? null : (p.medida ?? null),
+  );
+  const enMinutos = medida === "minutos" && p.modo === "segundos";
+  const [v, setV] = useState<ValoresSerie>(() =>
+    enMinutos && p.inicial.reps !== "" ? { ...p.inicial, reps: String(Number(p.inicial.reps) / 60) } : p.inicial,
+  );
   const [errores, setErrores] = useState<ErroresSerie>({});
   const [dolor, setDolor] = useState(p.sinGuardar?.dolor ?? p.correccion?.dolor ?? 0);
   const [punzante, setPunzante] = useState(p.sinGuardar?.punzante ?? p.correccion?.punzante ?? false);
@@ -481,8 +503,16 @@ export function SerieForm(p: Props) {
     const actual = entero(v[campo] ?? "") ?? min;
     cambiar(campo, String(Math.min(max, Math.max(min, actual + delta))));
   };
-  const pasoReps = p.modo === "segundos" ? 5 : 1;
-  const [minReps, maxReps] = p.modo === "segundos" ? [0, RANGOS.planchaMax] : [RANGOS.repsMin, RANGOS.repsMax];
+  const pasoReps = p.modo === "segundos" && !enMinutos ? 5 : 1;
+  const [minReps, maxReps] = limitesDe(p.modo, enMinutos);
+  // Etiqueta, nombre y unidad del campo.
+  const [etiquetaReps, nombreReps, unidadReps] = enMinutos
+    ? ["Minutos", "minutos", "min"]
+    : p.modo === "segundos"
+      ? ["Segundos", "segundos", "seg"]
+      : medida === "pasos"
+        ? ["Pasos", "pasos", "pasos"]
+        : ["Repeticiones", "repeticiones", "reps"];
   // REQ-F5-27: el detalle por lado, solo en un ejercicio a un lado y por repeticiones. Abierto = `izq` y `der` presentes.
   const conDetalleLado = p.unilateral === true && p.modo !== "segundos";
   const ladosAbiertos = conDetalleLado && v.izq !== undefined && v.der !== undefined;
@@ -520,7 +550,7 @@ export function SerieForm(p: Props) {
 
   /** Lo que se guardaría con lo que hay en pantalla ahora: el dolor puede haber cambiado con el diálogo abierto. */
   function armar() {
-    const r = validarValores(v, p.modo, p.unidad);
+    const r = validarValores(v, p.modo, p.unidad, medida);
     if (!r.ok) return { errores: r.errores };
     const sobreTope = p.modo === "kg" && superaTopeDeSemana(r.valor.carga, p.topeSemana);
     return { valor: r.valor, extra: { dolor, punzante, sobreTope, tocada: tocada.current } };
@@ -655,11 +685,11 @@ export function SerieForm(p: Props) {
       ) : (
         <Campo
           id={`${base}-reps`}
-          etiqueta={p.modo === "segundos" ? "Segundos" : "Repeticiones"}
-          nombre={p.modo === "segundos" ? "segundos" : "repeticiones"}
+          etiqueta={etiquetaReps}
+          nombre={nombreReps}
           valor={v.reps}
           error={errores.reps}
-          {...(p.modo === "kg" ? {} : { principal: { unidad: p.modo === "segundos" ? "seg" : "reps" } })}
+          {...(p.modo === "kg" ? {} : { principal: { unidad: unidadReps } })}
           porLado={p.unilateral === true}
           soloLectura={p.soloLectura || pendiente}
           alCambiar={(x) => cambiar("reps", x)}
