@@ -19,15 +19,16 @@ import { ejercicioCarga, pasoDe } from "../../data/ajustes";
 import type { ArgFitDb } from "../../data/db";
 import { leerSeriesConZonaReciente } from "../../data/dolorZona";
 import type { EstadoInicio } from "../../data/inicio";
-import { leerDescargas } from "../../data/progreso";
+import { chequeoDeSesiones, leerDescargas } from "../../data/progreso";
 import { leerBloqueados, leerRutinaVigente } from "../../data/rutinas";
 import { ahoraEfectiva, leerTests } from "../../data/tests";
-import { type CambioEnCurso, cambiosPorZonaEnCurso } from "../../domain/adaptarDia";
+import { type CambioEnCurso, cambiosPorZonaEnCurso, zonasConDolorHoy } from "../../domain/adaptarDia";
 import { EJERCICIOS_BASE, ultimoPesoCorporal } from "../../domain/atributos";
 import {
   armarCalentamiento,
   calentamientoVigente,
   cierrePostura,
+  movilidadAEvitar,
   type PasoMovilidad,
   patronesDeLaSesion,
   vueltaALaCalma,
@@ -324,6 +325,33 @@ export function itemsDelDia(e: EntornoLeido, perfil: Perfil, indice: number): Pl
 }
 
 /**
+ * Zonas cuya movilidad no se propone (REQ-F6-10, DES-D3-10): las que hoy se marcaron con 4 o más (`chequeo`), las del dolor
+ * repetido sin desbloquear (D145) y las que dolieron en una serie de los últimos 14 días (D38), salvo que el chequeo de hoy
+ * diga que ya no duelen.
+ */
+export const zonasSinMovilidad = (
+  e: Pick<EntornoLeido, "recientes" | "repetidas">,
+  chequeo: Readonly<Record<string, number>>,
+  ahora: number,
+): string[] => [
+  ...new Set([
+    ...zonasConDolorHoy(chequeo),
+    ...e.repetidas,
+    ...zonasDolorVigentes(zonasDolorNoDeclaradas(e.recientes, Object.keys(chequeo)), ahora),
+  ]),
+];
+
+/** Las de `zonasSinMovilidad` al empezar la sesión: lo que se registra después no cambia los bloques a mitad de camino. */
+function zonasQueDolian(
+  e: Pick<EntornoLeido, "recientes" | "repetidas" | "ahora">,
+  sesion: Partial<Pick<Sesion, "id" | "inicio" | "chequeoZonas">>,
+): string[] {
+  const antes = { repetidas: e.repetidas, recientes: e.recientes.filter((s) => s.sesionId !== sesion.id) };
+  const chequeo = chequeoDeSesiones([{ chequeoZonas: sesion.chequeoZonas ?? [] }]);
+  return zonasSinMovilidad(antes, chequeo, sesion.inicio ?? e.ahora);
+}
+
+/**
  * Calentamiento, estiramientos (antes "vuelta a la calma") y refuerzo de postura (antes "cierre de postura") de la sesión. D128: las zonas salen de la foto del plan de la sesión (los
  * ejercicios planificados al empezar, con sus propios), no de lo que se hace después (reemplazos por dolor) ni de las
  * series: la sesión nueva y la retomada dan los mismos bloques y las mismas claves `cal:` y `calma:`. Entre esas zonas van
@@ -332,7 +360,7 @@ export function itemsDelDia(e: EntornoLeido, perfil: Perfil, indice: number): Pl
 export function bloquesDe(
   e: EntornoLeido,
   perfil: Perfil,
-  sesion: Pick<Sesion, "fotoPlan">,
+  sesion: Pick<Sesion, "fotoPlan"> & Partial<Pick<Sesion, "id" | "inicio" | "chequeoZonas">>,
   /** REQ-F4-36: la elección de la versión de rutina DE LA SESIÓN (`refuerzoDeLaSesion`); sin ella, la regla anterior. */
   refuerzo?: boolean,
 ): BloqueSesion[] {
@@ -344,13 +372,15 @@ export function bloquesDe(
     ),
     vigentes,
   );
-  const cal = armarCalentamiento(perfil, e.tests, e.bloqueados, vigentes, zonas);
-  const cierre = cierrePostura(perfil, e.tests, e.bloqueados, refuerzo);
+  // REQ-F6-10 (DES-D3-10): nada que mueva una zona que dolía al empezar la sesión.
+  const evitar = [...e.bloqueados, ...movilidadAEvitar(zonasQueDolian(e, sesion))];
+  const cal = armarCalentamiento(perfil, e.tests, evitar, vigentes, zonas);
+  const cierre = cierrePostura(perfil, e.tests, evitar, refuerzo);
   // REQ-F5-25: después de la fuerza, estiramientos que no repiten lo del calentamiento ni lo del cierre.
   const calma = vueltaALaCalma(
     perfil,
     e.tests,
-    e.bloqueados,
+    evitar,
     [...cal.ejercicios, ...(cierre?.ejercicios ?? [])].map((p) => p.ejercicioId),
     zonas,
   );

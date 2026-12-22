@@ -1,3 +1,4 @@
+// REQ-F2-03 · TST-F2-088 · TASK-D3-25
 // REQ-F2-02 · REQ-F2-03 · TST-F2-003 · TST-F2-004 · TST-F2-026 · TST-F2-027 · TST-F2-028 · TST-F2-029 · TASK-F2-02 · TASK-F2-04 · TASK-F2-05 · TASK-D1-06 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TST-F2-047 · TASK-F2-14
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
@@ -359,6 +360,9 @@ describe("la alternativa sale de las zonas declaradas y del mismo patrón (REQ-F
       "EJ-052 casa:",
       "EJ-174 casa:",
       "EJ-175 casa:",
+      "EJ-189 casa:",
+      "EJ-190 casa:",
+      "EJ-191 casa:",
       "EJ-224 casa:",
       "EJ-234 casa:",
       "EJ-238 casa:",
@@ -400,5 +404,51 @@ describe("la alternativa sale de las zonas declaradas y del mismo patrón (REQ-F
     for (const z of ["hombro", "codo", "muñeca"]) expect(deRemo?.cargaAltaPara ?? []).not.toContain(z);
     // La sentadilla frontal pausada no da la sentadilla trasera (las dos cargan la rodilla).
     expect(alternativaPara(ej("EJ-002"), [], gimnasio, ["EJ-002"])?.id).not.toBe("EJ-001");
+  });
+});
+
+describe("con dolor la alternativa no es más exigente que el ejercicio (REQ-F2-03, D154)", () => {
+  const ZONAS = ["lumbar", "cervical", "hombro", "codo", "muñeca", "cadera", "rodilla", "tobillo"];
+  const gim: P = { lugar: "gimnasio", equipo: [] };
+  const perfiles: P[] = [gim, { lugar: "casa", equipo: [] }, casaMancuernasBandas];
+  const DE_FUERZA = BIBLIOTECA.filter((e) => e.tipo === "fuerza");
+  const orden = ["principiante", "intermedio", "avanzado"];
+
+  it("TST-F2-088 en cada ejercicio, equipo y zona de dolor, ni sube de nivel ni carga una zona que el ejercicio no cargaba", () => {
+    let ofrecidas = 0;
+    for (const p of perfiles) {
+      for (const e of DE_FUERZA) {
+        for (const dolor of [...ZONAS, "otra"]) {
+          // Con "otra" la pantalla evita además todo lo que carga el ejercicio (`alternativaDe`).
+          const alt = alternativaPara(e, dolor === "otra" ? e.cargaAltaPara : [], p, [], dolor);
+          if (alt === null) continue;
+          ofrecidas++;
+          const donde = `${e.nombre} con dolor en ${dolor}: ${alt.nombre}`;
+          expect(orden.indexOf(alt.nivel), donde).toBeLessThanOrEqual(orden.indexOf(e.nivel));
+          for (const z of alt.cargaAltaPara) expect(e.cargaAltaPara, donde).toContain(z);
+        }
+      }
+    }
+    expect(ofrecidas).toBeGreaterThan(2000);
+  });
+
+  it("TST-F2-088 prensa con dolor en otra zona: nada de sentadilla con barra; puente de glúteos con dolor cervical: otro sin peso", () => {
+    expect(alternativaPara(ej("EJ-006"), [], gim, [], "otra")?.id).toBe("EJ-003");
+    const puente = alternativaPara(ej("EJ-020"), [], gim, [], "cervical");
+    expect(puente?.equipo).toBe("peso corporal");
+  });
+
+  it("TST-F2-088 si todas las del patrón son más exigentes, no hay alternativa; sin dolor se ofrecen igual, con su marca (D76)", () => {
+    const simple = {
+      ...ej("EJ-006"),
+      id: "A",
+      alternativas: {},
+      cargaAltaPara: ["rodilla"],
+      nivel: "principiante",
+    } as EjercicioBase;
+    const duro = { ...ej("EJ-001"), id: "B", alternativas: {}, cargaAltaPara: ["cervical"] } as EjercicioBase;
+    expect(alternativaPara(simple, [], gim, [], "rodilla", [simple, duro])).toBeNull();
+    expect(alternativaPara(simple, [], gim, ["A"], null, [simple, duro])).toBeNull();
+    expect(alternativaPara(simple, ["rodilla"], gim, [], null, [simple, duro])?.id).toBe("B");
   });
 });

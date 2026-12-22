@@ -1,3 +1,4 @@
+// REQ-F6-10 · TST-F6-173 · TST-F6-174 · TASK-D3-26
 // REQ-F1-24 · TST-F1-118 · TASK-F1-18
 // REQ-F5-13 · TST-F5-138 · TASK-D2-09
 // REQ-F5-01 · REQ-F5-04 · REQ-F5-15 · TST-F5-001 · TST-F5-007 · TST-F5-008 · TST-F5-031 · TASK-F5-24
@@ -15,6 +16,7 @@ import { StrictMode, useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { BIBLIOTECA, nombreDe } from "../catalogo/biblioteca";
 import { CONDICIONES } from "../catalogo/condiciones";
+import { MUEVE_LA_ZONA } from "../catalogo/movilidadPorZona";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
 import type { Candado } from "../data/candado";
 import type { EstadoInicio } from "../data/inicio";
@@ -1032,6 +1034,33 @@ describe("si algo falla al abrir la sesión (REQ-F5-01)", () => {
     expect(await db.sesiones.count()).toBe(1);
   });
 
+  it("TST-F6-174 con 8 en hombro, 'Hacer movilidad suave' guarda el chequeo y la movilidad no mueve el hombro", async () => {
+    await conRutinaDeHoy();
+    window.history.pushState({}, "", "/sesion");
+    const { unmount } = render(<SesionRuta base={base} estado={estado({ zonasSensibles: ["hombro"] })} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "8" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Hacer movilidad suave/ }));
+    await waitFor(() => expect(window.location.pathname).toBe("/sesion/movilidad"));
+    expect(window.location.href).not.toMatch(/hombro|dolor/);
+    unmount();
+    render(<MovilidadRuta base={base} estado={estado({ zonasSensibles: ["hombro"] })} />);
+    await screen.findByRole("heading", { name: "Movilidad y postura" });
+    const [abierta] = await db.sesiones.toArray();
+    expect(abierta?.fotoPlan.length).toBeGreaterThan(0);
+    for (const f of abierta?.fotoPlan ?? []) expect(MUEVE_LA_ZONA.hombro).not.toContain(f.ejercicioId);
+  });
+
+  it("TST-F6-174 sin chequeo de hoy, un dolor de 5 en rodilla de hace 3 días tampoco se mueve", async () => {
+    const ayer = Date.now() - 3 * DIA_MS;
+    await sesionPasada("s-3", 0, [{ dolor: 5, zonaDolor: "rodilla", confirmadaEn: ayer }]);
+    await db.sesiones.update("s-3", { inicio: ayer, fin: ayer + 1000, creadaEn: ayer });
+    render(<MovilidadRuta base={base} estado={estado()} />);
+    await screen.findByRole("heading", { name: "Movilidad y postura" });
+    const abierta = (await db.sesiones.toArray()).find((x) => x.tipo === "movilidad");
+    for (const f of abierta?.fotoPlan ?? []) expect(MUEVE_LA_ZONA.rodilla).not.toContain(f.ejercicioId);
+  });
+
   it("TST-F6-030 si no se puede guardar el chequeo al elegir 'Descansar hoy' se avisa y no se sale de la pantalla", async () => {
     await conRutinaDeHoy();
     window.history.pushState({}, "", "/sesion");
@@ -1722,6 +1751,28 @@ describe("calentamiento y vuelta a la calma según la foto del plan de la sesió
     const e = await leerEntorno(db, HOY);
     const conPropio = bloque(bloquesDe(e, perfil(), foto(["P-piernas", "EJ-NO-EXISTE"])), "Calentamiento");
     expect(new Set(conPropio.map((p) => zonaDe(p.ejercicioId)))).toEqual(new Set(["cadera", "tobillos"]));
+  });
+
+  it("TST-F6-173 con 5 en rodilla en el chequeo de la sesión, ni el calentamiento ni los estiramientos ni la postura la mueven", async () => {
+    const e = await leerEntorno(db, HOY);
+    const sesion = { ...foto(PIERNAS), id: "s-hoy", inicio: HOY, chequeoZonas: ["rodilla:5"] };
+    const con = bloquesDe(e, perfil(), sesion, true);
+    expect(con.map((b) => b.titulo)).toEqual(["Calentamiento", "Estiramientos", "Refuerzo de postura"]);
+    for (const p of con.flatMap((b) => b.pasos)) expect(MUEVE_LA_ZONA.rodilla).not.toContain(p.ejercicioId);
+    // Con 3 no cambia nada.
+    expect(bloquesDe(e, perfil(), { ...sesion, chequeoZonas: ["rodilla:3"] }, true)).toEqual(
+      bloquesDe(e, perfil(), foto(PIERNAS), true),
+    );
+  });
+
+  it("TST-F6-173 un dolor de otra sesión de hace 3 días cuenta, y uno de esta misma sesión no cambia los bloques", async () => {
+    const sesion = { ...foto(PIERNAS), id: "s-hoy", inicio: HOY, chequeoZonas: [] };
+    const antes = bloquesDe(await leerEntorno(db, HOY), perfil(), sesion);
+    await sesionPasada("s-hoy", 0, [{ dolor: 6, zonaDolor: "rodilla" }], "en curso");
+    expect(bloquesDe(await leerEntorno(db, HOY), perfil(), sesion)).toEqual(antes);
+    await sesionPasada("s-3", 3, [{ dolor: 6, zonaDolor: "rodilla" }]);
+    const despues = bloquesDe(await leerEntorno(db, HOY), perfil(), sesion);
+    for (const p of despues.flatMap((b) => b.pasos)) expect(MUEVE_LA_ZONA.rodilla).not.toContain(p.ejercicioId);
   });
 
   /** Una rutina con el día de piernas hoy y el de empuje otro día. */

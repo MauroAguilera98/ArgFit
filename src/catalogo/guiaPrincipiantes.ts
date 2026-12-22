@@ -279,7 +279,7 @@ export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
             items: [
               "En cada serie podés anotar el dolor de 0 a 10 y si es punzante.",
               "Con dolor de 4 o más, o punzante, corta el ejercicio y te ofrece una alternativa del mismo patrón. En ese patrón la carga no sube por 2 sesiones.",
-              "Con dolor de 7 o más, o de 4 o más en 2 sesiones seguidas del mismo ejercicio, lo pausa hasta que confirmes y te sugiere consultar a un profesional.",
+              "Con dolor de 7 o más, o de 4 o más en 2 sesiones seguidas en el mismo ejercicio o en la misma zona, lo pausa hasta que confirmes y te sugiere consultar a un profesional.",
               'Si marcaste una zona sensible, los ejercicios que la cargan mucho dicen "Carga alta para" esa zona y tienen "Ver alternativa".',
             ],
           },

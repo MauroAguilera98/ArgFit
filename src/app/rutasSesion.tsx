@@ -22,8 +22,7 @@ import { type Candado, crearCandado, entornoDelNavegador } from "../data/candado
 import type { ArgFitDb } from "../data/db";
 import { type EstadoInicio, leerAptitudVencida, responderPerfil } from "../data/inicio";
 import { pedirPersistenciaAlTerminar } from "../data/persistencia";
-import { guardarChequeoDescanso } from "../data/progreso";
-import { leerBloqueados } from "../data/rutinas";
+import { guardarChequeoDescanso, leerChequeoDeHoy } from "../data/progreso";
 import {
   ErrorSesion,
   editarSesion,
@@ -32,10 +31,10 @@ import {
   revisarAbandonada,
   terminarSesion,
 } from "../data/sesiones";
-import { ahoraEfectiva, leerTests } from "../data/tests";
+import { ahoraEfectiva } from "../data/tests";
 import { versionDeDatos } from "../data/versionDatos";
 import { adaptarDia, type ChequeoZonas as ChequeoDeZonas } from "../domain/adaptarDia";
-import { armarSesionMovilidad } from "../domain/calentamiento";
+import { armarSesionMovilidad, movilidadAEvitar } from "../domain/calentamiento";
 import { sesionDeHoy } from "../domain/dias";
 import { barraYDiscos } from "../domain/discos";
 import { modoPrudenteActivo } from "../domain/progresion/zonas";
@@ -71,6 +70,7 @@ import {
   type PlanDeEjercicio,
   refuerzoDeLaSesion,
   zonasDolorDe,
+  zonasSinMovilidad,
 } from "./sesion/cargarSesion";
 import {
   abandonoDe,
@@ -589,6 +589,19 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         </main>
       );
     }
+    // El chequeo queda guardado sin crear una sesión de fuerza: lo leen las misiones del día (D41) y la movilidad, que no
+    // propone nada que mueva la zona que duele (REQ-F6-10). Si no se pudo guardar, no se sale: se avisa y se puede volver a
+    // tocar.
+    const guardarChequeoEIr = (chequeo: ChequeoDeZonas, ruta: string) => {
+      setFalloDescanso(false);
+      void guardarChequeoDescanso(base.db, base.generacion, chequeo, Date.now()).then(
+        () => irA(ruta),
+        () => {
+          setFalloDescanso(true);
+          setFallas((n) => n + 1);
+        },
+      );
+    };
     const adaptar = (chequeo: ChequeoDeZonas) =>
       adaptarDia(chequeo, v.items, {
         perfil,
@@ -622,19 +635,8 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
           nombres={(id) => nombreCorto(v.entorno, id)}
           adaptar={adaptar}
           alEmpezar={(chequeo, adaptada) => void empezar(v.entorno, v.indice, chequeo, adaptada.ejercicios)}
-          alDescansar={(chequeo) => {
-            // El chequeo queda guardado sin crear una sesión: las misiones del día lo leen (D41). Si no se pudo guardar, no se
-            // sale: se avisa y se puede volver a tocar.
-            setFalloDescanso(false);
-            void guardarChequeoDescanso(base.db, base.generacion, chequeo, Date.now()).then(
-              () => irA("/"),
-              () => {
-                setFalloDescanso(true);
-                setFallas((n) => n + 1);
-              },
-            );
-          }}
-          alMovilidad={() => irA("/sesion/movilidad")}
+          alDescansar={(chequeo) => guardarChequeoEIr(chequeo, "/")}
+          alMovilidad={(chequeo) => guardarChequeoEIr(chequeo, "/sesion/movilidad")}
         />
       </>
     );
@@ -794,8 +796,11 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
         return;
       }
       if (sesion === undefined) {
-        const [tests, bloqueados] = [await leerTests(base.db), await leerBloqueados(base.db)];
-        const pasos = armarSesionMovilidad(variante, perfil, tests, bloqueados).ejercicios;
+        const ahora = await ahoraEfectiva(base.db);
+        const [e, chequeo] = [await leerEntorno(base.db, ahora), await leerChequeoDeHoy(base.db, ahora)];
+        // REQ-F6-10: nada que mueva una zona que duele hoy o que dolió hace poco.
+        const evitar = [...e.bloqueados, ...movilidadAEvitar(zonasSinMovilidad(e, chequeo, ahora))];
+        const pasos = armarSesionMovilidad(variante, perfil, e.tests, evitar).ejercicios;
         // [SUPUESTO] En la foto del plan, una sesión de movilidad guarda el tiempo de cada ejercicio en `repsMin` y `repsMax`.
         const fotoPlan = pasos.map((p) => ({
           ejercicioId: p.ejercicioId,

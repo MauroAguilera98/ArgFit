@@ -61,7 +61,10 @@ export function chequeoDeSesiones(sesiones: readonly { chequeoZonas: string[] }[
   return salida;
 }
 
-/** Guarda el chequeo de zonas de un día en que se eligió "Descansar hoy": no crea una sesión (REQ-F6-10, D41). */
+/**
+ * Guarda el chequeo de zonas de un día en que se eligió "Descansar hoy" o la movilidad suave: no crea una sesión de fuerza
+ * (REQ-F6-10, D41). Lo leen las misiones del día y la movilidad (`leerChequeoDeHoy`).
+ */
 export function guardarChequeoDescanso(
   db: ArgFitDb,
   generacion: number,
@@ -93,6 +96,12 @@ async function chequeoDelDia(db: ArgFitDb, dia: DiaLogico, sesiones: readonly { 
     }
   }
   return salida;
+}
+
+/** El chequeo de zonas ya hecho hoy (sesiones del día, "Descansar hoy" y movilidad suave): zona → dolor mayor. */
+export async function leerChequeoDeHoy(db: ArgFitDb, ahora: Instante): Promise<Record<string, number>> {
+  const dia = await diaDe(db, ahora);
+  return chequeoDelDia(db, dia, await db.sesiones.where("diaLogico").equals(dia).toArray());
 }
 
 export const idDeMision = (dia: DiaLogico, misionId: string): string => `${dia}:${misionId}`;
