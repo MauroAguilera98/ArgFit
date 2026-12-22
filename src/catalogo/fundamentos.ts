@@ -3,6 +3,8 @@
 // el bienestar de quien entrena. Son datos: los muestra "Sobre la app" y con ellos se arma el archivo que se descarga.
 // Textos borrador hasta la revisión profesional (PAR-45): explican criterios, no indican tratamientos.
 
+import { TEXTO_SENALES_ALARMA } from "./alarma";
+
 export type Fuente = { tema: string; cita: string; url: string; nota?: string };
 
 /** Fuentes abiertas durante la revisión de contenido (2026-12-07). Las direcciones van como texto. */
@@ -206,7 +208,8 @@ export const BUENAS_PRACTICAS: readonly string[] = [
   "Dormir y comer suficiente hacen tanto por tu progreso como la sesión.",
   "Con press de banca o sentadilla con barra, usá los topes del rack o pedí que alguien te asista.",
   "El dolor muscular de los días siguientes es normal al empezar o al cambiar de rutina, y baja con las semanas.",
-  "Consultá a un profesional si un dolor dura más de unos días, te despierta de noche, baja por un brazo o una pierna, o viene con hormigueo, mareos o dolor en el pecho.",
+  "Consultá a un profesional si un dolor dura más de unos días, te despierta de noche, baja por un brazo o una pierna, o viene con hormigueo.",
+  TEXTO_SENALES_ALARMA,
   "Si estás embarazada, tomás medicación o tenés una condición de salud, mostrale el plan a tu médico antes de empezar.",
   "Los estiramientos no tienen que doler: llegá hasta una tensión cómoda. Dos o tres tandas de 20 a 30 segundos por lado alcanzan.",
 ];

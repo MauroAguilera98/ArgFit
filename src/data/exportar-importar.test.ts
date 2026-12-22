@@ -1,3 +1,4 @@
+// REQ-F6-18 · TST-F6-176 · TASK-F5-28
 // REQ-F1-24 · TST-F1-120 · TASK-F1-18
 // REQ-F6-02 · TST-F6-118 · TASK-D3-18
 // REQ-F9-14 · TST-F9-044 · TST-F9-056 · TASK-D2-08
@@ -7,6 +8,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
+import { ZONA_PECHO, zonasDolorNoDeclaradas } from "../domain/progresion/zonas";
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ZONAS_CARGA } from "../catalogo/biblioteca";
@@ -1042,6 +1044,16 @@ describe("importar (DES-D2-04)", () => {
     await importarTexto(db, JSON.stringify(archivo));
     const filas = await db.table(tabla).toArray();
     expect(filas.some((f) => JSON.stringify(f[campo]) === JSON.stringify(valor))).toBe(true);
+  });
+
+  it("TST-F6-176 un respaldo con dolor en el pecho entra completo y ese dolor no cuenta como el de una zona de la ficha", async () => {
+    const archivo = clonar();
+    Object.assign(primera(archivo, "series"), { zonaDolor: ZONA_PECHO, dolor: 6 });
+    await importarTexto(db, JSON.stringify(archivo));
+    const series = await db.series.toArray();
+    const suya = series.filter((s) => s.zonaDolor === ZONA_PECHO);
+    expect(suya).toHaveLength(1);
+    expect(zonasDolorNoDeclaradas(suya, [])).toEqual([]);
   });
 
   it.each([

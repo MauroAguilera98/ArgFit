@@ -312,6 +312,8 @@ for (const { viewport, raiz } of [
       await barraOculta(page);
       await comprobarPare(page, viewport);
       await pareTocable(page, viewport);
+      // El primer segundo no cuenta: un toque sin querer no guarda 0 (TST-F3-055).
+      await expect(page.getByRole("timer")).toHaveText(/^[1-9]/);
       await page.getByRole("button", { name: "Paré" }).click();
       // REQ-F3-09 (TST-F3-043): sin dolor, al guardar se pasa directo al resultado, sin "Ver resultado".
       await expect(page.getByRole("heading", { name: "Resultado de tus tests" })).toBeVisible();

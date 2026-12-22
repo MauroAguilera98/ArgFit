@@ -1,9 +1,11 @@
 // REQ-F5-08 · REQ-F5-09 · TST-F5-140 · TST-F5-141 · TST-F5-142 · TST-F5-143 · TST-F5-144 · TASK-F5-27
+// REQ-F6-18 · TST-F6-175 · TASK-F5-28
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TEXTO_ALARMA_PECHO } from "../../catalogo/alarma";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
 import { ejercicioCarga } from "../../data/ajustes";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../../data/baseDePrueba";
@@ -337,5 +339,34 @@ describe("terminar con series sin hacer y descartar (REQ-F5-09, REQ-F5-08)", () 
     expect(await db.sesiones.count()).toBe(0);
     expect(await db.series.count()).toBe(0);
     expect(terminar).not.toHaveBeenCalled();
+  });
+});
+
+describe("dolor en el pecho: corta la sesión entera (REQ-F6-18)", () => {
+  it("TST-F6-175 al elegir 'pecho' no hay alternativa ni series: solo qué hacer y terminar, sin preguntar por lo que falta", async () => {
+    const asignarZona = vi.fn(async (serie: Serie, zona: string) => {
+      const ctx = { db, generacion: base.generacion, candado: { esDueno: () => true } };
+      await asignarZonaDolor(ctx, serie.id, zona);
+      return { alternativa: null, zonaNoDeclarada: false };
+    });
+    const cambiosPorZona = vi.fn();
+    await abrir([hecha(1, { dolor: 6 })], { asignarZona, cambiosPorZona });
+    fireEvent.click(boton("pecho"));
+    const aviso = await screen.findByRole("alert", { name: "Señal de alarma" });
+    expect(aviso).toHaveTextContent(TEXTO_ALARMA_PECHO);
+    expect(aviso).toHaveTextContent(/llamá a emergencias/);
+    expect(aviso).toHaveFocus();
+    expect(screen.queryByRole("button", { name: /Hecha|alternativa|Siguiente|Descartar/ })).toBeNull();
+    expect(cambiosPorZona).not.toHaveBeenCalled();
+    expect((await db.series.toArray())[0]).toMatchObject({ zonaDolor: "pecho" });
+    fireEvent.click(boton("Terminar sesión"));
+    await waitFor(() => expect(terminar).toHaveBeenCalledTimes(1));
+  });
+
+  it("TST-F6-175 una sesión retomada con ese dolor abre en el aviso, y 'Lo marqué por error' vuelve a preguntar la zona", async () => {
+    await abrir([hecha(1, { dolor: 6, zonaDolor: "pecho" })]);
+    fireEvent.click(boton("Lo marqué por error"));
+    expect(await screen.findByText(/dónde te duele/i)).toBeInTheDocument();
+    expect((await db.series.toArray())[0]).toMatchObject({ dolor: 6, zonaDolor: null });
   });
 });

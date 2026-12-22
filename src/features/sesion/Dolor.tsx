@@ -4,8 +4,9 @@
 // El valor elegido de la escala usa los colores del tema por `aria-pressed` (`--acento` y `--sobre-acento`, con contraste
 // AA en claro y en oscuro, DES-D4-50); el aviso de corte usa el token `--peligro` (tema.css, DES-D4-44).
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { TEXTO_ALARMA_PECHO, TEXTO_PECHO_DESPUES } from "../../catalogo/alarma";
 import { ZONAS_CARGA } from "../../catalogo/biblioteca";
-import { ZONA_OTRA } from "../../domain/progresion/zonas";
+import { ZONA_OTRA, ZONA_PECHO } from "../../domain/progresion/zonas";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import type { EjercicioBase } from "../../domain/tipos";
 import { RANGOS } from "../../domain/validacion";
@@ -110,7 +111,7 @@ export function PreguntaZona(p: { soloLectura: boolean; alElegir: (zona: string)
     <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
       <legend>¿Dónde te duele?</legend>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        {[...ZONAS_CARGA, ZONA_OTRA].map((z) => (
+        {[...ZONAS_CARGA, ZONA_PECHO, ZONA_OTRA].map((z) => (
           <button key={z} type="button" style={boton} disabled={p.soloLectura} onClick={() => p.alElegir(z)}>
             {z === ZONA_OTRA ? "Otra zona" : z}
           </button>
@@ -241,6 +242,31 @@ export function CorteDolor(p: PropsCorte) {
           )}
         </>
       )}
+      {fallo && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
+    </section>
+  );
+}
+
+/**
+ * Dolor en el pecho (REQ-F6-18): en lugar de la sesión queda solo esto. Ni alternativa, ni series, ni "seguir": lo que toca
+ * es parar. "Lo marqué por error" vuelve a preguntar la zona.
+ */
+export function AlarmaPecho(p: { soloLectura: boolean; alCorregir: () => Promise<void> }) {
+  const marco = useRef<HTMLElement>(null);
+  const [fallo, setFallo] = useState(false);
+  useEffect(() => marco.current?.focus(), []);
+  return (
+    <section ref={marco} tabIndex={-1} role="alert" aria-label="Señal de alarma" className="aviso aviso-dolor">
+      <p className="aviso-dolor-titulo">{TEXTO_ALARMA_PECHO}</p>
+      <p>{TEXTO_PECHO_DESPUES}</p>
+      <button
+        type="button"
+        className="corregir-boton"
+        disabled={p.soloLectura}
+        onClick={() => void p.alCorregir().catch(() => setFallo(true))}
+      >
+        Lo marqué por error
+      </button>
       {fallo && <p role="alert">{MENSAJE_ERROR_GUARDAR}</p>}
     </section>
   );
