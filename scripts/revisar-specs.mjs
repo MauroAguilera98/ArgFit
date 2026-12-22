@@ -356,9 +356,35 @@ function testsEnCodigo(raiz) {
   return encontrados;
 }
 
-function escribirMatriz(specs, raiz) {
+/**
+ * Los que ya estaban así el 2026-12-22: reglas de cálculo cuyo resultado muestra la pantalla de otro requisito (la
+ * sugerencia, la rutina armada, el personaje). No es para sumar uno nuevo: para eso va un test de pantalla.
+ */
+const REGLAS_SIN_PANTALLA = new Set(
+  (
+    "F2-02 F2-08 F4-01 F4-02 F4-07 F6-06 F6-07 F6-08 F6-09 F6-12 F6-15 F6-16 " +
+    "F7-01 F7-02 F7-03 F7-04 F7-05 F7-06 F7-08 F8-07"
+  )
+    .split(" ")
+    .map((id) => `REQ-${id}`),
+);
+
+/**
+ * Requisitos obligatorios que ningún test prueba desde una pantalla (D154): todos sus tests viven en `src/data`,
+ * `src/domain`, `src/catalogo` o `src/config`. Así se escapó REQ-F5-08: las funciones estaban probadas y ninguna pantalla
+ * las usaba. Es un aviso, no una falla.
+ */
+export function mustSinPantalla(req, conTest) {
+  const soloDeAdentro = (archivo) => /^src\/(data|domain|catalogo|config)\//.test(archivo);
+  return [...req]
+    .filter(([, r]) => r.prioridad === "Must")
+    .map(([id, r]) => [id, r.tsts.flatMap((t) => conTest.get(t) ?? [])])
+    .filter(([, archivos]) => archivos.length > 0 && archivos.every(soloDeAdentro))
+    .map(([id]) => id);
+}
+
+function escribirMatriz(specs, raiz, conTest) {
   const { req, tst, des, task } = specs;
-  const conTest = testsEnCodigo(raiz);
   const desDe = (r) => [...des].filter(([, d]) => d.cubre.includes(r)).map(([id]) => id);
   const taskDe = (r) => [...task].filter(([, t]) => t.req.includes(r)).map(([id]) => id);
   const taskDeTst = (s) => [...task].filter(([, t]) => t.tst.includes(s)).map(([id]) => id);
@@ -388,6 +414,10 @@ function main() {
   }
   const specs = leerSpecs(raiz);
   revisar(specs, { parcial });
+  const conTest = parcial ? new Map() : testsEnCodigo(raiz);
+  for (const id of mustSinPantalla(specs.req, conTest))
+    if (!REGLAS_SIN_PANTALLA.has(id))
+      specs.avisos.push(`${id}: es Must y solo tiene tests de datos o de dominio: falta uno desde la pantalla`);
   for (const a of specs.avisos) console.log(`AVISO ${a}`);
   for (const e of specs.errores) console.log(`FALLA ${e}`);
   const resumen = `${specs.par.size} PAR · ${specs.req.size} REQ · ${specs.tst.size} TST · ${specs.des.size} DES · ${specs.task.size} TASK`;
@@ -395,7 +425,7 @@ function main() {
     console.log(`specs${parcial ? " (parcial)" : ""}: ${specs.errores.length} FALLA · ${resumen}`);
     return 1;
   }
-  if (matriz) escribirMatriz(specs, raiz);
+  if (matriz) escribirMatriz(specs, raiz, conTest);
   console.log(
     `specs${parcial ? " (parcial)" : ""}: OK · ${resumen}${matriz ? " · matriz escrita en specs/trazabilidad.md" : ""}`,
   );

@@ -4888,6 +4888,12 @@ section.aviso-eliminar h3 {
   text-align: center;
 }
 
+/* TASK-F5-32 · DES-F5-12: el cronómetro de una serie por segundos, debajo del campo que llena. */
+.cronometro {
+  margin: 8px 0;
+  text-align: center;
+}
+
 /* TASK-F2-06 · DES-D4-19: biblioteca sin resultados (la tarjeta `section[role="status"]` ya existe). */
 .biblioteca-vacia {
   display: grid;

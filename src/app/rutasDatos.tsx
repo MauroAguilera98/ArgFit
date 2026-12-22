@@ -59,8 +59,7 @@ export function MisDatosRuta({ base, inicial }: { base: Base; inicial?: "borrar"
       // El nombre real del archivo va a la confirmación "Datos exportados" (DES-D4-17).
       exportar: async () => {
         // `bytes`: si el archivo pasa el tope de la importación, la confirmación lo avisa (TASK-D2-08).
-        const { estado, nombre, bytes } = await exportarDatos(db, generacion, Date.now(), entregarArchivo);
-        return { estado, nombre, bytes };
+        return exportarDatos(db, generacion, Date.now(), entregarArchivo);
       },
       // La planilla se entrega por el mismo camino que el respaldo y no anota la exportación (DES-D2-09).
       exportarPlanilla: async (opciones) => {

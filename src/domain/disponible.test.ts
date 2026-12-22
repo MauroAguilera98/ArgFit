@@ -344,7 +344,7 @@ describe("la alternativa sale de las zonas declaradas y del mismo patrón (REQ-F
     }
     // El recorrido no es vacío: la mayoría de los casos ofrece una alternativa.
     expect(ofrecidas).toBeGreaterThan(nulas);
-  }, 120_000); // ~83 ejercicios × 10 perfiles × (256 + 2 × 38) combinaciones × 11 dolores
+  }, 120_000); // 171 ejercicios × 10 perfiles × (256 + 2 × 38) combinaciones × 11 dolores
 
   it("TST-F2-047 invariante: un ejercicio pausado por dolor, sin zonas declaradas, da una alternativa del mismo patrón, otra y sin ninguna zona que carga", () => {
     const EQUIPOS = ["mancuernas", "bandas", "barra de dominadas"];

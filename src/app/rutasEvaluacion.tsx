@@ -41,6 +41,7 @@ import { Resultado } from "../features/evaluacion/Resultado";
 import { TestMovilidad } from "../features/evaluacion/TestMovilidad";
 import { TestPostura } from "../features/evaluacion/TestPostura";
 import { EditarPerfil } from "../features/perfil/EditarPerfil";
+import { PREPARACION_S } from "../features/sesion/Cronometro";
 import {
   CONFIRMACION_MARCAS,
   CONFIRMACION_RESISTENCIA,
@@ -170,6 +171,7 @@ export function EvaluacionRuta({
     const actual = tests.find((t) => t.id === testId) ?? aMedias;
     return (
       <Resistencia
+        preparacion={PREPARACION_S}
         zonasSensibles={[...perfil.zonasSensibles, ...conDolor]}
         pausados={bloqueados}
         flexionesGuardadas={actual?.valores.flexiones ?? null}

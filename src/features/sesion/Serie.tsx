@@ -23,8 +23,10 @@ import { EtiquetaPeso, type TipoPeso } from "../../ui/EtiquetaPeso";
 import { useFocoAtrapado } from "../../ui/foco";
 import { MENSAJE_SERIE_SIN_ESPACIO, mensajeDeGuardar } from "../errorGuardar";
 import { boton, botonPaso } from "../estilos";
+import { Cronometro } from "./Cronometro";
 import { VentanaDiscos } from "./Discos";
 import { EscalaDolor } from "./Dolor";
+import type { EnPantalla } from "./serieAMedias";
 
 /** Qué es el RIR, en una frase simple (REQ-F5-17). Explica; no aconseja cuánta carga usar. */
 export const TEXTO_RIR =
@@ -439,6 +441,10 @@ type Props = {
   sinGuardar?: { dolor: number; punzante: boolean; aviso: string };
   /** En qué se cuenta si no es en repeticiones ni en segundos (D154): los pasos se guardan como reps, y los minutos en segundos. */
   medida?: Medida | null;
+  /** Lo que había en pantalla antes de una recarga (REQ-F5-30): manda sobre `inicial`. */
+  aMedias?: EnPantalla | undefined;
+  /** Cada cambio que hace la persona, para poder retomarlo. */
+  alTocar?: (e: EnPantalla) => void;
   /** Se corrige una serie ya guardada (REQ-F5-08): parte del dolor que tenía y el botón dice "Guardar cambios". */
   correccion?: { dolor: number; punzante: boolean };
 };
@@ -464,11 +470,17 @@ export function SerieForm(p: Props) {
   );
   const enMinutos = medida === "minutos" && p.modo === "segundos";
   const [v, setV] = useState<ValoresSerie>(() =>
-    enMinutos && p.inicial.reps !== "" ? { ...p.inicial, reps: String(Number(p.inicial.reps) / 60) } : p.inicial,
+    p.aMedias !== undefined
+      ? p.aMedias.valores
+      : enMinutos && p.inicial.reps !== ""
+        ? { ...p.inicial, reps: String(Number(p.inicial.reps) / 60) }
+        : p.inicial,
   );
   const [errores, setErrores] = useState<ErroresSerie>({});
-  const [dolor, setDolor] = useState(p.sinGuardar?.dolor ?? p.correccion?.dolor ?? 0);
-  const [punzante, setPunzante] = useState(p.sinGuardar?.punzante ?? p.correccion?.punzante ?? false);
+  const [dolor, setDolor] = useState(p.sinGuardar?.dolor ?? p.correccion?.dolor ?? p.aMedias?.dolor ?? 0);
+  const [punzante, setPunzante] = useState(
+    p.sinGuardar?.punzante ?? p.correccion?.punzante ?? p.aMedias?.punzante ?? false,
+  );
   const [pendiente, setPendiente] = useState(false);
   const [verDiscos, setVerDiscos] = useState(false);
   const dialogo = useRef<HTMLDivElement>(null);
@@ -489,6 +501,11 @@ export function SerieForm(p: Props) {
   const [guardando, setGuardando] = useState(false);
   const pasoCarga = p.unidad === "kg" ? Math.max(1, p.paso) : PASO_VISTA.lb;
   const tocada = useRef(false);
+  const alTocar = useRef(p.alTocar);
+  alTocar.current = p.alTocar;
+  useEffect(() => {
+    if (tocada.current) alTocar.current?.({ valores: v, dolor, punzante });
+  }, [v, dolor, punzante]);
   const cambiarDolor = (d: number, z: boolean) => {
     tocada.current = true;
     setDolor(d);
@@ -696,6 +713,9 @@ export function SerieForm(p: Props) {
           alRestar={() => sumarEntero("reps", -pasoReps, minReps, maxReps)}
           alSumar={() => sumarEntero("reps", pasoReps, minReps, maxReps)}
         />
+      )}
+      {p.modo === "segundos" && !enMinutos && p.correccion === undefined && (
+        <Cronometro deshabilitado={p.soloLectura || pendiente} alAnotar={(s) => cambiar("reps", String(s))} />
       )}
       {conDetalleLado && (
         <p className="serie-lados-accion">

@@ -1,3 +1,4 @@
+// REQ-F5-30 · TST-F5-156 · TASK-F5-32
 // REQ-F5-27 · TST-F5-112 · TST-F5-113 · TASK-F5-26
 // REQ-F10-06 · TST-F5-107 · TASK-D2-07
 // REQ-F5-01 · REQ-F5-02 · TST-F5-107 · TST-F5-108 · TST-F5-110 · TASK-F5-23
@@ -299,6 +300,21 @@ test("TST-F5-107 TST-F5-110 TST-F5-108 a 360 px: 'Hecha' sin RIR no guarda y mar
     document.documentElement.clientWidth,
   ]);
   expect(ancho).toBeLessThanOrEqual(visible);
+});
+
+test("TST-F5-156 si el teléfono recarga la app con la serie a medio cargar, vuelve como estaba y nada se guardó solo", async ({
+  page,
+}) => {
+  await llegarAlPlan(page);
+  await page.getByRole("link", { name: "Empezar sesión" }).click();
+  await saltearCalentamiento(page);
+  const rir3 = () =>
+    page.getByRole("group", { name: /^RIR/ }).first().getByRole("button", { name: "RIR 3", exact: true });
+  await rir3().click();
+  await expect(rir3()).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(rir3()).toHaveAttribute("aria-pressed", "true");
+  expect(await leerFilas(page, "series")).toHaveLength(0);
 });
 
 /** Una rutina propia de 1 día (el miércoles, como HOY) con un ejercicio a un lado, y su sesión abierta en la serie. */

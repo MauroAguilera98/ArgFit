@@ -6,6 +6,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-22: **Lote 200** (auditoría del 2026-12-22, D154): cronómetro, serie a medio cargar y respaldo revisado. Sigue: probar en Safari.
 - 2026-12-22: **Lote 199** (auditoría del 2026-12-22, D154): banco en casa y parar a tiempo. Sigue: las mejoras de sistemas.
 - 2026-12-22: **Lote 198** (auditoría del 2026-12-22, D154): rutinas y catálogo. Sigue: banco en casa, aviso de músculo sin series y las mejoras.
 - 2026-12-22: **Lote 197** (auditoría del 2026-12-22, D154): ilustraciones rehechas, puntajes al día, sesión olvidada, foco y control antes de publicar. Sigue: rutinas y catálogo.

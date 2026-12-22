@@ -19,7 +19,7 @@ import type {
 import { nivelDe, xpTotal } from "../domain/xp";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
-import { instantesDeHechos } from "./importar";
+import { instantesDeHechos, prepararImportacion } from "./importar";
 import { type ArchivoDatos, type DatosPorTabla, ESQUEMA_ACTUAL, leerTodoDinamico } from "./migraciones";
 
 /**
@@ -126,7 +126,23 @@ export async function construirArchivo(db: Dexie, ahora: Instante): Promise<Arch
 /** `hecha` solo cuando la descarga arrancó o el share se resolvió bien; `cancelada` si la persona canceló. */
 export type Entrega = (archivo: ArchivoListo) => Promise<"hecha" | "cancelada">;
 
-export type ResultadoExportar = { estado: "hecha" | "cancelada"; nombre: string; bytes: number };
+/** `restaurable`: la app puede importar ese mismo archivo hoy (REQ-F9-01, D154). */
+export type ResultadoExportar = {
+  estado: "hecha" | "cancelada";
+  nombre: string;
+  bytes: number;
+  restaurable: boolean;
+};
+
+/** Pasa el archivo recién armado por la misma validación que al importar: mejor saberlo hoy que el día que haga falta. */
+export function sePuedeRestaurar(texto: string, ahora: Instante): boolean {
+  try {
+    prepararImportacion(texto, { ahora });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Exporta: arma el archivo, lo entrega y, solo si la entrega salió bien, escribe `meta.ultimaExportacion`.
@@ -139,8 +155,11 @@ export async function exportarDatos(
   entregar: Entrega,
 ): Promise<ResultadoExportar> {
   const archivo = await construirArchivo(db, ahora);
+  // Primero se entrega: compartir necesita el toque reciente, y revisar un archivo grande tarda.
   const estado = await entregar(archivo);
-  if (estado === "hecha") {
+  const restaurable = estado === "cancelada" || sePuedeRestaurar(archivo.texto, ahora);
+  // Un archivo que no se puede restaurar no cuenta como copia hecha: el recordatorio de exportar sigue.
+  if (estado === "hecha" && restaurable) {
     try {
       await escribir(db, [], { generacion }, async () => {
         await db.meta.put({ clave: "ultimaExportacion", valor: ahora });
@@ -149,7 +168,7 @@ export async function exportarDatos(
       // El archivo ya salió: anotar la fecha es un detalle. Reportar un error acá le haría repetir una exportación buena.
     }
   }
-  return { estado, nombre: archivo.nombre, bytes: new TextEncoder().encode(archivo.texto).length };
+  return { estado, nombre: archivo.nombre, bytes: new TextEncoder().encode(archivo.texto).length, restaurable };
 }
 
 /** Entrega en el navegador: `navigator.share` con el archivo si se puede; si no, una descarga. */

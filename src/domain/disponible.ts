@@ -96,7 +96,9 @@ export function alternativaPara(
   // Fail-closed: un ejercicio bloqueado por dolor no guarda la zona; se evitan todas las que carga (TST-F2-047).
   const delBloqueo = zonasDelPausado(ejercicio, bloqueados);
   const evitar = [...new Set([...zonas, ...delDolor, ...delBloqueo])];
-  const posibles = proponibles(disponiblesPara(biblioteca, perfil), evitar, bloqueados);
+  // Primero el patrón: la alternativa nunca es de otro (`elegirAlternativa`), así no se revisa toda la biblioteca.
+  const delPatron = biblioteca.filter((e) => e.patron === ejercicio.patron);
+  const posibles = proponibles(disponiblesPara(delPatron, perfil), evitar, bloqueados);
   const porDolor = bloqueados.includes(ejercicio.id);
   return elegirAlternativa(ejercicio, { dolor: delDolor, evitar, porDolor }, posibles, ALTERNATIVAS_PAR43);
 }
