@@ -6,6 +6,7 @@ import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AVISO_VERSION } from "../catalogo/aviso";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
 import type { EstadoInicio } from "../data/inicio";
 import { guardarRutina, leerRutinaVigente } from "../data/rutinas";
@@ -18,7 +19,7 @@ import { ImportarRutinaRuta, MisRutinasRuta, PlanRuta, RutinaPropiaRuta, useServ
 
 const perfil: Perfil = {
   id: "yo",
-  avisoAceptado: { version: "1", fecha: 1 },
+  avisoAceptado: { version: AVISO_VERSION, fecha: 1 },
   mayorDeEdad: true,
   objetivo: "fuerza",
   experiencia: "intermedio",
@@ -77,7 +78,7 @@ describe("aceptar propuestas del plan (REQ-F4-08)", () => {
 
 describe("carga de las pantallas del plan (AF-08, DES-D4-38)", () => {
   const estado: EstadoInicio = {
-    aviso: { version: "1", fecha: 1 },
+    aviso: { version: AVISO_VERSION, fecha: 1 },
     perfil,
     aptitudes: [],
     respondidas: [],
@@ -108,7 +109,7 @@ describe("carga de las pantallas del plan (AF-08, DES-D4-38)", () => {
 
 describe("'Tu horario' junto a la sesión de hoy (REQ-F1-19)", () => {
   const estado = (horaEntrenamiento: string): EstadoInicio => ({
-    aviso: { version: "1", fecha: 1 },
+    aviso: { version: AVISO_VERSION, fecha: 1 },
     perfil: { ...perfil, horaEntrenamiento },
     aptitudes: [],
     respondidas: [],
@@ -149,7 +150,7 @@ describe("'Tu horario' junto a la sesión de hoy (REQ-F1-19)", () => {
 
 describe("refuerzo de postura en el plan según la rutina (REQ-F4-36, REQ-F4-05, DES-F4-15)", () => {
   const estado = (trabajoSentado: boolean): EstadoInicio => ({
-    aviso: { version: "1", fecha: 1 },
+    aviso: { version: AVISO_VERSION, fecha: 1 },
     perfil: { ...perfil, trabajoSentado },
     aptitudes: [],
     respondidas: [],

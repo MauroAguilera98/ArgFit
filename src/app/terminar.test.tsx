@@ -10,6 +10,7 @@ import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AVISO_VERSION } from "../catalogo/aviso";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
 import { ejercicioCarga } from "../data/ajustes";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
@@ -1377,7 +1378,7 @@ describe("misiones escondidas y XP por bloque, por el camino real (REQ-F8-11, DE
       entorno: {
         perfil: {
           id: "yo",
-          avisoAceptado: { version: "1", fecha: 1 },
+          avisoAceptado: { version: AVISO_VERSION, fecha: 1 },
           mayorDeEdad: true,
           objetivo: "fuerza",
           experiencia: "intermedio",
@@ -1449,7 +1450,7 @@ describe("misiones escondidas y XP por bloque, por el camino real (REQ-F8-11, DE
       entorno: {
         perfil: {
           id: "yo",
-          avisoAceptado: { version: "1", fecha: 1 },
+          avisoAceptado: { version: AVISO_VERSION, fecha: 1 },
           mayorDeEdad: true,
           objetivo: "fuerza",
           experiencia: "intermedio",
@@ -1509,7 +1510,7 @@ describe("misiones escondidas y XP por bloque, por el camino real (REQ-F8-11, DE
         entorno: {
           perfil: {
             id: "yo",
-            avisoAceptado: { version: "1", fecha: 1 },
+            avisoAceptado: { version: AVISO_VERSION, fecha: 1 },
             mayorDeEdad: true,
             objetivo: "fuerza",
             experiencia: "intermedio",
@@ -1885,7 +1886,7 @@ describe("terminar con una sola lectura del historial (TASK-F5-22)", () => {
       entorno: {
         perfil: {
           id: "yo",
-          avisoAceptado: { version: "1", fecha: 1 },
+          avisoAceptado: { version: AVISO_VERSION, fecha: 1 },
           mayorDeEdad: true,
           objetivo: "fuerza",
           experiencia: "intermedio",

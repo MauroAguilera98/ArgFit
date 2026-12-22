@@ -14,7 +14,7 @@ import { EditarPerfil, type ServiciosPerfil, TEXTO_FALTA_EMBARAZO } from "./Edit
 afterEach(cleanup);
 
 const NO = [false, false, false, false, false, false, false];
-const SI_MAREOS = [false, false, false, false, true, false, false];
+const SI_MEDICACION = [false, false, false, false, true, false, false];
 const perfilBase = (o: Partial<Perfil> = {}): Perfil => ({
   id: "yo",
   avisoAceptado: { version: "1", fecha: 1 },
@@ -285,7 +285,9 @@ describe("editar datos del perfil (REQ-F1-07)", () => {
 describe("modo prudente desde el perfil (REQ-F1-04)", () => {
   it("TST-F1-010 con el modo prudente activo, 'Tengo el visto bueno de un médico' con confirmación llama al servicio", async () => {
     const s = servicios();
-    render(<EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", SI_MAREOS)]} idsEnRutina={[]} servicios={s} />);
+    render(
+      <EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", SI_MEDICACION)]} idsEnRutina={[]} servicios={s} />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Tengo el visto bueno de un médico" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmo" }));
     await waitFor(() => expect(s.confirmarVistoBueno).toHaveBeenCalledTimes(1));
@@ -293,14 +295,16 @@ describe("modo prudente desde el perfil (REQ-F1-04)", () => {
 
   it("TST-F1-012 al abrir la confirmación del visto bueno y cancelarla, el modo prudente sigue activo", () => {
     const s = servicios();
-    render(<EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", SI_MAREOS)]} idsEnRutina={[]} servicios={s} />);
+    render(
+      <EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", SI_MEDICACION)]} idsEnRutina={[]} servicios={s} />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Tengo el visto bueno de un médico" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(s.confirmarVistoBueno).not.toHaveBeenCalled();
     expect(screen.getByText(/El modo prudente está activo/)).toBeInTheDocument();
   });
 
-  it("TST-F1-011 con el modo prudente apagado, volver a responder con 'sí' en mareos manda las respuestas con un id nuevo", async () => {
+  it("TST-F1-011 con el modo prudente apagado, volver a responder con 'sí' en la medicación manda las respuestas con un id nuevo", async () => {
     const s = servicios();
     // Con las 7 preguntas a la vista (TASK-F1-15: con "hombre" la de embarazo no se muestra).
     render(
@@ -322,7 +326,7 @@ describe("modo prudente desde el perfil (REQ-F1-04)", () => {
     for (let i = 1; i <= 7; i++) marcar(i, i === 5 ? "si" : "no");
     fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
     await waitFor(() =>
-      expect(s.guardarAptitud).toHaveBeenCalledWith(SI_MAREOS, expect.stringMatching(/^apt-/), false),
+      expect(s.guardarAptitud).toHaveBeenCalledWith(SI_MEDICACION, expect.stringMatching(/^apt-/), false),
     );
     // Con algún "sí" aparece la recomendación médica (REQ-F1-03), como en el cuestionario de la primera vez.
     expect(await screen.findByRole("heading", { name: "Consultá a un médico" })).toBeInTheDocument();

@@ -1,12 +1,12 @@
 ---
-version: 0.33.0
+version: 0.34.0
 ---
 
 # F1 · Inicio y perfil (requisitos)
 
 Estado: **aprobado por Mauro el 2026-12-02 (0.1.1).** Deriva de `specs/01-alcance.md` 0.9.0 (F1, P1, P2, P3, PAR-38, PAR-40, PAR-46 a PAR-49, PAR-57). Las reglas que usan estos datos (topes, alternativas, chequeo diario) están en `F6-progresion-seguridad.md`.
 
-Changelog: 0.33.0 (2026-12-22) D154 (auditoría del 2026-12-22): REQ-F1-05, el equipo en casa pregunta por el banco (TST-F1-124); antes se daba por supuesto. 0.32.2 (2026-12-22) D154: REQ-F1-23, los pasos para armar una rutina dicen lo que la app hace hoy (los días llegan armados y la rutina guardada queda activa). 0.32.1 (2026-12-17) REQ-F1-10: el plegable de la semana de descarga se llama "¿Qué es?" (regla de Mauro sin textos repetidos, DES-D4-54).
+Changelog: 0.34.0 (2026-12-22) D155, decisión de Mauro: REQ-F1-25 nuevo, fuerza en pausa con dolor de pecho, mareos o desmayos (TST-F1-125 a 128); TST-F1-011 usa la pregunta de la medicación; versión 2 de los textos. 0.33.0 (2026-12-22) D154 (auditoría del 2026-12-22): REQ-F1-05, el equipo en casa pregunta por el banco (TST-F1-124); antes se daba por supuesto. 0.32.2 (2026-12-22) D154: REQ-F1-23, los pasos para armar una rutina dicen lo que la app hace hoy (los días llegan armados y la rutina guardada queda activa). 0.32.1 (2026-12-17) REQ-F1-10: el plegable de la semana de descarga se llama "¿Qué es?" (regla de Mauro sin textos repetidos, DES-D4-54).
 Changelog: 0.32.0 (2026-12-17) Pedido de Mauro ("El “paso 1 de 6” tambien puede ser algo mas bonito y atractivo. Y con animación. El tutorial no explica nada de como hacer las rutinas. Tampoco muestra los botones como el libro de biblioteca"; "El recuadro del tutorial y las fuentes tambien pueden tener una optimizacion"; TASK-F1-19, lote 180): REQ-F1-23 pasa a 8 pasos que también abren Mis rutinas (con cómo armar una rutina) y la Biblioteca (el libro de la guía); el avance se ve como una barra por paso y "N/M", y el lector oye "Paso N de M" (TST-F1-109 y 112 ajustados, TST-F1-122 y 123 nuevos). 0.31.2 (2026-12-16) D151, decisión de Mauro ("Dejarlo así", #284): REQ-F1-24 dice que una respuesta de aptitud con fecha futura cuenta con su fecha y el vencimiento se mide desde ahí, como ya hace la app. Sin cambios de código ni de PAR. 0.31.1 (2026-12-16) D148, decisión de Mauro ("Esperar al profesional", hallazgo A11 de la auditoría): REQ-F1-18 queda igual, solo notas; el supuesto suma que el profesional de PAR-45 decide si el test de movilidad puntúa distinto con hiperlaxitud. 0.31.0 (2026-12-16) D146, decisión de Mauro ("Las dos cosas"; TASK-D2-10, lote 173): la edad se sigue pidiendo y validando de 18 a 100 igual, pero el perfil guarda solo la marca de mayor de edad, sin el número (tabla "Datos del perfil", REQ-F1-02, REQ-F1-07 y TST-F1-022; detalle en REQ-F9-15). 0.30.0 (2026-12-12) Bug de un tester en Android ("llegó a la pregunta de … habilidad y no pudo continuar, solo andaba el botón de volver … y en ninguna de las anteriores andaba tampoco"): REQ-F1-05, los avisos del cuestionario (falta elegir o no se pudo guardar) se ven junto a "Atrás" y "Continuar" sin hacer scroll, el de no se pudo guardar ofrece "Recargar", y un guardado que no termina no deja "Continuar" sin efecto (TST-F1-105 a 108). 0.29.0 (2026-12-16) D144, decisión de Mauro ("Pausa y cada año"): REQ-F1-24, el cuestionario de aptitud vence y se vuelve a pedir tras 8 semanas sin entrenar (PAR-83) o un año desde la última respuesta (PAR-84), con TST-F1-115 a 121; la batería de tiempo ahora aplica. Marcado para la revisión profesional (PAR-45). Al unir main (#280) REQ-F1-23 pasa a REQ-F1-24 y TST-F1-109 a 115 pasan a TST-F1-115 a 121. 0.28.0 (2026-12-16) Pedido de Mauro ("podríamos hacer un recorrido-tutorial que explique lo básico") y su elección del formato ("Señalar en la pantalla", ADR 0009): REQ-F1-23, recorrido de bienvenida sobre Tu plan, con TST-F1-109 a 114. 0.27.0 (2026-12-10) Feedback de un tester ("Me pregunta primero si estuve embarazada en los últimos 6 meses y después me pregunta el género") y Mauro: "El embarazo depende de la respuesta del genero": REQ-F1-03, el sexo se pregunta antes que la aptitud y la pregunta de embarazo se muestra salvo con "hombre"; si el sexo pasa de "hombre" a otro, la aptitud se vuelve a pedir (TST-F1-101 a 104). 0.26.0 (2026-12-10) Mauro (2026-12-10): "los desplegables que explican cosas puntuales tienen un simbolo de signo de pregunta encerrado en un circulo con un color que los destaque en vez de la tipica flecha… Ver ejercicio - flecha. Como se hace - signo": REQ-F1-10, los plegables que explican algo llevan un signo de pregunta en un círculo en vez de la flecha (TST-F1-099 y 100); TST-F1-081 ajustado porque la tarjeta de la descarga en curso queda solo en el plan. 0.25.0 (2026-12-10) D134 (Mauro: "Los desplegados siempre empiezan cerrados, guardalo como regla general"): REQ-F1-10, todo contenido plegable arranca cerrado (TST-F1-098). 0.24.0 (2026-12-09) D129 (Mauro: "'Proponerme series de activacion' … esta pegado a los otros. Que quede bien ordenado. No se le deja seleccionar más de una hora para entrenar al usuairo. Que exista la opción de personalizarlo. Las opciones 'ninguna' deben estar al tope de las opciones y marcadas como supuestos"): REQ-F1-05 y REQ-F1-18, "Ninguna" va primera y viene marcada en zonas sensibles y condiciones (TST-F1-089 a 092); REQ-F1-16, la opción de series de aproximación va en un grupo aparte (TST-F1-093); REQ-F1-22 nuevo, minutos por sesión a medida (TST-F1-094 a 097). 0.23.0 (2026-12-08) Mauro ("agregá el anuncio de algo falló (con buen detalle tambien)"): REQ-F1-21 con TST-F1-086 a 088. 0.22.0 (2026-12-08) Mauro ("apariencia podria ser un boton en la punta derecha de ajustes que cambie entre un sol, una luna o mitad sol mitad luna"): REQ-F1-13, el tema se elige con un botón en el encabezado de "Ajustes" en vez de la tarjeta "Apariencia" (TST-F1-033 reescrito con el botón, TST-F1-085 nuevo). 0.21.0 (2026-12-08) Mauro (tarjeta "Los 6 y también 7 a 9" de la auditoría de pantallas): REQ-F1-07, Preferencias con su nombre en el título y 3 grupos (TST-F1-083 y 084); REQ-F1-13, el selector de tema queda en "Ajustes", el nombre nuevo de la pestaña "Mis datos"; TST-F1-081 nombra la sección por su nombre nuevo, "Pausas y descarga". 0.20.0 (2026-12-08) Pedido de Mauro ("Por que cuando apreto en la barra de abajo en tu plan, biblioteca o demas aparece un recuadro azul en los titulos"): REQ-F1-15, el título que recibe el foco al cambiar de pantalla no muestra el recuadro de foco (TST-F1-079 y 080); REQ-F1-10, tarjetas separadas y el número de semanas centrado ("El cartel de 'estas en semana de descarga' en 'mi plan' esta muy pegado al de 'esta semana'", "El numero para aumar o restar semanas debe estar centrado"; TST-F1-081 y 082). 0.19.0 (2026-12-08) Pedido de Mauro: REQ-F1-10, los accesos sueltos ("Ir a…", "Volver…") se ven como botón y no como enlace azul (TST-F1-075); "← Volver" en las subpantallas (TST-F1-076); una acción que hoy no se puede usar se ve apagada con su motivo (TST-F1-077); "Crear rutina" e "Importar rutina" en una fila (TST-F1-078). 0.18.0 (2026-12-08) D122 (Mauro: "Ok a las primeras dos"): REQ-F1-20, barra y discos en Preferencias (TST-F1-072 a 074). 0.17.0 (2026-12-08) Pedido de Mauro: REQ-F1-10 sin salidas que repiten la barra de pestañas al pie de una pantalla (TST-F1-071). 0.16.2 (2026-12-08) TST-F1-069 suma el paso a paso del aumento de peso de la ficha ("−", campo y "+" en una fila). 0.16.1 (2026-12-08) TST-F1-017 nombra la pregunta que sigue a los días con el orden nuevo (horario, D115); la regla de retomar no cambia `[SUPUESTO]`. 0.16.0 (2026-12-08) D113 a D115 (pedido de Mauro): REQ-F1-17 codo y muñeca separadas (TST-F1-058 a 061), REQ-F1-18 condiciones con la hiperlaxitud (TST-F1-062 a 066) y REQ-F1-19 horario de entrenamiento opcional (TST-F1-067, 068 y 070; el 069 es de REQ-F1-10); REQ-F1-05 pasa de 10 a 12 pantallas y de 30 a 33 toques `[SUPUESTO]` (TST-F1-013 y 046 con los números nuevos; REQ-F1-14 nombra los 33). 0.15.0 (2026-12-08) Pedido de Mauro ("dejá organizados los botones … a la misma distancia uno del otro"): REQ-F1-10 suma las filas de botones de una misma elección (TST-F1-069). 0.14.0 (2026-12-07) D109: REQ-F1-16, pregunta opcional de series de aproximación para intermedios y avanzados, editable en las preferencias (TST-F1-053 a 057). 0.13.0 (2026-12-07) D79: REQ-F1-12 suma un índice de puntos en Términos y privacidad (TST-F1-051 y 052); el texto aprobado no cambia. 0.12.0 (2026-12-07) Integra REQ-F1-15 de main con D74. main 0.10.0 (2026-12-07) D73 (aprobado por Mauro): REQ-F1-15 Cambio de pantalla anunciado (TST-F1-041 y 042). 0.11.0 (2026-12-07) D74: tope de REQ-F1-05 y TST-F1-013 de 25 a 30 toques (con elegir y Continuar el camino más corto da 29; lo eligió Mauro, opción a). 0.10.0 (2026-12-07) D74: cuestionario con barra de progreso, tarjetas, "Atrás" y "Continuar" (REQ-F1-05 y 14, TST-F1-046 y 042; TST-F1-035 reescrito por pedido de Mauro), aviso sin botones de exportar y borrar y con enlace a Mis datos (REQ-F1-01, TST-F1-048 y 044) y aptitud con tarjetas Sí/No (REQ-F1-03, TST-F1-050). 0.9.0 (2026-12-06) D72: "Cambiar" a la derecha en las preferencias (REQ-F1-07, TST-F1-039) y barras de secciones centradas (REQ-F1-10, TST-F1-040). 0.8.0 (2026-12-03) D65: la máquina multiuso suma al equipo de casa (TST-F1-015 con el mensaje nuevo). 0.7.0 (2026-12-03) D60: REQ-F1-14 Volver y revisar las respuestas del perfil (TST-F1-035 a 038). 0.6.0 (2026-12-03) D55 (alcance 0.16.0): REQ-F1-13 Tema claro y oscuro con TST-F1-033 y 034. 0.5.0 (2026-12-02) D42: Mauro aprueba el aviso, las 7 preguntas y los términos (contacto pendiente); REQ-F1-12 Términos y privacidad con TST-F1-031 y 032. 0.4.0 (2026-12-02) D39 (REQ-F1-01: exportar y borrar sin aceptar el aviso nuevo) y D40 (peso corporal opcional en el perfil) respondidas por Mauro: a). 0.3.0 (2026-12-02) Nivel de experiencia elegido por la persona: principiante, intermedio o avanzado (PAR-59). 0.2.0 (2026-12-02) D21: días por semana de 1 a 6 (PAR-58). 0.1.1 (2026-12-02) OK de Mauro. 0.1.0 (2026-12-02) primer borrador.
 
 ## Historias de usuario
@@ -166,7 +166,7 @@ Y queda guardada la fecha de la confirmación
 
 #### TST-F1-011 · negativo
 Dado que la persona tiene el modo prudente apagado
-Cuando vuelve a responder el cuestionario y marca "sí" en mareos o desmayos
+Cuando vuelve a responder el cuestionario y marca "sí" en la medicación para la presión o el corazón
 Entonces el modo prudente se activa de nuevo
 Y la próxima sesión ya usa los topes a la mitad
 
@@ -533,7 +533,7 @@ Entonces la app usa Automático y no muestra ningún error
 
 Aprobados por Mauro el 2026-12-02. Antes del lanzamiento público los revisan un profesional de la salud y un abogado (PAR-45). Viven en `src/catalogo/aviso.ts` con su número de versión.
 
-### Aviso de salud (versión 1)
+### Aviso de salud (versión 2; el texto no cambió, cambió el del cuestionario)
 
 **Antes de empezar**
 
@@ -551,7 +551,7 @@ Entrenás bajo tu responsabilidad.
 
 ### Cuestionario de aptitud (7 preguntas, sí o no)
 
-Intro: *Antes de tu primer entrenamiento, respondé estas 7 preguntas. Si alguna es "sí", te vamos a recomendar que consultes a un médico y vamos a ir más despacio con las cargas hasta que te dé el visto bueno.*
+Intro: *Antes de tu primer entrenamiento, respondé estas 7 preguntas. Si alguna es "sí", te vamos a recomendar que consultes a un médico y vamos a ir más despacio con las cargas hasta que te dé el visto bueno. Con dolor en el pecho, mareos fuertes o desmayos, la fuerza queda en pausa hasta entonces.* (la última oración, D155)
 
 1. ¿Algún médico te dijo que tenés un problema del corazón, o que solo deberías hacer actividad física con control médico?
 2. ¿Sentís dolor en el pecho cuando hacés actividad física, o lo sentiste en el último mes estando en reposo?
@@ -562,6 +562,8 @@ Intro: *Antes de tu primer entrenamiento, respondé estas 7 preguntas. Si alguna
 7. ¿Hay alguna otra razón médica por la que no deberías hacer actividad física?
 
 Pantalla con algún "sí": *Te recomendamos consultar a un médico antes de empezar. Mientras tanto, la app va a ir con cuidado: sube las cargas a la mitad de lo normal en todos los ejercicios. Cuando tengas el visto bueno, avisá desde tu perfil.*
+
+Con "sí" en la 2 o la 3 (D155): *El dolor en el pecho, los mareos fuertes y los desmayos los tiene que ver un médico antes de que entrenes. Hasta que te dé el visto bueno, las sesiones de fuerza y la prueba de resistencia quedan en pausa; la movilidad sigue.* **Si ahora te duele el pecho o te falta el aire, llamá a emergencias (107 o 911 en Argentina).**
 
 Nota: la pregunta 6 suma "o tuviste un parto en los últimos 6 meses" a lo que dice PAR-47 (embarazo). Si no la querés, se saca.
 
@@ -932,6 +934,31 @@ Y el cuestionario se pide antes de entrenar; con 364 días y sesiones recientes,
 Dado que el reloj del dispositivo está atrasado respecto de lo último registrado en la app
 Cuando la app cuenta los días para la aptitud
 Entonces usa la hora efectiva (lo último registrado) y no la del dispositivo
+
+### REQ-F1-25 · Fuerza en pausa por síntomas · Must
+
+MIENTRAS la última respuesta del cuestionario tenga un "sí" en dolor en el pecho o en mareos y desmayos, sin el visto bueno de un médico, EL SISTEMA NO DEBE abrir una sesión de fuerza nueva ni la prueba de resistencia. DEBE decir por qué, cuándo llamar a emergencias (107 o 911) y dónde marcar el visto bueno. La movilidad sigue disponible, una sesión ya empezada no se corta y los otros "sí" siguen con el modo prudente. `[D155, decisión de Mauro]` `[SUPUESTO: los textos los revisa un profesional, PAR-45]`
+
+#### TST-F1-125 · feliz
+Dado una persona con la fuerza en pausa
+Cuando confirma que un médico le dio el visto bueno
+Entonces puede empezar la sesión de fuerza
+
+#### TST-F1-126 · negativo
+Dado un "sí" en dolor en el pecho, o en mareos o desmayos
+Cuando la persona termina el cuestionario o entra a la sesión de fuerza, por el plan o por un enlace directo
+Entonces lee que la fuerza queda en pausa hasta ver a un médico, con el 107 y el 911
+Y no se crea ninguna sesión
+
+#### TST-F1-127 · riesgo
+Dado una sesión de fuerza en curso
+Cuando la última respuesta tiene ese "sí" y la persona vuelve a la sesión
+Entonces la sesión sigue a la vista, con lo ya cargado
+
+#### TST-F1-128 · borde
+Dado un "sí" en cualquiera de las otras preguntas, o la movilidad con ese "sí"
+Cuando la persona la abre
+Entonces entrena como siempre: la fuerza con el modo prudente, y la movilidad
 
 ## Textos de condiciones (D114)
 

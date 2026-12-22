@@ -2,7 +2,7 @@
 // REQ-F1-24 · TST-F1-115 · TST-F1-116 · TST-F1-117 · TST-F1-119 · TST-F1-121 · TASK-F1-18
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { APTITUD_EMBARAZO } from "../catalogo/aviso";
+import { APTITUD_EMBARAZO, AVISO_VERSION } from "../catalogo/aviso";
 import { faltaPreguntaEmbarazo, ultimaAptitud } from "../domain/aptitud";
 import { modoPrudenteActivo } from "../domain/progresion/zonas";
 import {
@@ -71,7 +71,7 @@ describe("aviso y edad (REQ-F1-01, REQ-F1-02, REQ-F1-12)", () => {
   });
 
   it("TST-F1-003 una versión nueva del aviso se acepta sin borrar ningún dato anterior", async () => {
-    await aceptarAviso(db, gen, "1", 5_000);
+    await aceptarAviso(db, gen, AVISO_VERSION, 5_000);
     await guardarMayorDeEdad(db, gen, 30, 6_000);
     await responderPerfil(db, gen, { campo: "objetivo", valor: "fuerza" });
     await aceptarAviso(db, gen, "2", 9_000);
@@ -91,7 +91,7 @@ describe("aviso y edad (REQ-F1-01, REQ-F1-02, REQ-F1-12)", () => {
 
 describe("aptitud y visto bueno (REQ-F1-03, REQ-F1-04)", () => {
   async function conPerfil() {
-    await aceptarAviso(db, gen, "1", 5_000);
+    await aceptarAviso(db, gen, AVISO_VERSION, 5_000);
     await guardarMayorDeEdad(db, gen, 30, 6_000);
   }
 
@@ -206,7 +206,7 @@ describe("aptitud y visto bueno (REQ-F1-03, REQ-F1-04)", () => {
     const e = await leerEstadoInicio(db);
     expect(e.recomendacionVista).toBe("apt-si");
     // Lo demás de meta.inicio sigue intacto.
-    expect(e.aviso).toEqual({ version: "1", fecha: 5_000 });
+    expect(e.aviso).toEqual({ version: AVISO_VERSION, fecha: 5_000 });
   });
 
   it("TST-F1-008 las demás escrituras del inicio no borran la marca de recomendación vista", async () => {
@@ -221,7 +221,7 @@ describe("aptitud y visto bueno (REQ-F1-03, REQ-F1-04)", () => {
 
 describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06)", () => {
   async function conPerfil() {
-    await aceptarAviso(db, gen, "1", 5_000);
+    await aceptarAviso(db, gen, AVISO_VERSION, 5_000);
     await guardarMayorDeEdad(db, gen, 30, 6_000);
   }
 
@@ -274,7 +274,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06)", () => {
 
 describe("condiciones y horario guardados (REQ-F1-18, REQ-F1-19)", () => {
   const conPerfil = async () => {
-    await aceptarAviso(db, gen, "1", 5_000);
+    await aceptarAviso(db, gen, AVISO_VERSION, 5_000);
     await guardarMayorDeEdad(db, gen, 30, 6_000);
   };
 
@@ -326,7 +326,7 @@ describe("condiciones y horario guardados (REQ-F1-18, REQ-F1-19)", () => {
 
 describe("preferencia de series de aproximación (REQ-F1-16, DES-F1-05)", () => {
   async function conPerfil() {
-    await aceptarAviso(db, gen, "1", 5_000);
+    await aceptarAviso(db, gen, AVISO_VERSION, 5_000);
     await guardarMayorDeEdad(db, gen, 30, 6_000);
   }
 
@@ -404,7 +404,7 @@ describe("preferencia de series de aproximación (REQ-F1-16, DES-F1-05)", () => 
 
 describe("minutos por sesión a medida (REQ-F1-22, DES-F1-08)", () => {
   async function conPerfil() {
-    await aceptarAviso(db, gen, "1", 5_000);
+    await aceptarAviso(db, gen, AVISO_VERSION, 5_000);
     await guardarMayorDeEdad(db, gen, 30, 6_000);
   }
 

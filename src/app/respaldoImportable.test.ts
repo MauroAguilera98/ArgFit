@@ -613,7 +613,7 @@ describe("`meta` con claves permitidas (A12, REQ-F9-14)", () => {
 
   it.each([
     ["un aviso de 1 MB", { aviso: { ...aviso, version: "1".repeat(1024 * 1024) }, respondidas: [] }],
-    ["un aviso de una versión que no existe", { aviso: { ...aviso, version: "2" }, respondidas: [] }],
+    ["un aviso de una versión que no existe", { aviso: { ...aviso, version: "9" }, respondidas: [] }],
     ["un aviso sin fecha", { aviso: { version: "1" }, respondidas: [] }],
     ["un inicio con el aviso nulo", { aviso: null, respondidas: ["objetivo"] }],
     ["un inicio sin aviso", { respondidas: ["objetivo"], recomendacionVista: "apt-1" }],
@@ -737,7 +737,7 @@ describe("`meta` con claves permitidas (A12, REQ-F9-14)", () => {
 
   /** Avisos de una versión que la app no escribe (TST-F9-054). */
   const VERSIONES_QUE_NO_ESCRIBE: [string, unknown][] = [
-    ['con la versión "2", que no existe', "2"],
+    ['con la versión "9", que no existe', "9"],
     ["con la versión numérica 1", 1],
     ["sin versión", undefined],
   ];
@@ -870,7 +870,7 @@ describe("`meta` con claves permitidas (A12, REQ-F9-14)", () => {
 
   it.each<[string, unknown]>([
     ['de la versión "zzz" con una fecha de 1e300', { version: "zzz", fecha: 1e300 }],
-    ['de la versión "2", que no existe', { version: "2", fecha: AHORA - 40 * DIA }],
+    ['de la versión "9", que no existe', { version: "9", fecha: AHORA - 40 * DIA }],
     ["con una fecha de 1e300", { version: AVISO_VERSION, fecha: 1e300 }],
     ["en el año 3000", { version: AVISO_VERSION, fecha: new Date(3000, 0, 1).getTime() }],
     ["con una fecha negativa", { version: AVISO_VERSION, fecha: -1 }],
