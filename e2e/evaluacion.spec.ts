@@ -27,6 +27,11 @@ test("TST-F3-004 el chequeo de postura guarda después de abrir el resultado y e
   await expect(page.getByRole("heading", { name: "Resultado de tus tests" })).toBeVisible();
   await expect(page.getByRole("status")).toContainText("Chequeo de postura guardado: 3 de 3 mediciones");
   await expect(page.getByRole("alert")).toHaveCount(0);
+  // El festejo del rango nuevo sale unos segundos después de abrir la app y tapa la pantalla: se espera y se cierra. Antes
+  // el test le ganaba en Chromium y no en WebKit.
+  const festejo = page.getByRole("dialog", { name: "¡Buen trabajo!" });
+  await festejo.getByRole("button", { name: "Cerrar" }).click();
+  await expect(festejo).toHaveCount(0);
   // TST-F3-042: "Volver" desde el resultado no reabre el chequeo ni el test de movilidad.
   await page.getByRole("link", { name: /Volver/ }).click();
   await expect(page).not.toHaveURL(/\/evaluacion/);
