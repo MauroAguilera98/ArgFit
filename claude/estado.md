@@ -7,6 +7,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 ## 1. Lo último
 
 - 2026-12-16: revisión de 6 riesgos legales de un post (pedido de Mauro; solo specs, sin código, sin lote): en main cumplen el control de edad, las fuentes propias y la ausencia de grabación de sesión; correos, renovación y denuncias no aplican hoy. F12 requisitos 0.7.0: REQ-F12-04 pide las condiciones de renovación junto al botón que confirma la compra (TST-F12-045) y REQ-F12-19 nuevo deja el correo de la cuenta solo para el inicio de sesión y los avisos (`[SUPUESTO]`: sin correos de novedades; TST-F12-046 y 047). Para el abogado: si la pantalla de menor de 18 puede dejar "Corregir la edad" al toque.
+- 2026-12-22: **Lote 204**, TASK-D4-87 (pedido de Mauro; no crítica): "Sesión de hoy" y el nombre de la rutina en el mismo renglón, en el Plan y en la vista previa de la sesión.
 - 2026-12-22: **Lote 203** (D155, decisión de Mauro): fuerza en pausa con dolor de pecho, mareos o desmayos. Cambia PAR-47 y los textos de D42.
 - 2026-12-22: **Lote 202** (auditoría del 2026-12-22, D154): dibujo de EJ-136 en el piso. Falta rehacer su ilustración descargada con el generador.
 - 2026-12-22: **Lote 201** (auditoría del 2026-12-22, D154): e2e en Safari. Sigue: el PR del dolor de pecho o desmayos, que decide Mauro.
