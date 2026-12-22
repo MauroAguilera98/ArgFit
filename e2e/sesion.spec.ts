@@ -70,6 +70,10 @@ test("TST-F5-021 TST-F6-029 recorrido completo: inicio, plan y sesión con una s
   await expect(page.getByText("¿Dónde te duele?")).toBeVisible();
   await expect(page.getByText(/consultá a un profesional de la salud antes de volver/i)).toBeVisible();
   await page.getByRole("button", { name: "lumbar", exact: true }).click();
+  // Con 7 o más se propone terminar por hoy; la alternativa sale recién al elegir seguir (TST-F6-180).
+  await expect(page.getByRole("button", { name: "Terminar por hoy" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hacer esta alternativa" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Seguir con otro ejercicio" }).click();
 
   // La alternativa va en la misma posición y no carga alto la zona lumbar. El bloqueo quedó escrito.
   const alternativa = page.getByRole("button", { name: "Hacer esta alternativa" });
