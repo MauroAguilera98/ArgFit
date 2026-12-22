@@ -13,7 +13,7 @@ import { descargasDe, descargasValidas, esLunesValido } from "../domain/descarga
 import { validarBarraDiscos } from "../domain/discos";
 import { IDS_LOGROS } from "../domain/logros";
 import { esIdMision } from "../domain/misiones";
-import { ZONA_CODO_MUNECA_ANTERIOR, ZONA_OTRA } from "../domain/progresion/zonas";
+import { ZONA_CODO_MUNECA_ANTERIOR, zonaConocida } from "../domain/progresion/zonas";
 import {
   admiteAproximacion,
   CAMPOS_PERFIL,
@@ -609,10 +609,9 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema, ahora: num
   }
   for (const s of datos.series as { id: string; confirmadaEn: number; zonaDolor: string | null }[]) {
     if (s.confirmadaEn < 0) rango("series", s.id, "confirmadaEn");
-    // D95: la zona del dolor es una de la biblioteca, "otra" o ninguna (todavía sin elegir). Con otro texto el dolor no
+    // D95: la zona del dolor es una de la biblioteca, "otra", "pecho" (REQ-F6-18) o ninguna (todavía sin elegir). Con otro texto el dolor no
     // contaría en el seguimiento de esa zona.
-    if (s.zonaDolor !== null && s.zonaDolor !== ZONA_OTRA && !esZonaHecho(s.zonaDolor))
-      rango("series", s.id, "zonaDolor");
+    if (zonaConocida(s.zonaDolor) && !esZonaHecho(s.zonaDolor)) rango("series", s.id, "zonaDolor");
   }
   for (const a of datos.aptitud as {
     id: string;

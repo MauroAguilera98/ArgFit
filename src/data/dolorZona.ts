@@ -16,7 +16,7 @@ import {
   seguidillasPorZona,
   zonasDolorSinDesbloquear,
 } from "../domain/progresion/dolor";
-import { DIAS_ESTRICTOS_DOLOR_ZONA, ZONA_OTRA } from "../domain/progresion/zonas";
+import { DIAS_ESTRICTOS_DOLOR_ZONA, zonaConocida } from "../domain/progresion/zonas";
 import { diaLogico, sumarDias } from "../domain/tiempo";
 import {
   type Bloqueo,
@@ -73,11 +73,16 @@ export async function leerSeriesConZonaReciente(
 
 /** Los ejercicios de movilidad y postura que hoy no se proponen porque mueven una zona que duele (REQ-F6-10, DES-D3-10). */
 export async function leerMovilidadExcluida(db: ArgFitDb, ahora: Instante): Promise<string[]> {
+  return movilidadAEvitar(await leerZonasConDolor(db, ahora));
+}
+
+/** Las zonas que duelen hoy: el chequeo del día, el dolor repetido sin desbloquear y el de los últimos 14 días. */
+export async function leerZonasConDolor(db: ArgFitDb, ahora: Instante): Promise<string[]> {
   const [chequeo, { conZona, repetidas }] = await Promise.all([
     leerChequeoDeHoy(db, ahora),
     leerSeriesConZonaReciente(db, ahora, Promise.all([db.bloqueos.toArray(), db.confirmaciones.toArray()] as const)),
   ]);
-  return movilidadAEvitar(zonasSinMovilidad(conZona, repetidas, chequeo, ahora));
+  return zonasSinMovilidad(conZona, repetidas, chequeo, ahora);
 }
 
 /**
@@ -157,7 +162,7 @@ async function leerDolorPorZona(
 async function seguidillasDeBloqueos(db: ArgFitDb, bloqueos: readonly { id: string }[]): Promise<SeguidillaZona[]> {
   if (bloqueos.length === 0) return [];
   const conZona = (await db.series.bulkGet(bloqueos.map((b) => b.id))).filter(
-    (t): t is Serie => t !== undefined && t.zonaDolor !== null && t.zonaDolor !== ZONA_OTRA && t.dolor >= 4,
+    (t): t is Serie => t !== undefined && zonaConocida(t.zonaDolor) && t.dolor >= 4,
   );
   if (conZona.length === 0) return [];
   const todas = ordenarSesiones(await db.sesiones.toArray());

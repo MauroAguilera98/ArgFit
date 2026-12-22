@@ -1,0 +1,15 @@
+// REQ-F6-18 · TST-F6-175 · TASK-F5-28
+// Señales de alarma: qué hacer con un dolor en el pecho, falta de aire o un desmayo. Los usan la sesión, Evolución y la
+// guía. [SUPUESTO D154] textos borrador: los revisa un profesional antes del lanzamiento (PAR-45). El 911 es el número que
+// publica argentina.gob.ar para pedir una ambulancia de emergencias.
+
+/** En la sesión, al marcar el pecho como lugar del dolor. */
+export const TEXTO_ALARMA_PECHO =
+  "Pará de entrenar ahora y quedate en reposo. Si el dolor no se va enseguida, te falta el aire, sudás frío, te mareás o el dolor se corre al brazo, la espalda, el cuello o la mandíbula, llamá a emergencias (911 en Argentina).";
+
+/** Lo que sigue cuando ya pasó: en la sesión, debajo de lo urgente, y en Evolución, para un día que ya terminó. */
+export const TEXTO_PECHO_DESPUES = "Aunque se te pase, consultá a un médico antes de volver a entrenar.";
+
+/** En la guía "Dolor y cuándo parar". */
+export const TEXTO_SENALES_ALARMA =
+  "Pará y no sigas ese día si sentís dolor u opresión en el pecho, falta de aire que no se va al descansar, palpitaciones, mareo fuerte, o si te desmayás. Si no se va enseguida con el reposo, llamá a emergencias (911 en Argentina).";

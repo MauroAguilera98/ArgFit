@@ -4,6 +4,7 @@
 // patrones, primeros pasos, dolor, cómo sube la carga y los tests). No cambian ninguna regla: si una regla cambia, el test de
 // la guía compara los números de "Cómo sube la carga" y de "Dolor y cuándo parar" con los de las reglas (TST-F2-084).
 // [SUPUESTO] textos borrador: revisión profesional antes del lanzamiento (PAR-45)
+import { TEXTO_PECHO_DESPUES, TEXTO_SENALES_ALARMA } from "./alarma";
 
 /**
  * Un término con su explicación. En "Patrones de movimiento" lleva los ejemplos de su patrón, por id, para que el nombre
@@ -269,6 +270,14 @@ export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
           { tipo: "parrafo", texto: TEXTO_CUANDO_PARAR },
           { tipo: "parrafo", texto: TEXTO_HORMIGUEO },
           { tipo: "parrafo", texto: TEXTO_NO_REEMPLAZA },
+        ],
+      },
+      {
+        titulo: "Señales de alarma",
+        aviso: true,
+        bloques: [
+          { tipo: "parrafo", texto: TEXTO_SENALES_ALARMA },
+          { tipo: "parrafo", texto: TEXTO_PECHO_DESPUES },
         ],
       },
       {

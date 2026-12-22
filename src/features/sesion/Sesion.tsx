@@ -22,6 +22,7 @@ import { seriesConMarca } from "../../domain/marcaNueva";
 import { hayCorteDolor } from "../../domain/progresion/bajadas";
 import type { ReaccionDolor } from "../../domain/progresion/dolor";
 import { cargaDeSerie, esSerieTop, topeSemanaDeSerie } from "../../domain/progresion/topSet";
+import { ZONA_PECHO } from "../../domain/progresion/zonas";
 import { admiteAproximacion } from "../../domain/puedeEntrenar";
 import {
   type BarraDiscos,
@@ -44,7 +45,7 @@ import { leerAvisoDescanso, prepararSonido } from "./avisoDescanso";
 import { AvisoCambiosPorZona, type AvisoZonaHoy, unirAvisos } from "./CambiosPorZona";
 import { CorregirSerie, modoDeSerie } from "./CorregirSerie";
 import { Descanso } from "./Descanso";
-import { CorteDolor, type ResultadoZona } from "./Dolor";
+import { AlarmaPecho, CorteDolor, type ResultadoZona } from "./Dolor";
 import { borrarDescanso, type DescansoGuardado, retomarDescanso } from "./descansoGuardado";
 import { AvisoOtraPestana, type PasoLista } from "./Movilidad";
 import { conArticulo, PasoAPaso } from "./PasoAPaso";
@@ -719,6 +720,33 @@ export function Sesion({ datos, servicios }: Props) {
   );
   // Si las series se completan con la pregunta abierta, ya no hay nada que preguntar.
   const pregunta = preguntando === "terminar" && faltanSeries === 0 ? null : preguntando;
+  // REQ-F6-18: con dolor en el pecho la sesión se corta entera. Solo queda qué hacer y cerrarla, sin preguntar por lo que
+  // falta.
+  const dePecho = series.find((s) => s.zonaDolor === ZONA_PECHO && hayCorteDolor(s));
+  if (dePecho !== undefined) {
+    return (
+      <main ref={principalRef} style={pantalla}>
+        <h1>Sesión de fuerza</h1>
+        {!duena && <AvisoOtraPestana seguirAqui={servicios.seguirAqui} alSeguir={() => setDuena(true)} />}
+        <AlarmaPecho
+          soloLectura={!duena || servicios.editar === undefined}
+          alCorregir={() => corregir(dePecho, { ...dePecho, zonaDolor: null }, false)}
+        />
+        {fallo !== null && <p role="alert">{fallo}</p>}
+        <p>
+          <button
+            type="button"
+            className="primario"
+            style={{ ...boton, width: "100%" }}
+            disabled={!duena}
+            onClick={() => void terminar()}
+          >
+            Terminar sesión
+          </button>
+        </p>
+      </main>
+    );
+  }
   // REQ-F5-23: con la preferencia en sí y nivel intermedio o avanzado, el primer ejercicio en kg de cada patrón.
   // Después de un corte por dolor no se proponen más en la sesión: un reemplazo puede cambiar de patrón.
   const conAproximacion =
@@ -925,6 +953,7 @@ export function Sesion({ datos, servicios }: Props) {
                 alElegirZona={async (zona) => {
                   const r = await servicios.asignarZona(corte, zona);
                   poner({ ...corte, zonaDolor: zona });
+                  if (zona === ZONA_PECHO) return r;
                   // D145, "También hoy": si con esta zona empieza a evitarse, cambian los puestos que faltan.
                   void aplicarCambiosPorZona();
                   return r;

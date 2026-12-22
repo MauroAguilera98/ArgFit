@@ -1,5 +1,5 @@
 // REQ-F1-07 · TST-F1-021 · TASK-F1-03 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09
-// REQ-F3-09 · REQ-F3-04 · REQ-F3-03 · TST-F3-036 · TST-F3-042 · TST-F3-043 · TST-F3-044 · TASK-F3-09 · DES-F3-03
+// REQ-F3-09 · REQ-F3-04 · REQ-F3-03 · TST-F3-036 · TST-F3-042 · TST-F3-043 · TST-F3-044 · TST-F3-056 · TASK-F3-09 · TASK-F3-11 · DES-F3-03
 // @vitest-environment jsdom
 // La conexión de Mi perfil con los datos (glue): los servicios reales de la pantalla, sin mocks, sobre una base aislada.
 import "fake-indexeddb/auto";
@@ -242,6 +242,22 @@ describe("al terminar un test se pasa directo al resultado y 'Volver' no reabre 
     expect(screen.queryByRole("button", { name: "Ver resultado" })).toBeNull();
     const [guardado] = await base.db.tests.toArray();
     expect(guardado?.valores).toMatchObject({ flexiones: 30, plancha: 26 });
+  });
+
+  it("TST-F3-056 con el modo prudente la prueba de resistencia no se toma; con el visto bueno sí", async () => {
+    const estado = await estadoCompleto();
+    const conSi = (vistoBuenoMedico: boolean): EstadoInicio => ({
+      ...estado,
+      aptitudes: [
+        { id: "apt-si", fecha: Date.now(), respuestas: [true, ...Array(6).fill(false)], vistoBuenoMedico },
+      ] as EstadoInicio["aptitudes"],
+    });
+    render(<EvaluacionRuta base={base} estado={conSi(false)} cual="resistencia" />);
+    expect(await screen.findByRole("note")).toHaveTextContent(/visto bueno de un médico/);
+    expect(screen.queryByLabelText("Cantidad de flexiones")).toBeNull();
+    cleanup();
+    render(<EvaluacionRuta base={base} estado={conSi(true)} cual="resistencia" />);
+    expect(await screen.findByLabelText("Cantidad de flexiones")).toBeInTheDocument();
   });
 
   it("TST-F3-043 abierta sin pasar por el resultado, al terminar se reemplaza la prueba por el resultado y 'Volver' lleva a la pantalla de antes", async () => {

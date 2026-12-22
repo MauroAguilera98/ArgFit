@@ -1,4 +1,5 @@
 // REQ-F3-03 · REQ-F3-05 · REQ-F3-07 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TASK-F3-02 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-040 · TASK-F3-08 · TASK-D4-61 · TASK-D4-74
+// REQ-F3-03 · TST-F3-053 · TST-F3-054 · TST-F3-055 · TST-F3-056 · TASK-F3-11
 // REQ-F3-09 · TST-F3-043 · TST-F3-044 · TASK-F3-09 · DES-F3-03
 // Prueba de resistencia (DES-F3-02): flexiones con aviso de zona (hombro, codo o muñeca, D113) y plancha con cronómetro en
 // pantalla, botón "Paré" en la mitad inferior (con la barra de pestañas oculta mientras corre, DES-D4-50) y corte por dolor lumbar. El
@@ -7,20 +8,49 @@
 // lumbar: ahí queda la pantalla con el recordatorio a la vista y "Ver resultado". Debajo del tiempo, un tramo se enciende
 // cada 10 s (`PlanchaTramos`).
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link } from "wouter";
 import { MAX_FLEXIONES, MAX_PLANCHA, MENSAJE_RANGO_FLEXIONES, MENSAJE_RANGO_PLANCHA } from "../../data/tests";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import { boton, campo, pantalla } from "../estilos";
+import { usePantallaEncendida } from "../sesion/pantallaEncendida";
 import { Referencia } from "../sesion/Referencia";
 import { PlanchaTramos } from "./PlanchaTramos";
 
+const EJERCICIO_FLEXIONES = "EJ-029";
+const EJERCICIO_PLANCHA = "EJ-058";
 export const ZONAS_QUE_CARGAN_FLEXIONES = ["hombro", "codo", "muñeca"] as const;
 export const AVISO_FLEXIONES =
   "La prueba de flexiones carga el hombro, el codo o la muñeca. Podés hacerla igual o saltearla.";
 export const RECORDATORIO_LUMBAR =
   "Cortaste por dolor lumbar. Si el dolor sigue, consultá a un profesional de la salud.";
 
+export const AVISO_PLANCHA = "La plancha carga la zona lumbar. Podés hacerla igual o dejarla para después.";
+export const TEXTO_POSTERGADA =
+  "Esta prueba pide un esfuerzo largo. Con el modo prudente activo queda para cuando tengas el visto bueno de un médico.";
+/** Un toque en "Paré" antes de este tiempo es sin querer: la plancha sigue (REQ-F3-03). "Me duele" vale siempre. */
+const MINIMO_PLANCHA_S = 1;
+
+/** Con el modo prudente activo la prueba no se hace (REQ-F3-03): ni flexiones cerca del límite ni una plancha larga. */
+export function ResistenciaPostergada({ alPosponer }: { alPosponer: () => void }) {
+  return (
+    <main style={pantalla}>
+      <h1>Prueba de resistencia</h1>
+      <p role="note">{TEXTO_POSTERGADA}</p>
+      <p>
+        Cuando lo tengas, marcalo en <Link href="/perfil">tu perfil</Link>.
+      </p>
+      <button type="button" className="primario" style={boton} onClick={alPosponer}>
+        Volver al inicio
+      </button>
+    </main>
+  );
+}
+
 type Props = {
+  /** Las zonas que cuidar: las declaradas y las que duelen hoy. */
   zonasSensibles: readonly string[];
+  /** Los ejercicios en pausa por dolor. */
+  pausados?: readonly string[];
   /** Las flexiones ya medidas (retomar): se pasa directo a la plancha. */
   flexionesGuardadas?: number | null;
   alMedir: (clave: "flexiones" | "plancha", valor: number, salteadaPorZona?: boolean) => void | Promise<void>;
@@ -102,6 +132,7 @@ export function zonaVisible(
 
 export function Resistencia({
   zonasSensibles,
+  pausados = [],
   flexionesGuardadas = null,
   alMedir,
   alTerminar,
@@ -109,7 +140,10 @@ export function Resistencia({
   reloj,
 }: Props) {
   const ahora = reloj ?? (() => performance.now());
-  const avisar = ZONAS_QUE_CARGAN_FLEXIONES.some((z) => zonasSensibles.includes(z));
+  const avisar =
+    ZONAS_QUE_CARGAN_FLEXIONES.some((z) => zonasSensibles.includes(z)) || pausados.includes(EJERCICIO_FLEXIONES);
+  const avisarPlancha = zonasSensibles.includes("lumbar") || pausados.includes(EJERCICIO_PLANCHA);
+  const [confirmoPlancha, setConfirmoPlancha] = useState(!avisarPlancha);
   const [fase, setFase] = useState<Fase>(flexionesGuardadas === null ? "flexiones" : "plancha");
   const [confirmoAviso, setConfirmoAviso] = useState(!avisar);
   const [saltearFlexiones, setSaltearFlexiones] = useState(false);
@@ -181,6 +215,9 @@ export function Resistencia({
     }, 200);
     return () => clearInterval(id);
   }, [corriendo]);
+
+  // La persona está en posición y no toca la pantalla: sin esto se apaga en medio de la prueba.
+  usePantallaEncendida(corriendo);
 
   // DES-D4-50: mientras corre la plancha, la barra de pestañas de abajo se oculta (tema.css, por `data-plancha` en el
   // `html`) (decisión de Mauro, 2026-12-10): "Paré" y "Me duele" entran con la letra agrandada y un toque sin querer no
@@ -357,8 +394,11 @@ export function Resistencia({
     return (
       <main style={pantalla}>
         <h1>Flexiones</h1>
-        <p>Hacé las flexiones seguidas que puedas, con el cuerpo recto y el pecho cerca del piso. Si duele, pará.</p>
-        <Referencia id="EJ-029" nombre="Flexiones de brazos" pararALaVista />
+        <p>
+          Hacé flexiones seguidas, con el cuerpo recto y el pecho cerca del piso. Pará cuando la técnica se rompe o te
+          quedan 1 o 2: no hace falta llegar al límite. Si duele, pará.
+        </p>
+        <Referencia id={EJERCICIO_FLEXIONES} nombre="Flexiones de brazos" pararALaVista />
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <button
             type="button"
@@ -403,11 +443,29 @@ export function Resistencia({
     );
   }
 
+  if (!confirmoPlancha) {
+    return (
+      <main style={pantalla}>
+        <h1>Plancha</h1>
+        <p role="note">{AVISO_PLANCHA}</p>
+        <button type="button" style={boton} onClick={() => setConfirmoPlancha(true)}>
+          Hacerla igual
+        </button>{" "}
+        <button type="button" style={boton} onClick={alPosponer}>
+          Dejarla para después
+        </button>
+      </main>
+    );
+  }
+
   return (
     <main ref={principal} style={pantalla}>
       <h1>Plancha</h1>
-      <p>Sostené la plancha con el abdomen firme y el cuerpo recto. Si duele la zona lumbar, cortá.</p>
-      <Referencia id="EJ-058" nombre="Plancha frontal" pararALaVista />
+      <p>
+        Sostené la plancha con el abdomen firme y el cuerpo recto, sin aguantar la respiración. Pará cuando se te cae la
+        cadera. Si duele la zona lumbar, cortá.
+      </p>
+      <Referencia id={EJERCICIO_PLANCHA} nombre="Plancha frontal" pararALaVista />
       {/* El bloque de la plancha en curso: el tiempo y "Me duele la zona lumbar", juntos y en ese orden. */}
       <div ref={enCurso} tabIndex={-1} className="plancha-curso">
         <p role="timer" aria-live="off" className="plancha-tiempo">
@@ -462,7 +520,10 @@ export function Resistencia({
             type="button"
             ref={botonPare}
             className="plancha-pare"
-            onClick={() => void cerrarPlancha(segundosCorridos(), false)}
+            onClick={() => {
+              const s = segundosCorridos();
+              if (s >= MINIMO_PLANCHA_S) void cerrarPlancha(s, false);
+            }}
             style={{ minHeight: boton.minHeight, minWidth: boton.minWidth }}
           >
             Paré

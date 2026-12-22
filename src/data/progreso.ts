@@ -22,7 +22,7 @@ import {
 } from "../domain/misiones";
 import type { Marca } from "../domain/personaje";
 import { hayCorteDolor } from "../domain/progresion/bajadas";
-import { ZONA_OTRA, zonasDolorNoDeclaradas, zonasDolorVigentes } from "../domain/progresion/zonas";
+import { zonaConocida, zonasDolorNoDeclaradas, zonasDolorVigentes } from "../domain/progresion/zonas";
 import { sugerirRetest } from "../domain/retest";
 import { esMotivoPausa, terminarPausaAntes, validarPausa } from "../domain/semana";
 import { diaLogico, diasEntre, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
@@ -153,9 +153,7 @@ async function zonasConDolor(
   const series = (await Promise.all(recientes.map((s) => db.series.where("sesionId").equals(s.id).toArray()))).flat();
   const hoy = diaLogico(ahoraEf);
   const vigente = (s: { confirmadaEn: Instante }) => diasEntre(diaLogico(s.confirmadaEn), hoy) <= 14;
-  const sinZona = series.some(
-    (s) => hayCorteDolor(s) && vigente(s) && (s.zonaDolor === null || s.zonaDolor === ZONA_OTRA),
-  );
+  const sinZona = series.some((s) => hayCorteDolor(s) && vigente(s) && !zonaConocida(s.zonaDolor));
   return { zonas: zonasDolorVigentes(zonasDolorNoDeclaradas(series, declaradas), ahoraEf), sinZona };
 }
 

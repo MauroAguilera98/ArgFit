@@ -13,6 +13,7 @@ const DENTRO_DE_UNA_FRASE: readonly { archivo: string; href: string }[] = [
   { archivo: "/src/features/biblioteca/Ficha.tsx", href: "/biblioteca/$" },
   { archivo: "/src/features/biblioteca/Biblioteca.tsx", href: "/biblioteca/$" },
   { archivo: "/src/features/sesion/Sesion.tsx", href: '"/perfil"' },
+  { archivo: "/src/features/evaluacion/Resistencia.tsx", href: '"/perfil"' },
   { archivo: "/src/app/rutasSesion.tsx", href: '"/sesion/movilidad"' },
 ];
 const BARRAS = ["/src/app/Navegacion.tsx", "/src/app/SubNavegacion.tsx"];

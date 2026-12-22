@@ -1,4 +1,4 @@
-// REQ-F9-11 · TST-F9-029 · TST-F9-030 · TASK-F9-06 · DES-D3-01
+// REQ-F9-11 · TST-F9-029 · TST-F9-030 · TST-F9-075 · TASK-F9-06 · TASK-F9-09 · DES-D3-01
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { CanalLike } from "./candado";
@@ -145,7 +145,34 @@ describe("Mi reloj estaba mal (REQ-F9-11, DES-D3-01)", () => {
     const antes = await registros(db);
     expect(await corregirReloj({ db, generacion }, 1000)).toBe(true);
     expect(await db.meta.get("maxAhora")).toBeUndefined();
-    expect(await registros(db)).toEqual(antes);
+    const { plan: _p, versionesRutina: _v, ...hechos } = antes;
+    expect(await registros(db)).toMatchObject(hechos);
+  });
+
+  it("TST-F9-075 el plan y la versión de la rutina con fecha futura vuelven a hoy, en su orden; los pasados no cambian", async () => {
+    const generacion = await leerGeneracion(db);
+    const [plan] = await db.plan.toArray();
+    const [version] = await db.versionesRutina.toArray();
+    if (plan === undefined || version === undefined) throw new Error("fixture sin plan");
+    await db.plan.clear();
+    await db.plan.bulkPut([
+      { ...plan, id: "viejo", desde: hoy - 10 * DIA },
+      { ...plan, id: "f1", desde: hoy + 5 * DIA },
+      { ...plan, id: "f2", desde: hoy + 20 * DIA },
+    ]);
+    await db.versionesRutina.clear();
+    await db.versionesRutina.bulkPut([
+      { ...version, id: "v-viejo", creadaEn: hoy - 10 * DIA },
+      { ...version, id: "v-f", creadaEn: hoy + 5 * DIA },
+    ]);
+    expect(await corregirReloj({ db, generacion }, hoy)).toBe(true);
+    const desde = new Map((await db.plan.toArray()).map((p) => [p.id, p.desde]));
+    expect(desde.get("viejo")).toBe(hoy - 10 * DIA);
+    expect(desde.get("f2")).toBe(hoy);
+    expect(desde.get("f1")).toBe(hoy - 1);
+    const versiones = new Map((await db.versionesRutina.toArray()).map((v) => [v.id, v.creadaEn]));
+    expect(versiones.get("v-viejo")).toBe(hoy - 10 * DIA);
+    expect(versiones.get("v-f")).toBe(hoy);
   });
 
   it("TST-F9-030 no se ofrece si la hora más alta no pasa a la del dispositivo por más de 1 día, ni con una hora que no sirve", async () => {
