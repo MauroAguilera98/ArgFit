@@ -696,7 +696,7 @@ Totales: 222 REQ · 158 DES · 1057 TST (1010 con test en el código) · 314 TAS
 | TST-F4-048 | REQ-F4-18 | negativo | TASK-D4-15 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx |
 | TST-F4-072 | REQ-F4-18 | feliz | TASK-D4-42, TASK-F4-12 | src/domain/dias.test.ts, src/domain/semana.test.ts, src/features/plan/camino.test.tsx, src/features/plan/plan.test.tsx, src/ui/tema-contraste.test.ts |
 | TST-F4-073 | REQ-F4-18 | negativo | TASK-D4-42, TASK-F4-12 | src/domain/dias.test.ts, src/domain/semana.test.ts, src/features/plan/camino.test.tsx, src/features/plan/plan.test.tsx, src/ui/tema-contraste.test.ts |
-| TST-F4-166 | REQ-F4-18 | borde | TASK-D4-87 | e2e/titulo-sesion.spec.ts, e2e/zz-captura.spec.ts |
+| TST-F4-166 | REQ-F4-18 | borde | TASK-D4-87 | e2e/titulo-sesion.spec.ts |
 | TST-F4-054 | REQ-F4-19 | feliz | TASK-F4-10 | src/app/creador.test.tsx, src/data/rutinas.test.ts, e2e/creador-rutina.spec.ts |
 | TST-F4-055 | REQ-F4-19 | negativo | TASK-F4-10 | src/app/creador.test.tsx, src/app/navegacion.test.tsx, src/data/rutinas.test.ts, src/features/plan/plan.test.tsx |
 | TST-F4-110 | REQ-F4-19 | negativo | TASK-D4-48, TASK-D4-50 | src/app/creador.test.tsx |

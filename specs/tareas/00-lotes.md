@@ -212,7 +212,7 @@ Changelog: 0.209.0 (2026-12-22) Lote 204, TASK-D4-87: el título de la sesión d
 | 201 | La CI también prueba en Safari (auditoría del 2026-12-22, D154) | **TASK-D1-10** | 0 de 1 | lote 200 | #376 |
 | 202 | El dibujo del rezo de dorsal, en el piso (auditoría del 2026-12-22, D154) | **TASK-D4-86** | 0 de 1 | lote 201 | — |
 | 203 | Fuerza en pausa con dolor de pecho, mareos o desmayos (D155) | **TASK-F1-20** | 0 de 1 | lote 202 | — |
-| 204 | "Sesión de hoy" y el nombre de la rutina en el mismo renglón (pedido de Mauro) | TASK-D4-87 | 0 de 1 | lote 203 | — |
+| 204 | "Sesión de hoy" y el nombre de la rutina en el mismo renglón (pedido de Mauro) | TASK-D4-87 | 0 de 1 | lote 203 | #379 |
 
 Notas de la tabla (auditoría A18, TASK-D1-09):
 - **PR en main:** el PR que llevó el lote a `main`, sacado de la historia de git y de los títulos de los PR. Un lote sin PR no está hecho.
