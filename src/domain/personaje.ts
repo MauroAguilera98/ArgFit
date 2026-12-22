@@ -5,8 +5,9 @@
 // REQ-F7-11 · REQ-F7-12 · TST-F7-028 · TST-F7-029 · TST-F7-030 · TST-F7-031 · TASK-F7-01
 // Personaje (nivel, XP y 5 atributos) y festejo al subir de nivel o de rango (DES-D3-08). Funciones puras: todo se
 // calcula desde los hechos; solo `meta.ultimoFestejado` se guarda y nunca baja.
-import { percentilAprox, puntajeDeTest, type Rango, rangoMostrado } from "./atributos";
-import { diaLogico } from "./tiempo";
+import { fuerza, percentilAprox, puntajeDelUltimoTest, type Rango, rangoMostrado } from "./atributos";
+import { inicioDeDia } from "./semana";
+import { sumarDias } from "./tiempo";
 import type { Atributo, PuntajeMedido, TestFisico } from "./tipos";
 import { type HechosXp, nivelDe, type ResultadoXp, xpTotal } from "./xp";
 
@@ -49,32 +50,6 @@ export type HechosPersonaje = HechosXp & {
   tests?: readonly TestFisico[];
 };
 
-/**
- * Puntaje del último test válido de Movilidad, Postura o Resistencia, si es del día de la última fila: la fila guarda el
- * máximo del día (DES-D3-02) y el puntaje actual es el del último test (REQ-F7-07). Null en Fuerza y Disciplina, y si no
- * corresponde (sin tests, de otro día o uno solo ese día), así manda la fila.
- */
-function puntajeDelUltimoTest(
-  atributo: Atributo,
-  tests: readonly TestFisico[] | undefined,
-  ultima: PuntajeMedido | undefined,
-): number | null {
-  if (tests === undefined || ultima === undefined) return null;
-  if (atributo !== "movilidad" && atributo !== "postura" && atributo !== "resistencia") return null;
-  let elegido: { fecha: number; id: string; puntaje: number } | null = null;
-  let validos = 0;
-  for (const t of tests) {
-    if (diaLogico(t.fecha) !== ultima.diaLogico) continue;
-    const puntaje = puntajeDeTest(atributo, t);
-    if (puntaje === null) continue;
-    validos += 1;
-    if (elegido === null || t.fecha > elegido.fecha || (t.fecha === elegido.fecha && t.id > elegido.id))
-      elegido = { fecha: t.fecha, id: t.id, puntaje };
-  }
-  // Con un solo test ese día la fila ya es su puntaje: se deja la fila guardada (su regla manda, D119).
-  return validos >= 2 ? (elegido?.puntaje ?? null) : null;
-}
-
 /** `xp` es `xpTotal(h, ahora)` si ya está calculada (la capa de proyecciones la comparte, DES-D1-07). */
 export function personajeDe(h: HechosPersonaje, ahora: number, xp?: ResultadoXp): Personaje {
   const r = xp ?? xpTotal(h, ahora);
@@ -85,7 +60,11 @@ export function personajeDe(h: HechosPersonaje, ahora: number, xp?: ResultadoXp)
     const ultima = [...filas]
       .sort((a, b) => (a.diaLogico < b.diaLogico ? -1 : a.diaLogico > b.diaLogico ? 1 : 0))
       .pop();
-    const m = rangoMostrado(filas, ahoraEf, puntajeDelUltimoTest(atributo, h.tests, ultima));
+    const m = rangoMostrado(
+      filas,
+      ahoraEf,
+      ultima === undefined ? null : puntajeDelUltimoTest(atributo, h.tests ?? [], ultima.diaLogico),
+    );
     return {
       atributo,
       nombre: NOMBRE_ATRIBUTO[atributo],
@@ -145,3 +124,23 @@ export function fusionarMarca(actual: Marca, ultimo: MarcaGuardada | null): Marc
 
 /** ¿Se muestra ahora? No tapa una sesión en curso: espera a que termine (REQ-F7-12). */
 export const sePuedeFestejar = (hayEnCurso: boolean): boolean => !hayEnCurso;
+
+/**
+ * REQ-F7-10: los ejercicios que promedió la última medida de Fuerza, cada uno con su puntaje hacia abajo, y el peso corporal
+ * (kg). Se calcula al cierre de ese día, así coincide con el número que se muestra. `null` sin medida.
+ */
+export function detalleDeFuerza(
+  h: Pick<HechosPersonaje, "puntajes" | "series"> & { tests: readonly TestFisico[] },
+  sexo: string,
+): { ejercicios: { ejercicioId: string; puntaje: number }[]; pesoCorporal: number } | null {
+  const dias = h.puntajes.filter((f) => f.atributo === "fuerza").map((f) => f.diaLogico);
+  const ultimo = dias.sort().pop();
+  if (ultimo === undefined) return null;
+  const { datos } = fuerza(h.series, h.tests, { sexo }, inicioDeDia(sumarDias(ultimo, 1)) - 1);
+  const ejercicios = datos.ejercicios as { ejercicioId: string; puntaje: number }[];
+  if (typeof datos.pesoCorporal !== "number" || ejercicios.length === 0) return null;
+  return {
+    ejercicios: ejercicios.map((e) => ({ ejercicioId: e.ejercicioId, puntaje: Math.floor(e.puntaje + 1e-9) })),
+    pesoCorporal: datos.pesoCorporal,
+  };
+}

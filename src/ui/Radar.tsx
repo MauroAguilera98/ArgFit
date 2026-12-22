@@ -2,7 +2,7 @@
 // Radar de atributos (DES-D4-29): un eje por atributo, empezando arriba. La marca de cada eje queda a una distancia del
 // centro proporcional al puntaje. No calcula reglas: dibuja los puntajes y rangos que recibe.
 
-export type EjeRadar = { nombre: string; puntaje: number | null; rango: string | null };
+export type EjeRadar = { nombre: string; puntaje: number | null; rango: string | null; atenuado?: boolean };
 
 const CX = 170;
 const CY = 140;
@@ -91,7 +91,9 @@ export function Radar({ ejes }: { ejes: readonly EjeRadar[] }) {
               ) : (
                 // Pastilla con el color fijo del rango (AF-04, DES-D4-41): fondo y letra salen de los tokens --rango-*.
                 // El `textAnchor` del grupo cambia con el lado, así que el centro de la pastilla se corre con él.
-                <g className={`radar-pastilla radar-pastilla-${e.rango.toLowerCase()}`}>
+                <g
+                  className={`radar-pastilla radar-pastilla-${e.atenuado === true ? "atenuada" : e.rango.toLowerCase()}`}
+                >
                   <rect
                     x={(r.x + (r.ancla === "start" ? 14 : r.ancla === "end" ? -14 : 0) - 14).toFixed(1)}
                     y={(r.y + 3).toFixed(1)}

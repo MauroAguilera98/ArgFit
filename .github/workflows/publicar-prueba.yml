@@ -1,7 +1,8 @@
 # REQ-F9-10 · TASK-F9-03 (D47): publica la app del grupo de prueba en Cloudflare (Worker de archivos estáticos, wrangler.jsonc).
 # Solo a mano: al empujar una etiqueta `prueba-v*` (la crea Mauro) o con "Run workflow". Nunca desde `main`.
 # Usa secretos y variables del repo (no un environment: en un repo privado con GitHub gratis no hay environments).
-# Antes de publicar corre tipos, Biome, Vitest y el build. Configuración en docs/publicar-prueba.md.
+# Antes de publicar controla que el commit esté en main con los tres checks de la CI en verde (e2e incluida, TASK-F9-10) y
+# corre tipos, Biome, Vitest y el build. Configuración en docs/publicar-prueba.md.
 name: Publicar prueba
 
 on:
@@ -13,6 +14,7 @@ on:
 # Para subir wrangler, cambiar el número a mano y probar con "Run workflow".
 permissions:
   contents: read
+  checks: read
 
 concurrency:
   group: publicar-prueba
@@ -24,6 +26,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Commit de main con la CI en verde
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          estado=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)
+          if [ "$estado" != "identical" ] && [ "$estado" != "behind" ]; then
+            echo "::error::Este commit no está en main: solo se publica lo que ya entró."
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" > "$RUNNER_TEMP/checks.json"
+          for check in "Control de specs" "Tipos, lint, tests y build" "e2e (Playwright)"; do
+            r=$(jq -r --arg n "$check" '[.check_runs[] | select(.name == $n)] | sort_by(.started_at) | last | .conclusion // "sin terminar"' "$RUNNER_TEMP/checks.json")
+            if [ "$r" != "success" ]; then
+              echo "::error::\"$check\" no está en verde en este commit ($r)."
+              exit 1
+            fi
+          done
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

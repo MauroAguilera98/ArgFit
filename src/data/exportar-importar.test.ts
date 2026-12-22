@@ -1,3 +1,4 @@
+// REQ-F9-01 · TST-F9-076 · TASK-F9-10
 // REQ-F6-18 · TST-F6-176 · TASK-F5-28
 // REQ-F1-24 · TST-F1-120 · TASK-F1-18
 // REQ-F6-02 · TST-F6-118 · TASK-D3-18
@@ -12,13 +13,14 @@ import { ZONA_PECHO, zonasDolorNoDeclaradas } from "../domain/progresion/zonas";
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ZONAS_CARGA } from "../catalogo/biblioteca";
+import { VERSION_APP } from "../config/version";
 import { diasPropuestos } from "../domain/dias";
 import { EQUIPOS_EN_CASA, OBJETIVOS, SEXOS } from "../domain/puedeEntrenar";
 import type { Serie, Sesion } from "../domain/tipos";
 import type { CanalLike } from "./candado";
 import { type ArgFitDb, crearDb, leerGeneracion, leerMaxAhora } from "./db";
 import { ErrorGeneracion } from "./escribir";
-import { exportarDatos, exportarRespaldo, nombreDeArchivo } from "./exportar";
+import { construirArchivo, exportarDatos, exportarRespaldo, nombreDeArchivo } from "./exportar";
 import {
   ErrorImportacion,
   importarDatos,
@@ -159,6 +161,11 @@ describe("exportar (DES-D2-04)", () => {
     });
     expect(archivo.datos.series).toHaveLength(5000);
     expect(archivo.datos.sesiones).toHaveLength(200);
+  });
+
+  it("TST-F9-076 el archivo dice la versión de la app que lo escribió, la misma de 'Sobre la app'", async () => {
+    const { texto } = await construirArchivo(db, AHORA);
+    expect((JSON.parse(texto) as ArchivoDatos).versionApp).toBe(VERSION_APP);
   });
 
   it("TST-F9-001 el archivo trae todas las tablas de la base (se recorre db.tables) y no la persistencia del dispositivo", async () => {

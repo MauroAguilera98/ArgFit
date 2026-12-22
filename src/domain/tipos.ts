@@ -31,6 +31,8 @@ export type ClaveMeta =
   | "chequeoDescanso"
   /** `true` cuando las filas de Postura de `puntajesMedidos` ya se recalcularon sin la pelvis (D119, una sola vez). */
   | "posturaSinPelvis"
+  /** `true` cuando Fuerza y Disciplina de `puntajesMedidos` ya se rehicieron con la regla de D154 (una sola vez). */
+  | "puntajesAlDia"
   /** Semanas de descarga (REQ-F6-17, DES-D3-09): lista de lunes (días lógicos) sin repetir; viaja en el respaldo. */
   | "descargas";
 

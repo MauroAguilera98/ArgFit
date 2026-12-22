@@ -3,7 +3,7 @@
 // punzante el ejercicio se corta: la pantalla pregunta la zona y ofrece la alternativa, pero nunca un botón para seguir.
 // El valor elegido de la escala usa los colores del tema por `aria-pressed` (`--acento` y `--sobre-acento`, con contraste
 // AA en claro y en oscuro, DES-D4-50); el aviso de corte usa el token `--peligro` (tema.css, DES-D4-44).
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { TEXTO_ALARMA_PECHO, TEXTO_PECHO_DESPUES } from "../../catalogo/alarma";
 import { ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { ZONA_OTRA, ZONA_PECHO } from "../../domain/progresion/zonas";
@@ -150,6 +150,7 @@ type PropsCorte = {
 
 /** El ejercicio se cortó por dolor: zona (1 toque), alternativa o seguir con el próximo. Nunca un "seguir con este". */
 export function CorteDolor(p: PropsCorte) {
+  const idTitulo = useId();
   const [zona, setZona] = useState<string | null>(p.zona);
   const [alternativa, setAlternativa] = useState<EjercicioBase | null | undefined>(undefined);
   const [noDeclarada, setNoDeclarada] = useState(false);
@@ -192,8 +193,16 @@ export function CorteDolor(p: PropsCorte) {
 
   return (
     // DES-D4-44: tarjeta de aviso del tema con borde y franja del color de alerta; sigue a la vista entera, sin plegables.
-    <section aria-label="Ejercicio cortado por dolor" className="aviso aviso-dolor">
-      <p className="aviso-dolor-titulo">Cortamos este ejercicio por el dolor.</p>
+    <section
+      aria-label="Ejercicio cortado por dolor"
+      aria-describedby={idTitulo}
+      className="aviso aviso-dolor"
+      data-foco-serie=""
+      tabIndex={-1}
+    >
+      <p id={idTitulo} className="aviso-dolor-titulo">
+        Cortamos este ejercicio por el dolor.
+      </p>
       {(p.sugerirProfesional || profesionalPorZona) && <p role="status">{CONSULTAR_PROFESIONAL}</p>}
       {zona === null ? (
         <PreguntaZona soloLectura={p.soloLectura} alElegir={(z) => void elegir(z)} />

@@ -23,6 +23,7 @@ import { horaEfectiva } from "../domain/tiempo";
 import type { Aptitud, BarraDiscos, Instante, Perfil } from "../domain/tipos";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
+import { rehacerPuntajes, tablasPuntajes } from "./rehacerPuntajes";
 
 export type AvisoAceptado = { version: string; fecha: Instante };
 export type EstadoInicio = {
@@ -224,7 +225,9 @@ export async function confirmarVistoBueno(db: ArgFitDb, generacion: number, fech
 export async function responderPerfil(db: ArgFitDb, generacion: number, r: RespuestaPerfil): Promise<void> {
   const error = validarRespuesta(r);
   if (error !== null) throw new RangeError("ARGFIT-F1-RESPUESTA");
-  await escribir(db, [db.perfil], { generacion }, async () => {
+  // El sexo cambia el estándar de Fuerza (PAR-73): las filas guardadas se rehacen en la misma transacción (D154).
+  const tablas = r.campo === "sexo" ? tablasPuntajes(db) : [db.perfil];
+  await escribir(db, tablas, { generacion }, async () => {
     const perfil = await db.perfil.get("yo");
     if (perfil === undefined) throw new Error("ARGFIT-F1-PERFIL");
     const meta = await leerMeta(db);
@@ -286,6 +289,7 @@ export async function responderPerfil(db: ArgFitDb, generacion: number, r: Respu
     if (r.campo !== "seriesAproximacion" && !respondidas.includes(r.campo)) respondidas.push(r.campo);
     await db.perfil.put(nuevo);
     await db.meta.put({ clave: "inicio", valor: { ...meta, respondidas } satisfies MetaInicio });
+    if (nuevo.sexo !== perfil.sexo) await rehacerPuntajes(db, ["fuerza"], Date.now());
   });
 }
 

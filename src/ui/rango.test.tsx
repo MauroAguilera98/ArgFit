@@ -1,8 +1,10 @@
+// REQ-F7-09 · TST-F7-063 · TASK-D3-27
 // REQ-F3-09 · TST-F3-034 · TST-F3-035 · TASK-D4-57 · TASK-D4-58
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { Radar } from "./Radar";
 import { PUNTOS_RANGO, Rango } from "./Rango";
 
 afterEach(cleanup);
@@ -12,6 +14,17 @@ describe("insignia de rango (DES-D4-40)", () => {
     render(<Rango rango="C" />);
     const el = screen.getByText("Rango C");
     expect(el).toHaveClass("rango", "rango-c");
+  });
+
+  it("TST-F7-063 atenuado conserva el texto y pierde el color del rango, en la insignia y en el dibujo", () => {
+    render(<Rango rango="B" enFrase atenuado />);
+    const el = screen.getByText("rango B");
+    expect(el).toHaveClass("rango", "rango-atenuado");
+    expect(el).not.toHaveClass("rango-b");
+    const ejes = ["Uno", "Dos", "Tres"].map((nombre, i) => ({ nombre, puntaje: 60, rango: "B", atenuado: i === 0 }));
+    const { container } = render(<Radar ejes={ejes} />);
+    expect(container.querySelectorAll(".radar-pastilla-atenuada")).toHaveLength(1);
+    expect(container.querySelectorAll(".radar-pastilla-b")).toHaveLength(2);
   });
 
   it("TST-F3-034 la compacta muestra la letra y le dice 'rango C' al lector de pantalla", () => {

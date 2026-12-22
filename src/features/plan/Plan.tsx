@@ -395,7 +395,15 @@ function MovilidadDeHoy({ datos }: Pick<Props, "datos">) {
         </span>
       </div>
       {estadoHoy === "en curso" || fuerzaEnCurso ? (
-        <p>Terminá o retomá tu sesión de fuerza para empezar la movilidad.</p>
+        <>
+          <p>Terminá o retomá tu sesión de fuerza para empezar la movilidad.</p>
+          {/* La de hoy ya se retoma desde su tarjeta, arriba; la de otro día no tenía cómo (TASK-F5-30). */}
+          {estadoHoy !== "en curso" && (
+            <Link href="/sesion" className="boton-enlace">
+              Retomar la sesión de fuerza
+            </Link>
+          )}
+        </>
       ) : movilidadEnCurso ? (
         <Link href="/sesion/movilidad" className="boton-enlace boton-movilidad">
           <IconoPersona />

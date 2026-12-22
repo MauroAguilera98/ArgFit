@@ -38,6 +38,7 @@ import {
   pedirPersistencia,
 } from "../data/persistencia";
 import { recalcularPosturaSinPelvis } from "../data/posturaSinPelvis";
+import { ponerPuntajesAlDia } from "../data/rehacerPuntajes";
 import { ultimaAptitud } from "../domain/aptitud";
 import { perfilListo } from "../domain/puedeEntrenar";
 import { horaEfectiva } from "../domain/tiempo";
@@ -48,6 +49,7 @@ import { Cargando } from "../ui/Cargando";
 import { LimiteDeError } from "../ui/LimiteDeError";
 import { useRegistrarNavegacion, Volver } from "../ui/Volver";
 import { AnuncioDeRuta } from "./AnuncioDeRuta";
+import { AVISO_CERRADA_SOLA, cerrarAbandonadaAlAbrir } from "./cerradaSola";
 import { EVENTO_REVISAR_APTITUD } from "./eventos";
 import { Encabezado, NavegacionInferior } from "./Navegacion";
 import { NoEncontrada } from "./NoEncontrada";
@@ -212,11 +214,13 @@ function useEstadoConVencimiento(db: ArgFitDb): EstadoInicio | undefined {
   }, [leido, ultimaId, vencida]);
 }
 
-function Contenido({ base }: { base: Base }) {
+function Contenido({ base, cerradaSola }: { base: Base; cerradaSola: boolean }) {
   const estado = useEstadoConVencimiento(base.db);
   const completo = estado !== undefined && inicioCompleto(estado);
   // La dirección reinicia el límite de error: al tocar otra pestaña se ve la pantalla nueva sin el aviso (REQ-F1-21).
   const [direccion] = useLocation();
+  // El aviso de la sesión que se cerró sola se ve hasta cambiar de pantalla.
+  const [direccionAlAbrir] = useState(direccion);
   // Al terminar el inicio se le pide al navegador que no borre los datos (REQ-F9-04) y se guarda el resultado; después, en
   // cada apertura, se vuelve a pedir si no se concedió (cada 24 h como mucho) o si se perdió lo concedido (TASK-D2-09).
   useEffect(() => {
@@ -238,6 +242,11 @@ function Contenido({ base }: { base: Base }) {
     <LimiteDeError claveDeReinicio={direccion} conBarra>
       {/* Una sola vez para todas las pantallas: no se vuelve a calcular al cambiar de ruta (DES-D1-06). */}
       {completo && <AvisoDeProgreso base={base} />}
+      {cerradaSola && direccion === direccionAlAbrir && (
+        <p role="status" className="aviso aviso-al-abrir">
+          {AVISO_CERRADA_SOLA}
+        </p>
+      )}
       <Switch>
         <Route path="/terminos">
           <Suspense fallback={<Cargando />}>
@@ -424,7 +433,10 @@ function Contenido({ base }: { base: Base }) {
 }
 
 type Problema = Exclude<AperturaDeBase<ArgFitDb>, { estado: "ok" }>;
-type Apertura = { tipo: "abriendo" } | { tipo: "lista"; base: Base } | { tipo: "problema"; problema: Problema };
+type Apertura =
+  | { tipo: "abriendo" }
+  | { tipo: "lista"; base: Base; cerradaSola: boolean }
+  | { tipo: "problema"; problema: Problema };
 
 const estiloAviso = { padding: 16, maxWidth: 640, margin: "0 auto", fontSize: 16, lineHeight: 1.4 } as const;
 const estiloBoton = { minHeight: 44, minWidth: 44, padding: "8px 16px", fontSize: 16, cursor: "pointer" } as const;
@@ -509,7 +521,13 @@ function ConBase() {
         // Una sola vez tras actualizar: las filas de Postura con la regla sin pelvis (D119). Si falla, no frena el
         // arranque: queda sin marca y se reintenta al próximo.
         await recalcularPosturaSinPelvis(db, generacion, Date.now()).catch(() => undefined);
-        if (vivo) setApertura({ tipo: "lista", base: { db, generacion } });
+        await ponerPuntajesAlDia(db, generacion, Date.now()).catch(() => undefined);
+        const cerradaSola = await cerrarAbandonadaAlAbrir(
+          { db, generacion },
+          window.location.pathname,
+          Date.now(),
+        ).catch(() => false);
+        if (vivo) setApertura({ tipo: "lista", base: { db, generacion }, cerradaSola });
       })
       .catch(() => {
         // Si abrir o leer la base rechaza (no solo "problema"), se muestra el aviso en vez de dejar la pantalla en blanco.
@@ -522,7 +540,7 @@ function ConBase() {
   }, []);
   if (otraPestana !== null) return <PedirRecarga motivo={otraPestana} />;
   if (apertura.tipo === "problema") return <ProblemaDeBase problema={apertura.problema} />;
-  return apertura.tipo === "lista" ? <Contenido base={apertura.base} /> : null;
+  return apertura.tipo === "lista" ? <Contenido base={apertura.base} cerradaSola={apertura.cerradaSola} /> : null;
 }
 
 function RegistrarNavegacion() {

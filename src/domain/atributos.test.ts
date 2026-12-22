@@ -1,3 +1,4 @@
+// REQ-F7-06 · TST-F7-060 · TASK-D3-27
 // REQ-F3-02 · TST-F3-004 · TST-F3-005 · TST-F3-028 · TASK-F3-06
 // REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
 // REQ-F7-06 · REQ-F7-07 · REQ-F7-08 · REQ-F7-09 · REQ-F7-10 · TST-F7-015 · TST-F7-016 · TST-F7-017 · TST-F7-018 · TST-F7-019 · TST-F7-020 · TST-F7-021 · TST-F7-022 · TST-F7-023 · TST-F7-024 · TST-F7-025 · TST-F7-026 · TST-F7-027 · TST-F7-041 · TST-F7-042 · TASK-D3-02 · TASK-F7-04
@@ -146,6 +147,28 @@ describe("Fuerza (PAR-23, PAR-24, PAR-25, PAR-49)", () => {
   it("TST-F7-015 una marca de fuerza del test (1RM estimado) cuenta como dato de la ventana", () => {
     const marca = test("fuerza", { sentadilla: 10133 }, 4, { pesoCorporal: 75 });
     expect(fuerza([], [marca], hombre, AHORA).valor).toBe(54); // 101,33 ÷ 75 ÷ 2,5 = 54,04
+  });
+
+  it("TST-F7-060 un test de fuerza nuevo reemplaza lo anterior de ese ejercicio, también si da menos, y no toca a los demás", () => {
+    const antes = [
+      test("fuerza", { sentadilla: 12000, "press-banca": 8000 }, 30, { pesoCorporal: 75 }),
+      { ...serie("EJ-001", 100, 5), confirmadaEn: AHORA - 20 * DIA_MS, diaLogico: diaLogico(AHORA - 20 * DIA_MS) },
+    ] as const;
+    const nuevo = test("fuerza", { sentadilla: 9000 }, 4, { pesoCorporal: 75 });
+    const de = (r: ReturnType<typeof fuerza>) =>
+      Object.fromEntries(
+        (r.datos.ejercicios as { ejercicioId: string; rm1: number }[]).map((e) => [e.ejercicioId, e.rm1]),
+      );
+    expect(de(fuerza([antes[1]], [antes[0]], hombre, AHORA))).toEqual({ sentadilla: 12000, "press-banca": 8000 });
+    expect(de(fuerza([antes[1]], [antes[0], nuevo], hombre, AHORA))).toEqual({ sentadilla: 9000, "press-banca": 8000 });
+  });
+
+  it("TST-F7-060 lo que se registra después de la marca sigue contando, y un test solo de peso no reemplaza nada", () => {
+    const marca = test("fuerza", { sentadilla: 9000 }, 4, { pesoCorporal: 75 });
+    const despues = { ...serie("EJ-001", 80, 8), confirmadaEn: AHORA - DIA_MS, diaLogico: diaLogico(AHORA - DIA_MS) };
+    const rm = (r: ReturnType<typeof fuerza>) => (r.datos.ejercicios as { rm1: number }[])[0]?.rm1;
+    expect(rm(fuerza([despues], [marca], hombre, AHORA))).toBe(10133); // 80 × (30 + 8) ÷ 30
+    expect(rm(fuerza([], [marca, test("fuerza", {}, 1, { pesoCorporal: 75 })], hombre, AHORA))).toBe(9000);
   });
 
   it("TST-F7-048 series de una sesión guardadas con el código del ejercicio (EJ-001 80 × 8 y EJ-025 60 × 8): Fuerza 55, igual que con las marcas", () => {

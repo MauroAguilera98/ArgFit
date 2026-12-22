@@ -18,7 +18,7 @@ import { miles } from "../../ui/numeros";
 import { Radar } from "../../ui/Radar";
 import { Rango } from "../../ui/Rango";
 import { lista, pantalla } from "../estilos";
-import { ahoraDe, DE_DONDE, TEXTO_NUMERO_Y_RANGO } from "./origenAtributos";
+import { ahoraDe, DE_DONDE, type DetalleFuerza, TEXTO_NUMERO_Y_RANGO } from "./origenAtributos";
 import { marcarPersonajeVisto } from "./personajeVisto";
 
 const TEXTO_PROVISORIO = {
@@ -29,10 +29,13 @@ const TEXTO_PROVISORIO = {
 export function Personaje({
   personaje: p,
   resistenciaProvisoria = null,
+  detalleFuerza,
 }: {
   personaje: DatosPersonaje;
   /** Lo que devuelve `resistencia(tests).provisorio` (REQ-F7-07, D77): la prueba que sí se midió, o null. */
   resistenciaProvisoria?: ResistenciaProvisoria;
+  /** Lo que promedia Fuerza ahora (REQ-F7-10): cada ejercicio con su puntaje y el peso corporal. */
+  detalleFuerza?: DetalleFuerza | undefined;
 }) {
   // Ver esta pantalla basta para que "Seguir" del plan deje de ofrecerla (D85).
   useEffect(() => marcarPersonajeVisto(), []);
@@ -81,7 +84,14 @@ export function Personaje({
       </section>
       <section aria-labelledby="titulo-atributos">
         <h2 id="titulo-atributos">Atributos</h2>
-        <Radar ejes={p.atributos.map((a) => ({ nombre: a.nombre, puntaje: a.puntaje, rango: a.rango }))} />
+        <Radar
+          ejes={p.atributos.map((a) => ({
+            nombre: a.nombre,
+            puntaje: a.puntaje,
+            rango: a.rango,
+            atenuado: a.aRevalidar,
+          }))}
+        />
         <ul style={lista}>
           {p.atributos.map((a) => (
             <li key={a.atributo}>
@@ -90,7 +100,7 @@ export function Personaje({
                 "sin medir"
               ) : (
                 <>
-                  {a.puntaje} de 100, <Rango rango={a.rango} enFrase />
+                  {a.puntaje} de 100, <Rango rango={a.rango} enFrase atenuado={a.aRevalidar} />
                   {a.aRevalidar ? " (a revalidar con una medida nueva)" : ""}
                 </>
               )}
@@ -124,7 +134,7 @@ export function Personaje({
           <p className="origen-atributos-intro">{TEXTO_NUMERO_Y_RANGO}</p>
           <dl className="terminos">
             {p.atributos.map((a) => {
-              const ahora = ahoraDe(a, resistenciaProvisoria);
+              const ahora = ahoraDe(a, resistenciaProvisoria, detalleFuerza);
               return (
                 <div key={a.atributo}>
                   <dt className="termino">{a.nombre}</dt>

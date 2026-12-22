@@ -4,6 +4,7 @@
 // Textos borrador hasta la revisión profesional (PAR-45): explican criterios, no indican tratamientos.
 
 import { TEXTO_SENALES_ALARMA } from "./alarma";
+import { BIBLIOTECA } from "./biblioteca";
 
 export type Fuente = { tema: string; cita: string; url: string; nota?: string };
 
@@ -96,7 +97,7 @@ export const LIMITES: readonly string[] = [
   "ArgFit no diagnostica ni trata. No reemplaza a un médico, a un kinesiólogo ni a un entrenador que te vea moverte.",
   "Los textos de los ejercicios y las reglas de la app todavía no tienen la revisión de un profesional humano: está prevista antes del lanzamiento público.",
   "La revisión de contenido la hicieron asistentes de IA contrastando con las fuentes de esta lista. Lo que no tiene cita es criterio habitual de entrenamiento y conviene que lo confirme un profesional.",
-  "Se revisaron primero las fichas donde el texto podía llevar a una mala ejecución, no las 162 una por una.",
+  `Se revisaron primero las fichas donde el texto podía llevar a una mala ejecución, no las ${BIBLIOTECA.length} una por una.`,
   "Los estudios hablan de promedios en grupos de personas sanas. Tu caso puede ser distinto: si algo duele o no te cierra, consultá.",
   "Los cortes del test de rotación de cadera no se pudieron contrastar con una fuente.",
 ];
