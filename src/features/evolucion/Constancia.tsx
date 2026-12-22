@@ -6,7 +6,7 @@
 // `constancia`; sin total escrito arriba (DES-D4-54, pedido de Mauro); los días entrenados y cada semana van en texto para el lector de pantalla, para no depender del color. Los días con alguna sesión
 // completa se pueden tocar (DES-F10-07): un botón encima de su cuadrado abre debajo el detalle de ese día. El día elegido
 // vive solo en la pantalla.
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   type Constancia as DatosConstancia,
   fechaDiaConstancia,
@@ -69,11 +69,13 @@ type Props = {
   /** Las sesiones completas y cortadas de un día, con su detalle (REQ-F10-10). */
   sesionesDelDia: (dia: DiaLogico) => SesionDelHistorial[];
   propios: readonly Pick<EjercicioPropio, "id" | "nombre">[];
+  /** El pie de cada sesión del detalle: corregir o borrar (REQ-F5-08). */
+  pieDeSesion?: ((sesionId: string) => ReactNode) | undefined;
 };
 
 const porciento = (n: number, total: number) => `${(100 * n) / total}%`;
 
-export function Constancia({ datos, desdePeriodo, navegar, sesionesDelDia, propios }: Props) {
+export function Constancia({ datos, desdePeriodo, navegar, sesionesDelDia, propios, pieDeSesion }: Props) {
   const [elegido, setElegido] = useState<{ dia: DiaLogico; indice: number } | null>(null);
   const ancho = anchoMapa(datos.semanas.length);
   const enPeriodo =
@@ -253,7 +255,7 @@ export function Constancia({ datos, desdePeriodo, navegar, sesionesDelDia, propi
           </div>
           <div className="constancia-detalle-sesiones">
             {delDia.map((s) => (
-              <DetalleSesion key={s.id} sesion={s} propios={propios} />
+              <DetalleSesion key={s.id} sesion={s} propios={propios} pie={pieDeSesion?.(s.id)} />
             ))}
           </div>
         </section>

@@ -18,10 +18,17 @@ import { nombreDe, zonasDeclaradas } from "../../catalogo/biblioteca";
 import { type Candado, entornoDelNavegador } from "../../data/candado";
 import type { ArgFitDb } from "../../data/db";
 import { pedirPersistenciaAlTerminar } from "../../data/persistencia";
-import { type Hechos, hechosTrasTerminar, leerHechos } from "../../data/progreso";
-import { leerRutinaVigente } from "../../data/rutinas";
-import { asignarZonaDolor, type Contexto, ErrorSerie, guardarSerie } from "../../data/series";
 import {
+  chequeoDeSesiones,
+  guardarChequeoDescanso,
+  type Hechos,
+  hechosTrasTerminar,
+  leerHechos,
+} from "../../data/progreso";
+import { leerRutinaVigente } from "../../data/rutinas";
+import { asignarZonaDolor, borrarSerie, type Contexto, ErrorSerie, editarSerie, guardarSerie } from "../../data/series";
+import {
+  borrarSesion,
   ErrorSesion,
   editarSesion,
   esAbandonada,
@@ -34,10 +41,11 @@ import { ejerciciosConMarca } from "../../domain/marcaNueva";
 import { objetivoComun } from "../../domain/progresion/topeVigente";
 import { ZONA_OTRA } from "../../domain/progresion/zonas";
 import { contarSemana } from "../../domain/semana";
-import { semanaDe } from "../../domain/tiempo";
+import { diaLogico, semanaDe } from "../../domain/tiempo";
 import { type EjercicioBase, type ObjetivoSegundos, posicionYNumero, type Sesion } from "../../domain/tipos";
 import { fotoEnSegundos } from "../../domain/unidadesCatalogo";
 import { type ResultadoXp, type XpDeCierre, xpDeCierre, xpTotal } from "../../domain/xp";
+import { modoDe, modoDeSerie } from "../../features/sesion/CorregirSerie";
 import { type DatosResumen, resumirSesion } from "../../features/sesion/Resumen";
 import { cargaComoTexto } from "../../features/sesion/Serie";
 import type { BloqueSesion, FichaSesion, ServiciosSesion } from "../../features/sesion/Sesion";
@@ -163,6 +171,10 @@ export function crearServiciosSesion(a: {
   alDeclarar: (zona: string) => Promise<void>;
   /** La sesión pasó 12 h sin series nuevas y se cerró al ir a guardar o terminar (REQ-F5-04). */
   alAbandonada?: (cerrada: Sesion) => void;
+  /** La persona descartó la sesión y ya se borró: la pantalla se va (REQ-F5-08). */
+  alDescartada?: () => void;
+  /** Volver a armar la sesión en curso con lo guardado (se corrigió el dolor que la había cambiado). */
+  alRearmar?: () => void;
 }): ServiciosSesion {
   const { base, candado, entorno, sesion, plan, alDeclarar } = a;
   // D143 `[SUPUESTO D143]` (REQ-F6-02): la foto con los objetivos en segundos que valen; en una sesión empezada antes de que
@@ -236,8 +248,7 @@ export function crearServiciosSesion(a: {
   return {
     guardar: async (serie, sobreTope) => {
       // Las fichas se leyeron al abrir: guardar una serie no vuelve a leer todo el historial (REQ-F5-03).
-      const ficha = a.ejercicios.find((x) => x.id === serie.ejercicioId);
-      const modo = ficha === undefined || typeof ficha.paso === "number" ? "kg" : ficha.paso;
+      const modo = modoDe(a.ejercicios.find((x) => x.id === serie.ejercicioId));
       try {
         return await guardarSerie(ctx, { serie, modo, ejercicios: a.ejercicios, ahora: Date.now(), sobreTope });
       } catch (e) {
@@ -246,6 +257,24 @@ export function crearServiciosSesion(a: {
         if (e instanceof ErrorSerie && e.codigo === "ARGFIT-D2-SESION-CERRADA") await seCerroSola().catch(() => false);
         throw e;
       }
+    },
+    editar: async (serie, sobreTope) =>
+      editarSerie(ctx, {
+        serie,
+        modo: modoDeSerie(serie, modoDe(a.ejercicios.find((x) => x.id === serie.ejercicioId))),
+        ejercicios: a.ejercicios,
+        ahora: Date.now(),
+        sobreTope,
+      }),
+    rearmar: () => a.alRearmar?.(),
+    borrar: (serie) => borrarSerie(ctx, serie.id, Date.now()),
+    descartar: async () => {
+      // El dolor que se marcó al empezar sigue valiendo hoy para la movilidad y las misiones (REQ-F6-10).
+      const chequeo = chequeoDeSesiones([sesion]);
+      if (Object.keys(chequeo).length > 0 && sesion.diaLogico === diaLogico(await ahoraEfectiva(base.db)))
+        await guardarChequeoDescanso(base.db, base.generacion, chequeo, Date.now());
+      await borrarSesion(ctx, sesion.id, Date.now());
+      a.alDescartada?.();
     },
     asignarZona: async (serie, zona) => {
       // D145: con la zona elegida se vuelve a mirar el dolor repetido en la misma zona; el bloqueo, si toca, ya quedó

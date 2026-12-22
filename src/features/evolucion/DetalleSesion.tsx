@@ -2,6 +2,7 @@
 // El detalle de una sesión terminada (DES-F10-03, DES-F10-07): una tarjeta con el tipo, el nombre del día de la rutina, si
 // quedó cortada, la duración y los ejercicios, y por ejercicio sus series, con las iguales seguidas juntas ("4 series ·
 // 8 × 62,5 kg"). Lo muestra el día que se toca en el mapa de constancia. Sin XP (D60).
+import type { ReactNode } from "react";
 import { nombreDe } from "../../catalogo/biblioteca";
 import type { SesionDelHistorial } from "../../domain/evolucion";
 import type { EjercicioPropio } from "../../domain/tipos";
@@ -32,9 +33,12 @@ export function agruparSeries(series: readonly string[]): GrupoDeSeries[] {
 export function DetalleSesion({
   sesion,
   propios,
+  pie = null,
 }: {
   sesion: SesionDelHistorial;
   propios: readonly Pick<EjercicioPropio, "id" | "nombre">[];
+  /** Lo que va al final de la tarjeta: corregir o borrar (REQ-F5-08). */
+  pie?: ReactNode;
 }) {
   const tipo = TIPO_TEXTO[sesion.tipo];
   return (
@@ -83,6 +87,7 @@ export function DetalleSesion({
           ))}
         </ul>
       )}
+      {pie}
     </article>
   );
 }

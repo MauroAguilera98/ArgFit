@@ -40,6 +40,8 @@ export type DatosResumen = {
   propios: readonly Pick<EjercicioPropio, "id" | "nombre">[];
   unidad: Unidad;
   ahoraEf: number;
+  /** El pie de cada sesión del detalle de un día: corregir o borrar (REQ-F5-08). */
+  pieDeSesion?: ((sesionId: string) => ReactNode) | undefined;
 };
 
 const CLAVE_PERIODO = "argfit:evolucion-periodo";
@@ -106,6 +108,7 @@ export function ResumenEvolucion({ datos, semana = null }: { datos: DatosResumen
       desdePeriodo={p.desde}
       sesionesDelDia={(dia) => sesionesDelDia(sesiones, series, dia, versiones, unidad)}
       propios={datos.propios}
+      pieDeSesion={datos.pieDeSesion}
     />
   ) : null;
 

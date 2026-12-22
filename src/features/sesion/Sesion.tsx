@@ -42,6 +42,7 @@ import { boton, lista, pantalla } from "../estilos";
 import { Aproximacion } from "./Aproximacion";
 import { leerAvisoDescanso, prepararSonido } from "./avisoDescanso";
 import { AvisoCambiosPorZona, type AvisoZonaHoy, unirAvisos } from "./CambiosPorZona";
+import { CorregirSerie, modoDeSerie } from "./CorregirSerie";
 import { Descanso } from "./Descanso";
 import { CorteDolor, type ResultadoZona } from "./Dolor";
 import { borrarDescanso, type DescansoGuardado, retomarDescanso } from "./descansoGuardado";
@@ -145,6 +146,14 @@ export type ServiciosSesion = {
    */
   alinearEmpezados?: (mostradas: readonly { posicion: number; ejercicioId: string }[]) => Promise<FichaSesion[]>;
   marcar: (marcas: string[]) => Promise<void>;
+  /** Corregir una serie ya guardada de esta sesión (REQ-F5-08). Como `guardar`, devuelve la reacción al dolor. */
+  editar?: (serie: Serie, sobreTope: boolean) => Promise<{ serie: Serie; reaccion: ReaccionDolor }>;
+  /** Borrar una serie de esta sesión (REQ-F5-08); la confirmación es de la pantalla. */
+  borrar?: (serie: Serie) => Promise<void>;
+  /** Descartar la sesión en curso: se borra con sus series, como si no se hubiera empezado (REQ-F5-08). */
+  descartar?: () => Promise<void>;
+  /** Vuelve a armar la sesión con lo guardado: se sacó el dolor que había cambiado o sacado otros puestos (D145). */
+  rearmar?: () => void;
   /** `fuera`: los puestos que salieron de la sesión por la zona del dolor repetido (no cuentan entre las planificadas). */
   terminar: (fuera?: readonly number[]) => Promise<DatosResumen>;
   seguirAqui: () => Promise<boolean>;
@@ -246,6 +255,41 @@ function primeroQueFalta(fichas: readonly FichaSesion[], series: readonly Serie[
   return i === -1 ? Math.max(0, fichas.length - 1) : i;
 }
 
+/** La pregunta antes de terminar con series sin hacer (REQ-F5-09) o de descartar la sesión (REQ-F5-08). */
+function PreguntaCierre(p: {
+  que: "terminar" | "descartar";
+  faltan: number;
+  alSeguir: () => void;
+  alConfirmar: () => void;
+}) {
+  const seguir = useRef<HTMLButtonElement>(null);
+  useEffect(() => seguir.current?.focus(), []);
+  const texto =
+    p.que === "descartar"
+      ? "¿Descartar esta sesión? Se borran las series que cargaste y no se puede deshacer."
+      : p.faltan === 1
+        ? "Te queda 1 serie sin hacer. ¿Terminás igual?"
+        : `Te quedan ${p.faltan} series sin hacer. ¿Terminás igual?`;
+  return (
+    <section role="alertdialog" aria-label={texto} className="aviso corregir-confirmar">
+      <p>{texto}</p>
+      <div className="corregir-acciones">
+        <button ref={seguir} type="button" style={boton} onClick={p.alSeguir}>
+          Seguir entrenando
+        </button>
+        <button
+          type="button"
+          className={p.que === "descartar" ? "peligro" : undefined}
+          style={boton}
+          onClick={p.alConfirmar}
+        >
+          {p.que === "descartar" ? "Sí, descartar" : "Sí, terminar"}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 export function Sesion({ datos, servicios }: Props) {
   const { sesion, unidad } = datos;
   const [series, setSeries] = useState<Serie[]>([...datos.series]);
@@ -278,6 +322,11 @@ export function Sesion({ datos, servicios }: Props) {
   // El aviso de una escritura de la sesión que falló (tildar o terminar): sin espacio, en palabras (TASK-D2-09).
   const [fallo, setFallo] = useState<string | null>(null);
   const terminando = useRef(false);
+  // REQ-F5-08: la serie que se está corrigiendo, y el botón que la abrió para devolverle el foco.
+  const [corrigiendo, setCorrigiendo] = useState<string | null>(null);
+  const focoCorregir = useRef<string | null>(null);
+  // REQ-F5-09: con series sin hacer, "Terminar sesión" pregunta antes; "Descartar sesión", siempre.
+  const [preguntando, setPreguntando] = useState<"terminar" | "descartar" | null>(null);
   // Qué cortes piden consultar a un profesional, según lo guardado: así el aviso no depende de la reacción de esta carga.
   const [profesional, setProfesional] = useState<Record<string, boolean>>({});
   const consultados = useRef(new Set<string>());
@@ -420,7 +469,7 @@ export function Sesion({ datos, servicios }: Props) {
     conteoDescanso.current += 1;
     setDescanso({ n: conteoDescanso.current, seg });
   };
-  const aplicarGuardada = (r: Awaited<ReturnType<ServiciosSesion["guardar"]>>) => {
+  const aplicarGuardada = (r: { serie: Serie; reaccion: ReaccionDolor }) => {
     poner(r.serie);
     setReacciones((x) => ({ ...x, [r.serie.id]: r.reaccion }));
     if (r.reaccion.cortar) {
@@ -469,7 +518,7 @@ export function Sesion({ datos, servicios }: Props) {
       previo !== null &&
       previo.posicion === f.posicion &&
       previo.ejercicioId === f.ejercicio.id &&
-      previo.numero + 1 === numero;
+      previo.numero !== numero;
     if (!extra.tocada && esLaQueSigue && tocadaEn - previo.en < ANTIREBOTE_MS) return;
     ultimoToque.current = { posicion: f.posicion, ejercicioId: f.ejercicio.id, numero, en: tocadaEn };
     if (hayCorteDolor(serie) || extra.sobreTope) {
@@ -497,6 +546,7 @@ export function Sesion({ datos, servicios }: Props) {
       vueltas.current += 1;
       ultimoToque.current = null;
       setSeries((prev) => prev.filter((x) => x.id !== serie.id));
+      setCorrigiendo((id) => (id === serie.id ? null : id));
       borrarDescanso();
       setDescanso(null);
       setSinGuardar((x) => ({ ...x, [f.posicion]: { serie, aviso: mensajeDeFallo(e) } }));
@@ -505,6 +555,49 @@ export function Sesion({ datos, servicios }: Props) {
     void enCurso.finally(() => {
       if (escritura.current === enCurso) escritura.current = null;
     });
+  }
+
+  /** Cierra la corrección y devuelve el foco al botón "Corregir" de esa serie (si sigue). */
+  const cerrarCorreccion = (id: string) => {
+    focoCorregir.current = id;
+    setCorrigiendo(null);
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: solo al cerrar una corrección, a propósito.
+  useEffect(() => {
+    const id = focoCorregir.current;
+    if (corrigiendo !== null || id === null) return;
+    focoCorregir.current = null;
+    const botonDe = principalRef.current?.querySelector<HTMLElement>(`[data-corregir="${CSS.escape(id)}"]`);
+    const titulo = principalRef.current?.querySelector<HTMLElement>(
+      "section.tarjeta[aria-labelledby]:not([hidden]) h2",
+    );
+    if (titulo != null) titulo.tabIndex = -1;
+    (botonDe ?? titulo)?.focus();
+  }, [corrigiendo]);
+  /** Sin el dolor que los cambió, los puestos que cambiaron o salieron por la zona se vuelven a armar (D145). */
+  function rearmarSiCambio(antes: Serie, ahora: Serie | null) {
+    const seFue = hayCorteDolor(antes) && antes.zonaDolor !== null && (ahora === null || !hayCorteDolor(ahora));
+    if (seFue && (avisoZona !== null || fuera.length > 0)) servicios.rearmar?.();
+  }
+  async function corregir(antes: Serie, serie: Serie, sobreTope: boolean) {
+    if (servicios.editar === undefined) return;
+    await escritura.current;
+    const r = await servicios.editar(serie, sobreTope);
+    aplicarGuardada(r);
+    // El aviso de consultar a un profesional se vuelve a mirar con el dolor corregido.
+    consultados.current.delete(r.serie.id);
+    cerrarCorreccion(r.serie.id);
+    rearmarSiCambio(antes, r.serie);
+  }
+  async function borrarSerie(serie: Serie) {
+    if (servicios.borrar === undefined) return;
+    await escritura.current;
+    await servicios.borrar(serie);
+    setSeries((prev) => prev.filter((x) => x.id !== serie.id));
+    consultados.current.delete(serie.id);
+    ultimoToque.current = null;
+    cerrarCorreccion(serie.id);
+    rearmarSiCambio(serie, null);
   }
 
   // La lista vigente va en una referencia: dos toques seguidos parten de lo último tocado, no de lo último dibujado.
@@ -565,6 +658,24 @@ export function Sesion({ datos, servicios }: Props) {
     }
   }
 
+  async function descartar() {
+    if (servicios.descartar === undefined || terminando.current) return;
+    terminando.current = true;
+    cerrando.current = true;
+    setFallo(null);
+    try {
+      await escritura.current;
+      await servicios.descartar();
+      borrarDescanso();
+    } catch (e) {
+      cerrando.current = false;
+      setDuena(duenaDeAfuera.current);
+      setFallo(mensajeDeGuardar(e));
+    } finally {
+      terminando.current = false;
+    }
+  }
+
   // TST-F5-097: con la sesión abierta (hasta el resumen) y la pestaña a la vista, la pantalla no se apaga.
   usePantallaEncendida(resumen === null);
 
@@ -601,6 +712,13 @@ export function Sesion({ datos, servicios }: Props) {
   const ejercicioHecho = estados[actual]?.estado === "hecho";
   const seriesTotal = fichas.reduce((a, f) => a + f.series, 0);
   const seriesHechas = estados.reduce((a, e) => a + e.hechas, 0);
+  // Lo que falta de verdad: un ejercicio cortado por dolor no debe series (REQ-F6-04).
+  const faltanSeries = fichas.reduce(
+    (a, f, i) => a + (estados[i]?.estado === "cortado por dolor" ? 0 : f.series - (estados[i]?.hechas ?? 0)),
+    0,
+  );
+  // Si las series se completan con la pregunta abierta, ya no hay nada que preguntar.
+  const pregunta = preguntando === "terminar" && faltanSeries === 0 ? null : preguntando;
   // REQ-F5-23: con la preferencia en sí y nivel intermedio o avanzado, el primer ejercicio en kg de cada patrón.
   // Después de un corte por dolor no se proponen más en la sesión: un reemplazo puede cambiar de patrón.
   const conAproximacion =
@@ -710,7 +828,10 @@ export function Sesion({ datos, servicios }: Props) {
           delPuesto.some((s) => s.ejercicioId !== f.ejercicio.id);
         // Marca nueva (DES-D4-10): las series que superan el mejor 1RM que el ejercicio tenía antes de la sesión.
         const conMarca = seriesConMarca(propias, f.mejor1RM ?? null);
-        const siguiente = propias.reduce((m, s) => Math.max(m, posicionYNumero(s).numero), 0) + 1;
+        // El primer número libre: si se borró una serie del medio, se vuelve a hacer esa (REQ-F5-08).
+        const numeros = new Set(propias.map((s) => posicionYNumero(s).numero));
+        let siguiente = 1;
+        while (numeros.has(siguiente)) siguiente += 1;
         // La serie de este puesto que volvió sin guardar, si es la que toca ahora (REQ-F5-13).
         const enEspera = sinGuardar[f.posicion];
         const vuelta =
@@ -747,19 +868,49 @@ export function Sesion({ datos, servicios }: Props) {
             {indice === actual && verFuerza && <Referencia id={f.ejercicio.id} nombre={nombres(f.ejercicio)} />}
             {delPuesto.length > 0 && (
               <ul style={lista}>
-                {delPuesto.map((s) => (
-                  <li key={s.id}>
-                    {s.ejercicioId !== f.ejercicio.id ? "(cortado) " : ""}
-                    Serie {posicionYNumero(s).numero}:{" "}
-                    {f.modo === "kg" ? `${mostrarCarga(s, unidad)} ${unidad} × ` : ""}
-                    {repsHechas(s, f.unilateral === true && s.ejercicioId === f.ejercicio.id)}
-                    {/* D142: una serie por segundos sin RIR no lo nombra; una vieja que lo tiene lo sigue mostrando. */}
-                    {s.rir === null && s.segundos !== null && s.reps === null ? "" : ` · RIR ${s.rir ?? "-"}`} · dolor{" "}
-                    {s.dolor}
-                    {s.punzante ? " punzante" : ""}
-                    {conMarca.has(s.id) && <span className="sello-marca">Marca nueva</span>}
-                  </li>
-                ))}
+                {delPuesto.map((s) =>
+                  corrigiendo === s.id ? (
+                    <li key={s.id}>
+                      <CorregirSerie
+                        serie={s}
+                        etiqueta={`Corregir la serie ${posicionYNumero(s).numero}`}
+                        modo={modoDeSerie(s, f.modo)}
+                        paso={f.paso}
+                        unilateral={f.unilateral === true}
+                        topeSemana={topeSemanaDeSerie(f.sugerencia, posicionYNumero(s).numero)}
+                        alGuardar={(nueva, sobreTope) => corregir(s, nueva, sobreTope)}
+                        alBorrar={borrarSerie}
+                        alCancelar={() => cerrarCorreccion(s.id)}
+                      />
+                    </li>
+                  ) : (
+                    <li key={s.id} className="serie-hecha-fila">
+                      <span>
+                        {s.ejercicioId !== f.ejercicio.id ? "(cortado) " : ""}
+                        Serie {posicionYNumero(s).numero}:{" "}
+                        {f.modo === "kg" ? `${mostrarCarga(s, unidad)} ${unidad} × ` : ""}
+                        {repsHechas(s, f.unilateral === true && s.ejercicioId === f.ejercicio.id)}
+                        {/* D142: una serie por segundos sin RIR no lo nombra; una vieja que lo tiene lo sigue mostrando. */}
+                        {s.rir === null && s.segundos !== null && s.reps === null ? "" : ` · RIR ${s.rir ?? "-"}`} ·
+                        dolor {s.dolor}
+                        {s.punzante ? " punzante" : ""}
+                        {conMarca.has(s.id) && <span className="sello-marca">Marca nueva</span>}
+                      </span>
+                      {/* Solo las del ejercicio que se muestra: la cortada que quedó atrás se corrige en Evolución. */}
+                      {duena && servicios.editar !== undefined && s.ejercicioId === f.ejercicio.id && (
+                        <button
+                          type="button"
+                          className="corregir-boton"
+                          data-corregir={s.id}
+                          aria-label={`Corregir la serie ${posicionYNumero(s).numero}`}
+                          onClick={() => setCorrigiendo(s.id)}
+                        >
+                          Corregir
+                        </button>
+                      )}
+                    </li>
+                  ),
+                )}
               </ul>
             )}
             {corte !== undefined ? (
@@ -947,11 +1098,33 @@ export function Sesion({ datos, servicios }: Props) {
           type="button"
           style={{ ...boton, width: "100%" }}
           disabled={!duena}
-          onClick={() => void terminar()}
+          onClick={() => {
+            if (terminando.current) return;
+            if (faltanSeries > 0) setPreguntando("terminar");
+            else void terminar();
+          }}
         >
           Terminar sesión
         </button>
       </p>
+      {pregunta !== null && (
+        <PreguntaCierre
+          que={pregunta}
+          faltan={faltanSeries}
+          alSeguir={() => setPreguntando(null)}
+          alConfirmar={() => {
+            setPreguntando(null);
+            void (pregunta === "terminar" ? terminar() : descartar());
+          }}
+        />
+      )}
+      {duena && servicios.descartar !== undefined && pregunta === null && (
+        <p className="descartar-sesion">
+          <button type="button" className="corregir-boton" onClick={() => setPreguntando("descartar")}>
+            Descartar sesión
+          </button>
+        </p>
+      )}
     </main>
   );
 }

@@ -166,6 +166,11 @@ for (const esquema of ["light", "dark"] as const) {
       )
       .toBe(true);
     await page.keyboard.press("Space");
+    // Quedan series sin hacer: pregunta antes, con el foco en "Seguir entrenando" (TST-F5-142).
+    await expect(page.getByRole("button", { name: "Seguir entrenando" })).toBeFocused();
+    expect(await revisar(page), "pregunta al terminar").toEqual([]);
+    await tabHasta(page, /^Sí, terminar$/);
+    await page.keyboard.press("Space");
     await expect(page.getByRole("heading", { name: "Sesión terminada" })).toBeVisible();
     expect(await revisar(page), "resumen").toEqual([]);
   });
