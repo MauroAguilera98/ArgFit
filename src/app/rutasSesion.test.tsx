@@ -348,11 +348,11 @@ describe("servicios reales de la sesión (REQ-F5-09)", () => {
       candado,
       entorno,
       sesion,
-      plan: [{ ...item(PRESS.id) }],
+      plan: [{ ...item(PRESS.id), series: 1 }],
       ejercicios: e.fichas,
       alDeclarar: async () => undefined,
     });
-    const fichas = armarFichas(e, entorno, [item(PRESS.id)], Date.now());
+    const fichas = armarFichas(e, entorno, [{ ...item(PRESS.id), series: 1 }], Date.now());
     render(<PantallaSesion datos={{ sesion, series: [], fichas, unidad: "kg", duena: true }} servicios={servicios} />);
     return sesion;
   }
@@ -584,6 +584,8 @@ describe("terminar suelta el candado sin pasar por 'otra pestaña' (REQ-F5-07, R
       );
     const terminar = screen.getByRole("button", { name: "Terminar sesión" });
     fireEvent.click(terminar);
+    // Con series sin hacer pregunta antes (TST-F5-142).
+    fireEvent.click(screen.getByRole("button", { name: "Sí, terminar" }));
     await waitFor(() => expect(lectura).toHaveBeenCalled());
     await waitFor(async () => expect((await db.sesiones.get("ses-candado"))?.estado).toBe("incompleta"));
     expect(screen.queryByRole("status", { name: "Sesión abierta en otra pestaña" })).toBeNull();
@@ -600,6 +602,7 @@ describe("terminar suelta el candado sin pasar por 'otra pestaña' (REQ-F5-07, R
     await abrir(candado);
     vi.spyOn(db.ejerciciosPropios, "toArray").mockRejectedValue(new Error("ARGFIT-PRUEBA"));
     fireEvent.click(screen.getByRole("button", { name: "Terminar sesión" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sí, terminar" }));
     expect(await screen.findByText(/Sesión incompleta/)).toBeInTheDocument();
     expect(screen.queryByRole("status", { name: "Sesión abierta en otra pestaña" })).toBeNull();
     expect(candado.soltar).toHaveBeenCalledTimes(1);
@@ -708,6 +711,7 @@ describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
   it("TST-F5-008 terminar 13 h después la cierra como incompleta por abandono y lleva al mismo aviso", async () => {
     await abiertaYOlvidada();
     fireEvent.click(screen.getByRole("button", { name: "Terminar sesión" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sí, terminar" }));
     expect(await screen.findByText(/quedó 12 horas sin tocar/)).toBeInTheDocument();
     const cerrada = await db.sesiones.get("ses-vieja");
     expect(cerrada?.estado).toBe("incompleta");

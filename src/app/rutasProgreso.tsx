@@ -3,19 +3,26 @@
 // de festejo. Lee con consultas vivas y escribe solo por las funciones de `data/`.
 import { useLiveQuery } from "dexie-react-hooks";
 import { type ReactNode, useMemo, useState } from "react";
+import { BIBLIOTECA } from "../catalogo/biblioteca";
+import { entornoDelNavegador } from "../data/candado";
 import type { ArgFitDb } from "../data/db";
 import { ErrorPausa, guardarPausa, type Hechos, terminarPausa } from "../data/progreso";
 import { FILAS_LOGROS, PERSONAJE, XP } from "../data/proyecciones";
+import { borrarSerie, type Contexto, editarSerie } from "../data/series";
+import { borrarSesion } from "../data/sesiones";
 import { ahoraEfectiva } from "../data/tests";
 import { resistencia } from "../domain/atributos";
 import { contarSemana, estadoSemana, inicioDeDia, racha, validarPausa } from "../domain/semana";
 import { horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
+import { propioComoFicha } from "../features/biblioteca/buscar";
 import { boton, pantalla } from "../features/estilos";
+import type { ServiciosCorreccion } from "../features/evolucion/CorregirSesion";
 import { Evolucion } from "../features/evolucion/Evolucion";
 import { Logros } from "../features/logros/Logros";
 import { Pausas } from "../features/misiones/Pausas";
 import { Semana } from "../features/misiones/Semana";
 import { Personaje } from "../features/personaje/Personaje";
+import { modoDe } from "../features/sesion/CorregirSerie";
 import { DescargaConectada } from "./rutasDescarga";
 import { useHechos, useHechosONulo } from "./useHechos";
 
@@ -54,6 +61,25 @@ export function EvolucionRuta({ base }: { base: Base }) {
   const perfil = useLiveQuery(() => base.db.perfil.get("yo"), [base.db]);
   const propios = useLiveQuery(() => base.db.ejerciciosPropios.toArray(), [base.db]);
   const versiones = useLiveQuery(() => base.db.versionesRutina.toArray(), [base.db]);
+  // Corregir o borrar lo ya registrado (REQ-F5-08): una sesión terminada no pide el candado de la sesión en curso.
+  const correccion = useMemo<ServiciosCorreccion>(() => {
+    const entorno = entornoDelNavegador();
+    const ctx: Contexto = {
+      db: base.db,
+      generacion: base.generacion,
+      candado: { esDueno: () => false },
+      locks: entorno.locks,
+    };
+    return {
+      editarSerie: async (serie) => {
+        const ejercicios = [...BIBLIOTECA, ...(await base.db.ejerciciosPropios.toArray()).map(propioComoFicha)];
+        const modo = modoDe(ejercicios.find((e) => e.id === serie.ejercicioId));
+        await editarSerie(ctx, { serie, modo, ejercicios, ahora: Date.now() });
+      },
+      borrarSerie: (serie) => borrarSerie(ctx, serie.id, Date.now()),
+      borrarSesion: (id) => borrarSesion(ctx, id, Date.now()),
+    };
+  }, [base]);
   if (h === null)
     return (
       <main style={pantalla}>
@@ -86,6 +112,7 @@ export function EvolucionRuta({ base }: { base: Base }) {
         xp: XP.calcular(h, ahora),
       }}
       semana={tarjetaSemana(h, ahora)}
+      correccion={correccion}
     />
   );
 }

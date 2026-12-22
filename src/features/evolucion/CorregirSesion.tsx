@@ -1,0 +1,144 @@
+// REQ-F5-08 · TST-F5-016 · TST-F5-017 · TST-F5-141 · TASK-F5-27
+// Corregir o borrar lo de una sesión ya terminada (DES-F5-09), al pie de su detalle en Evolución: plegado, con cada serie
+// por separado (en el detalle van juntas las iguales) y el borrado de la sesión entera, las dos cosas con confirmación.
+import { useEffect, useRef, useState } from "react";
+import { BIBLIOTECA, nombreDe, unilateral } from "../../catalogo/biblioteca";
+import { type EjercicioPropio, posicionYNumero, type Serie, type Unidad } from "../../domain/tipos";
+import { mostrarCarga } from "../../domain/unidades";
+import { mensajeDeGuardar } from "../errorGuardar";
+import { boton } from "../estilos";
+import { CorregirSerie, modoDe } from "../sesion/CorregirSerie";
+
+export type ServiciosCorreccion = {
+  editarSerie: (serie: Serie) => Promise<void>;
+  borrarSerie: (serie: Serie) => Promise<void>;
+  borrarSesion: (sesionId: string) => Promise<void>;
+};
+
+type Props = {
+  sesionId: string;
+  /** Todas las series guardadas; se muestran las de trabajo de esta sesión. */
+  series: readonly Serie[];
+  propios: readonly (Pick<EjercicioPropio, "id" | "nombre"> & Partial<Pick<EjercicioPropio, "modo" | "paso">>)[];
+  unidad: Unidad;
+  servicios: ServiciosCorreccion;
+};
+
+const PASO_POR_DEFECTO = 250;
+
+export function CorregirSesion({ sesionId, series, propios, unidad, servicios }: Props) {
+  const [abierta, setAbierta] = useState<string | null>(null);
+  const [borrando, setBorrando] = useState(false);
+  const [fallo, setFallo] = useState<string | null>(null);
+  const ocupado = useRef(false);
+  const volver = useRef<string | null>(null);
+  const marco = useRef<HTMLDetailsElement>(null);
+  const dejar = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (borrando) dejar.current?.focus();
+  }, [borrando]);
+  // Al cerrar una corrección el foco vuelve a su botón o, si la serie se borró, al título del plegable (REQ-F5-16).
+  useEffect(() => {
+    if (abierta !== null || volver.current === null) return;
+    const id = volver.current;
+    volver.current = null;
+    const suyo = [...(marco.current?.querySelectorAll<HTMLElement>("[data-corregir]") ?? [])].find(
+      (b) => b.dataset.corregir === id,
+    );
+    (suyo ?? marco.current?.querySelector("summary"))?.focus();
+  }, [abierta]);
+  const cerrar = (id: string) => {
+    volver.current = id;
+    setAbierta(null);
+  };
+  const propias = series
+    .filter((s) => s.sesionId === sesionId && !s.calentamiento)
+    .sort((a, b) => a.confirmadaEn - b.confirmadaEn || (a.id < b.id ? -1 : 1));
+
+  async function borrar() {
+    if (ocupado.current) return;
+    ocupado.current = true;
+    setFallo(null);
+    try {
+      await servicios.borrarSesion(sesionId);
+    } catch (e) {
+      setFallo(mensajeDeGuardar(e));
+    } finally {
+      ocupado.current = false;
+    }
+  }
+
+  return (
+    <details ref={marco} className="corregir-sesion">
+      <summary className="desplegable">Corregir o borrar</summary>
+      {propias.length > 0 && (
+        <ul className="corregir-lista">
+          {propias.map((s) => {
+            const ficha = BIBLIOTECA.find((e) => e.id === s.ejercicioId);
+            const propio = propios.find((e) => e.id === s.ejercicioId);
+            const modo = ficha !== undefined ? modoDe(ficha) : (propio?.modo ?? "kg");
+            const nombre = nombreDe(s.ejercicioId, propios) ?? "Un ejercicio tuyo";
+            const etiqueta = `${nombre}, serie ${posicionYNumero(s).numero}`;
+            if (abierta === s.id) {
+              return (
+                <li key={s.id}>
+                  <CorregirSerie
+                    serie={s}
+                    etiqueta={etiqueta}
+                    modo={modo}
+                    paso={typeof ficha?.paso === "number" ? ficha.paso : (propio?.paso ?? PASO_POR_DEFECTO)}
+                    unilateral={ficha !== undefined && unilateral(ficha)}
+                    alGuardar={async (nueva) => {
+                      await servicios.editarSerie(nueva);
+                      cerrar(s.id);
+                    }}
+                    alBorrar={async (x) => {
+                      await servicios.borrarSerie(x);
+                      cerrar(x.id);
+                    }}
+                    alCancelar={() => cerrar(s.id)}
+                  />
+                </li>
+              );
+            }
+            return (
+              <li key={s.id} className="serie-hecha-fila">
+                <span>
+                  {etiqueta}: {modo === "kg" ? `${mostrarCarga(s, unidad)} ${unidad} × ` : ""}
+                  {s.reps ?? `${s.segundos} s`}
+                </span>
+                <button
+                  type="button"
+                  className="corregir-boton"
+                  data-corregir={s.id}
+                  aria-label={`Corregir ${etiqueta}`}
+                  onClick={() => setAbierta(s.id)}
+                >
+                  Corregir
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {borrando ? (
+        <div role="alertdialog" aria-label="Borrar la sesión" className="corregir-confirmar">
+          <p>¿Borrar la sesión con todas sus series? También se resta la XP que dio. No se puede deshacer.</p>
+          <div className="corregir-acciones">
+            <button ref={dejar} type="button" style={boton} onClick={() => setBorrando(false)}>
+              No, dejarla
+            </button>
+            <button type="button" className="peligro" style={boton} onClick={() => void borrar()}>
+              Sí, borrar
+            </button>
+          </div>
+          {fallo !== null && <p role="alert">{fallo}</p>}
+        </div>
+      ) : (
+        <button type="button" style={boton} onClick={() => setBorrando(true)}>
+          Borrar la sesión
+        </button>
+      )}
+    </details>
+  );
+}

@@ -380,6 +380,13 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
     [base, candado],
   );
 
+  /** "Descartar sesión" (REQ-F5-08): ya se borró; se suelta el candado y se vuelve al inicio, como al descansar. */
+  const alDescartada = useCallback(() => {
+    retomadas.delete(base.db);
+    candado.soltar();
+    irA("/");
+  }, [base, candado, irA]);
+
   if (!puede || perfil === null) return <Redirect to="/inicio" />;
   const entorno = { perfil, aptitudes: estado.aptitudes };
 
@@ -651,6 +658,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       duena={duena}
       candado={candado}
       alAbandonada={alAbandonada}
+      alDescartada={alDescartada}
       alDeclarar={(zona) =>
         responderPerfil(base.db, base.generacion, {
           campo: "zonas",
@@ -668,6 +676,7 @@ function SesionEnCurso({
   duena,
   candado,
   alAbandonada,
+  alDescartada,
   alDeclarar,
 }: {
   base: Base;
@@ -676,6 +685,7 @@ function SesionEnCurso({
   duena: boolean;
   candado: Candado;
   alAbandonada: (cerrada: Sesion) => void;
+  alDescartada: () => void;
   alDeclarar: (zona: string) => Promise<void>;
 }) {
   const { sesion, plan } = vista;
@@ -741,8 +751,9 @@ function SesionEnCurso({
         bloques: vista.bloques,
         alDeclarar,
         alAbandonada,
+        alDescartada,
       }),
-    [base, candado, entorno, sesion, plan, alDeclarar, alAbandonada, vista.ejercicios, vista.bloques],
+    [base, candado, entorno, sesion, plan, alDeclarar, alAbandonada, alDescartada, vista.ejercicios, vista.bloques],
   );
   return <PantallaSesion datos={datos} servicios={servicios} />;
 }

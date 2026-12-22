@@ -20,8 +20,9 @@ import type { ArgFitDb } from "../../data/db";
 import { pedirPersistenciaAlTerminar } from "../../data/persistencia";
 import { type Hechos, hechosTrasTerminar, leerHechos } from "../../data/progreso";
 import { leerRutinaVigente } from "../../data/rutinas";
-import { asignarZonaDolor, type Contexto, ErrorSerie, guardarSerie } from "../../data/series";
+import { asignarZonaDolor, borrarSerie, type Contexto, ErrorSerie, editarSerie, guardarSerie } from "../../data/series";
 import {
+  borrarSesion,
   ErrorSesion,
   editarSesion,
   esAbandonada,
@@ -38,6 +39,7 @@ import { semanaDe } from "../../domain/tiempo";
 import { type EjercicioBase, type ObjetivoSegundos, posicionYNumero, type Sesion } from "../../domain/tipos";
 import { fotoEnSegundos } from "../../domain/unidadesCatalogo";
 import { type ResultadoXp, type XpDeCierre, xpDeCierre, xpTotal } from "../../domain/xp";
+import { modoDe } from "../../features/sesion/CorregirSerie";
 import { type DatosResumen, resumirSesion } from "../../features/sesion/Resumen";
 import { cargaComoTexto } from "../../features/sesion/Serie";
 import type { BloqueSesion, FichaSesion, ServiciosSesion } from "../../features/sesion/Sesion";
@@ -163,6 +165,8 @@ export function crearServiciosSesion(a: {
   alDeclarar: (zona: string) => Promise<void>;
   /** La sesión pasó 12 h sin series nuevas y se cerró al ir a guardar o terminar (REQ-F5-04). */
   alAbandonada?: (cerrada: Sesion) => void;
+  /** La persona descartó la sesión y ya se borró: la pantalla se va (REQ-F5-08). */
+  alDescartada?: () => void;
 }): ServiciosSesion {
   const { base, candado, entorno, sesion, plan, alDeclarar } = a;
   // D143 `[SUPUESTO D143]` (REQ-F6-02): la foto con los objetivos en segundos que valen; en una sesión empezada antes de que
@@ -236,8 +240,7 @@ export function crearServiciosSesion(a: {
   return {
     guardar: async (serie, sobreTope) => {
       // Las fichas se leyeron al abrir: guardar una serie no vuelve a leer todo el historial (REQ-F5-03).
-      const ficha = a.ejercicios.find((x) => x.id === serie.ejercicioId);
-      const modo = ficha === undefined || typeof ficha.paso === "number" ? "kg" : ficha.paso;
+      const modo = modoDe(a.ejercicios.find((x) => x.id === serie.ejercicioId));
       try {
         return await guardarSerie(ctx, { serie, modo, ejercicios: a.ejercicios, ahora: Date.now(), sobreTope });
       } catch (e) {
@@ -246,6 +249,18 @@ export function crearServiciosSesion(a: {
         if (e instanceof ErrorSerie && e.codigo === "ARGFIT-D2-SESION-CERRADA") await seCerroSola().catch(() => false);
         throw e;
       }
+    },
+    editar: async (serie) =>
+      editarSerie(ctx, {
+        serie,
+        modo: modoDe(a.ejercicios.find((x) => x.id === serie.ejercicioId)),
+        ejercicios: a.ejercicios,
+        ahora: Date.now(),
+      }),
+    borrar: (serie) => borrarSerie(ctx, serie.id, Date.now()),
+    descartar: async () => {
+      await borrarSesion(ctx, sesion.id, Date.now());
+      a.alDescartada?.();
     },
     asignarZona: async (serie, zona) => {
       // D145: con la zona elegida se vuelve a mirar el dolor repetido en la misma zona; el bloqueo, si toca, ya quedó

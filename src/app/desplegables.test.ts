@@ -102,6 +102,7 @@ const MUESTRAN: readonly RegExp[] = [
   /^Semanas anteriores$/,
   /^Ya elegidos \(\{elegidos\.length\}\)$/,
   /^Cambiar ejercicio$/,
+  /^Corregir o borrar$/, // al pie de cada sesión de un día en Evolución (TASK-F5-27)
   /^Detalle para reportar$/,
   /^Fuentes y límites$/,
   /^Créditos de las ilustraciones$/,
