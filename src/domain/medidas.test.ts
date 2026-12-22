@@ -134,7 +134,7 @@ describe("plantillas y azar (REQ-F4-01, REQ-F4-27, D154)", () => {
   });
 
   it("TST-F4-163 en casa con mancuernas y banda hay hombro lateral, tríceps y pantorrillas", () => {
-    const casa = { lugar: "casa" as const, equipo: ["mancuernas", "banda"] };
+    const casa = { lugar: "casa" as const, equipo: ["mancuernas", "bandas"] };
     for (const h of ["EMP_V", "HOM_LAT", "TRI", "GEM"] as const)
       expect(
         HUECOS[h].candidatos.some((id) => {
