@@ -434,8 +434,10 @@ describe("con dolor la alternativa no es más exigente que el ejercicio (REQ-F2-
 
   it("TST-F2-088 prensa con dolor en otra zona: nada de sentadilla con barra; puente de glúteos con dolor cervical: otro sin peso", () => {
     expect(alternativaPara(ej("EJ-006"), [], gim, [], "otra")?.id).toBe("EJ-003");
-    const puente = alternativaPara(ej("EJ-020"), [], gim, [], "cervical");
-    expect(puente?.equipo).toBe("peso corporal");
+    // También en las zonas con lista propia de PAR-43 (lumbar, rodilla, tobillo), donde figura el hip thrust con barra.
+    for (const zona of ZONAS) {
+      expect(alternativaPara(ej("EJ-020"), [], gim, [], zona)?.equipo, zona).toBe("peso corporal");
+    }
   });
 
   it("TST-F2-088 si todas las del patrón son más exigentes, no hay alternativa; sin dolor se ofrecen igual, con su marca (D76)", () => {

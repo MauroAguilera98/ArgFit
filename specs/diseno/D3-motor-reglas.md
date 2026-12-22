@@ -232,10 +232,10 @@ Cubre: REQ-F6-17
 Cubre: REQ-F6-10
 
 - `MUEVE_LA_ZONA` (`src/catalogo/movilidadPorZona.ts`): para cada una de las 8 zonas de carga, los ejercicios de movilidad y postura que la mueven, la estiran o la apoyan. `cargaAltaPara` no alcanza: solo 3 de los 84 la llevan. `[SUPUESTO D154]` tabla propia y conservadora (ante la duda, el ejercicio entra), para la revisión profesional (PAR-45).
-- `movilidadAEvitar(zonas)` da esos ids y se suman a los `bloqueados` de `armarSesionMovilidad`, `armarCalentamiento`, `vueltaALaCalma` y `cierrePostura`, que no cambian su reparto. `armarSesionMovilidad` completa con el resto de la movilidad y la postura si quedó por debajo de 8 minutos; con dolor en 4 zonas o más a la vez puede quedar más corta.
-- Zonas que cuentan (`zonasSinMovilidad`): las del chequeo de hoy con 4 o más, las del dolor repetido sin desbloquear (D145) y las que dolieron en una serie de los últimos 14 días (D38), salvo que el chequeo de hoy las marque con menos de 4.
-- En la sesión de fuerza salen de lo que había al empezar (el chequeo guardado en la sesión y las series de otras sesiones): lo que se registra después no cambia los bloques ni sus claves (DES-F4-04).
-- "Hacer movilidad suave" guarda el chequeo como "Descansar hoy" (`guardarChequeoDescanso`) y la pantalla de movilidad lo lee (`leerChequeoDeHoy`): la zona y el dolor no viajan en la dirección.
+- `movilidadAEvitar(zonas)` da esos ids y se suman a los `bloqueados` de `armarSesionMovilidad`, `armarCalentamiento`, `vueltaALaCalma` y `cierrePostura`, que no cambian su reparto. `armarSesionMovilidad` completa con el resto de la movilidad y la postura si quedó por debajo de 8 minutos (con dolor en varias zonas a la vez puede quedar más corta) y el calentamiento, si quedó vacío.
+- Zonas que cuentan (`zonasSinMovilidad`): las del chequeo de hoy con 4 o más, las del dolor repetido sin desbloquear (D145) y las que dolieron en una serie de los últimos 14 días (D38). Un chequeo de hoy con menos de 4 deja pasar un dolor de días anteriores, nunca uno de hoy, que pudo ser después. "Otra zona" no cuenta: no es ninguna de las 8 `[SUPUESTO D154]`.
+- En la sesión de fuerza salen de lo que había al empezar (el chequeo guardado en la sesión, las series de otras sesiones y los desbloqueos de antes, `repetidasEn`): lo que se registra o se desbloquea después no cambia los bloques ni sus claves (DES-F4-04).
+- "Hacer movilidad suave" guarda el chequeo como "Descansar hoy" (`guardarChequeoDescanso`) y la pantalla de movilidad lo lee (`leerChequeoDeHoy`): la zona y el dolor no viajan en la dirección. El Plan recibe lo mismo (`movilidadExcluida`) y lista lo que la sesión va a armar.
 
 ## Decisiones para Mauro
 

@@ -1012,8 +1012,8 @@ Totales: 217 REQ · 152 DES · 999 TST (952 con test en el código) · 296 TASK.
 | TST-F6-030 | REQ-F6-10 | negativo | TASK-F5-04 | src/app/rutasSesion.test.tsx, src/domain/adaptarDia.test.ts, src/features/sesion/sesion.test.tsx |
 | TST-F6-031 | REQ-F6-10 | borde | TASK-F5-04 | src/domain/adaptarDia.test.ts, src/features/sesion/sesion.test.tsx |
 | TST-F6-172 | REQ-F6-10 | negativo | TASK-D3-26 | src/domain/adaptarDia.test.ts |
-| TST-F6-173 | REQ-F6-10 | negativo | TASK-D3-26 | src/app/rutasSesion.test.tsx |
-| TST-F6-174 | REQ-F6-10 | borde | TASK-D3-26 | src/app/rutasSesion.test.tsx |
+| TST-F6-173 | REQ-F6-10 | negativo | TASK-D3-26 | src/app/rutasSesion.test.tsx, src/domain/adaptarDia.test.ts, src/features/plan/plan.test.tsx |
+| TST-F6-174 | REQ-F6-10 | borde | TASK-D3-26 | src/app/rutasSesion.test.tsx, src/domain/adaptarDia.test.ts |
 | TST-F6-032 | REQ-F6-11 | feliz | TASK-D3-06 | src/domain/progresion/zonas.test.ts, src/features/sesion/sesion.test.tsx |
 | TST-F6-033 | REQ-F6-11 | negativo | TASK-D3-06 | src/domain/progresion/zonas.test.ts, src/features/sesion/sesion.test.tsx |
 | TST-F6-034 | REQ-F6-12 | feliz | TASK-D3-03 | src/domain/progresion/sugerirCarga.test.ts |

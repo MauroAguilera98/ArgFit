@@ -824,7 +824,7 @@ Entonces la carga queda en 80 kg y sube el tope de reps (REQ-F6-02)
 
 ### REQ-F6-10 · Chequeo de zonas antes de entrenar · Must
 
-CUANDO la persona con zonas declaradas empieza una sesión, EL SISTEMA DEBE preguntar el dolor de 0 a 10 de cada zona (con 1 zona, un toque) (PAR-46). SI alguna zona tiene 4 o más, ENTONCES ese día EL SISTEMA DEBE proponer solo ejercicios sin carga alta para esa zona y una sesión de movilidad suave. La movilidad suave, el calentamiento, los estiramientos y el refuerzo de postura de ese día NO DEBEN incluir ejercicios que muevan, estiren o apoyen esa zona (tabla de DES-D3-10, `[SUPUESTO D154]` para la revisión profesional, PAR-45); vale también para una zona con dolor de 4 o más o punzante en los últimos 14 días (D38), salvo que el chequeo de hoy la marque con menos de 4, y para la del dolor repetido (D145). SI alguna zona tiene 7 o más, ENTONCES EL SISTEMA DEBE proponer descansar y sugerir consultar a un profesional; si la persona igual entrena, se aplica la regla de 4 o más. La sesión adaptada suma la XP normal. Sin zonas declaradas, no hay pregunta. D145 ("También hoy", REQ-F6-05): la sesión que la app cerró completa porque los ejercicios que faltaban salieron por la zona del dolor repetido también suma la XP normal (TST-F6-159). `[SUPUESTO D145]` Lo que sale no se guarda: en una sesión incompleta la XP cuenta toda la foto.
+CUANDO la persona con zonas declaradas empieza una sesión, EL SISTEMA DEBE preguntar el dolor de 0 a 10 de cada zona (con 1 zona, un toque) (PAR-46). SI alguna zona tiene 4 o más, ENTONCES ese día EL SISTEMA DEBE proponer solo ejercicios sin carga alta para esa zona y una sesión de movilidad suave. La movilidad suave, el calentamiento, los estiramientos y el refuerzo de postura de ese día NO DEBEN incluir ejercicios que muevan, estiren o apoyen esa zona (tabla de DES-D3-10, `[SUPUESTO D154]` para la revisión profesional, PAR-45); vale también para una zona con dolor de 4 o más o punzante en los últimos 14 días (D38), salvo que ese dolor sea de un día anterior y el chequeo de hoy la marque con menos de 4, y para la del dolor repetido (D145). Un dolor en "otra zona" no saca nada, porque no es ninguna de las 8 `[SUPUESTO D154]`. El Plan DEBE mostrar lo mismo que arma la sesión. SI alguna zona tiene 7 o más, ENTONCES EL SISTEMA DEBE proponer descansar y sugerir consultar a un profesional; si la persona igual entrena, se aplica la regla de 4 o más. La sesión adaptada suma la XP normal. Sin zonas declaradas, no hay pregunta. D145 ("También hoy", REQ-F6-05): la sesión que la app cerró completa porque los ejercicios que faltaban salieron por la zona del dolor repetido también suma la XP normal (TST-F6-159). `[SUPUESTO D145]` Lo que sale no se guarda: en una sesión incompleta la XP cuenta toda la foto.
 
 #### TST-F6-028 · feliz
 Dado una persona con zona lumbar
@@ -860,13 +860,16 @@ Y la de rodilla y la de hombro no son la misma sesión
 Dado una persona que marca 5 en rodilla y empieza la sesión adaptada
 Cuando ve el calentamiento, los estiramientos y el refuerzo de postura
 Entonces ninguno mueve, estira ni apoya la rodilla
-Y un dolor que registra después, en la misma sesión, no cambia esos bloques
+Y ninguno de esos bloques queda vacío, tampoco con dolor en varias zonas a la vez
+Y un dolor que registra o un ejercicio que desbloquea después, en la misma sesión, no cambia esos bloques
+Y el Plan de ese día lista lo mismo
 
 #### TST-F6-174 · borde
 Dado una persona que marcó 8 en hombro y elige la movilidad suave
 Cuando se abre la sesión de movilidad
 Entonces no trae ejercicios que muevan el hombro
 Y sin chequeo de hoy pero con un dolor de 5 en rodilla en una serie de hace 3 días, tampoco trae los que mueven la rodilla
+Y si marcó 2 en rodilla y después, ese mismo día, le dolió 8 en una serie, tampoco
 
 ### REQ-F6-11 · Modo prudente · Must
 

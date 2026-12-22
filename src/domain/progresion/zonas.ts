@@ -138,14 +138,17 @@ function exigencia(ejercicio: Pick<EjercicioDeFicha, "equipo">, c: CandidataAlte
   return (c.cargaAltaPara ?? []).length * 2 + (agregaPeso ? 1 : 0);
 }
 
-/** Las candidatas que no son más exigentes que el ejercicio, de la más suave a la más exigente (a igualdad, su orden). */
-function masSuavesPrimero<T extends CandidataAlternativa>(
+/**
+ * Con dolor: las candidatas que no son más exigentes que el ejercicio y, de esas, solo las más suaves (las de menor
+ * `exigencia`). El orden de las listas y de la biblioteca decide entre ellas.
+ */
+function lasMasSuaves<T extends CandidataAlternativa>(
   ejercicio: Pick<EjercicioDeFicha, "cargaAltaPara" | "nivel" | "equipo">,
   candidatas: readonly T[],
 ): T[] {
-  return candidatas
-    .filter((c) => noMasExigente(ejercicio, c))
-    .sort((a, b) => exigencia(ejercicio, a) - exigencia(ejercicio, b));
+  const posibles = candidatas.filter((c) => noMasExigente(ejercicio, c));
+  const minima = Math.min(...posibles.map((c) => exigencia(ejercicio, c)));
+  return posibles.filter((c) => exigencia(ejercicio, c) === minima);
 }
 
 /**
@@ -153,7 +156,7 @@ function masSuavesPrimero<T extends CandidataAlternativa>(
  * `marcarCargaAlta`. `candidatos` llega ya filtrado (disponible, sin carga alta para ninguna zona a evitar, no bloqueado).
  * - Candidatas: las de `candidatos` distintas del ejercicio y **del mismo patrón**. Sin patrón, `null`.
  * - Con dolor (`zonas.dolor` con algo, o `porDolor` si el ejercicio está pausado) quedan solo las que no son más exigentes
- *   que el ejercicio, las más suaves primero (`masSuavesPrimero`); si no queda ninguna, `null`. Sin dolor (solo zonas
+ *   que el ejercicio y, de esas, las más suaves (`lasMasSuaves`); si no queda ninguna, `null`. Sin dolor (solo zonas
  *   declaradas) se miran todas, con su marca de nivel (D76).
  * - Listas que se miran, en orden y sin repetir zona: las de `zonas.dolor` (si el ejercicio no trae lista para esa zona,
  *   la de `respaldoDolor`, PAR-43) y después las de las zonas de `zonas.evitar` que el ejercicio carga, en el orden de su
@@ -176,7 +179,7 @@ export function elegirAlternativa<T extends CandidataAlternativa>(
   if (patron === undefined) return null;
   const delPatron = candidatos.filter((c) => c.id !== ejercicio.id && c.patron === patron);
   const hayDolor = zonas.dolor.length > 0 || zonas.porDolor === true;
-  const mismos = hayDolor ? masSuavesPrimero(ejercicio, delPatron) : delPatron;
+  const mismos = hayDolor ? lasMasSuaves(ejercicio, delPatron) : delPatron;
   const porId = new Map(mismos.map((c) => [c.id, c]));
   const ordenZonas = [...new Set([...zonas.dolor, ...ejercicio.cargaAltaPara.filter((z) => zonas.evitar.includes(z))])];
   const deListas: T[] = [];
@@ -190,8 +193,6 @@ export function elegirAlternativa<T extends CandidataAlternativa>(
   }
   const principal = ejercicio.musculos?.[0];
   const mismoMusculo = (c: T) => principal !== undefined && (c.musculos ?? []).includes(principal);
-  // Con dolor, las listas también van de la más suave a la más exigente (orden estable: a igualdad, el de la lista).
-  if (hayDolor) deListas.sort((a, b) => exigencia(ejercicio, a) - exigencia(ejercicio, b));
   return deListas.find(mismoMusculo) ?? deListas[0] ?? mismos.find(mismoMusculo) ?? mismos[0] ?? null;
 }
 

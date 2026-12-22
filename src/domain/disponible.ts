@@ -63,7 +63,7 @@ export function disponiblesPara<T extends Pick<Ejercicio, "id" | "lugar" | "equi
  * las de las zonas que la persona no declaró no se miran. Gana la primera de esas listas que comparte el músculo
  * principal; si no, la primera de esas listas; si no, la primera de la biblioteca que comparte el músculo principal; si no,
  * la primera de la biblioteca; si no, `null`. Nunca otro patrón (`elegirAlternativa`). Con dolor (zona del dolor o ejercicio
- * pausado) solo entran las que no son más exigentes que el ejercicio, las más suaves primero (TASK-D3-25).
+ * pausado) solo entran las que no son más exigentes que el ejercicio y, de esas, las más suaves (TASK-D3-25).
  */
 export function alternativaPara(
   ejercicio: Pick<Ejercicio, "id" | "patron" | "alternativas" | "cargaAltaPara"> & {

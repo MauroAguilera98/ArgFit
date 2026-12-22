@@ -4,7 +4,7 @@
 // [SUPUESTO PAR-45] tabla propia y conservadora (ante la duda, el ejercicio entra en la lista), a confirmar por la revisión
 // profesional.
 
-/** Los que se hacen en cuatro apoyos: el peso va a las manos, los hombros y las rodillas. */
+/** Los que se hacen en cuatro apoyos: el peso va a las manos, los codos, los hombros y las rodillas. */
 const EN_CUATRO_APOYOS = [
   "EJ-085",
   "EJ-086",
@@ -103,7 +103,9 @@ export const MUEVE_LA_ZONA: Readonly<Record<string, readonly string[]>> = {
     "EJ-101",
     "EJ-103",
     "EJ-106",
+    "EJ-111",
     "EJ-125",
+    "EJ-135",
     "EJ-136",
     "EJ-137",
     "EJ-138",
@@ -119,6 +121,7 @@ export const MUEVE_LA_ZONA: Readonly<Record<string, readonly string[]>> = {
     "EJ-159",
   ],
   codo: [
+    ...EN_CUATRO_APOYOS,
     "EJ-079",
     "EJ-080",
     "EJ-081",
@@ -129,14 +132,11 @@ export const MUEVE_LA_ZONA: Readonly<Record<string, readonly string[]>> = {
     "EJ-137",
     "EJ-140",
     "EJ-142",
-    "EJ-145",
-    "EJ-149",
     "EJ-150",
     "EJ-152",
     "EJ-155",
     "EJ-158",
     "EJ-159",
-    "EJ-160",
   ],
   muñeca: [
     ...EN_CUATRO_APOYOS,
@@ -206,7 +206,9 @@ export const MUEVE_LA_ZONA: Readonly<Record<string, readonly string[]>> = {
     "EJ-087",
     "EJ-088",
     "EJ-089",
+    "EJ-091",
     "EJ-093",
+    "EJ-094",
     "EJ-101",
     "EJ-103",
     "EJ-105",
@@ -214,6 +216,8 @@ export const MUEVE_LA_ZONA: Readonly<Record<string, readonly string[]>> = {
     "EJ-107",
     "EJ-110",
     "EJ-112",
+    "EJ-113",
+    "EJ-114",
     "EJ-116",
     "EJ-117",
     "EJ-119",
@@ -231,6 +235,7 @@ export const MUEVE_LA_ZONA: Readonly<Record<string, readonly string[]>> = {
     "EJ-142",
   ],
   tobillo: [
+    "EJ-091",
     "EJ-093",
     "EJ-094",
     "EJ-103",

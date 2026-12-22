@@ -22,7 +22,7 @@ import type { EstadoInicio } from "../../data/inicio";
 import { chequeoDeSesiones, leerDescargas } from "../../data/progreso";
 import { leerBloqueados, leerRutinaVigente } from "../../data/rutinas";
 import { ahoraEfectiva, leerTests } from "../../data/tests";
-import { type CambioEnCurso, cambiosPorZonaEnCurso, zonasConDolorHoy } from "../../domain/adaptarDia";
+import { type CambioEnCurso, cambiosPorZonaEnCurso, zonasSinMovilidad } from "../../domain/adaptarDia";
 import { EJERCICIOS_BASE, ultimoPesoCorporal } from "../../domain/atributos";
 import {
   armarCalentamiento,
@@ -87,7 +87,7 @@ export async function leerEntorno(db: ArgFitDb, ahora: number) {
     leerSeriesConZonaReciente(db, ahora, leyendo),
     leerDescargas(db),
   ]);
-  const { conZona: recientes, repetidas, repetidasEnCurso } = zona;
+  const { conZona: recientes, repetidas, repetidasEnCurso, repetidasEn } = zona;
   const fichas: readonly EjercicioBase[] = [...BIBLIOTECA, ...propios.map(propioComoFicha)];
   const sesiones: Sesion[] = [];
   const series: Serie[] = [];
@@ -105,6 +105,7 @@ export async function leerEntorno(db: ArgFitDb, ahora: number) {
      * se evita en lo que falta de la sesión (`cambiosDeHoy`). Sin sesión en curso, igual que `repetidas`.
      */
     repetidasEnCurso,
+    repetidasEn,
     tests,
     confirmaciones,
     propios,
@@ -325,30 +326,17 @@ export function itemsDelDia(e: EntornoLeido, perfil: Perfil, indice: number): Pl
 }
 
 /**
- * Zonas cuya movilidad no se propone (REQ-F6-10, DES-D3-10): las que hoy se marcaron con 4 o más (`chequeo`), las del dolor
- * repetido sin desbloquear (D145) y las que dolieron en una serie de los últimos 14 días (D38), salvo que el chequeo de hoy
- * diga que ya no duelen.
+ * Las zonas que dolían al empezar la sesión (`zonasSinMovilidad`): lo que se registra o se desbloquea después no cambia los
+ * bloques ni sus claves a mitad de camino.
  */
-export const zonasSinMovilidad = (
-  e: Pick<EntornoLeido, "recientes" | "repetidas">,
-  chequeo: Readonly<Record<string, number>>,
-  ahora: number,
-): string[] => [
-  ...new Set([
-    ...zonasConDolorHoy(chequeo),
-    ...e.repetidas,
-    ...zonasDolorVigentes(zonasDolorNoDeclaradas(e.recientes, Object.keys(chequeo)), ahora),
-  ]),
-];
-
-/** Las de `zonasSinMovilidad` al empezar la sesión: lo que se registra después no cambia los bloques a mitad de camino. */
 function zonasQueDolian(
-  e: Pick<EntornoLeido, "recientes" | "repetidas" | "ahora">,
+  e: Pick<EntornoLeido, "recientes" | "repetidasEn" | "ahora">,
   sesion: Partial<Pick<Sesion, "id" | "inicio" | "chequeoZonas">>,
 ): string[] {
-  const antes = { repetidas: e.repetidas, recientes: e.recientes.filter((s) => s.sesionId !== sesion.id) };
+  const inicio = sesion.inicio ?? e.ahora;
+  const deOtras = e.recientes.filter((s) => s.sesionId !== sesion.id);
   const chequeo = chequeoDeSesiones([{ chequeoZonas: sesion.chequeoZonas ?? [] }]);
-  return zonasSinMovilidad(antes, chequeo, sesion.inicio ?? e.ahora);
+  return zonasSinMovilidad(deOtras, e.repetidasEn(inicio), chequeo, inicio);
 }
 
 /**

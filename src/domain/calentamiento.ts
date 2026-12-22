@@ -172,6 +172,12 @@ function repartoDeZonas(cantidad: number): number[] {
 
 const suma = (pasos: readonly PasoMovilidad[]) => pasos.reduce((a, p) => a + p.segundos, 0);
 
+/** Con dolor en varias zonas a la vez puede no quedar nada de las zonas del calentamiento: sale del resto, hasta 4. */
+function completarCalentamiento(pasos: PasoMovilidad[], perfil: PerfilPlan, bloqueados: readonly string[]): void {
+  for (const e of restoDeMovilidad(perfil, bloqueados, new Set()).slice(0, 4))
+    pasos.push({ ejercicioId: e.id, segundos: SEG_CALENTAMIENTO });
+}
+
 export type Calentamiento = {
   ejercicios: PasoMovilidad[];
   /** Zonas que trabaja, en orden. Vacío si es general. */
@@ -219,6 +225,7 @@ export function armarCalentamiento(
       }
     }
   }
+  if (pasos.length === 0) completarCalentamiento(pasos, perfil, bloqueados);
   return {
     ejercicios: pasos,
     zonas: general ? [] : zonas,
@@ -261,6 +268,7 @@ function calentamientoDeLaSesion(
     if (pasos.length >= 4) break;
     agregar(z, 4);
   }
+  if (pasos.length === 0) completarCalentamiento(pasos, perfil, bloqueados);
   return {
     ejercicios: pasos,
     zonas,
@@ -352,6 +360,21 @@ function tomar<T>(lista: readonly T[], desde: number, n: number): T[] {
 
 export type SesionMovilidad = { variante: number; ejercicios: PasoMovilidad[]; duracionSeg: number };
 
+/**
+ * El resto de la movilidad y la postura que la persona puede hacer, en el orden de la biblioteca: completa un bloque cuando
+ * las zonas de siempre quedan cortas (dolor en varias zonas, `movilidadAEvitar`).
+ */
+function restoDeMovilidad(
+  perfil: PerfilPlan,
+  bloqueados: readonly string[],
+  usados: ReadonlySet<string>,
+): EjercicioBase[] {
+  return BIBLIOTECA.filter(
+    (e) =>
+      (e.tipo === "movilidad" || e.tipo === "postura") && !usados.has(e.id) && proponible(ficha(e), perfil, bloqueados),
+  );
+}
+
 /** Lo que dura como mínimo una sesión de movilidad (REQ-F4-11), si quedan ejercicios para completarla. */
 export const MIN_MOVILIDAD_SEG = 480;
 
@@ -379,11 +402,9 @@ export function armarSesionMovilidad(
   for (const e of tomar(ejerciciosDePostura(perfil, bloqueados), variante * 2, 2)) {
     pasos.push({ ejercicioId: e.id, segundos: SEG_MOVILIDAD });
   }
-  const usados = new Set(pasos.map((p) => p.ejercicioId));
-  for (const e of BIBLIOTECA) {
+  for (const e of restoDeMovilidad(perfil, bloqueados, new Set(pasos.map((p) => p.ejercicioId)))) {
     if (suma(pasos) >= MIN_MOVILIDAD_SEG) break;
-    if ((e.tipo !== "movilidad" && e.tipo !== "postura") || usados.has(e.id)) continue;
-    if (proponible(ficha(e), perfil, bloqueados)) pasos.push({ ejercicioId: e.id, segundos: SEG_MOVILIDAD });
+    pasos.push({ ejercicioId: e.id, segundos: SEG_MOVILIDAD });
   }
   return { variante, ejercicios: pasos, duracionSeg: suma(pasos) };
 }

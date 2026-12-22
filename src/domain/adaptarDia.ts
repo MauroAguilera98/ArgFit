@@ -8,8 +8,9 @@ import { BIBLIOTECA, zonasDeclaradas } from "../catalogo/biblioteca";
 import { armarSesionMovilidad, movilidadAEvitar, type PasoMovilidad } from "./calentamiento";
 import { alternativaPara, type PerfilDisponible } from "./disponible";
 import type { PerfilPlan } from "./plan";
-import { type DolorZona, zonasDolorVigentes } from "./progresion/zonas";
-import type { Ejercicio, EjercicioBase, EjercicioDeRutina, TestFisico } from "./tipos";
+import { type DolorZona, zonasDolorNoDeclaradas, zonasDolorVigentes } from "./progresion/zonas";
+import { diaLogico } from "./tiempo";
+import type { Ejercicio, EjercicioBase, EjercicioDeRutina, Instante, Serie, TestFisico } from "./tipos";
 import { dolorValido } from "./validacion";
 
 /** Dolor de una zona desde el que la sesión se adapta (PAR-46). */
@@ -63,6 +64,23 @@ export const zonasConDolorHoy = (chequeo: ChequeoZonas): string[] =>
   Object.keys(chequeo)
     .filter((z) => dolorDe(chequeo[z]) >= DOLOR_ADAPTAR)
     .sort();
+
+/**
+ * Zonas cuya movilidad no se propone (REQ-F6-10, DES-D3-10): las que hoy se marcaron con 4 o más (`chequeo`), las del dolor
+ * repetido sin desbloquear (D145) y las que dolieron en una serie de los últimos 14 días (D38). Un chequeo de hoy con menos
+ * de 4 deja pasar un dolor de días anteriores en esa zona, nunca uno de hoy: pudo ser después del chequeo.
+ */
+export function zonasSinMovilidad(
+  recientes: readonly Serie[],
+  repetidas: readonly string[],
+  chequeo: ChequeoZonas,
+  ahora: Instante,
+): string[] {
+  const hoy = diaLogico(ahora);
+  const deHoy = recientes.filter((s) => diaLogico(s.confirmadaEn) === hoy);
+  const dolieron = [...zonasDolorNoDeclaradas(recientes, Object.keys(chequeo)), ...zonasDolorNoDeclaradas(deHoy, [])];
+  return [...new Set([...zonasConDolorHoy(chequeo), ...repetidas, ...zonasDolorVigentes(dolieron, ahora)])];
+}
 
 /** Un dolor fuera de 0 a 10 no se puede leer: ante la duda se lo trata como 7 o más (igual que `dolor.ts`). */
 const dolorDe = (valor: number | undefined): number => (dolorValido(valor) ? valor : DOLOR_DESCANSO);

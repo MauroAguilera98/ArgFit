@@ -1121,7 +1121,8 @@ describe("retomar la sesión en curso (REQ-F5-15)", () => {
       throw new Error("la biblioteca no tiene una alternativa intermedia para probar");
     }
     async function retomarConCorte(experiencia: string) {
-      const persona = perfil({ experiencia });
+      // En casa con barra de dominadas: en el gimnasio, con dolor, siempre hay una alternativa de principiante (TST-F2-088).
+      const persona = perfil({ experiencia, lugar: "casa", equipo: ["barra de dominadas"] });
       const { ejercicio, zona, alt } = await parConAlternativaIntermedia(persona);
       const r = await empezarSesion(
         { db, generacion: base.generacion, candado },

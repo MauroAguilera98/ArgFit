@@ -65,12 +65,17 @@ import { DiasRutina } from "./DiasRutina";
 import { MovilidadPlan } from "./MovilidadPerfil";
 import { Recomendaciones } from "./Recomendaciones";
 
+/** Sin exclusiones: la misma referencia en cada dibujo. */
+const NINGUNA: readonly string[] = [];
+
 export type DatosPlan = {
   perfil: PerfilRecomendaciones & { trabajoSentado: boolean };
   /** El plan vigente con su rutina y su versión, o null si todavía no eligió. */
   vigente: { origen: "plantilla" | "propia"; tipo: IdTipo | null; version: VersionRutina; plan: PlanGuardado } | null;
   tests: readonly TestFisico[];
   bloqueados: readonly string[];
+  /** Movilidad y postura que hoy no se proponen porque mueven una zona que duele (REQ-F6-10, DES-D3-10). */
+  movilidadExcluida?: readonly string[];
   confirmaciones: readonly Confirmacion[];
   /** Ejercicios propios de la persona (nombres y zonas de carga alta). */
   propios?: readonly EjercicioPropio[];
@@ -361,6 +366,7 @@ function MovilidadDeHoy({ datos }: Pick<Props, "datos">) {
     vigente,
     tests,
     bloqueados,
+    movilidadExcluida = NINGUNA,
     ahora,
     sesionDeHoy: estadoHoy = null,
     diasMovilidadHechos = [],
@@ -374,8 +380,8 @@ function MovilidadDeHoy({ datos }: Pick<Props, "datos">) {
       (d) => d.diaLogico === hoy && d.movilidad,
     );
   const sesion = useMemo(
-    () => (esDeMovilidad ? armarSesionMovilidad(0, perfil, tests, bloqueados) : null),
-    [esDeMovilidad, perfil, tests, bloqueados],
+    () => (esDeMovilidad ? armarSesionMovilidad(0, perfil, tests, [...bloqueados, ...movilidadExcluida]) : null),
+    [esDeMovilidad, perfil, tests, bloqueados, movilidadExcluida],
   );
   if (!esDeMovilidad || sesion === null) return null;
   const hecha = diasMovilidadHechos.includes(hoy);
@@ -434,6 +440,7 @@ function Hoy({ datos }: Pick<Props, "datos">) {
     vigente,
     tests,
     bloqueados,
+    movilidadExcluida = NINGUNA,
     confirmaciones,
     ahora,
     propios = [],
@@ -461,27 +468,26 @@ function Hoy({ datos }: Pick<Props, "datos">) {
       ),
     [deHoy, propios, vigentes],
   );
+  // Como en la sesión (`bloquesDe`): nada que mueva una zona que duele.
+  const evitar = useMemo(() => [...bloqueados, ...movilidadExcluida], [bloqueados, movilidadExcluida]);
   const calentamiento = useMemo(
-    () => armarCalentamiento(perfil, tests, bloqueados, vigentes, zonasSesion),
-    [perfil, tests, bloqueados, vigentes, zonasSesion],
+    () => armarCalentamiento(perfil, tests, evitar, vigentes, zonasSesion),
+    [perfil, tests, evitar, vigentes, zonasSesion],
   );
   // REQ-F4-36: el refuerzo de postura sigue la elección de la versión vigente; sin elección, la regla anterior (REQ-F4-05).
   const eleccion = vigente?.version.refuerzoPostura;
-  const cierre = useMemo(
-    () => cierrePostura(perfil, tests, bloqueados, eleccion),
-    [perfil, tests, bloqueados, eleccion],
-  );
+  const cierre = useMemo(() => cierrePostura(perfil, tests, evitar, eleccion), [perfil, tests, evitar, eleccion]);
   // REQ-F5-25: los mismos estiramientos (antes "vuelta a la calma") que arma la sesión. Opcional y fuera de los minutos del armado [SUPUESTO].
   const calma = useMemo(
     () =>
       vueltaALaCalma(
         perfil,
         tests,
-        bloqueados,
+        evitar,
         [...calentamiento.ejercicios, ...(cierre?.ejercicios ?? [])].map((p) => p.ejercicioId),
         zonasSesion,
       ),
-    [perfil, tests, bloqueados, calentamiento, cierre, zonasSesion],
+    [perfil, tests, evitar, calentamiento, cierre, zonasSesion],
   );
   if (vigente === null || hoy === null) return null;
   const minutos = (seg: number) => Math.max(1, minutosDe(seg));

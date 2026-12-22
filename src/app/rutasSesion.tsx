@@ -20,9 +20,11 @@ import { nombreDe, zonasDeclaradas } from "../catalogo/biblioteca";
 import { notasDeCondiciones } from "../catalogo/condiciones";
 import { type Candado, crearCandado, entornoDelNavegador } from "../data/candado";
 import type { ArgFitDb } from "../data/db";
+import { leerMovilidadExcluida } from "../data/dolorZona";
 import { type EstadoInicio, leerAptitudVencida, responderPerfil } from "../data/inicio";
 import { pedirPersistenciaAlTerminar } from "../data/persistencia";
-import { guardarChequeoDescanso, leerChequeoDeHoy } from "../data/progreso";
+import { guardarChequeoDescanso } from "../data/progreso";
+import { leerBloqueados } from "../data/rutinas";
 import {
   ErrorSesion,
   editarSesion,
@@ -31,10 +33,10 @@ import {
   revisarAbandonada,
   terminarSesion,
 } from "../data/sesiones";
-import { ahoraEfectiva } from "../data/tests";
+import { ahoraEfectiva, leerTests } from "../data/tests";
 import { versionDeDatos } from "../data/versionDatos";
 import { adaptarDia, type ChequeoZonas as ChequeoDeZonas } from "../domain/adaptarDia";
-import { armarSesionMovilidad, movilidadAEvitar } from "../domain/calentamiento";
+import { armarSesionMovilidad } from "../domain/calentamiento";
 import { sesionDeHoy } from "../domain/dias";
 import { barraYDiscos } from "../domain/discos";
 import { modoPrudenteActivo } from "../domain/progresion/zonas";
@@ -70,7 +72,6 @@ import {
   type PlanDeEjercicio,
   refuerzoDeLaSesion,
   zonasDolorDe,
-  zonasSinMovilidad,
 } from "./sesion/cargarSesion";
 import {
   abandonoDe,
@@ -797,10 +798,10 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
       }
       if (sesion === undefined) {
         const ahora = await ahoraEfectiva(base.db);
-        const [e, chequeo] = [await leerEntorno(base.db, ahora), await leerChequeoDeHoy(base.db, ahora)];
+        const [tests, bloqueados] = [await leerTests(base.db), await leerBloqueados(base.db)];
         // REQ-F6-10: nada que mueva una zona que duele hoy o que dolió hace poco.
-        const evitar = [...e.bloqueados, ...movilidadAEvitar(zonasSinMovilidad(e, chequeo, ahora))];
-        const pasos = armarSesionMovilidad(variante, perfil, e.tests, evitar).ejercicios;
+        const evitar = [...bloqueados, ...(await leerMovilidadExcluida(base.db, ahora))];
+        const pasos = armarSesionMovilidad(variante, perfil, tests, evitar).ejercicios;
         // [SUPUESTO] En la foto del plan, una sesión de movilidad guarda el tiempo de cada ejercicio en `repsMin` y `repsMax`.
         const fotoPlan = pasos.map((p) => ({
           ejercicioId: p.ejercicioId,

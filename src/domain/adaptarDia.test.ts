@@ -4,8 +4,16 @@
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ZONAS_CARGA } from "../catalogo/biblioteca";
 import { MUEVE_LA_ZONA } from "../catalogo/movilidadPorZona";
-import { adaptarDia, cambiosPorZonaEnCurso, DOLOR_ADAPTAR, DOLOR_DESCANSO, descartaPorZona } from "./adaptarDia";
-import type { EjercicioDeRutina } from "./tipos";
+import {
+  adaptarDia,
+  cambiosPorZonaEnCurso,
+  DOLOR_ADAPTAR,
+  DOLOR_DESCANSO,
+  descartaPorZona,
+  zonasSinMovilidad,
+} from "./adaptarDia";
+import { armarCalentamiento, armarSesionMovilidad, movilidadAEvitar, zonasDeLaSesion } from "./calentamiento";
+import type { EjercicioDeRutina, Serie } from "./tipos";
 
 const ej = (ejercicioId: string): EjercicioDeRutina => ({
   ejercicioId,
@@ -231,5 +239,33 @@ describe("movilidad suave con dolor (REQ-F6-10, DES-D3-10)", () => {
     // Los que ya tenían etiqueta de carga alta también están.
     for (const e of BIBLIOTECA.filter((x) => x.tipo !== "fuerza"))
       for (const z of e.cargaAltaPara) expect(MUEVE_LA_ZONA[z], e.id).toContain(e.id);
+  });
+
+  it("TST-F6-174 el chequeo de hoy con menos de 4 tapa un dolor de otro día, nunca uno de hoy (pudo ser después)", () => {
+    const HOY = new Date(2026, 11, 22, 18, 0).getTime();
+    const dolio = (hace: number) =>
+      ({ dolor: 8, punzante: false, zonaDolor: "rodilla", confirmadaEn: HOY - hace * 3_600_000 }) as Serie;
+    expect(zonasSinMovilidad([dolio(72)], [], {}, HOY)).toEqual(["rodilla"]);
+    expect(zonasSinMovilidad([dolio(72)], [], { rodilla: 2 }, HOY)).toEqual([]);
+    expect(zonasSinMovilidad([dolio(1)], [], { rodilla: 2 }, HOY)).toEqual(["rodilla"]);
+    expect(zonasSinMovilidad([], ["hombro"], { hombro: 0 }, HOY)).toEqual(["hombro"]);
+    expect(zonasSinMovilidad([dolio(24 * 20)], [], {}, HOY)).toEqual([]);
+  });
+
+  it("TST-F6-173 con cualquier combinación de zonas con dolor, el calentamiento y la movilidad no quedan vacíos ni las mueven", () => {
+    for (let m = 1; m < 1 << ZONAS_CARGA.length; m++) {
+      const zonas = ZONAS_CARGA.filter((_, i) => (m >> i) & 1);
+      const evitar = movilidadAEvitar(zonas);
+      const bloques = [
+        armarSesionMovilidad(0, perfil([]), [], evitar).ejercicios,
+        ...["empuje", "piernas", "core"].map(
+          (patron) => armarCalentamiento(perfil([]), [], evitar, null, zonasDeLaSesion([patron], null)).ejercicios,
+        ),
+      ];
+      for (const b of bloques) {
+        expect(b.length, zonas.join()).toBeGreaterThan(0);
+        for (const p of b) expect(evitar, zonas.join()).not.toContain(p.ejercicioId);
+      }
+    }
   });
 });
