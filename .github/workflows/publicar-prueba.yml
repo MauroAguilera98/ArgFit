@@ -1,7 +1,7 @@
 # REQ-F9-10 · TASK-F9-03 (D47): publica la app del grupo de prueba en Cloudflare (Worker de archivos estáticos, wrangler.jsonc).
 # Solo a mano: al empujar una etiqueta `prueba-v*` (la crea Mauro) o con "Run workflow". Nunca desde `main`.
 # Usa secretos y variables del repo (no un environment: en un repo privado con GitHub gratis no hay environments).
-# Antes de publicar controla que el commit esté en main con los tres checks de la CI en verde (e2e incluida, TASK-F9-10) y
+# Antes de publicar controla que el commit esté en main con los cuatro checks de la CI en verde (e2e incluida, TASK-F9-10) y
 # corre tipos, Biome, Vitest y el build. Configuración en docs/publicar-prueba.md.
 name: Publicar prueba
 
@@ -36,7 +36,7 @@ jobs:
             exit 1
           fi
           gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" > "$RUNNER_TEMP/checks.json"
-          for check in "Control de specs" "Tipos, lint, tests y build" "e2e (Playwright)"; do
+          for check in "Control de specs" "Tipos, lint, tests y build" "e2e (Playwright)" "e2e en Safari (WebKit)"; do
             r=$(jq -r --arg n "$check" '[.check_runs[] | select(.name == $n)] | sort_by(.started_at) | last | .conclusion // "sin terminar"' "$RUNNER_TEMP/checks.json")
             if [ "$r" != "success" ]; then
               echo "::error::\"$check\" no está en verde en este commit ($r)."

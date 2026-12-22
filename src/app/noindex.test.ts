@@ -22,7 +22,7 @@ describe("sitio no indexado durante el grupo de prueba (REQ-F9-10)", () => {
 });
 
 describe("solo se publica lo que ya pasó la CI (REQ-F9-10)", () => {
-  it("TST-F9-077 antes de tocar el token, la publicación exige un commit de main con los tres checks en verde, e2e incluida", () => {
+  it("TST-F9-077 antes de tocar el token, la publicación exige un commit de main con los cuatro checks en verde, e2e incluida", () => {
     const control = publicar.indexOf("compare/main...$GITHUB_SHA");
     expect(control).toBeGreaterThan(0);
     expect(control).toBeLessThan(publicar.indexOf("npm ci"));
@@ -30,7 +30,7 @@ describe("solo se publica lo que ya pasó la CI (REQ-F9-10)", () => {
     expect(publicar).toContain("checks: read");
     // Los nombres son los de los jobs de la CI: si uno cambia, la publicación no se frenaría por ese.
     const jobs = [...ci.matchAll(/^ {4}name: (.+)$/gm)].map((m) => m[1]);
-    expect(jobs).toHaveLength(3);
+    expect(jobs).toHaveLength(4);
     for (const job of jobs) expect(publicar).toContain(`"${job}"`);
   });
 });

@@ -30,7 +30,7 @@ Los textos están en el doc "Textos para testers de ArgFit".
 
 ## Cada versión
 
-1. Con `main` en verde (si no, la publicación se frena sola: pide que el commit esté en `main` y que sus tres checks, e2e incluida, hayan pasado), en GitHub: **Actions** → **Publicar prueba** → **Run workflow** (la versión queda `manual-<commit>`). O desde una terminal: `git tag prueba-v1 && git push origin prueba-v1`.
+1. Con `main` en verde (si no, la publicación se frena sola: pide que el commit esté en `main` y que sus cuatro checks, e2e incluida, hayan pasado), en GitHub: **Actions** → **Publicar prueba** → **Run workflow** (la versión queda `manual-<commit>`). O desde una terminal: `git tag prueba-v1 && git push origin prueba-v1`.
 2. Esperá el tilde verde (unos minutos). El link queda en `https://argfit.mauroaguilera98.workers.dev`.
 3. La versión aparece en **Mis datos → Sobre la app**; quien tenga la app abierta ve "Hay una versión nueva".
 
