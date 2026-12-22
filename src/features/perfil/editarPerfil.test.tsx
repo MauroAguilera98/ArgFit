@@ -285,7 +285,9 @@ describe("editar datos del perfil (REQ-F1-07)", () => {
 describe("modo prudente desde el perfil (REQ-F1-04)", () => {
   it("TST-F1-010 con el modo prudente activo, 'Tengo el visto bueno de un médico' con confirmación llama al servicio", async () => {
     const s = servicios();
-    render(<EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", SI_MEDICACION)]} idsEnRutina={[]} servicios={s} />);
+    render(
+      <EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", SI_MEDICACION)]} idsEnRutina={[]} servicios={s} />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Tengo el visto bueno de un médico" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmo" }));
     await waitFor(() => expect(s.confirmarVistoBueno).toHaveBeenCalledTimes(1));
@@ -293,7 +295,9 @@ describe("modo prudente desde el perfil (REQ-F1-04)", () => {
 
   it("TST-F1-012 al abrir la confirmación del visto bueno y cancelarla, el modo prudente sigue activo", () => {
     const s = servicios();
-    render(<EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", SI_MEDICACION)]} idsEnRutina={[]} servicios={s} />);
+    render(
+      <EditarPerfil perfil={perfilBase()} aptitudes={[aptitud("a", SI_MEDICACION)]} idsEnRutina={[]} servicios={s} />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Tengo el visto bueno de un médico" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(s.confirmarVistoBueno).not.toHaveBeenCalled();

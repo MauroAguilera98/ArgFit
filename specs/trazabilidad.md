@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-22. No se edita a mano.
 
-Totales: 221 REQ · 157 DES · 1052 TST (1005 con test en el código) · 312 TASK.
+Totales: 222 REQ · 158 DES · 1056 TST (1009 con test en el código) · 313 TASK.
 
 ## Por requisito
 
@@ -32,6 +32,7 @@ Totales: 221 REQ · 157 DES · 1052 TST (1005 con test en el código) · 312 TAS
 | REQ-F1-22 | specs/requisitos/F1-inicio-perfil.md | Should | DES-F1-08 | TST-F1-094, TST-F1-095, TST-F1-096, TST-F1-097 | TASK-F1-14 |
 | REQ-F1-23 | specs/requisitos/F1-inicio-perfil.md | Should | DES-F1-11 | TST-F1-109, TST-F1-110, TST-F1-111, TST-F1-112, TST-F1-113, TST-F1-114, TST-F1-122, TST-F1-123 | TASK-D3-28, TASK-F1-17, TASK-F1-19 |
 | REQ-F1-24 | specs/requisitos/F1-inicio-perfil.md | Must | DES-F1-12 | TST-F1-115, TST-F1-116, TST-F1-117, TST-F1-118, TST-F1-119, TST-F1-120, TST-F1-121 | TASK-F1-18 |
+| REQ-F1-25 | specs/requisitos/F1-inicio-perfil.md | Must | DES-F1-13 | TST-F1-125, TST-F1-126, TST-F1-127, TST-F1-128 | TASK-F1-20 |
 | REQ-F10-01 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-001, TST-F10-002, TST-F10-052 | TASK-D3-27, TASK-F10-01 |
 | REQ-F10-02 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-003, TST-F10-004 | TASK-F10-01 |
 | REQ-F10-03 | specs/requisitos/F10-evolucion.md | Should | DES-D4-44, DES-D4-50, DES-F10-01 | TST-F10-005, TST-F10-006, TST-F10-038, TST-F10-039, TST-F10-050 | TASK-D3-19, TASK-D4-61, TASK-D4-63, TASK-D4-73, TASK-D4-77, TASK-F10-01, TASK-F10-11, TASK-F7-06 |
@@ -355,6 +356,10 @@ Totales: 221 REQ · 157 DES · 1052 TST (1005 con test en el código) · 312 TAS
 | TST-F1-119 | REQ-F1-24 | riesgo | TASK-F1-18 | src/app/rutasInicio.test.tsx, src/data/inicio.test.ts |
 | TST-F1-120 | REQ-F1-24 | borde | TASK-F1-18 | src/data/exportar-importar.test.ts, src/domain/aptitud.test.ts |
 | TST-F1-121 | REQ-F1-24 | riesgo | TASK-F1-18 | src/data/inicio.test.ts, src/domain/aptitud.test.ts |
+| TST-F1-125 | REQ-F1-25 | feliz | TASK-F1-20 | src/app/rutasSesion.test.tsx |
+| TST-F1-126 | REQ-F1-25 | negativo | TASK-F1-20 | src/app/rutasSesion.test.tsx, src/features/inicio/inicio.test.tsx |
+| TST-F1-127 | REQ-F1-25 | riesgo | TASK-F1-20 | src/app/rutasSesion.test.tsx |
+| TST-F1-128 | REQ-F1-25 | borde | TASK-F1-20 | src/app/rutasSesion.test.tsx |
 | TST-F10-001 | REQ-F10-01 | feliz | TASK-F10-01 | src/domain/evolucion.test.ts, src/features/evolucion/grafico.test.tsx |
 | TST-F10-002 | REQ-F10-01 | negativo | TASK-F10-01 | src/domain/evolucion.test.ts, src/features/evolucion/grafico.test.tsx |
 | TST-F10-052 | REQ-F10-01 | borde | TASK-D3-27 | src/domain/evolucion.test.ts |
