@@ -1,4 +1,4 @@
-// REQ-F9-01 · TST-F9-076 · TASK-F9-10
+// REQ-F9-01 · TST-F9-076 · TASK-F9-10 · TST-F9-078 · TASK-F9-11
 // REQ-F6-18 · TST-F6-176 · TASK-F5-28
 // REQ-F1-24 · TST-F1-120 · TASK-F1-18
 // REQ-F6-02 · TST-F6-118 · TASK-D3-18
@@ -187,6 +187,21 @@ describe("exportar (DES-D2-04)", () => {
     expect(await db.meta.get("ultimaExportacion")).toBeUndefined();
     await exportarDatos(db, 0, AHORA, async () => "hecha");
     expect((await db.meta.get("ultimaExportacion"))?.valor).toBe(AHORA);
+  });
+
+  it("TST-F9-078 si la app no podría importar el archivo que acaba de armar, lo dice y no lo cuenta como copia hecha", async () => {
+    const buena = await exportarDatos(db, 0, AHORA, async () => "hecha");
+    expect(buena.restaurable).toBe(true);
+    await db.meta.delete("ultimaExportacion");
+    await db.table("series").put({ id: "rota", sesionId: "no-existe", ejercicioId: "sentadilla", dolor: "mucho" });
+    let entregado = false;
+    const rota = await exportarDatos(db, 0, AHORA, async () => {
+      entregado = true;
+      return "hecha";
+    });
+    expect(entregado).toBe(true);
+    expect(rota).toMatchObject({ estado: "hecha", restaurable: false });
+    expect(await db.meta.get("ultimaExportacion")).toBeUndefined();
   });
 
   it("TST-F9-002 si la entrega falla, no se anota la exportación y el error sigue arriba", async () => {

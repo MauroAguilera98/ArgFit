@@ -2,7 +2,7 @@
 // parte la llamada en varias líneas. Antes solo se leía la línea del `it(`: un `it.each` con la tabla en varias líneas
 // o un título en la línea siguiente quedaban sin contar en la matriz de trazabilidad.
 import { describe, expect, it } from "vitest";
-import { tstsEnTests } from "./revisar-specs.mjs";
+import { mustSinPantalla, tstsEnTests } from "./revisar-specs.mjs";
 
 const codigo = (...lineas) => lineas.join("\n");
 
@@ -95,5 +95,35 @@ describe("TST citados por los tests (revisar-specs)", () => {
 
   it("un texto con comillas escapadas o paréntesis no corta el título antes de tiempo", () => {
     expect(tstsEnTests('it("con \\"comillas\\" (y paréntesis) TST-F3-001", () => {});')).toEqual(["TST-F3-001"]);
+  });
+});
+
+describe("requisitos obligatorios sin test de pantalla (revisar-specs, D154)", () => {
+  const req = new Map([
+    ["REQ-F1-01", { prioridad: "Must", tsts: ["TST-F1-001", "TST-F1-002"] }],
+    ["REQ-F1-02", { prioridad: "Should", tsts: ["TST-F1-003"] }],
+    ["REQ-F1-03", { prioridad: "Must", tsts: ["TST-F1-004"] }],
+  ]);
+
+  it("avisa del Must que solo tiene tests de datos o de dominio, y no de un Should ni de uno sin tests", () => {
+    const conTest = new Map([
+      ["TST-F1-001", ["src/data/a.test.ts"]],
+      ["TST-F1-002", ["src/domain/b.test.ts"]],
+      ["TST-F1-003", ["src/data/c.test.ts"]],
+    ]);
+    expect(mustSinPantalla(req, conTest)).toEqual(["REQ-F1-01"]);
+  });
+
+  it("con un test de pantalla o un e2e deja de avisar", () => {
+    for (const archivo of ["src/features/x/x.test.tsx", "src/app/x.test.tsx", "e2e/x.spec.ts"])
+      expect(
+        mustSinPantalla(
+          req,
+          new Map([
+            ["TST-F1-001", ["src/data/a.test.ts"]],
+            ["TST-F1-002", [archivo]],
+          ]),
+        ),
+      ).toEqual([]);
   });
 });

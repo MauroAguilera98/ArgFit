@@ -16,5 +16,5 @@ paths:
   - TASK: fila de la tabla `| ID | Tarea | REQ | TST | DES | Depende de | P | Crítico | Archivos |`. Listas con comas; rangos de TST como `TST-F1-001 a 005`.
 - **Forma:** requisitos EARS sin nombrar tecnologías; un TST feliz y uno negativo por REQ como mínimo; todo medible con número; `[SUPUESTO: …]` o `[NECESITA ACLARACIÓN: …]` en vez de inventar.
 - **Decide Mauro:** valores de PAR, REQ (más allá de un PATCH de texto), principios y alcance, todo consejo de salud (contraindicaciones, topes, textos), qué datos personales se guardan, terceros, precios y pagos, borrar o debilitar un TST. Las preguntas van con opciones a/b/c escritas en la spec o en `claude/estado.md`, no solo en el chat. Una decisión [AUTO] que toca 3 archivos de `specs/` o más, se frena.
-- **Controles:** `npm run specs` (lo corre también un hook al guardar, en modo parcial) y, después de cambiar una spec, `npm run specs:matriz`.
+- **Controles:** `npm run specs` (lo corre también un hook al guardar, en modo parcial; avisa si un REQ Must nuevo solo tiene tests de datos o de dominio: le falta uno desde la pantalla) y, después de cambiar una spec, `npm run specs:matriz`.
 - **Números:** los ejemplos de reglas (XP, niveles, progresión) se calculan con un script o un test antes de escribirlos; las fórmulas viven en los PAR.

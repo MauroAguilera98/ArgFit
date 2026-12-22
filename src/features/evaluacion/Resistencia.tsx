@@ -12,6 +12,8 @@ import { Link } from "wouter";
 import { MAX_FLEXIONES, MAX_PLANCHA, MENSAJE_RANGO_FLEXIONES, MENSAJE_RANGO_PLANCHA } from "../../data/tests";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
 import { boton, campo, pantalla } from "../estilos";
+import { leerAvisoDescanso, prepararSonido } from "../sesion/avisoDescanso";
+import { avisarInicio, corridos, tiempoComoTexto } from "../sesion/Cronometro";
 import { usePantallaEncendida } from "../sesion/pantallaEncendida";
 import { Referencia } from "../sesion/Referencia";
 import { PlanchaTramos } from "./PlanchaTramos";
@@ -57,6 +59,8 @@ type Props = {
   /** Guardó la plancha: sigue al resultado (sin corte lumbar, solo; con corte, al tocar "Ver resultado"). */
   alTerminar: () => void;
   alPosponer: () => void;
+  /** Segundos para acomodarse entre "Empezar" y el cronómetro (REQ-F3-03); la app usa `PREPARACION_S`. */
+  preparacion?: number;
   /** Reloj monótono en milisegundos (por defecto `performance.now`); inyectable para las pruebas. */
   reloj?: () => number;
 };
@@ -137,6 +141,7 @@ export function Resistencia({
   alMedir,
   alTerminar,
   alPosponer,
+  preparacion = 0,
   reloj,
 }: Props) {
   const ahora = reloj ?? (() => performance.now());
@@ -164,7 +169,8 @@ export function Resistencia({
   // PV-18 (DES-D4-50): el error de rango queda atado a su campo; el de guardar no es de ningún campo.
   const errorFlexiones = error === MENSAJE_RANGO_FLEXIONES;
   const errorManual = error === MENSAJE_RANGO_PLANCHA;
-  const segundosCorridos = () => Math.min(MAX_PLANCHA, Math.floor((ahora() - inicio.current) / 1000));
+  /** Negativos mientras la persona se acomoda. */
+  const segundosCorridos = () => corridos(ahora(), inicio.current);
 
   async function guardar(clave: "flexiones" | "plancha", valor: number, salteada = false): Promise<boolean> {
     if (guardando.current) return false;
@@ -208,8 +214,11 @@ export function Resistencia({
   // biome-ignore lint/correctness/useExhaustiveDependencies: el intervalo se rearma solo al arrancar o parar
   useEffect(() => {
     if (!corriendo) return;
+    let antes = -preparacion;
     const id = setInterval(() => {
       const s = segundosCorridos();
+      if (antes < 0 && s >= 0) avisarInicio();
+      antes = s;
       setSegundos(s);
       if (s >= MAX_PLANCHA) void cerrarPlancha(MAX_PLANCHA, false);
     }, 200);
@@ -469,11 +478,16 @@ export function Resistencia({
       {/* El bloque de la plancha en curso: el tiempo y "Me duele la zona lumbar", juntos y en ese orden. */}
       <div ref={enCurso} tabIndex={-1} className="plancha-curso">
         <p role="timer" aria-live="off" className="plancha-tiempo">
-          {segundos} s
+          {tiempoComoTexto(segundos)}
           <PlanchaTramos segundos={segundos} />
         </p>
+        {corriendo && preparacion > 0 && (
+          <p role="status" className="solo-lector">
+            {segundos < 0 ? `Acomodate: empieza en ${preparacion} segundos.` : "Empezó."}
+          </p>
+        )}
         {corriendo && (
-          <button type="button" style={boton} onClick={() => void cerrarPlancha(segundosCorridos(), true)}>
+          <button type="button" style={boton} onClick={() => void cerrarPlancha(Math.max(0, segundosCorridos()), true)}>
             Me duele la zona lumbar
           </button>
         )}
@@ -486,8 +500,9 @@ export function Resistencia({
               type="button"
               style={boton}
               onClick={() => {
-                inicio.current = ahora();
-                setSegundos(0);
+                if (leerAvisoDescanso()) prepararSonido();
+                inicio.current = ahora() + preparacion * 1000;
+                setSegundos(-preparacion);
                 setCorriendo(true);
               }}
             >
