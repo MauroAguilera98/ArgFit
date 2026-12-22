@@ -2,10 +2,12 @@
 // REQ-F3-09 · TST-F3-036 · TST-F3-042 · TST-F3-043 · TST-F3-044 · TASK-F3-09 · DES-F3-03
 // Rutas de la evaluación y del perfil, aparte de `rutasPlan.tsx` para que se carguen al abrirlas (PAR-62, DES-D1-06): el plan es
 // la pantalla inicial y no tiene que arrastrar estas pantallas.
+import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { notasDeCondiciones } from "../catalogo/condiciones";
 import type { ArgFitDb } from "../data/db";
+import { leerZonasConDolor } from "../data/dolorZona";
 import {
   confirmarVistoBueno,
   type EstadoInicio,
@@ -23,6 +25,7 @@ import {
   marcasPedibles,
   testAMedias,
 } from "../data/tests";
+import { modoPrudenteActivo } from "../domain/progresion/zonas";
 import {
   aceptar as aplicarPropuesta,
   type Propuesta,
@@ -33,7 +36,7 @@ import { idsDeRutina } from "../domain/rutinaPropia";
 import { horaEfectiva, semanaDe } from "../domain/tiempo";
 import type { Perfil } from "../domain/tipos";
 import { MarcasFuerza } from "../features/evaluacion/MarcasFuerza";
-import { Resistencia } from "../features/evaluacion/Resistencia";
+import { Resistencia, ResistenciaPostergada } from "../features/evaluacion/Resistencia";
 import { Resultado } from "../features/evaluacion/Resultado";
 import { TestMovilidad } from "../features/evaluacion/TestMovilidad";
 import { TestPostura } from "../features/evaluacion/TestPostura";
@@ -91,6 +94,10 @@ export function EvaluacionRuta({
   const terminado = useRef(false);
   const idFijo = useRef<string | null>(null);
   const perfil = estado.perfil;
+  const conDolor = useLiveQuery(
+    async () => (cual === "resistencia" ? leerZonasConDolor(base.db, await ahoraEfectiva(base.db)) : []),
+    [base.db, cual],
+  );
   const servicios = useServiciosPlan(
     base,
     perfil ?? ({} as Perfil),
@@ -156,11 +163,15 @@ export function EvaluacionRuta({
     );
   }
   if (cual === "resistencia") {
+    // REQ-F3-03: con el modo prudente no se pide un esfuerzo largo. Las zonas que duelen hoy cuidan igual que las declaradas.
+    if (modoPrudenteActivo(estado.aptitudes)) return <ResistenciaPostergada alPosponer={() => irA("/")} />;
+    if (conDolor === undefined) return null;
     const { aMedias, testId } = medir("resistencia");
     const actual = tests.find((t) => t.id === testId) ?? aMedias;
     return (
       <Resistencia
-        zonasSensibles={perfil.zonasSensibles}
+        zonasSensibles={[...perfil.zonasSensibles, ...conDolor]}
+        pausados={bloqueados}
         flexionesGuardadas={actual?.valores.flexiones ?? null}
         alMedir={async (clave, valor, salteadaPorZona) =>
           void (await guardarMedicion(base.db, base.generacion, {

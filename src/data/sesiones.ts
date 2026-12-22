@@ -74,13 +74,16 @@ export function instanteDeActividad(
   return series.reduce((m, s) => Math.max(m, s.confirmadaEn), sesion.inicio);
 }
 
-/** Una sesión en curso con más de 12 h sin actividad. Las `cargando después` no se cierran solas. */
+/**
+ * Una sesión en curso con más de 12 h sin actividad, para atrás o para adelante: una empezada con el reloj adelantado queda
+ * con su hora en el futuro y también se cierra sola (TST-F5-146). Las `cargando después` no se cierran solas.
+ */
 export function esAbandonada(
   sesion: Pick<Sesion, "estado" | "inicio">,
   series: readonly Pick<Serie, "confirmadaEn">[],
   ahora: Instante,
 ): boolean {
-  return sesion.estado === "en curso" && ahora - instanteDeActividad(sesion, series) > DOCE_HORAS;
+  return sesion.estado === "en curso" && Math.abs(ahora - instanteDeActividad(sesion, series)) > DOCE_HORAS;
 }
 
 const exigirDuena = (c: Contexto, sesion: Sesion) => {
@@ -233,9 +236,10 @@ export function terminarSesion(
     if (sesion === undefined) throw new ErrorSesion("ARGFIT-D2-SESION-NO-EXISTE");
     if (sesion.estado !== "en curso") throw new ErrorSesion("ARGFIT-D2-SESION-CERRADA");
     exigirDuena(c, sesion);
-    // Un reloj atrasado daría un `fin` anterior al inicio: la sesión sigue en curso.
-    if (ahora < sesion.inicio) throw new ErrorSesion("ARGFIT-D2-SESION-INVALIDA");
-    const terminada: Sesion = { ...sesion, estado, fin: ahora };
+    // Con el reloj corregido hacia atrás, "ahora" puede quedar antes del inicio o de la última serie: la sesión termina en
+    // su último instante de actividad, nunca antes de empezar, y no queda trabada (TST-F5-145).
+    const propias = await db.series.where("sesionId").equals(id).toArray();
+    const terminada: Sesion = { ...sesion, estado, fin: Math.max(ahora, instanteDeActividad(sesion, propias)) };
     await db.sesiones.put(terminada);
     await reescribirPuntajes(db, terminada.diaLogico, horaEfectiva(ahora, Math.max(await maxAhora(db), ahora)), [
       "fuerza",

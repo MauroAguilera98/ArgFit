@@ -44,6 +44,7 @@ import {
   type DolorZona,
   modoPrudenteActivo,
   ZONA_OTRA,
+  ZONA_PECHO,
   zonasDolorNoDeclaradas,
   zonasDolorVigentes,
 } from "../../domain/progresion/zonas";
@@ -283,6 +284,8 @@ export async function alternativaDe(
   serie: Pick<Serie, "ejercicioId">,
   zona: string | null,
 ): Promise<EjercicioBase | null> {
+  // Con dolor en el pecho no hay otro ejercicio que ofrecer: se corta la sesión (REQ-F6-18).
+  if (zona === ZONA_PECHO) return null;
   const ahora = await ahoraEfectiva(db);
   const e = await leerEntorno(db, ahora);
   const ficha = e.fichas.find((x) => x.id === serie.ejercicioId);

@@ -2,8 +2,10 @@
 // Corregir o borrar lo de una sesión ya terminada (DES-F5-09), al pie de su detalle en Evolución: plegado, con cada serie
 // por separado (en el detalle van juntas las iguales) y el borrado de la sesión entera, las dos cosas con confirmación.
 import { useEffect, useRef, useState } from "react";
+import { TEXTO_PECHO_DESPUES, TEXTO_SENALES_ALARMA } from "../../catalogo/alarma";
 import { BIBLIOTECA, nombreDe, unilateral } from "../../catalogo/biblioteca";
 import { hayCorteDolor } from "../../domain/progresion/bajadas";
+import { ZONA_PECHO } from "../../domain/progresion/zonas";
 import { type EjercicioPropio, posicionYNumero, type Serie, type Unidad } from "../../domain/tipos";
 import { mostrarCarga } from "../../domain/unidades";
 import { mensajeDeGuardar } from "../errorGuardar";
@@ -36,6 +38,7 @@ export function CorregirSesion({ sesionId, series, propios, unidad, servicios }:
   const [fallo, setFallo] = useState<string | null>(null);
   // La serie corregida a un dolor que corta: se le pregunta la zona, como en la sesión (REQ-F6-04).
   const [zonaDe, setZonaDe] = useState<string | null>(null);
+  const [pechoDe, setPechoDe] = useState<string | null>(null);
   const [enPausa, setEnPausa] = useState<string | null>(null);
   const ocupado = useRef(false);
   const volver = useRef<string | null>(null);
@@ -68,7 +71,8 @@ export function CorregirSesion({ sesionId, series, propios, unidad, servicios }:
     setFallo(null);
     try {
       const { bloqueado } = await servicios.asignarZona(s, zona);
-      setEnPausa(bloqueado ? s.id : null);
+      setPechoDe(zona === ZONA_PECHO ? s.id : null);
+      setEnPausa(bloqueado && zona !== ZONA_PECHO ? s.id : null);
       setZonaDe(null);
     } catch (e) {
       setFallo(mensajeDeGuardar(e));
@@ -119,6 +123,7 @@ export function CorregirSesion({ sesionId, series, propios, unidad, servicios }:
                     alGuardar={async (nueva) => {
                       await servicios.editarSerie(nueva);
                       setEnPausa(null);
+                      setPechoDe(null);
                       setZonaDe(hayCorteDolor(nueva) && nueva.zonaDolor === null ? s.id : null);
                       cerrar(s.id);
                     }}
@@ -148,6 +153,11 @@ export function CorregirSesion({ sesionId, series, propios, unidad, servicios }:
                 </button>
                 {zonaDe === s.id && hayCorteDolor(s) && s.zonaDolor === null && (
                   <PreguntaZona soloLectura={false} alElegir={(z) => void elegirZona(s, z)} />
+                )}
+                {pechoDe === s.id && (
+                  <p role="alert">
+                    {TEXTO_SENALES_ALARMA} {TEXTO_PECHO_DESPUES}
+                  </p>
                 )}
                 {enPausa === s.id && (
                   <p role="status">Este ejercicio quedó en pausa por el dolor. {CONSULTAR_PROFESIONAL}</p>

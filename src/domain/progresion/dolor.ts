@@ -10,7 +10,7 @@ import type { Bloqueo, Confirmacion, Desbloqueo, EjercicioBase, Serie, Sesion } 
 import { ordenarSeries, ordenarSesiones } from "../tipos";
 import { dolorValido } from "../validacion";
 import { hayCorteDolor } from "./bajadas";
-import { type DolorZona, ZONA_OTRA, zonasDe, zonasDolorVigentes } from "./zonas";
+import { type DolorZona, zonaConocida, zonasDe, zonasDolorVigentes } from "./zonas";
 
 /** Tipo de la confirmación que desbloquea un ejercicio (PAR-35). [SUPUESTO] el nombre lo fija F6; acá se lee, no se crea. */
 export const CONFIRMACION_DESBLOQUEO = "desbloqueo";
@@ -86,7 +86,7 @@ function sesionesDelEjercicio(
  * que no cruza con otro ejercicio `[SUPUESTO D145]`; la zona anterior "codo y muñeca" cuenta para las dos (`zonasDe`).
  */
 const zonasAltas = (s: Pick<Serie, "dolor" | "zonaDolor">): string[] =>
-  s.zonaDolor === null || s.zonaDolor === ZONA_OTRA || !dolorDesde(s, DOLOR_REPETIDO) ? [] : zonasDe(s.zonaDolor);
+  !zonaConocida(s.zonaDolor) || !dolorDesde(s, DOLOR_REPETIDO) ? [] : zonasDe(s.zonaDolor);
 
 type SesionConSeries = { sesion: Sesion; series: Serie[] };
 

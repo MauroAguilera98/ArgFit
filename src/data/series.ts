@@ -15,7 +15,7 @@ import {
   type ReaccionDolor,
   reaccionDolor,
 } from "../domain/progresion/dolor";
-import { ZONA_OTRA } from "../domain/progresion/zonas";
+import { zonaConocida } from "../domain/progresion/zonas";
 import { type HechosPuntajes, reescribirDesde } from "../domain/puntajes";
 import { inicioDeDia } from "../domain/semana";
 import { diasEntre, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
@@ -264,8 +264,7 @@ const terminada = (s: Sesion) => s.estado === "completa" || s.estado === "incomp
  * `reaccionDolor`). Solo con dolor de 4 o más en una zona conocida; si no, no lee nada.
  */
 async function vecinasPorZona(db: ArgFitDb, serie: Serie): Promise<{ sesiones: Sesion[]; series: Serie[] }> {
-  if (serie.zonaDolor === null || serie.zonaDolor === ZONA_OTRA || !(serie.dolor >= 4))
-    return { sesiones: [], series: [] };
+  if (!zonaConocida(serie.zonaDolor) || !(serie.dolor >= 4)) return { sesiones: [], series: [] };
   const todas = ordenarSesiones(await db.sesiones.toArray());
   const i = todas.findIndex((x) => x.id === serie.sesionId);
   const conSeries = async (x: Sesion) => db.series.where("sesionId").equals(x.id).toArray();

@@ -39,7 +39,7 @@ import {
 import { ahoraEfectiva } from "../../data/tests";
 import { ejerciciosConMarca } from "../../domain/marcaNueva";
 import { objetivoComun } from "../../domain/progresion/topeVigente";
-import { ZONA_OTRA } from "../../domain/progresion/zonas";
+import { zonaConocida } from "../../domain/progresion/zonas";
 import { contarSemana } from "../../domain/semana";
 import { diaLogico, semanaDe } from "../../domain/tiempo";
 import { type EjercicioBase, type ObjetivoSegundos, posicionYNumero, type Sesion } from "../../domain/tipos";
@@ -282,7 +282,7 @@ export function crearServiciosSesion(a: {
       const { bloqueado } = await asignarZonaDolor(ctx, serie.id, zona, Date.now());
       return {
         alternativa: await alternativaDe(base.db, perfil, serie, zona),
-        zonaNoDeclarada: zona !== ZONA_OTRA && !zonasDeclaradas(perfil.zonasSensibles).includes(zona),
+        zonaNoDeclarada: zonaConocida(zona) && !zonasDeclaradas(perfil.zonasSensibles).includes(zona),
         sugerirProfesional: bloqueado,
       };
     },

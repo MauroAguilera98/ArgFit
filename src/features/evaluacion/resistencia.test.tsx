@@ -1,4 +1,4 @@
-// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TASK-D4-64 · TASK-D4-74 · TST-F3-048 · TST-F3-049 · TST-F3-050 · TASK-F3-10
+// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TASK-D4-64 · TASK-D4-74 · TST-F3-048 · TST-F3-049 · TST-F3-050 · TASK-F3-10 · TST-F3-053 · TST-F3-054 · TST-F3-055 · TASK-F3-11
 // REQ-F3-09 · TST-F3-043 · TST-F3-044 · TASK-F3-09 · TST-F3-051 · TASK-D3-15 · DES-F3-02
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -37,6 +37,7 @@ import {
 import { PlanchaTramos, TRAMOS, tramosDe } from "./PlanchaTramos";
 import {
   AVISO_FLEXIONES,
+  AVISO_PLANCHA,
   altoEtiqueta,
   bloqueTapado,
   pareFijo,
@@ -126,6 +127,67 @@ const relojFalso = () => {
     },
   };
 };
+
+describe("la prueba de resistencia y la salud (REQ-F3-03, D154)", () => {
+  const props = () => ({ alMedir: vi.fn(), alTerminar: vi.fn(), alPosponer: vi.fn() });
+
+  it("TST-F3-053 las consignas no piden el máximo", () => {
+    render(<Resistencia zonasSensibles={[]} {...props()} />);
+    expect(screen.getByText(/te quedan 1 o 2: no hace falta llegar al límite/)).toBeInTheDocument();
+    expect(screen.queryByText(/que puedas/)).toBeNull();
+    cleanup();
+    render(<Resistencia zonasSensibles={[]} flexionesGuardadas={3} {...props()} />);
+    expect(screen.getByText(/sin aguantar la respiración/)).toBeInTheDocument();
+  });
+
+  it("TST-F3-054 con la zona lumbar a cuidar, o la plancha en pausa, avisa y deja postergarla con las flexiones guardadas", () => {
+    for (const caso of [{ zonasSensibles: ["lumbar"] }, { zonasSensibles: [], pausados: ["EJ-058"] }]) {
+      const p = props();
+      render(<Resistencia flexionesGuardadas={8} {...caso} {...p} />);
+      expect(screen.getByRole("note")).toHaveTextContent(AVISO_PLANCHA);
+      expect(screen.queryByRole("button", { name: "Empezar" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Dejarla para después" }));
+      expect(p.alPosponer).toHaveBeenCalledTimes(1);
+      expect(p.alMedir).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Hacerla igual" }));
+      expect(screen.getByRole("button", { name: "Empezar" })).toBeInTheDocument();
+      cleanup();
+    }
+    render(<Resistencia zonasSensibles={[]} pausados={["EJ-029"]} {...props()} />);
+    expect(screen.getByRole("note")).toHaveTextContent(AVISO_FLEXIONES);
+  });
+
+  it("TST-F3-055 'Paré' en el primer segundo no guarda 0: la plancha sigue; 'Me duele' vale siempre", async () => {
+    const { reloj, avanzar } = relojFalso();
+    const p = props();
+    render(<Resistencia zonasSensibles={[]} flexionesGuardadas={0} reloj={reloj} {...p} />);
+    fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+    avanzar(400);
+    fireEvent.click(screen.getByRole("button", { name: "Paré" }));
+    expect(p.alMedir).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Me duele la zona lumbar" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Me duele la zona lumbar" }));
+    await waitFor(() => expect(p.alMedir).toHaveBeenCalledWith("plancha", 0, false));
+  });
+
+  it("TST-F3-055 mientras corre la plancha la pantalla queda encendida", async () => {
+    const soltar = vi.fn(async () => {});
+    const request = vi.fn(async () => ({ released: false, release: soltar }));
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
+    try {
+      const { reloj, avanzar } = relojFalso();
+      render(<Resistencia zonasSensibles={[]} flexionesGuardadas={0} reloj={reloj} {...props()} />);
+      expect(request).not.toHaveBeenCalled();
+      await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Empezar" })));
+      expect(request).toHaveBeenCalledWith("screen");
+      avanzar(5_000);
+      await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Paré" })));
+      expect(soltar).toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(navigator, "wakeLock");
+    }
+  });
+});
 
 describe("flexiones y plancha (REQ-F3-03)", () => {
   it("TST-F5-055 las flexiones, la plancha y cada marca de fuerza muestran cómo se hacen", () => {
@@ -378,7 +440,7 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
   });
 
   it("TST-F3-007 si la ventana cambia de tamaño o se gira y el bloque quedó tapado, vuelve arriba sin mover el foco; si sigue a la vista o la persona subió a leer, no se mueve; al terminar deja de escuchar", () => {
-    const { reloj } = relojFalso();
+    const { reloj, avanzar } = relojFalso();
     const scroll = vi.fn();
     const original = Element.prototype.scrollIntoView;
     Element.prototype.scrollIntoView = scroll;
@@ -433,6 +495,7 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
       act(() => void window.dispatchEvent(new Event("resize")));
       expect(scroll).toHaveBeenCalledTimes(3);
       // Al cortar, se dejan de escuchar los cambios de tamaño y se quita la medida.
+      avanzar(1_500);
       fireEvent.click(screen.getByRole("button", { name: "Paré" }));
       act(() => void window.dispatchEvent(new Event("resize")));
       expect(scroll).toHaveBeenCalledTimes(3);
@@ -577,6 +640,7 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
 
   it("TST-F3-007 mientras corre la plancha la barra de pestañas se oculta y vuelve al cortar con 'Paré', con 'Me duele', al desmontar o si guardar falla", async () => {
     const raiz = document.documentElement;
+    const { reloj, avanzar } = relojFalso();
     const montar = (alMedir: () => void | Promise<void> = vi.fn()) =>
       render(
         <Resistencia
@@ -585,7 +649,7 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
           alMedir={alMedir}
           alTerminar={vi.fn()}
           alPosponer={vi.fn()}
-          reloj={relojFalso().reloj}
+          reloj={reloj}
         />,
       );
     // Con un encabezado en la página, su alto medido queda para tema.css mientras corre la plancha.
@@ -602,6 +666,7 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
       fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
       expect(raiz.dataset.plancha).toBe("curso");
       expect(raiz.style.getPropertyValue("--alto-encabezado-medido")).toBe("98px");
+      avanzar(1_500);
       fireEvent.click(screen.getByRole("button", { name: "Paré" }));
       expect(raiz.dataset.plancha).toBeUndefined();
       expect(raiz.style.getPropertyValue("--alto-encabezado-medido")).toBe("");
@@ -622,6 +687,7 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
       // Guardar falla: la plancha ya no corre, la barra vuelve y el aviso queda a la vista.
       vista = montar(() => Promise.reject(new Error("sin lugar")));
       fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      avanzar(1_500);
       fireEvent.click(screen.getByRole("button", { name: "Paré" }));
       expect(await screen.findByRole("alert")).toBeInTheDocument();
       expect(raiz.dataset.plancha).toBeUndefined();
@@ -664,7 +730,7 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
   });
 
   it("TST-F3-007 si la página cambia de alto (termina de cargar el dibujo) y el bloque quedó tapado, vuelve arriba; si la persona subió a leer, no; al cortar se deja de observar", () => {
-    const { reloj } = relojFalso();
+    const { reloj, avanzar } = relojFalso();
     const scroll = vi.fn();
     const original = Element.prototype.scrollIntoView;
     Element.prototype.scrollIntoView = scroll;
@@ -728,6 +794,7 @@ describe("flexiones y plancha (REQ-F3-03)", () => {
       avisar();
       expect(scroll).toHaveBeenCalledTimes(2);
       // Al cortar, se deja de observar.
+      avanzar(1_500);
       fireEvent.click(screen.getByRole("button", { name: "Paré" }));
       expect(desconectar).toHaveBeenCalledTimes(1);
     } finally {

@@ -479,16 +479,29 @@ describe("las sesiones se validan al cerrarlas y editarlas (REQ-F5-04, REQ-F5-08
     });
   });
 
-  it("TST-F5-008 terminar una sesión con un reloj anterior a su inicio (o inválido) se rechaza y la sesión sigue en curso", async () => {
+  it("TST-F5-145 con el reloj corregido hacia atrás, terminar cierra la sesión en su última actividad y no queda trabada", async () => {
     await empezarSesion(ctx, nueva());
-    for (const ahora of [AHORA - 1, Number.NaN]) {
-      await expect(terminarSesion(ctx, "s1", ahora, "completa")).rejects.toMatchObject({
-        codigo: "ARGFIT-D2-SESION-INVALIDA",
-      });
-    }
+    await expect(terminarSesion(ctx, "s1", Number.NaN, "completa")).rejects.toMatchObject({
+      codigo: "ARGFIT-D2-SESION-INVALIDA",
+    });
     expect(await db.sesiones.get("s1")).toMatchObject({ estado: "en curso", fin: null });
-    const t = await terminarSesion(ctx, "s1", AHORA, "completa"); // fin = inicio es válido
-    expect(t.fin).toBe(AHORA);
+    // Sin series: nunca antes de haber empezado.
+    const t = await terminarSesion(ctx, "s1", AHORA - 86_400_000, "completa");
+    expect(t).toMatchObject({ estado: "completa", fin: AHORA });
+    // Con una serie posterior a la hora de hoy, termina en esa serie.
+    await empezarSesion(ctx, nueva({ id: "s2" }));
+    await db.series.put(serie("s2", t.diaLogico, 1, AHORA + 600_000));
+    expect((await terminarSesion(ctx, "s2", AHORA, "incompleta")).fin).toBe(AHORA + 600_000);
+  });
+
+  it("TST-F5-146 una sesión empezada con el reloj 3 días adelantado se cierra sola y deja empezar otra", async () => {
+    await empezarSesion(ctx, nueva({ ahora: AHORA + 3 * 86_400_000 }));
+    // Con pocas horas de diferencia sigue abierta: se puede retomar o terminar.
+    expect(await revisarAbandonada(ctx, AHORA + 3 * 86_400_000 - 3_600_000)).toBeNull();
+    const cerrada = await revisarAbandonada(ctx, AHORA);
+    expect(cerrada).toMatchObject({ id: "s1", estado: "incompleta", cerradaSola: true });
+    const r = await empezarSesion(ctx, nueva({ id: "s2" }));
+    expect(r.sesion).toMatchObject({ id: "s2", estado: "en curso" });
   });
 
   it("TST-F5-029 guardar una olvidada con una serie de otro día se rechaza y no la cierra", async () => {

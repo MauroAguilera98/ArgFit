@@ -20,6 +20,15 @@ export function cargaAltaPara(ejercicio: Pick<EjercicioCarga, "cargaAltaPara">, 
 export const DIAS_ESTRICTOS_DOLOR_ZONA = 14;
 /** "Otra zona": la persona no supo decir dónde dolió. No es una zona de la ficha. */
 export const ZONA_OTRA = "otra";
+/**
+ * Dolor en el pecho (REQ-F6-18): no es una zona que se cuide cambiando de ejercicio, es una señal de alarma. Corta la
+ * sesión entera. Para las reglas por zona vale como "otra": no se sabe qué ejercicio lo evita.
+ */
+export const ZONA_PECHO = "pecho";
+
+/** La zona guardada es una de la ficha (ni sin elegir, ni "otra", ni el pecho): con ella se puede cruzar y evitar. */
+export const zonaConocida = (zona: string | null): zona is string =>
+  zona !== null && zona !== ZONA_OTRA && zona !== ZONA_PECHO;
 
 /**
  * Valor de antes de D113 (REQ-F1-17): `series.zonaDolor` y `confirmaciones.zona` guardan una sola zona por fila y no se
@@ -41,7 +50,7 @@ export type DolorZona = NonNullable<ContextoCarga["zonasDolor"]>[number];
 export function zonasDolorNoDeclaradas(series: readonly Serie[], declaradas: readonly string[]): DolorZona[] {
   const ultimas = new Map<string, Instante>();
   for (const s of series) {
-    if (s.zonaDolor === null || s.zonaDolor === ZONA_OTRA || !hayCorteDolor(s)) continue;
+    if (!zonaConocida(s.zonaDolor) || !hayCorteDolor(s)) continue;
     // Un dolor guardado en la zona combinada anterior cuenta para el codo y para la muñeca, cada una si no está declarada.
     for (const zona of zonasDe(s.zonaDolor)) {
       if (declaradas.includes(zona)) continue;
