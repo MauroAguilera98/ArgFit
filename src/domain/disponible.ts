@@ -62,10 +62,15 @@ export function disponiblesPara<T extends Pick<Ejercicio, "id" | "lugar" | "equi
  * para ella, la de PAR-43) y después las de las zonas a evitar que el ejercicio carga, en el orden de su `cargaAltaPara`;
  * las de las zonas que la persona no declaró no se miran. Gana la primera de esas listas que comparte el músculo
  * principal; si no, la primera de esas listas; si no, la primera de la biblioteca que comparte el músculo principal; si no,
- * la primera de la biblioteca; si no, `null`. Nunca otro patrón (`elegirAlternativa`).
+ * la primera de la biblioteca; si no, `null`. Nunca otro patrón (`elegirAlternativa`). Con dolor (zona del dolor o ejercicio
+ * pausado) solo entran las que no son más exigentes que el ejercicio y, de esas, las más suaves (TASK-D3-25).
  */
 export function alternativaPara(
-  ejercicio: Pick<Ejercicio, "id" | "patron" | "alternativas" | "cargaAltaPara"> & { musculos?: readonly string[] },
+  ejercicio: Pick<Ejercicio, "id" | "patron" | "alternativas" | "cargaAltaPara"> & {
+    musculos?: readonly string[];
+    nivel?: string;
+    equipo?: string;
+  },
   zonas: readonly string[],
   perfil: PerfilDisponible,
   bloqueados: readonly string[],
@@ -78,7 +83,8 @@ export function alternativaPara(
   const delBloqueo = zonasDelPausado(ejercicio, bloqueados);
   const evitar = [...new Set([...zonas, ...delDolor, ...delBloqueo])];
   const posibles = proponibles(disponiblesPara(biblioteca, perfil), evitar, bloqueados);
-  return elegirAlternativa(ejercicio, { dolor: delDolor, evitar }, posibles, ALTERNATIVAS_PAR43);
+  const porDolor = bloqueados.includes(ejercicio.id);
+  return elegirAlternativa(ejercicio, { dolor: delDolor, evitar, porDolor }, posibles, ALTERNATIVAS_PAR43);
 }
 
 export type MarcaDeNivel = { texto: "Intermedio" | "Avanzado"; tono: "amarillo" | "rojo" };

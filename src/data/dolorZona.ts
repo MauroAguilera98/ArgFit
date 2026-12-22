@@ -4,6 +4,8 @@
 // Dolor repetido por zona (D145, DES-D3-04): lo que se lee de la base para saber qué zonas evita la sesión del día (hasta
 // desbloquear lo que bloqueó la seguidilla) y su recordatorio cada 7 días ("Pero que cada 7 dias avise"), que se marca
 // visto con una fila de `confirmaciones` (sin esquema nuevo). Las reglas son funciones puras de `domain/progresion/dolor`.
+import { zonasSinMovilidad } from "../domain/adaptarDia";
+import { movilidadAEvitar } from "../domain/calentamiento";
 import {
   CONFIRMACION_RECORDATORIO_DOLOR_ZONA,
   desbloqueosDe,
@@ -28,6 +30,7 @@ import {
 } from "../domain/tipos";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
+import { leerChequeoDeHoy } from "./progreso";
 import { ahoraEfectiva } from "./tests";
 
 const terminada = (x: Sesion) => x.estado === "completa" || x.estado === "incompleta";
@@ -42,7 +45,13 @@ export async function leerSeriesConZonaReciente(
   db: ArgFitDb,
   ahora: number,
   leyendo: Promise<readonly [readonly Bloqueo[], readonly Confirmacion[]]>,
-): Promise<{ conZona: Serie[]; repetidas: string[]; repetidasEnCurso: string[] }> {
+): Promise<{
+  conZona: Serie[];
+  repetidas: string[];
+  repetidasEnCurso: string[];
+  /** Las `repetidas` que regían en ese instante: un desbloqueo posterior no cuenta (los bloques de una sesión no cambian). */
+  repetidasEn: (instante: Instante) => string[];
+}> {
   const { conZona, seguidillas, seguidillasEnCurso, bloqueos, desbloqueos } = await leerDolorPorZona(
     db,
     ahora,
@@ -52,7 +61,23 @@ export async function leerSeriesConZonaReciente(
     conZona,
     repetidas: zonasDolorSinDesbloquear(seguidillas, bloqueos, desbloqueos, ahora),
     repetidasEnCurso: zonasDolorSinDesbloquear(seguidillasEnCurso, bloqueos, desbloqueos, ahora),
+    repetidasEn: (instante) =>
+      zonasDolorSinDesbloquear(
+        seguidillas,
+        bloqueos,
+        desbloqueos.filter((d) => d.fecha <= instante),
+        ahora,
+      ),
   };
+}
+
+/** Los ejercicios de movilidad y postura que hoy no se proponen porque mueven una zona que duele (REQ-F6-10, DES-D3-10). */
+export async function leerMovilidadExcluida(db: ArgFitDb, ahora: Instante): Promise<string[]> {
+  const [chequeo, { conZona, repetidas }] = await Promise.all([
+    leerChequeoDeHoy(db, ahora),
+    leerSeriesConZonaReciente(db, ahora, Promise.all([db.bloqueos.toArray(), db.confirmaciones.toArray()] as const)),
+  ]);
+  return movilidadAEvitar(zonasSinMovilidad(conZona, repetidas, chequeo, ahora));
 }
 
 /**

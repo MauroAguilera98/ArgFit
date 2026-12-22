@@ -16,8 +16,9 @@ import type { DatosPlan, ServiciosPlan } from "./Plan";
  * que acá va la tarjeta para hacer una sesión con su duración y la aclaración de que es opcional (pedido de Mauro).
  */
 function Bloque({ datos }: { datos: DatosPlan }) {
-  const { perfil, vigente, tests, bloqueados } = datos;
+  const { perfil, vigente, tests, movilidadExcluida = [] } = datos;
   if (vigente === null) return null;
+  const bloqueados = [...datos.bloqueados, ...movilidadExcluida];
   const sesion = armarSesionMovilidad(0, perfil, tests, bloqueados);
   const seis = vigente.plan.diasSemana.length === 6;
   const bloque =

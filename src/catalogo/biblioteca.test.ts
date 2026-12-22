@@ -1,5 +1,6 @@
 // REQ-F5-27 · TST-F5-114 · TST-F5-122 · TASK-F5-25
 // REQ-F2-01 · REQ-F2-03 · REQ-F2-08 · REQ-F2-09 · TST-F2-001 · TST-F2-002 · TST-F2-005 · TST-F2-006 · TST-F2-007 · TST-F2-017 · TST-F2-018 · TST-F2-019 · TST-F2-020 · TASK-F2-01 · TASK-F2-11 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TASK-D1-06 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TASK-F2-14
+// REQ-F2-03 · TST-F2-089 · TASK-F2-30
 // REQ-F5-22 · TST-F5-083 · TST-F5-084 · TASK-F5-20
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { alternativaPara, disponible } from "../domain/disponible";
@@ -313,8 +314,8 @@ describe("codo y muñeca como zonas separadas (REQ-F1-17, D113)", () => {
     const conMuneca = BIBLIOTECA.filter((e) => e.cargaAltaPara.includes("muñeca"));
     expect(conCodo.map((e) => e.id)).toEqual(conMuneca.map((e) => e.id));
     // Las 4 de la zona combinada, las flexiones en pica (EJ-165, D117) y 6 de los ejercicios comunes sumados después
-    // (EJ-224, EJ-225, EJ-232, EJ-245, EJ-249 y EJ-251), que cargan codo y muñeca.
-    expect(conCodo).toHaveLength(11);
+    // (EJ-224, EJ-225, EJ-232, EJ-245, EJ-249 y EJ-251), y los curls de muñeca e invertido (EJ-189 a EJ-191, D154).
+    expect(conCodo).toHaveLength(14);
     for (const e of conCodo) {
       expect(e.alternativas.codo, e.id).toBeDefined();
       expect(e.alternativas.muñeca, e.id).toEqual(e.alternativas.codo);
@@ -431,5 +432,32 @@ describe("ejercicios a un lado (REQ-F5-27, D140)", () => {
     }
     expect(unilateral({ id: "propio-1" })).toBe(false);
     expect(BIBLIOTECA.filter((e) => e.tipo !== "fuerza").some(unilateral)).toBe(false);
+  });
+});
+
+describe("etiquetas de carga alta (PAR-43, REQ-F2-03, D154)", () => {
+  /** Lo que PAR-43 nombra para cada zona y está en la biblioteca. Lo que no está (saltos, tras nuca) no se puede etiquetar. */
+  const DE_PAR43: Readonly<Record<string, readonly string[]>> = {
+    lumbar: ["EJ-015", "EJ-017", "EJ-024", "EJ-016", "EJ-001", "EJ-039", "EJ-034"],
+    cervical: ["EJ-034", "EJ-051", "EJ-001"],
+    hombro: ["EJ-032", "EJ-025", "EJ-045"],
+    codo: ["EJ-055", "EJ-052", "EJ-032", "EJ-002"],
+    muñeca: ["EJ-055", "EJ-052", "EJ-032", "EJ-002"],
+    cadera: ["EJ-001", "EJ-002", "EJ-242", "EJ-007"],
+    rodilla: ["EJ-001", "EJ-002", "EJ-007", "EJ-011"],
+    tobillo: ["EJ-012", "EJ-009"],
+  };
+
+  it("TST-F2-089 cada ejercicio que PAR-43 nombra para una zona lleva su etiqueta, también el peso muerto sumo la de cadera", () => {
+    expect(Object.keys(DE_PAR43).sort()).toEqual([...ZONAS_CARGA].sort());
+    expect(nombreDe("EJ-242")).toMatch(/sumo/);
+    for (const [zona, ids] of Object.entries(DE_PAR43))
+      for (const id of ids) expect(ejercicioPorId(id)?.cargaAltaPara, `${id} ${nombreDe(id)}`).toContain(zona);
+  });
+
+  it("TST-F2-089 el press militar de pie carga el hombro, y los curls de muñeca e invertido el codo y la muñeca", () => {
+    expect(ejercicioPorId("EJ-034")?.cargaAltaPara).toContain("hombro");
+    for (const id of ["EJ-189", "EJ-190", "EJ-191"])
+      expect(ejercicioPorId(id)?.cargaAltaPara, id).toEqual(["codo", "muñeca"]);
   });
 });

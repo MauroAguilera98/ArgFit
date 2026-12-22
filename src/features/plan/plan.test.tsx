@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { BIBLIOTECA, ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
+import { MUEVE_LA_ZONA } from "../../catalogo/movilidadPorZona";
 import {
   AVISO_SESION_SIN_TEST,
   AVISO_SIN_TEST,
@@ -1200,6 +1201,15 @@ describe("calentamiento y vuelta a la calma de hoy según los ejercicios del dí
     verPlan(d);
     expect(listaDe(/^Calentamiento/)).toEqual(esperado(d).cal);
     expect(listaDe(/^Estiramientos/)).toEqual(esperado(d).calma);
+  });
+
+  it("TST-F6-173 con la rodilla dolida, el Plan no lista movilidad que la mueve", () => {
+    const d = datos({ ids: delPatron("piernas", 2), movilidadExcluida: MUEVE_LA_ZONA.rodilla ?? [] });
+    verPlan(d);
+    const nombres = (MUEVE_LA_ZONA.rodilla ?? []).map((id) => nombreDe(id) ?? "");
+    const lista = [...listaDe(/^Calentamiento/), ...listaDe(/^Estiramientos/)];
+    expect(lista.length).toBeGreaterThan(4);
+    for (const n of lista) expect(nombres).not.toContain(n);
   });
 
   it("TST-F4-009 sin test: con ejercicios que aportan zonas avisa que sale de los de hoy; solo de core, el aviso general", () => {
