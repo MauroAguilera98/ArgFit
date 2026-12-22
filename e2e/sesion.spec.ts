@@ -89,6 +89,7 @@ test("TST-F5-021 TST-F6-029 recorrido completo: inicio, plan y sesión con una s
 
   // Terminar: incompleta, con el ejercicio cortado en el resumen y sin empujar a seguir.
   await page.getByRole("button", { name: "Terminar sesión" }).click();
+  await page.getByRole("button", { name: "Sí, terminar" }).click();
   await expect(page.getByRole("heading", { name: "Sesión terminada" })).toBeVisible();
   await expect(page.getByText(/Sesión incompleta/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Ejercicios cortados por dolor" })).toBeVisible();
@@ -214,6 +215,7 @@ test("TST-F5-076 TST-F5-075 el toque del plan vale una sola vez: recargar o volv
   await expect(page.getByText(/^Serie 1: /).first()).toBeVisible();
   await terminarSinTapar(page);
   await page.getByRole("button", { name: "Terminar sesión" }).click();
+  await page.getByRole("button", { name: "Sí, terminar" }).click();
   await expect(page.getByRole("heading", { name: "Sesión terminada" })).toBeVisible();
   const [terminada] = await leerFilas(page, "sesiones");
   expect(terminada?.estado).not.toBe("en curso");

@@ -424,6 +424,8 @@ type Props = {
    * tenía y el aviso, para reintentar con lo mismo que había en pantalla.
    */
   sinGuardar?: { dolor: number; punzante: boolean; aviso: string };
+  /** Se corrige una serie ya guardada (REQ-F5-08): parte del dolor que tenía y el botón dice "Guardar cambios". */
+  correccion?: { dolor: number; punzante: boolean };
 };
 
 /** Suma `delta` centésimas (de la unidad) a lo escrito, sin salirse de 0 ni del máximo, y cae en la grilla de la unidad. */
@@ -443,8 +445,8 @@ export function SerieForm(p: Props) {
     p.pesoAnotado !== undefined ? p.pesoAnotado : p.porMancuerna === true ? "por-mancuerna" : null;
   const [v, setV] = useState<ValoresSerie>(p.inicial);
   const [errores, setErrores] = useState<ErroresSerie>({});
-  const [dolor, setDolor] = useState(p.sinGuardar?.dolor ?? 0);
-  const [punzante, setPunzante] = useState(p.sinGuardar?.punzante ?? false);
+  const [dolor, setDolor] = useState(p.sinGuardar?.dolor ?? p.correccion?.dolor ?? 0);
+  const [punzante, setPunzante] = useState(p.sinGuardar?.punzante ?? p.correccion?.punzante ?? false);
   const [pendiente, setPendiente] = useState(false);
   const [verDiscos, setVerDiscos] = useState(false);
   const dialogo = useRef<HTMLDivElement>(null);
@@ -580,7 +582,7 @@ export function SerieForm(p: Props) {
       aria-disabled={guardando ? "true" : undefined}
       aria-busy={guardando ? "true" : undefined}
     >
-      Hecha
+      {p.correccion === undefined ? "Hecha" : "Guardar cambios"}
     </button>
   );
   return (

@@ -1132,6 +1132,9 @@ describe("descanso en una barra que no tapa la serie y sobrevive a una recarga (
       await act(async () => {
         fireEvent.click(screen.getByRole("button", { name: "Terminar sesión" }));
       });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Sí, terminar" }));
+      });
       expect(await screen.findByRole("heading", { name: "Sesión terminada" })).toBeInTheDocument();
       expect(soltar).toHaveBeenCalledTimes(1);
     } finally {

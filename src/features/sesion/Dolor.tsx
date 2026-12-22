@@ -101,6 +101,25 @@ export function EscalaDolor({ valor, punzante, alCambiar, deshabilitado = false,
   );
 }
 
+export const CONSULTAR_PROFESIONAL =
+  "Si el dolor sigue o vuelve, consultá a un profesional de la salud antes de volver a este ejercicio.";
+
+/** "¿Dónde te duele?" en un toque: en el corte de la sesión y al corregir una serie de otro día. */
+export function PreguntaZona(p: { soloLectura: boolean; alElegir: (zona: string) => void }) {
+  return (
+    <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+      <legend>¿Dónde te duele?</legend>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        {[...ZONAS_CARGA, ZONA_OTRA].map((z) => (
+          <button key={z} type="button" style={boton} disabled={p.soloLectura} onClick={() => p.alElegir(z)}>
+            {z === ZONA_OTRA ? "Otra zona" : z}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export type ResultadoZona = {
   /** Alternativa filtrada también por la zona que se acaba de elegir, o `null` si no hay. */
   alternativa: EjercicioBase | null;
@@ -174,22 +193,9 @@ export function CorteDolor(p: PropsCorte) {
     // DES-D4-44: tarjeta de aviso del tema con borde y franja del color de alerta; sigue a la vista entera, sin plegables.
     <section aria-label="Ejercicio cortado por dolor" className="aviso aviso-dolor">
       <p className="aviso-dolor-titulo">Cortamos este ejercicio por el dolor.</p>
-      {(p.sugerirProfesional || profesionalPorZona) && (
-        <p role="status">
-          Si el dolor sigue o vuelve, consultá a un profesional de la salud antes de volver a este ejercicio.
-        </p>
-      )}
+      {(p.sugerirProfesional || profesionalPorZona) && <p role="status">{CONSULTAR_PROFESIONAL}</p>}
       {zona === null ? (
-        <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend>¿Dónde te duele?</legend>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {[...ZONAS_CARGA, ZONA_OTRA].map((z) => (
-              <button key={z} type="button" style={boton} disabled={p.soloLectura} onClick={() => void elegir(z)}>
-                {z === ZONA_OTRA ? "Otra zona" : z}
-              </button>
-            ))}
-          </div>
-        </fieldset>
+        <PreguntaZona soloLectura={p.soloLectura} alElegir={(z) => void elegir(z)} />
       ) : (
         <>
           {noDeclarada && !declarada && (

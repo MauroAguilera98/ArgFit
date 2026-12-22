@@ -36,6 +36,7 @@ import { Grafico } from "../../ui/Grafico";
 import { IconoChevronAbajo } from "../../ui/Iconos";
 import { Rango } from "../../ui/Rango";
 import { boton, campoSelect, lista, pantalla } from "../estilos";
+import { CorregirSesion, type ServiciosCorreccion } from "./CorregirSesion";
 import { ResumenEvolucion } from "./ResumenEvolucion";
 
 export type DatosEvolucion = {
@@ -43,7 +44,7 @@ export type DatosEvolucion = {
   tests: readonly TestFisico[];
   series: readonly Serie[];
   hechos: HechosXp;
-  propios: readonly Pick<EjercicioPropio, "id" | "nombre">[];
+  propios: readonly (Pick<EjercicioPropio, "id" | "nombre"> & Partial<Pick<EjercicioPropio, "modo" | "paso">>)[];
   /** Versiones de rutina: de ahí sale el nombre del día de cada sesión del historial (DES-F10-03). */
   versiones?: readonly VersionRutina[];
   unidad: Unidad;
@@ -56,6 +57,8 @@ type Props = {
   datos: DatosEvolucion;
   /** DES-D4-36: la tarjeta "Tu semana" ya dibujada por la ruta, para que esta pantalla no lea datos. */
   semana?: ReactNode;
+  /** Corregir o borrar series y sesiones desde el detalle de un día (REQ-F5-08); sin servicios, solo se mira. */
+  correccion?: ServiciosCorreccion;
 };
 
 type Vista = "atributos" | "tests" | "carga" | "xp";
@@ -93,7 +96,7 @@ const FALTA: Record<Atributo, { texto: string; ruta?: string; enlace?: string }>
   },
 };
 
-export function Evolucion({ datos, semana = null }: Props) {
+export function Evolucion({ datos, semana = null, correccion }: Props) {
   const [vista, setVista] = useState<Vista>("atributos");
   // [SUPUESTO] DES-F10-06: todos los atributos arrancan cerrados; abrirlos es solo de la pantalla y no se guarda.
   const [abiertos, setAbiertos] = useState<readonly Atributo[]>([]);
@@ -116,6 +119,18 @@ export function Evolucion({ datos, semana = null }: Props) {
           propios: datos.propios,
           unidad: datos.unidad,
           ahoraEf,
+          pieDeSesion:
+            correccion === undefined
+              ? undefined
+              : (id) => (
+                  <CorregirSesion
+                    sesionId={id}
+                    series={datos.series}
+                    propios={datos.propios}
+                    unidad={datos.unidad}
+                    servicios={correccion}
+                  />
+                ),
         }}
         semana={semana}
       />

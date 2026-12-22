@@ -1177,6 +1177,7 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
           within(screen.getByRole("region", { name: "Calentamiento" })).getByText("Ejercicio 2 de 3"),
         ).toBeVisible();
         fireEvent.click(screen.getByRole("button", { name: "Terminar sesión" }));
+        fireEvent.click(screen.getByRole("button", { name: "Sí, terminar" }));
         await waitFor(() => expect(terminar).toHaveBeenCalledTimes(1));
       });
 
@@ -1469,9 +1470,12 @@ describe("modo prudente y terminar (REQ-F6-11, REQ-F5-09)", () => {
     let sale: (v: DatosResumenMinimo) => void = () => undefined;
     const terminar = vi.fn(() => new Promise<DatosResumenMinimo>((r) => (sale = r)));
     render(<Sesion datos={datos(sesion)} servicios={await servicios({ terminar: terminar as never })} />);
-    const b = screen.getByRole("button", { name: "Terminar sesión" });
+    fireEvent.click(screen.getByRole("button", { name: "Terminar sesión" }));
+    const b = screen.getByRole("button", { name: "Sí, terminar" });
     fireEvent.click(b);
     fireEvent.click(b);
+    fireEvent.click(screen.getByRole("button", { name: "Terminar sesión" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(terminar).toHaveBeenCalledTimes(1);
     sale({ hechas: 0, planificadas: 3, completa: false, cortados: [], cuenta: "series", nombres: {}, proximas: [] });
     expect(await screen.findByRole("status")).toHaveTextContent(/incompleta/i);
@@ -3256,6 +3260,7 @@ describe('"Hecha" sin esperar lo guardado (TASK-F5-22)', () => {
     esAvisoSinEspacio(aviso, /^No se guardó/, /probá de nuevo/);
     fireEvent.click(screen.getByRole("button", { name: "Saltear el calentamiento" }));
     fireEvent.click(screen.getByRole("button", { name: "Terminar sesión" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sí, terminar" }));
     await waitFor(() => expect(terminar).toHaveBeenCalledTimes(1));
     esAvisoSinEspacio(await screen.findByRole("alert"), /^No se guardó/, /probá de nuevo/);
     expect(screen.getByRole("button", { name: "Hecha" })).toBeInTheDocument();
@@ -3340,6 +3345,7 @@ describe('"Hecha" sin esperar lo guardado (TASK-F5-22)', () => {
     fireEvent.click(screen.getByRole("button", { name: "Hecha" }));
     await screen.findByText(/^Serie 1: /);
     fireEvent.click(screen.getByRole("button", { name: "Terminar sesión" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sí, terminar" }));
     await new Promise((ok) => setTimeout(ok, 20));
     expect(terminar).not.toHaveBeenCalled();
     pendientes[0]?.falla(new Error("ARGFIT-D2-SIN-ESPACIO"));

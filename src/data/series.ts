@@ -19,8 +19,17 @@ import { ZONA_OTRA } from "../domain/progresion/zonas";
 import { type HechosPuntajes, reescribirDesde } from "../domain/puntajes";
 import { inicioDeDia } from "../domain/semana";
 import { diasEntre, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
-import type { Atributo, DiaLogico, EjercicioBase, Instante, ModoCarga, Serie, Sesion } from "../domain/tipos";
-import { ordenarSesiones } from "../domain/tipos";
+import {
+  type Atributo,
+  type DiaLogico,
+  type EjercicioBase,
+  type Instante,
+  type ModoCarga,
+  ordenarSesiones,
+  posicionYNumero,
+  type Serie,
+  type Sesion,
+} from "../domain/tipos";
 import { motivosInvalidos, RANGOS } from "../domain/validacion";
 import { type Candado, ErrorCandado, type LocksLike, NOMBRE_LOCK_ESCRITURA } from "./candado";
 import type { ArgFitDb } from "./db";
@@ -334,11 +343,35 @@ async function reaccionDe(db: ArgFitDb, serie: Serie, ejercicios: readonly Ejerc
  * queda antes de un desbloqueo ya guardado de ese ejercicio: un desbloqueo hecho con el reloj adelantado no anula un
  * bloqueo nuevo (TST-F6-139).
  */
-async function escribirBloqueo(db: ArgFitDb, serie: Serie, reaccion: ReaccionDolor, ahora: Instante): Promise<void> {
-  if (!reaccion.bloquear || (await db.bloqueos.get(serie.id)) !== undefined) return;
+async function escribirBloqueo(
+  db: ArgFitDb,
+  serie: Serie,
+  reaccion: ReaccionDolor,
+  ahora: Instante,
+  dolorNuevo: boolean,
+): Promise<void> {
+  if (!reaccion.bloquear) return;
+  const existente = await db.bloqueos.get(serie.id);
   const desbloqueo = await db.confirmaciones.get(`${CONFIRMACION_DESBLOQUEO}:${serie.ejercicioId}`);
+  // DES-F5-09: la serie se borró (o se corrigió), el ejercicio se desbloqueó y ahora duele de nuevo con el mismo id de
+  // serie: es otro dolor, así que el bloqueo vuelve a valer desde ahora. Sin un desbloqueo en el medio no se reescribe.
+  if (existente !== undefined && !(dolorNuevo && desbloqueo !== undefined && desbloqueo.fecha >= existente.fecha))
+    return;
   const fecha = desbloqueo !== undefined && desbloqueo.fecha >= ahora ? desbloqueo.fecha + 1 : ahora;
   await db.bloqueos.put({ id: serie.id, ejercicioId: serie.ejercicioId, fecha });
+}
+
+/** Se registró por encima del tope semanal (REQ-F6-03): su confirmación, con id fijo y una sola vez. */
+async function confirmarSobreTope(db: ArgFitDb, serie: Serie): Promise<void> {
+  const id = `${serie.id}:sobre-tope`;
+  if ((await db.confirmaciones.get(id)) !== undefined) return;
+  await db.confirmaciones.put({
+    id,
+    tipo: "sobre-tope",
+    ejercicioId: serie.ejercicioId,
+    zona: null,
+    fecha: serie.confirmadaEn,
+  });
 }
 
 /**
@@ -372,19 +405,8 @@ async function guardarAdentro(c: Contexto, d: DatosSerie): Promise<ResultadoSeri
   }
   await db.series.put(d.serie);
   const reaccion = await reaccionDe(db, d.serie, d.ejercicios);
-  await escribirBloqueo(db, d.serie, reaccion, d.ahora);
-  if (d.sobreTope === true) {
-    const id = `${d.serie.id}:sobre-tope`;
-    if ((await db.confirmaciones.get(id)) === undefined) {
-      await db.confirmaciones.put({
-        id,
-        tipo: "sobre-tope",
-        ejercicioId: d.serie.ejercicioId,
-        zona: null,
-        fecha: d.serie.confirmadaEn,
-      });
-    }
-  }
+  await escribirBloqueo(db, d.serie, reaccion, d.ahora, true);
+  if (d.sobreTope === true) await confirmarSobreTope(db, d.serie);
   const ahoraEf = horaEfectiva(d.ahora, Math.max(await leerNumero(db, "maxAhora"), d.serie.confirmadaEn));
   await reescribirPuntajes(db, d.serie.diaLogico, ahoraEf, atributosDe(sesion));
   return { serie: d.serie, yaExistia: false, reaccion };
@@ -411,7 +433,8 @@ export async function editarSerie(c: Contexto, d: DatosSerie): Promise<Resultado
       };
       await db.series.put(nueva);
       const reaccion = await reaccionDe(db, nueva, d.ejercicios);
-      await escribirBloqueo(db, nueva, reaccion, d.ahora);
+      await escribirBloqueo(db, nueva, reaccion, d.ahora, !hayCorteDolor(existente));
+      if (d.sobreTope === true) await confirmarSobreTope(db, nueva);
       const ahoraEf = horaEfectiva(d.ahora, await leerNumero(db, "maxAhora"));
       await reescribirPuntajes(db, nueva.diaLogico, ahoraEf, atributosDe(sesion));
       // Quitar el RIR de una serie puede dejar sin sostén a "Anotá el RIR" (D32).
@@ -421,7 +444,11 @@ export async function editarSerie(c: Contexto, d: DatosSerie): Promise<Resultado
   );
 }
 
-/** Borrar una serie es borrar su fila: su bloqueo se queda (DES-D3-04) y los puntajes de ese día se reescriben. */
+/**
+ * Borrar una serie es borrar su fila: su bloqueo se queda (DES-D3-04) y los puntajes de ese día se reescriben. Una sesión
+ * terminada como completa a la que ahora le faltan series del plan pasa a incompleta (REQ-F5-09): así tampoco conserva la
+ * XP de una completa (REQ-F5-08).
+ */
 export async function borrarSerie(c: Contexto, id: string, ahora: Instante): Promise<void> {
   const { db, generacion } = c;
   await conLockDeEscritura(c, () =>
@@ -430,6 +457,14 @@ export async function borrarSerie(c: Contexto, id: string, ahora: Instante): Pro
       if (existente === undefined) return;
       const sesion = await exigirSesion(c, existente.sesionId, false);
       await db.series.delete(id);
+      const { posicion } = posicionYNumero(existente);
+      const pedidas = sesion?.fotoPlan[posicion]?.series ?? 0;
+      if (sesion?.tipo === "fuerza" && sesion.estado === "completa" && !existente.calentamiento) {
+        const quedan = (await db.series.where("sesionId").equals(sesion.id).toArray()).filter(
+          (s) => !s.calentamiento && posicionYNumero(s).posicion === posicion,
+        ).length;
+        if (quedan < pedidas) await db.sesiones.put({ ...sesion, estado: "incompleta" });
+      }
       const ahoraEf = horaEfectiva(ahora, await leerNumero(db, "maxAhora"));
       await reescribirPuntajes(db, existente.diaLogico, ahoraEf, atributosDe(sesion));
       await reevaluarMisionesDelDia(db, existente.diaLogico);
@@ -460,7 +495,7 @@ export async function asignarZonaDolor(
       const nueva: Serie = { ...existente, zonaDolor: zona };
       await db.series.put(nueva);
       // La alternativa no hace falta acá (la busca la pantalla): solo se decide el bloqueo.
-      await escribirBloqueo(db, nueva, await reaccionDe(db, nueva, []), ahora);
+      await escribirBloqueo(db, nueva, await reaccionDe(db, nueva, []), ahora, false);
       return { bloqueado: (await db.bloqueos.get(id)) !== undefined };
     }),
   );
