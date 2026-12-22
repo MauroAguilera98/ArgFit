@@ -97,3 +97,33 @@ jobs:
       - if: steps.navegador.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
       - run: npm run e2e
+
+  # Los recorridos principales con el motor de Safari: es el único que hay en un iPhone (TASK-D1-10).
+  safari:
+    name: e2e en Safari (WebKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - id: navegador
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-webkit-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - if: steps.navegador.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps webkit
+      - if: steps.navegador.outputs.cache-hit == 'true'
+        run: npx playwright install-deps webkit
+      - run: npm run e2e:safari
+      # WebKit no se puede correr en cualquier máquina: lo que se veía al fallar queda en el registro.
+      - if: failure()
+        run: cat test-results/*/error-context.md

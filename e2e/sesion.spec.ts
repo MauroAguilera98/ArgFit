@@ -41,6 +41,8 @@ async function saltearCalentamiento(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "Sesión de fuerza" })).toBeVisible();
   const saltear = page.getByRole("button", { name: "Saltear el calentamiento" });
   if ((await saltear.count()) > 0) await saltear.click();
+  // Con la ilustración ya puesta: es lo último que cambia el alto de la tarjeta, y varios tests miden dónde quedan los botones.
+  await expect(page.getByRole("img", { name: /posición de inicio/ }).first()).toBeVisible();
 }
 
 test("TST-F5-021 TST-F6-029 recorrido completo: inicio, plan y sesión con una serie con dolor 7 que corta y bloquea el ejercicio y ofrece una alternativa sin carga alta lumbar", async ({

@@ -1,4 +1,4 @@
-// REQ-F1-23 · TASK-F1-17
+// REQ-F1-23 · TASK-F1-17 · TASK-D1-10
 // [SUPUESTO] Config de Playwright de TASK-D1-01 (no está en su columna Archivos, pero hace falta para correr `npm run e2e`).
 // Es .mjs para no depender de los tipos de Node en tsc.
 //
@@ -8,6 +8,11 @@ import { defineConfig, devices } from "@playwright/test";
 
 const ejecutable = process.env.PW_CHROMIUM_PATH;
 const puerto = 4173;
+
+/** Inicio, plan, sesión, movilidad, tests, respaldo y borrado: lo que tiene que andar en un iPhone. */
+const RECORRIDOS_SAFARI = ["inicio", "sesion", "movilidad", "evaluacion", "borrar-todo", "recorrido"].map(
+  (tema) => `**/${tema}.spec.ts`,
+);
 
 export default defineConfig({
   testDir: "e2e",
@@ -27,9 +32,17 @@ export default defineConfig({
         { origin: `http://localhost:${puerto}`, localStorage: [{ name: "argfit.recorridoVisto", value: "1" }] },
       ],
     },
-    ...(ejecutable ? { launchOptions: { executablePath: ejecutable } } : {}),
   },
-  projects: [{ name: "chromium", use: { ...devices["Pixel 7"] } }],
+  projects: [
+    {
+      name: "chromium",
+      use: { ...devices["Pixel 7"], ...(ejecutable ? { launchOptions: { executablePath: ejecutable } } : {}) },
+    },
+    // El motor de Safari (TASK-D1-10): los recorridos de los que depende un iPhone, no la suite entera, que mide píxeles
+    // y rendimiento de Chromium.
+    // WebKit en Linux dibuja sin placa de video y tarda cerca del triple: el tope por test es más alto, el de cada espera no.
+    { name: "safari", testMatch: RECORRIDOS_SAFARI, timeout: 90_000, use: { ...devices["iPhone 13"] } },
+  ],
   webServer: {
     command: `npm run build && npm run preview -- --port ${puerto} --strictPort`,
     url: `http://localhost:${puerto}`,
