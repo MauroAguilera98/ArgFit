@@ -14,8 +14,10 @@
 // REQ-F6-01 · REQ-F6-03 · TST-F6-092 · TST-F6-098 · TASK-D3-17
 // La pantalla de la sesión de fuerza (DES-F5-01, DES-F5-02): los ejercicios del día con sus series precargadas, el dolor, la
 // alternativa por dolor, el descanso y terminar. Muestra y pide; guardar, bloquear y calcular cargas lo hacen los servicios.
+
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
+import { medidaDe, rangoComoTexto, tiempoDe } from "../../catalogo/medida";
 import { ejerciciosConAproximacion, seriesDeAproximacion } from "../../domain/aproximacion";
 import { barraYDiscos } from "../../domain/discos";
 import { seriesConMarca } from "../../domain/marcaNueva";
@@ -231,7 +233,8 @@ function valoresIniciales(f: FichaSesion, ultima: Serie | undefined, unidad: Uni
  */
 function repsHechas(s: Serie, aUnLado: boolean): string {
   if (aUnLado && s.porLado !== undefined) return `izq. ${s.porLado.izq} · der. ${s.porLado.der}`;
-  if (s.reps === null) return `${s.segundos} s`;
+  if (s.reps === null) return tiempoDe(s.ejercicioId, s.segundos ?? 0);
+  if (medidaDe(s.ejercicioId) === "pasos") return `${s.reps} pasos`;
   return aUnLado ? `${s.reps} por lado` : String(s.reps);
 }
 
@@ -897,15 +900,14 @@ export function Sesion({ datos, servicios }: Props) {
                 el nombre accesible del título es el mismo de siempre. */}
             <h2 id={idTitulo} className="ejercicio-titulo">
               {nombres(f.ejercicio)} <span className="solo-lector">·</span>{" "}
-              <span className="ejercicio-titulo-series">
-                {f.series} × {f.repsMin} a {f.repsMax}
-              </span>
+              <span className="ejercicio-titulo-series">{rangoComoTexto(f.ejercicio.id, f.series, f)}</span>
             </h2>
             {/* D142 `[SUPUESTO D142]`: por segundos, el objetivo de hoy es el tope vigente de la foto del plan. Se muestra, pero
                 no se precarga: la primera serie arranca con los segundos vacíos. */}
             {f.modo === "segundos" && (
               <p className="objetivo-segundos">
-                Objetivo de hoy: llegar a {f.repsMax} s{f.series === 1 ? "" : " en cada serie"}, sin dolor.
+                Objetivo de hoy: llegar a {tiempoDe(f.ejercicio.id, f.repsMax)}
+                {f.series === 1 ? "" : " en cada serie"}, sin dolor.
               </p>
             )}
             {indice === actual && verFuerza && <Referencia id={f.ejercicio.id} nombre={nombres(f.ejercicio)} />}
@@ -1004,6 +1006,7 @@ export function Sesion({ datos, servicios }: Props) {
                     key={`${f.ejercicio.id}-${siguiente}`}
                     etiqueta={`Serie ${siguiente} de ${f.series}`}
                     modo={f.modo}
+                    medida={medidaDe(f.ejercicio.id)}
                     unidad={unidad}
                     paso={f.paso}
                     inicial={valoresIniciales(f, vuelta?.serie ?? propias[propias.length - 1], unidad, siguiente)}

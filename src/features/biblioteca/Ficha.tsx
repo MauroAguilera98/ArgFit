@@ -5,6 +5,7 @@ import { lazy, type ReactNode, Suspense, useId, useRef, useState } from "react";
 import { Link } from "wouter";
 import { BIBLIOTECA, zonasDeclaradas } from "../../catalogo/biblioteca";
 import { notasDeCondiciones } from "../../catalogo/condiciones";
+import { EN_MINUTOS } from "../../catalogo/medida";
 import { conTextos } from "../../catalogo/textosFicha";
 import {
   cargaMinimaDe,
@@ -52,11 +53,13 @@ const capitalizar = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1
 
 // DES-D4-35: en vez de "Aumento de peso", la fila dice cómo avanza el ejercicio, en palabras simples.
 const textoPaso = (e: Ejercicio) =>
-  typeof e.paso === "number"
-    ? `sumando ${kgTexto(e.paso)} kg`
-    : e.paso === "segundos"
-      ? "sumando segundos"
-      : "sumando repeticiones";
+  EN_MINUTOS.has(e.id)
+    ? "sumando resistencia o velocidad"
+    : typeof e.paso === "number"
+      ? `sumando ${kgTexto(e.paso)} kg`
+      : e.paso === "segundos"
+        ? "sumando segundos"
+        : "sumando repeticiones";
 
 export function Ficha({
   ejercicio,

@@ -22,8 +22,15 @@ export const MENSAJE_DESCANSO = "Hace falta al menos 1 día de descanso: elegí 
 
 export type PlanDias = Pick<Plan, "diasSemana" | "movimientos"> & Partial<Pick<Plan, "diasMovilidad">>;
 
+/**
+ * Con 4 días de cuerpo completo cada sesión repite los mismos músculos: se separan. Con 4 sesiones en 7 días siempre
+ * quedan dos pegadas (contando el lunes que sigue al domingo): una sola vez es lo mínimo. `[SUPUESTO D154]` viernes y sábado.
+ */
+export const CUERPO_COMPLETO_4: readonly number[] = [1, 3, 5, 6];
+
 /** Días de entrenamiento por defecto para esa cantidad de días (vacío si no va de 1 a 6). */
-export function diasPropuestos(n: number): number[] {
+export function diasPropuestos(n: number, cuerpoCompleto = false): number[] {
+  if (cuerpoCompleto && n === 4) return [...CUERPO_COMPLETO_4];
   return [...(ENTRENAMIENTO_PROPUESTO[n] ?? [])];
 }
 

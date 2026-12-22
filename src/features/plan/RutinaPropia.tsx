@@ -16,6 +16,7 @@ import {
   bajarDia,
   DIVISIONES,
   type Division,
+  divisionesPara,
   duplicarDia,
   EJERCICIO_PROPIO,
   erroresDelCreador,
@@ -27,6 +28,8 @@ import {
   lugarInicial,
   MAX_DIAS,
   MAX_NOMBRE_DIA,
+  NOMBRE_RUTINA_AL_AZAR,
+  nombreAutomatico,
   paraAnadir,
   perfilConLugar,
   quitarDia,
@@ -37,7 +40,7 @@ import {
 import { gruposDeId, parteDelCuerpo } from "../../domain/gruposMusculares";
 import { diasValidos } from "../../domain/plan";
 import { EQUIPOS_EN_CASA, MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
-import { divisionPrearmada, NOMBRE_RUTINA_AL_AZAR, rutinaAlAzar } from "../../domain/rutinaAlAzar";
+import { divisionPrearmada, rutinaAlAzar } from "../../domain/rutinaAlAzar";
 import {
   agregarEjercicio,
   avisoDuracion,
@@ -174,6 +177,9 @@ function Creador({
     : ["donde", "refuerzo", "respuestas"];
   const [paso, setPaso] = useState<IdTarjeta>(() => (creando && diasIniciales.length === 0 ? "donde" : "respuestas"));
   const [desdeRespuestas, setDesdeRespuestas] = useState(false);
+  /** Lugar y equipo con los que se armó la división elegida (REQ-F4-20). */
+  const claveLugar = `${lugar}|${[...equipo].sort().join(",")}`;
+  const armadaPara = useRef(claveLugar);
   /** Aviso de cambio de división con ejercicios cargados: cuántos se reemplazan (REQ-F4-20). */
   const [cambioDivision, setCambioDivision] = useState<{ destino: Division; reemplazados: number } | null>(null);
   /** Aviso de "Armar al azar" con ejercicios cargados: cuántos se reemplazan (REQ-F4-27). */
@@ -314,7 +320,8 @@ function Creador({
 
   // --- división (REQ-F4-20): llega prearmada; no guarda nada hasta "Guardar rutina" ---
   function elegirDivision(destino: Division) {
-    if (division?.id === destino.id) return;
+    // La misma división se vuelve a armar solo si cambió dónde entrena: si no, tocarla no hace nada.
+    if (division?.id === destino.id && armadaPara.current === claveLugar) return;
     const cargados = ejerciciosCargados();
     setReemplazoAlAzar(null);
     if (cargados > 0) return setCambioDivision({ destino, reemplazados: cargados });
@@ -335,7 +342,8 @@ function Creador({
     setDivision(destino);
     setCambioDivision(null);
     setPanelDia(null);
-    if (nombreRutina.trim() === "" && destino.id !== "en-blanco") setNombreRutina(destino.nombre);
+    if (nombreAutomatico(nombreRutina)) setNombreRutina(destino.id === "en-blanco" ? "" : destino.nombre);
+    armadaPara.current = claveLugar;
     anunciarArmada(r, false);
     responder("empezar");
   }
@@ -381,7 +389,7 @@ function Creador({
     setPendiente(null);
     setDivision(null);
     setPanelDia(null);
-    if (nombreRutina.trim() === "") setNombreRutina(NOMBRE_RUTINA_AL_AZAR);
+    if (nombreAutomatico(nombreRutina)) setNombreRutina(NOMBRE_RUTINA_AL_AZAR);
     anunciarArmada(r, true);
     responder("empezar");
   }
@@ -406,7 +414,7 @@ function Creador({
   function anadir(dia: number, ejercicioId: string): boolean {
     const actual = diasRef.current[dia];
     if (actual === undefined) return false;
-    const r = agregarEjercicio(actual, ejercicioId, vigentes);
+    const r = agregarEjercicio(actual, ejercicioId, vigentes, false, modos(ejercicioId));
     if (r.ok) {
       poner(dia, () => r.dia);
       desplegar(dia);
@@ -420,7 +428,7 @@ function Creador({
   function reemplazar(dia: number, pos: number, id: string) {
     const actual = diasRef.current[dia];
     if (actual === undefined) return;
-    const r = reemplazarControlado(actual, pos, id, vigentes);
+    const r = reemplazarControlado(actual, pos, id, vigentes, false, modos);
     if (r.ok) {
       desplegar(dia);
       return ponerYCerrar(dia, () => r.dia);
@@ -439,8 +447,8 @@ function Creador({
       if (actual !== undefined) {
         const r =
           pendiente.pos === null
-            ? agregarEjercicio(actual, pendiente.ejercicioId, bloqueados, true)
-            : reemplazarControlado(actual, pendiente.pos, pendiente.ejercicioId, bloqueados, true);
+            ? agregarEjercicio(actual, pendiente.ejercicioId, bloqueados, true, modos(pendiente.ejercicioId))
+            : reemplazarControlado(actual, pendiente.pos, pendiente.ejercicioId, bloqueados, true, modos);
         if (r.ok) {
           desplegar(pendiente.dia);
           ponerYCerrar(pendiente.dia, () => r.dia);
@@ -508,6 +516,7 @@ function Creador({
   const resumen = resumenDeRutina(rutinas);
   const cambio = (dia: number, pos: number, k: CampoEjercicio, valor: string) =>
     poner(dia, (d) => cambiarEjercicio(d, pos, { [k]: valor === "" ? 0 : Number(valor) }));
+  const rearmar = cambioDivision !== null && cambioDivision.destino.id === division?.id;
   const dePanel = panelDia === null ? undefined : rutinas[panelDia];
   const avisoDesbloqueo =
     pendiente === null ? null : (
@@ -658,7 +667,7 @@ function Creador({
       contenido: (
         <>
           <div className="creador-divisiones-opciones">
-            {DIVISIONES.map((d) => (
+            {divisionesPara(perfil.experiencia).map((d) => (
               <button key={d.id} type="button" aria-pressed={division?.id === d.id} onClick={() => elegirDivision(d)}>
                 <span>{d.nombre}</span>
               </button>
@@ -687,16 +696,16 @@ function Creador({
           )}
           {cambioDivision !== null && (
             <AvisoConfirmar
-              etiqueta="Cambiar de división"
+              etiqueta={rearmar ? "Volver a armar" : "Cambiar de división"}
               claseConfirmar="primario"
-              textoConfirmar="Cambiar de división"
+              textoConfirmar={rearmar ? "Volver a armar" : "Cambiar de división"}
               alConfirmar={() => confirmarDivision(cambioDivision)}
               alCancelar={() => setCambioDivision(null)}
             >
               <p>
                 Con {cambioDivision.destino.nombre} se reemplazan{" "}
-                {plural(cambioDivision.reemplazados, "ejercicio", "ejercicios")} de la rutina que estás armando. ¿Querés
-                cambiar de división?
+                {plural(cambioDivision.reemplazados, "ejercicio", "ejercicios")} de la rutina que estás armando.
+                {rearmar ? " ¿Querés volver a armarla?" : " ¿Querés cambiar de división?"}
               </p>
             </AvisoConfirmar>
           )}

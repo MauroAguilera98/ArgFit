@@ -354,7 +354,7 @@ describe("dolor en el pecho: corta la sesión entera (REQ-F6-18)", () => {
     fireEvent.click(boton("pecho"));
     const aviso = await screen.findByRole("alert", { name: "Señal de alarma" });
     expect(aviso).toHaveTextContent(TEXTO_ALARMA_PECHO);
-    expect(aviso).toHaveTextContent(/llamá a emergencias/);
+    expect(aviso).toHaveTextContent(/llamá a emergencias \(107 o 911/);
     expect(aviso).toHaveFocus();
     expect(screen.queryByRole("button", { name: /Hecha|alternativa|Siguiente|Descartar/ })).toBeNull();
     expect(cambiosPorZona).not.toHaveBeenCalled();

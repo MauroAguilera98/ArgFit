@@ -2,7 +2,7 @@
 // REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30
 // REQ-F4-35 · TST-F4-126 · TST-F4-127 · TST-F4-128 · REQ-F4-34 · TST-F4-120 · TST-F4-121 · TST-F4-122 · TST-F4-123 · TST-F4-124 · TST-F4-125 · TASK-F4-27 · REQ-F4-33 · TST-F4-115 · TST-F4-116 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-30 · TST-F4-102 · TASK-F4-22 · REQ-F1-10 · TST-F1-078 · TST-F4-110 · TASK-D4-48 · TASK-D4-50
-// REQ-F4-20 · TST-F4-056 · TST-F4-057 · TST-F4-153 · TASK-F4-33 · TASK-F4-21
+// REQ-F4-20 · TST-F4-159 · TST-F4-160 · TST-F4-161 · TASK-D3-28 · TST-F4-056 · TST-F4-057 · TST-F4-153 · TASK-F4-33 · TASK-F4-21
 // REQ-F4-23 · TST-F4-146 · TST-F4-147 · TASK-D4-69
 // REQ-F4-03 · REQ-F4-06 · REQ-F4-19 · REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-084 · TST-F4-091 · TST-F4-005 · TST-F4-054 · TST-F4-055 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-060 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TST-F4-064 · TST-F4-065 · TST-F4-066 · TST-F4-067 · TST-F4-068 · TST-F4-069 · TASK-F4-10 · TASK-F4-11 · REQ-F2-03 · TST-F2-028 · TASK-F2-05 · TASK-F2-14 · REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TST-F4-083 · TASK-F4-13 · REQ-F1-18 · TST-F1-062 · TASK-F1-09 · REQ-F4-27 · TST-F4-093 · TST-F4-095 · TST-F4-096 · TASK-F4-17
 // @vitest-environment jsdom
@@ -176,6 +176,50 @@ describe("crear desde una división o personalizada (REQ-F4-20)", () => {
     elegir("Personalizado");
     expect(secciones()).toHaveLength(1);
     expect(secciones()[0]).toHaveTextContent("Sin ejercicios todavía.");
+  });
+
+  it("TST-F4-160 a un principiante no le ofrece 'Empuje, tirón y pierna': cada músculo una sola vez por semana", () => {
+    montar({ perfil: { ...perfil, experiencia: "principiante" } });
+    irAPregunta(PREGUNTA_EMPEZAR);
+    expect(screen.queryByRole("button", { name: /^Empuje, tirón y pierna/ })).toBeNull();
+    for (const d of ["Cuerpo completo", "Torso y pierna", "Personalizado"])
+      expect(screen.getByRole("button", { name: new RegExp(`^${d}`) })).toBeInTheDocument();
+  });
+
+  it("TST-F4-159 tocar la misma división no hace nada, pero si cambió el lugar pregunta y la vuelve a armar para ese lugar", () => {
+    montar({ azar: () => 0 });
+    elegir("Torso y pierna");
+    desplegarDias();
+    const deGimnasio = secciones().map((s) => filas(s).map((f) => nombreDeFila(f)));
+    elegir("Torso y pierna");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+
+    tocarLugar("Casa");
+    elegir("Torso y pierna");
+    const aviso = screen.getByRole("alertdialog", { name: "Volver a armar" });
+    expect(aviso).toHaveTextContent(/Con Torso y pierna se reemplazan \d+ ejercicios/);
+    fireEvent.click(within(aviso).getByRole("button", { name: "Volver a armar" }));
+    desplegarDias();
+    const deCasa = secciones().map((s) => filas(s).map((f) => nombreDeFila(f)));
+    expect(deCasa).not.toEqual(deGimnasio);
+    for (const nombre of deCasa.flat())
+      expect(BIBLIOTECA.find((e) => e.nombre === nombre)?.lugar, nombre).not.toBe("gimnasio");
+    // Ya armada para casa: otra vez no hace nada.
+    elegir("Torso y pierna");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("TST-F4-161 al cambiar de división el nombre que puso la app cambia con ella, y el que escribió la persona queda", () => {
+    montar({ azar: () => 0 });
+    elegir("Torso y pierna");
+    expect(screen.getByLabelText("Nombre de la rutina")).toHaveValue("Torso y pierna");
+    elegir("Cuerpo completo");
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar de división" }));
+    expect(screen.getByLabelText("Nombre de la rutina")).toHaveValue("Cuerpo completo");
+    fireEvent.change(screen.getByLabelText("Nombre de la rutina"), { target: { value: "La mía" } });
+    elegir("Torso y pierna");
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar de división" }));
+    expect(screen.getByLabelText("Nombre de la rutina")).toHaveValue("La mía");
   });
 
   it("TST-F4-091 las tarjetas de división no dicen cuántos días tienen", () => {
