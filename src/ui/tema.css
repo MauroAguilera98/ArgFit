@@ -1,4 +1,4 @@
-/* REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TST-F1-033 · TASK-D4-01 · TASK-D4-12 · DES-D4-01 · DES-D4-02 · DES-D4-03 · REQ-F7-10 · TST-F7-040 · TST-F1-040 · TASK-F7-03 · DES-D4-15 · TST-F3-004 · TASK-D4-34 · DES-D4-06 · TST-F1-093 · TASK-F1-13 · TASK-F1-14 · DES-F1-08 · TASK-D4-71 · DES-D4-48 · REQ-F3-01 · REQ-F3-02 · TST-F3-045 · TST-F3-046 · TST-F3-047 · TASK-D4-76 · DES-D4-52 · REQ-F3-04 · TST-F3-048 · TST-F3-049 · TST-F3-050 · TASK-F3-10 · REQ-F5-27 · TST-F5-112 · TASK-F5-26 · REQ-F1-23 · TST-F1-112 · TASK-F1-17 · DES-F1-11 · TASK-F2-23 · DES-F2-10 */
+/* REQ-F1-10 · REQ-F1-13 · TST-F1-027 · TST-F1-033 · TASK-D4-01 · TASK-D4-12 · DES-D4-01 · DES-D4-02 · DES-D4-03 · REQ-F7-10 · TST-F7-040 · TST-F1-040 · TASK-F7-03 · DES-D4-15 · TST-F3-004 · TASK-D4-34 · DES-D4-06 · TST-F1-093 · TASK-F1-13 · TASK-F1-14 · DES-F1-08 · TASK-D4-71 · DES-D4-48 · REQ-F3-01 · REQ-F3-02 · TST-F3-045 · TST-F3-046 · TST-F3-047 · TASK-D4-76 · DES-D4-52 · REQ-F3-04 · TST-F3-048 · TST-F3-049 · TST-F3-050 · TASK-F3-10 · REQ-F5-27 · TST-F5-112 · TASK-F5-26 · REQ-F1-23 · TST-F1-112 · TASK-F1-17 · DES-F1-11 · TASK-F2-23 · DES-F2-10 · REQ-F4-18 · TST-F4-166 · TASK-D4-87 */
 /* Paleta del diseño de Mauro (D59): azul noche, azul argentino, amarillo sol, gris tiza y blanco. Claro por defecto,
    oscuro según el dispositivo; data-tema fuerza uno (DES-D4-04). Los pares de contraste AA se controlan en
    tema-contraste.test.ts, que lee este archivo. --marca es el color de las marcas de las guías de los tests: azul en el claro y
@@ -1417,6 +1417,33 @@ dl.datos-grandes {
   display: block;
   text-transform: none;
   font-size: 1.15em;
+}
+
+/* DES-D4-30: "Sesión de hoy" a la izquierda y el nombre de la rutina en la punta derecha, en la misma línea base. Un nombre
+   que no entra sigue en otro renglón dentro de su lado: nunca baja entero. Con estos tamaños, el más largo de las plantillas
+   ("Cuerpo completo B") entra en un renglón a 360 px. */
+.titulo-sesion-hoy {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espacio-botones);
+}
+
+h1.titulo-sesion-hoy {
+  font-size: 1.65rem;
+}
+
+.titulo-sesion-rotulo {
+  flex: none;
+  max-width: 60%;
+  font-size: 0.83em;
+}
+
+.titulo-sesion-nombre {
+  min-width: 0;
+  text-align: right;
+  text-transform: none;
+  overflow-wrap: anywhere;
 }
 
 /* DES-D4-45: título de tarjeta con un dato corto pegado a la derecha, en la misma línea base ("Movilidad de hoy" · "12 min").
