@@ -1,4 +1,4 @@
-// REQ-F6-05 · TST-F6-155 · TASK-D3-22
+// REQ-F6-05 · TST-F6-155 · TASK-D3-22 · REQ-F4-18 · TST-F4-166 · TASK-D4-87
 // REQ-F6-05 · TST-F6-137 · TASK-D3-20
 // REQ-F5-01 · REQ-F5-04 · TST-F5-001 · TST-F5-007 · TST-F5-008 · TST-F9-016 · TASK-F5-24 · DES-D1-02
 // REQ-F6-02 · TST-F6-110 · TST-F6-113 · TST-F5-133 · TASK-D3-18
@@ -59,6 +59,7 @@ import {
   Sesion as PantallaSesion,
   type ServiciosSesion,
 } from "../features/sesion/Sesion";
+import { TituloSesionHoy } from "../ui/TituloSesionHoy";
 import { AVISO_CERRADA_SOLA } from "./cerradaSola";
 import { EVENTO_REVISAR_APTITUD, EVENTO_SESION_TERMINADA } from "./eventos";
 import {
@@ -534,7 +535,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
     const v = vista;
     return (
       <main style={pantalla}>
-        <h1>Sesión de hoy: {v.nombre}</h1>
+        <TituloSesionHoy como="h1" nombre={v.nombre} />
         {v.cerradaSola && <p role="status">{AVISO_CERRADA_SOLA}</p>}
         {rearmada && <p role="status">{AVISO_DESCARGA_CAMBIO}</p>}
         {v.entorno.enDescarga && <p>{LINEA_DESCARGA}</p>}
