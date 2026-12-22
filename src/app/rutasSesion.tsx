@@ -55,6 +55,7 @@ import {
   Sesion as PantallaSesion,
   type ServiciosSesion,
 } from "../features/sesion/Sesion";
+import { AVISO_CERRADA_SOLA } from "./cerradaSola";
 import { EVENTO_REVISAR_APTITUD, EVENTO_SESION_TERMINADA } from "./eventos";
 import {
   avisoDeCambios,
@@ -109,10 +110,6 @@ function ErrorAlAbrir({ alReintentar, mensaje = NO_SE_LEYO }: { alReintentar: ()
     </main>
   );
 }
-
-/** El aviso de una sesión que se cerró sola por abandono (REQ-F5-04), en fuerza y en movilidad. */
-const AVISO_CERRADA_SOLA =
-  "La sesión anterior quedó 12 horas sin tocar, así que la cerramos como incompleta. Lo que anotaste quedó guardado.";
 
 // ---------------------------------------------------------------------------------------------------------------
 // Sesión de fuerza
@@ -823,7 +820,7 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
         cerradaAntes.current = recien;
         crearAlAbrir.current = false;
       }
-      const mia = await candado.tomar();
+      await candado.tomar();
       let sesion = abierta?.sesion;
       if (sesion === undefined && !crearAlAbrir.current) {
         candado.soltar();
@@ -857,7 +854,7 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
       }
       if (!vivo) return;
       cerradaAntes.current = null;
-      setListo({ sesion, duena: mia, nombres: {}, cerradaSola: cerrada !== null });
+      setListo({ sesion, duena: candado.esDueno(), nombres: {}, cerradaSola: cerrada !== null });
     })().catch((e: unknown) => vivo && setFallo(mensajeDeGuardar(e, EMPEZAR_SIN_ESPACIO, NO_SE_LEYO)));
     return () => {
       vivo = false;
@@ -874,6 +871,16 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
       setListo(null);
       setIntento((n) => n + 1);
     },
+    [candado],
+  );
+  // "Seguir acá" en otra pestaña: esta pasa a solo lectura en el momento, como la de fuerza (REQ-F5-07). Al terminar, la
+  // propia pestaña suelta la sesión: ahí no hay nada que avisar.
+  const terminada = useRef(false);
+  useEffect(
+    () =>
+      candado.alCambiar((c) => {
+        if (!terminada.current) setListo((l) => (l === null ? l : { ...l, duena: c === "dueno" }));
+      }),
     [candado],
   );
   const abiertaId = listo?.sesion.id;
@@ -974,12 +981,13 @@ export function MovilidadRuta({ base, estado }: { base: Base; estado: EstadoInic
             const actual = (await base.db.sesiones.get(sesion.id)) ?? sesion;
             const r = resumirMarcas(pasos, actual.marcasHecho);
             const antes = await leerAntes(base.db);
-            const terminada = await terminarSesion(ctx, sesion.id, Date.now(), r.completa ? "completa" : "incompleta");
+            const cerrada = await terminarSesion(ctx, sesion.id, Date.now(), r.completa ? "completa" : "incompleta");
+            terminada.current = true;
             window.dispatchEvent(new Event(EVENTO_SESION_TERMINADA));
             // Si el navegador no garantizó que no borra los datos, se le vuelve a pedir (REQ-F9-04), sin esperar.
             pedirPersistenciaAlTerminar(base.db, base.generacion);
             try {
-              const xp = xpDespues(antes, await hechosDespues(base.db, antes, terminada));
+              const xp = xpDespues(antes, await hechosDespues(base.db, antes, cerrada));
               return { ...r, cortados: [], cuenta: "ejercicios", nombres: {}, proximas: [], ...xp };
             } finally {
               candado.soltar();

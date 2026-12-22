@@ -374,6 +374,19 @@ export function Sesion({ datos, servicios }: Props) {
 
   const nombres = (e: EjercicioBase) => e.nombre;
   const poner = (s: Serie) => setSeries((prev) => [...prev.filter((x) => x.id !== s.id), s]);
+  // "Hecha" cambia el formulario por el de la serie siguiente, el corte por dolor o "Ejercicio hecho": el botón que tenía el
+  // foco desaparece y el foco quedaba en ningún lado. Pasa a lo que lo reemplaza, y el lector de pantalla lo lee (REQ-F5-16).
+  const focoTrasHecha = useRef<string | null>(null);
+  useEffect(() => {
+    if (!series.some((s) => s.id === focoTrasHecha.current)) return;
+    focoTrasHecha.current = null;
+    if (document.activeElement !== null && document.activeElement !== document.body) return;
+    const nuevo = principalRef.current?.querySelector<HTMLElement>(
+      "section.tarjeta[aria-labelledby]:not([hidden]) [data-foco-serie]",
+    );
+    // El corte es lo que hay que leer: se trae a la vista. La serie siguiente no mueve la pantalla.
+    nuevo?.focus({ preventScroll: !nuevo.classList.contains("aviso-dolor") });
+  }, [series]);
 
   // D145, "También hoy": lo último que se ve, para aplicar los cambios por zona sin tocar un puesto que ya empezó mientras
   // se leían.
@@ -533,12 +546,14 @@ export function Sesion({ datos, servicios }: Props) {
         throw e;
       }
       quitarSinGuardar(f.posicion);
+      focoTrasHecha.current = serie.id;
       aplicarGuardada(r);
       if (!r.reaccion.cortar) arrancarDescanso(f.descansoSeg);
       return;
     }
     // Sin dolor ni tope la reacción es la nula: la serie se ve hecha y el descanso arranca ya, y se guarda detrás.
     quitarSinGuardar(f.posicion);
+    focoTrasHecha.current = serie.id;
     poner(serie);
     arrancarDescanso(f.descansoSeg);
     const enCurso: Promise<void> = servicios.guardar(serie, false).then(aplicarGuardada, (e: unknown) => {
@@ -1019,7 +1034,9 @@ export function Sesion({ datos, servicios }: Props) {
                 </>
               )
             ) : (
-              <p>Ejercicio hecho.</p>
+              <p data-foco-serie="" tabIndex={-1}>
+                Ejercicio hecho.
+              </p>
             )}
           </section>
         );

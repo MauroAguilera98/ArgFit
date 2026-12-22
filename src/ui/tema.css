@@ -568,6 +568,18 @@ section[role="alertdialog"],
   margin: 12px 0;
 }
 
+/* El aviso de la sesión que se cerró sola, arriba de cualquier pantalla: alineado con su contenido. */
+.aviso-al-abrir {
+  max-width: 608px;
+  margin: 12px 16px;
+}
+
+@media (min-width: 640px) {
+  .aviso-al-abrir {
+    margin: 12px auto;
+  }
+}
+
 section[role="note"],
 section[role="alert"] {
   border-left: 4px solid var(--cuidado);
@@ -2317,6 +2329,16 @@ main > .tarjeta-aviso {
 
 .radar-pastilla-s text {
   fill: var(--rango-s-texto);
+}
+
+.radar-pastilla-atenuada rect {
+  fill: var(--superficie);
+  stroke: var(--texto-suave);
+  stroke-dasharray: 3 3;
+}
+
+.radar-pastilla-atenuada text {
+  fill: var(--texto-suave);
 }
 
 .insignias {
@@ -7122,6 +7144,14 @@ button.lista-marcable-fila[aria-pressed="true"] .lista-marcable-marca {
 .rango-s {
   background: var(--rango-s-fondo);
   color: var(--rango-s-texto);
+}
+
+/* PAR-41: más de 8 semanas sin medir. Sin el color del rango y con borde cortado, con el contraste del texto de siempre. */
+.rango-atenuado {
+  background: transparent;
+  color: var(--texto-suave);
+  outline: 1px dashed var(--texto-suave);
+  outline-offset: -1px;
 }
 
 .resultado-tarjetas {

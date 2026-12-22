@@ -2,6 +2,7 @@
 // Exportar todos los datos (DES-D2-04): una transacción de lectura sobre todas las tablas (foto consistente), un JSON
 // documentado en `docs/formato-datos.md`, y `meta.ultimaExportacion` solo cuando la entrega salió bien.
 import type Dexie from "dexie";
+import { VERSION_APP } from "../config/version";
 import { logros } from "../domain/logros";
 import { diaLogico } from "../domain/tiempo";
 import type {
@@ -21,15 +22,13 @@ import { escribir } from "./escribir";
 import { instantesDeHechos } from "./importar";
 import { type ArchivoDatos, type DatosPorTabla, ESQUEMA_ACTUAL, leerTodoDinamico } from "./migraciones";
 
-/** Versión de la app que escribe el archivo (DES-D2-04). `[SUPUESTO]` fija hasta que el build la inyecte. */
-export const VERSION_APP = "0.1.0";
-
 /**
  * `meta.persistencia` es del dispositivo, no de la persona: no viaja en el archivo (DES-D2-04). Tampoco
  * `posturaSinPelvis`: dice que las filas de puntajes de ESTE dispositivo ya se rehicieron sin la pelvis (D119); si
- * viajara, una versión anterior de la app la copiaría y el recálculo no correría nunca al actualizarse.
+ * viajara, una versión anterior de la app la copiaría y el recálculo no correría nunca al actualizarse. Lo mismo
+ * `puntajesAlDia` (D154).
  */
-export const CLAVES_META_DEL_DISPOSITIVO: readonly string[] = ["persistencia", "posturaSinPelvis"];
+export const CLAVES_META_DEL_DISPOSITIVO: readonly string[] = ["persistencia", "posturaSinPelvis", "puntajesAlDia"];
 
 /** Lo que `calculado` deja para leer el archivo a mano; al importar se ignora y se recalcula. */
 export type Calculado = { xp: number; nivel: number; atributos: Partial<Record<Atributo, number>>; logros: string[] };

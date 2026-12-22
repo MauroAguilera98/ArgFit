@@ -593,7 +593,9 @@ export function SerieForm(p: Props) {
         confirmar();
       }}
     >
-      <p style={{ margin: "8px 0 0", fontWeight: 700 }}>{p.etiqueta}</p>
+      <p data-foco-serie="" tabIndex={-1} style={{ margin: "8px 0 0", fontWeight: 700 }}>
+        {p.etiqueta}
+      </p>
       {p.modo === "kg" && (
         <Campo
           id={`${base}-carga`}

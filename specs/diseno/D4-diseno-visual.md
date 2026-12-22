@@ -1,12 +1,12 @@
 ---
-version: 0.85.0
+version: 0.86.0
 ---
 
 # D4 · Diseño visual e ilustraciones (diseño)
 
 Estado: **aprobado por Mauro (2026-12-03, plan con D52 a D58: todas a).** Deriva de `specs/01-alcance.md` 0.16.0 (P6, PAR-63 a PAR-65, PAR-72), REQ-F1-10, REQ-F1-13, REQ-F2-10, REQ-F3-01, REQ-F3-02, REQ-F7-11 y REQ-F7-13. Plan: https://claude.ai/artifact/RmVeSm9WsHDQ7rSM3g778v. Sin librerías nuevas: CSS propio y SVG propio (DES-D1-01).
 
-Changelog: 0.85.0 (2026-12-19) DES-D4-42 (Mauro, 2026-12-19: "Deja anotado que si una imagen no sale como queres, hay que pasarle boceto. Luego, revisa cuales se subieron con duda y apliquemos esa tecnica"): se rehacen con boceto de la pose 8 ilustraciones del paquete que se habían subido con dudas (EJ-174, 183, 216, 217, 218, 219, 222 y 240), con su recorte nuevo; el paquete sigue en 241 archivos (4,8 MB). EJ-230 queda como estaba: con boceto tampoco salió el cambio de tobillo. La regla del boceto queda en `CLAUDE.md`.
+Changelog: 0.86.0 (2026-12-22) D154: DES-D4-42, cómo se publica una ilustración rehecha (TASK-D4-85); DES-D4-41, el rango atenuado (TASK-D3-27). 0.85.0 (2026-12-19) DES-D4-42 (Mauro, 2026-12-19: "Deja anotado que si una imagen no sale como queres, hay que pasarle boceto. Luego, revisa cuales se subieron con duda y apliquemos esa tecnica"): se rehacen con boceto de la pose 8 ilustraciones del paquete que se habían subido con dudas (EJ-174, 183, 216, 217, 218, 219, 222 y 240), con su recorte nuevo; el paquete sigue en 241 archivos (4,8 MB). EJ-230 queda como estaba: con boceto tampoco salió el cambio de tobillo. La regla del boceto queda en `CLAUDE.md`.
 Changelog: 0.84.0 (2026-12-19) DES-D4-42 (Mauro, 2026-12-19: "Busca la manera de que la imagen que falta salga bien"): el paquete suma EJ-169 (241 archivos, 4,8 MB); se generó con un boceto de la pose como referencia y una ilustración del paquete como referencia de estilo, y deja de ser supuesto que quede con su dibujo de contorno.
 Changelog: 0.83.0 (2026-12-19) DES-D4-42 (Mauro, 2026-12-17: "Hay varios ejercicios que me siguen apareciendo la imagen que generaste en vez de las generadas por nano banana"): el paquete de descarga suma las ilustraciones de EJ-168 a EJ-223 menos EJ-169 (240 archivos, 4,8 MB) con su recorte de movimiento; EJ-185 lleva corte en escalón. `[SUPUESTO: EJ-169 sigue con su dibujo de contorno; en cuatro intentos el generador dibujó los pies apoyados enteros.]`
 Changelog: 0.82.0 (2026-12-17) DES-D4-54 y DES-D4-07, Mauro (2026-12-17): "Saca la explicación redundante “cada sesion de fuerza carga un disco de cada lado”, “x dias entrenados en las ultimas x semanas”, “ semanas cumplidas x de y”, “con 4 la semana queda cumplida…” , “las semanas en pausa no la cortan”": salen esas cinco explicaciones de la barra del Plan, de la tarjeta "Tu semana" y de la constancia de Evolución (TASK-D4-81).
@@ -483,6 +483,8 @@ D134. Mauro (2026-12-10): "La marca de fuerza aparece el 'como se hace' desplega
 - **Resultado sin el puntaje anterior:** se quitan "antes N" y "primer test" del puntaje principal y de cada zona. La comparación entre tests sigue en Evolución (REQ-F10-02).
 - **Resumen de las últimas marcas (tarjeta de Fuerza):** con algún test de fuerza guardado, el encabezado lleva la fecha de la última carga ("8 dic 2026") en vez de la etiqueta "Opcional", y debajo van las mismas filas que al guardar (`ResumenMarcas`, sin su tarjeta propia ni la nota al pie): nombre, leyenda ("1RM estimado", o la frase de D132) y el valor grande con la unidad del perfil. El nombre de cada ejercicio sale de la clave guardada (ejercicio base de PAR-25 o su alternativa); una clave sin nombre conocido no se muestra. El botón pasa a "Actualizar marcas de fuerza". `[SUPUESTO]` para Mauro: sin puntaje ni rango de Fuerza en esta tarjeta (ese puntaje también usa las series de las sesiones, D133) y el texto del botón.
 
+- **Rango atenuado (PAR-41, D154, TASK-D3-27)**: con más de 8 semanas sin medir, la insignia (`.rango-atenuado`) y la pastilla del radar (`.radar-pastilla-atenuada`) van sin el fondo del rango, con borde cortado y el texto en `--texto-suave` (AA). Sin opacidad: bajaría el contraste.
+
 ## DES-D4-42 · Ilustraciones nuevas en el paquete de descarga (D135)
 
 Cubre: REQ-F2-18, REQ-F2-14
@@ -721,3 +723,6 @@ Mauro (2026-12-17): "Ademas hay mas texto redundante como “resumen y constanci
   - Evolución, "Tu semana": sin "Con N la semana queda cumplida y suma 150 XP al cerrar (lunes 04:00), aparte del tope diario." (el mínimo sigue en la marca "Mínimo: N") ni "Las semanas en pausa no la cortan.".
 - Las pantallas del libro de la Biblioteca y del recorrido del inicio se revisan en sus propios lotes.
 - Contrastado con la skill `pulido-visual` (PV-35 y AF-09): un solo lugar para cada dato, nombres accesibles intactos y nada que cambie de lugar.
+
+- **Rehacer una publicada (D154, TASK-D4-85)**: el archivo cambia de nombre, `EJ-NNN-2.webp`, y se anota en `VERSION_ILUSTRACION`. Como la descarga compara direcciones, la nueva figura como faltante, baja sola y la vieja se borra de la caché. Las tarjetas muestran las descargadas aunque falten algunas.
+

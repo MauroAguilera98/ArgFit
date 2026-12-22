@@ -1,3 +1,4 @@
+// REQ-F5-04 · TST-F5-147 · TST-F5-148 · TASK-F5-30
 // REQ-F1-01 · REQ-F1-06 · TST-F1-036 · TASK-D1-05 · REQ-F1-03 · TST-F1-104 · TASK-F1-15
 // REQ-F1-24 · TST-F1-117 · TST-F1-118 · TST-F1-119 · TASK-F1-18
 // @vitest-environment jsdom
@@ -70,6 +71,52 @@ describe("el inicio en la app completa (PAR-62)", () => {
     await sembrar(false);
     render(<Rutas />);
     expect(await screen.findByRole("button", { name: /acepto/i })).toBeInTheDocument();
+  });
+});
+
+describe("una sesión olvidada se cierra al abrir la app (REQ-F5-04)", () => {
+  async function conSesionDeHace(horas: number) {
+    await sembrar(true);
+    const db = crearDb(NOMBRE_BASE);
+    await db.open();
+    const generacion = await leerGeneracion(db);
+    await empezarSesion(
+      { db, generacion, candado: { esDueno: () => true } },
+      {
+        id: "olvidada",
+        tipo: "fuerza",
+        ahora: Date.now() - horas * 3_600_000,
+        versionRutinaId: null,
+        diaDeRutina: null,
+        fotoPlan: [{ ejercicioId: "EJ-001", series: 3, repsMin: 8, repsMax: 12 }],
+        chequeoZonas: [],
+      },
+    );
+    db.close();
+  }
+  const estadoGuardado = async () => {
+    const db = crearDb(NOMBRE_BASE);
+    await db.open();
+    const s = await db.sesiones.get("olvidada");
+    db.close();
+    return s?.estado;
+  };
+
+  it("TST-F5-147 con 13 h sin series, abrir la app en cualquier pantalla la cierra como incompleta y lo avisa", async () => {
+    await conSesionDeHace(13);
+    window.history.pushState({}, "", "/perfil");
+    render(<Rutas />);
+    expect(await screen.findByText(/quedó 12 horas sin tocar/)).toBeInTheDocument();
+    expect(await estadoGuardado()).toBe("incompleta");
+  });
+
+  it("TST-F5-148 una sesión de hace una hora sigue en curso, sin aviso (negativo)", async () => {
+    await conSesionDeHace(1);
+    window.history.pushState({}, "", "/perfil");
+    render(<Rutas />);
+    expect(await screen.findByRole("button", { name: "Cambiar sexo" })).toBeInTheDocument();
+    expect(screen.queryByText(/quedó 12 horas sin tocar/)).toBeNull();
+    expect(await estadoGuardado()).toBe("en curso");
   });
 });
 

@@ -1,3 +1,4 @@
+// REQ-F10-01 · TST-F10-052 · TASK-D3-27
 // REQ-F10-03 · TST-F10-005 · TST-F10-006 · TASK-F10-11 · DES-F10-01
 // REQ-F10-03 · REQ-F7-06 · TST-F10-038 · TST-F10-039 · TASK-F7-06 · DES-D3-02
 // REQ-F7-14 · TST-F7-036 · TASK-F7-02
@@ -85,6 +86,25 @@ describe("evolución de un atributo (REQ-F10-01)", () => {
     expect(s.puntos.map((p) => p.fecha)).toEqual([...s.puntos.map((p) => p.fecha)].sort());
     expect(s.lineas.map((l) => l.desde)).toEqual([20, 40, 60, 75, 90]);
     expect(s.rango).toBe("B");
+  });
+
+  it("TST-F10-052 con dos tests el mismo día el punto y el rango son los del último, como en el personaje, y no el más alto", () => {
+    const t = (id: string, hora: number, suma: number): TestFisico => ({
+      id,
+      tipo: "movilidad",
+      fecha: new Date(2026, 10, 20, hora).getTime(),
+      valores: { hombros: suma, toracica: suma, cadera: suma, isquiotibiales: suma, tobillos: suma },
+      completo: true,
+      pesoCorporal: null,
+    });
+    const filas = [puntaje("2026-11-02", 55), puntaje("2026-11-20", 100)];
+    const tests = [t("manana", 9, 4), t("tarde", 18, 2)];
+    const s = serieAtributo(filas, "movilidad", "3m", HOY, tests);
+    expect(s.puntos.map((p) => p.valor)).toEqual([55, 50]);
+    expect(s.puntos[1]?.etiqueta).toBe("2026-11-20: 50");
+    expect(s.rango).toBe("C");
+    // Con un solo test ese día manda la fila guardada.
+    expect(serieAtributo(filas, "movilidad", "3m", HOY, tests.slice(0, 1)).puntos[1]?.valor).toBe(100);
   });
 
   it("TST-F10-001 el rango elegido recorta hacia atrás desde hoy y no mezcla atributos", () => {

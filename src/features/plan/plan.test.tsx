@@ -1295,7 +1295,12 @@ describe("tarjeta 'Movilidad de hoy' con 'Empezar movilidad' (REQ-F4-11, DES-D4-
 
   it("TST-F4-145 con una sesión de fuerza en curso de otro día tampoco hay botón de movilidad y la tarjeta dice qué hacer", () => {
     verPlan(conMovilidad([5], [3], { fuerzaEnCurso: true }));
-    expect(within(tarjeta()).queryByRole("link")).toBeNull();
+    expect(within(tarjeta()).queryByRole("link", { name: /movilidad/i })).toBeNull();
+    // TASK-F5-30: y lleva a la sesión de fuerza, que ese día no tiene otra entrada en el plan.
+    expect(within(tarjeta()).getByRole("link", { name: "Retomar la sesión de fuerza" })).toHaveAttribute(
+      "href",
+      "/sesion",
+    );
     expect(tarjeta()).toHaveTextContent("Terminá o retomá tu sesión de fuerza para empezar la movilidad.");
   });
 
