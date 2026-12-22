@@ -3,6 +3,7 @@
 // las recomendaciones.
 import { ALTERNATIVAS_PAR43, BIBLIOTECA } from "../catalogo/biblioteca";
 import { elegirAlternativa, proponibles, zonasDe, zonasDelPausado } from "./progresion/zonas";
+import { SIN_BANCO } from "./puedeEntrenar";
 import type { Ejercicio, EjercicioBase, NivelEjercicio, Perfil } from "./tipos";
 
 export type PerfilDisponible = Pick<Perfil, "lugar" | "equipo">;
@@ -20,11 +21,24 @@ export const EN_MULTIUSO: readonly string[] = ["EJ-011", "EJ-022", "EJ-028"];
 const enMultiuso = (e: Pick<Ejercicio, "id" | "equipo">) => e.equipo === "polea" || EN_MULTIUSO.includes(e.id);
 
 /**
+ * `[SUPUESTO D154]` Los de casa que no se hacen sin un banco o un cajón firme. Los que salen con una silla, un escalón o el
+ * piso (el remo a una mano, la elevación de talones, los estiramientos) no están.
+ */
+export const PIDEN_BANCO: ReadonlySet<string> = new Set(
+  [7, 10, 19, 26, 27, 35, 40, 71, 187, 195, 236, 238, 244, 247, 251].map((n) => `EJ-${String(n).padStart(3, "0")}`),
+);
+
+/** Fuera del gimnasio, y la persona dijo que no tiene banco. */
+export const leFaltaBanco = (ejercicio: Pick<Ejercicio, "id">, perfil: PerfilDisponible): boolean =>
+  perfil.lugar !== "gimnasio" && perfil.equipo.includes(SIN_BANCO) && PIDEN_BANCO.has(ejercicio.id);
+
+/**
  * El lugar coincide (o es "gimnasio y casa") y, en casa, el equipo del ejercicio está entre el declarado. Peso corporal
  * siempre. [SUPUESTO] En el gimnasio hay todo el equipo de la biblioteca (también bandas y barra de dominadas). Con la
  * máquina multiuso en casa, también lo de `EN_MULTIUSO` y lo de polea (D65).
  */
 export function disponible(ejercicio: Pick<Ejercicio, "id" | "lugar" | "equipo">, perfil: PerfilDisponible): boolean {
+  if (leFaltaBanco(ejercicio, perfil)) return false;
   if (ejercicio.equipo === "peso corporal") return true;
   if (perfil.lugar === "gimnasio") return true;
   if (perfil.equipo.includes(MAQUINA_MULTIUSO) && enMultiuso(ejercicio)) return true;

@@ -1,3 +1,4 @@
+// REQ-F4-06 · TST-F4-164 · TST-F4-165 · TASK-F2-31
 // REQ-F4-20 · TST-F4-056 · TASK-F4-21 · REQ-F4-33 · TST-F4-115 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TASK-F4-09
 import { describe, expect, it } from "vitest";
@@ -14,6 +15,7 @@ import {
   gruposSugeridosDelDia,
   lugarInicial,
   MAX_NOMBRE_DIA,
+  musculosSinSeries,
   paraAnadir,
   perfilConLugar,
   quitarDia,
@@ -23,6 +25,7 @@ import {
   yaEstaEnElDia,
 } from "./creadorRutina";
 import { GRUPOS } from "./gruposMusculares";
+import { BANCO, SIN_BANCO } from "./puedeEntrenar";
 import { agregarEjercicio, type DiaRutina } from "./rutinaPropia";
 import type { EjercicioDeRutina } from "./tipos";
 
@@ -69,6 +72,23 @@ describe("divisiones del creador (REQ-F4-20)", () => {
     ]);
     expect(gruposSugeridosDelDia("Mi día", division("torso-pierna"))).toBeNull();
     expect(gruposSugeridosDelDia("Empuje", null)).toBeNull();
+  });
+});
+
+describe("músculos sin ejercicios en la semana (REQ-F4-06)", () => {
+  const conPantorrilla = ["EJ-013"];
+  // Sentadilla, peso muerto, press banca, remo, dominadas y dead bug: todo menos la pantorrilla.
+  const base = ["EJ-001", "EJ-015", "EJ-025", "EJ-039", "EJ-044", "EJ-060"];
+
+  it("TST-F4-164 nombra los que nadie trabaja, ni como secundarios", () => {
+    expect(musculosSinSeries([conEjercicios("A", base)])).toEqual(["Pantorrillas"]);
+    expect(musculosSinSeries([conEjercicios("A", base), conEjercicios("B", conPantorrilla)])).toEqual([]);
+  });
+
+  it("TST-F4-165 calla mientras se arma y si hay ejercicios propios, porque de esos no se sabe qué trabajan", () => {
+    expect(musculosSinSeries([])).toEqual([]);
+    expect(musculosSinSeries([conEjercicios("A", base), conEjercicios("B", [])])).toEqual([]);
+    expect(musculosSinSeries([conEjercicios("A", [...base, "EP-1"])])).toEqual([]);
   });
 });
 
@@ -219,8 +239,9 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
   it("TST-F4-115 lugarInicial: casa con el equipo del perfil; gimnasio en cualquier otro caso", () => {
     expect(lugarInicial({ lugar: "casa", equipo: ["mancuernas", "bandas"] })).toEqual({
       lugar: "casa",
-      equipo: ["mancuernas", "bandas"],
+      equipo: ["mancuernas", "bandas", BANCO],
     });
+    expect(lugarInicial({ lugar: "casa", equipo: ["mancuernas", SIN_BANCO] }).equipo).toEqual(["mancuernas"]);
     expect(lugarInicial({ lugar: "gimnasio", equipo: [] })).toEqual({ lugar: "gimnasio", equipo: [] });
     expect(lugarInicial({ lugar: "otro", equipo: ["barra"] })).toEqual({ lugar: "gimnasio", equipo: [] });
   });
@@ -228,7 +249,8 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
   it("TST-F4-117 perfilConLugar cambia solo lugar y equipo y no toca el original", () => {
     const base = { lugar: "gimnasio", equipo: [] as string[], experiencia: "intermedio", zonasSensibles: ["lumbar"] };
     const otro = perfilConLugar(base, "casa", ["bandas"]);
-    expect(otro).toEqual({ ...base, lugar: "casa", equipo: ["bandas"] });
+    expect(otro).toEqual({ ...base, lugar: "casa", equipo: ["bandas", SIN_BANCO] });
+    expect(perfilConLugar(base, "casa", ["bandas", BANCO]).equipo).toEqual(["bandas"]);
     expect(base.lugar).toBe("gimnasio");
   });
 

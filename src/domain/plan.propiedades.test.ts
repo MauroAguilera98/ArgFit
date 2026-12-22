@@ -1,3 +1,4 @@
+// REQ-F2-02 · TST-F2-094 · TASK-F2-31
 // REQ-F4-01 · REQ-F4-02 · REQ-F4-04 · REQ-F4-11 · TST-F4-002 · TST-F4-003 · TST-F4-004 · TST-F4-009 · TASK-F4-01 · TASK-F4-02 · REQ-F4-29 · TST-F4-099 · TST-F4-100 · TASK-F4-20
 // Las 184.320 combinaciones de DES-F4-01 (10 tipos × 8 lugares y equipos × 3 niveles × 128 zonas × 3 duraciones ×
 // con o sin cierre) y el test de propiedades con bloqueos al azar.
@@ -6,7 +7,9 @@ import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId, ZONAS_CARGA } from "../catalogo/biblioteca";
 import { CLASES, HUECOS, TIPOS } from "../catalogo/plantillas";
 import { armarBloqueMovilidad, armarCalentamiento, armarSesionMovilidad, cierrePostura } from "./calentamiento";
+import { PIDEN_BANCO } from "./disponible";
 import { armarSemana, duracionSeg, type PerfilPlan, patronesQueFaltan, requisitosFaltantes } from "./plan";
+import { SIN_BANCO } from "./puedeEntrenar";
 
 const EQUIPOS_CASA = ["mancuernas", "bandas", "barra de dominadas"] as const;
 /** Gimnasio y los 7 subconjuntos no vacíos del equipo de casa (REQ-F1-05: casa pide al menos un equipo). */
@@ -110,6 +113,36 @@ describe("armarSemana: todas las combinaciones (DES-F4-01)", () => {
     expect(combinaciones).toBe(184_320);
     expect(fallas.slice(0, 20)).toEqual([]);
   }, 600_000);
+});
+
+describe("armarSemana en casa sin banco (REQ-F2-02, D154)", () => {
+  it("TST-F2-094 con cualquier equipo de casa, nivel y zonas: nada que pida banco, los obligatorios completos y los 5 patrones", () => {
+    const fallas: string[] = [];
+    for (const tipo of TIPOS)
+      for (const lugar of LUGARES.slice(1))
+        for (const experiencia of NIVELES)
+          for (let mascara = 0; mascara < 128; mascara++) {
+            const zonas = zonasDe(mascara);
+            const perfil: PerfilPlan = {
+              lugar: "casa",
+              equipo: [...lugar.equipo, SIN_BANCO],
+              experiencia,
+              minutosPorSesion: 60,
+              zonasSensibles: zonas.length === 0 ? ["ninguna"] : zonas,
+            };
+            const semana = armarSemana(tipo.id, perfil, []);
+            const ids = semana.flatMap((s) => s.ejercicios.map((e) => e.ejercicioId));
+            const clave = `${tipo.id} ${lugar.equipo.join("+")} ${experiencia} ${zonas.join("+")}`;
+            for (const id of ids) {
+              if (PIDEN_BANCO.has(id)) fallas.push(`${clave}: ${id} pide banco`);
+              const malas = violaciones(id, perfil, zonas, []);
+              if (malas.length > 0) fallas.push(`${clave}: ${id} ${malas.join(", ")}`);
+            }
+            for (const s of semana) if (s.omitidos.length > 0) fallas.push(`${clave}: hueco ${s.omitidos.join(",")}`);
+            if (patronesQueFaltan(ids).length > 0) fallas.push(`${clave}: sin ${patronesQueFaltan(ids)}`);
+          }
+    expect(fallas.slice(0, 10)).toEqual([]);
+  }, 120_000);
 });
 
 describe("armarSemana: bloqueos al azar (DES-F4-01)", () => {

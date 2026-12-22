@@ -16,6 +16,23 @@ export const MENSAJE_EDAD = `La edad va de ${EDAD_MIN} a ${EDAD_MAX} años.`;
 export const MENSAJE_ERROR_GUARDAR = "No se pudo guardar. Probá de nuevo; si sigue, recargá la app.";
 export const MENSAJE_EQUIPO = "El MVP necesita al menos mancuernas, bandas, barra de dominadas o máquina multiuso.";
 export const EQUIPOS_EN_CASA = ["mancuernas", "bandas", "barra de dominadas", "máquina multiuso"] as const;
+/**
+ * El banco (REQ-F1-05, D154) se pregunta con el equipo, pero se guarda la respuesta negativa: `sin banco`. Así un perfil o un
+ * respaldo de antes, que nunca lo contestó, sigue como estaba (con banco), y no hace falta migrar nada.
+ */
+export const BANCO = "banco o cajón firme";
+export const SIN_BANCO = "sin banco";
+export const OPCIONES_DE_EQUIPO: readonly string[] = [...EQUIPOS_EN_CASA, BANCO];
+/** Lo guardado → lo que se ve marcado. Sin responder (`[]`), nada marcado. */
+export const equipoParaElegir = (guardado: readonly string[]): string[] => {
+  const equipo = guardado.filter((e) => e !== SIN_BANCO);
+  return equipo.length === 0 || guardado.includes(SIN_BANCO) ? equipo : [...equipo, BANCO];
+};
+/** Lo marcado → lo que se guarda. */
+export const equipoParaGuardar = (elegido: readonly string[]): string[] => {
+  const equipo = elegido.filter((e) => e !== BANCO);
+  return equipo.length === 0 || elegido.includes(BANCO) ? equipo : [...equipo, SIN_BANCO];
+};
 export const OBJETIVOS = ["fuerza", "movilidad y postura", "equilibrado"] as const;
 export const NIVELES = ["principiante", "intermedio", "avanzado"] as const;
 export const SEXOS = ["mujer", "hombre", "prefiero no decirlo"] as const;
@@ -161,7 +178,8 @@ export function validarRespuesta(r: RespuestaPerfil): string | null {
     case "lugar":
       return r.valor === "gimnasio" || r.valor === "casa" ? null : FALTA;
     case "equipo":
-      return r.valor.length > 0 && r.valor.every((e) => (EQUIPOS_EN_CASA as readonly string[]).includes(e))
+      return r.valor.some((e) => e !== SIN_BANCO) &&
+        r.valor.every((e) => e === SIN_BANCO || (EQUIPOS_EN_CASA as readonly string[]).includes(e))
         ? null
         : MENSAJE_EQUIPO;
     case "dias":

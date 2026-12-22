@@ -9,13 +9,15 @@ import {
   admiteAproximacion,
   type CampoPerfil,
   camposDelPerfil,
-  EQUIPOS_EN_CASA,
+  equipoParaElegir,
+  equipoParaGuardar,
   MENSAJE_ERROR_GUARDAR,
   MENSAJE_HORARIO,
   MINUTOS_DE_ENTRADA,
   MINUTOS_FIJOS,
   NIVELES,
   OBJETIVOS,
+  OPCIONES_DE_EQUIPO,
   parsearMinutos,
   primeraSinResponder,
   type RespuestaPerfil,
@@ -568,11 +570,11 @@ export function Perfil({
       break;
     }
     case "equipo": {
-      const lista = elegido<string[]>(perfil.equipo, []);
-      respuesta = { campo: "equipo", valor: lista };
+      const lista = elegido<string[]>(equipoParaElegir(perfil.equipo), []);
+      respuesta = { campo: "equipo", valor: equipoParaGuardar(lista) };
       cuerpo = grupo(
         "¿Qué equipo tenés en casa?",
-        EQUIPOS_EN_CASA.map((e) => (
+        OPCIONES_DE_EQUIPO.map((e) => (
           <Tarjeta
             key={e}
             tipo="checkbox"

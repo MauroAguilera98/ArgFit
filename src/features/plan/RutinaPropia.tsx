@@ -28,6 +28,7 @@ import {
   lugarInicial,
   MAX_DIAS,
   MAX_NOMBRE_DIA,
+  musculosSinSeries,
   NOMBRE_RUTINA_AL_AZAR,
   nombreAutomatico,
   paraAnadir,
@@ -39,7 +40,7 @@ import {
 } from "../../domain/creadorRutina";
 import { gruposDeId, parteDelCuerpo } from "../../domain/gruposMusculares";
 import { diasValidos } from "../../domain/plan";
-import { EQUIPOS_EN_CASA, MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
+import { MENSAJE_ERROR_GUARDAR, OPCIONES_DE_EQUIPO } from "../../domain/puedeEntrenar";
 import { divisionPrearmada, rutinaAlAzar } from "../../domain/rutinaAlAzar";
 import {
   agregarEjercicio,
@@ -512,6 +513,8 @@ function Creador({
   const faltantes = rutinas.some((d) => d.ejercicios.length > 0)
     ? patronesFaltantes(rutinas, perfilLugar, bloqueados)
     : [];
+  // Con un patrón entero ausente alcanza con decir ese: sus músculos ya van adentro.
+  const sinSeries = faltantes.length > 0 ? [] : musculosSinSeries(rutinas);
   const fuera = fueraDeLugar(rutinas, perfilLugar);
   const resumen = resumenDeRutina(rutinas);
   const cambio = (dia: number, pos: number, k: CampoEjercicio, valor: string) =>
@@ -603,7 +606,7 @@ function Creador({
           {lugar === "casa" && (
             <fieldset className="creador-grupos creador-equipo">
               <legend>Equipo en casa</legend>
-              {EQUIPOS_EN_CASA.map((e) => (
+              {OPCIONES_DE_EQUIPO.map((e) => (
                 <button
                   key={e}
                   type="button"
@@ -1041,6 +1044,12 @@ function Creador({
               </p>
             ))}
           </section>
+        )}
+        {sinSeries.length > 0 && (
+          <p role="status">
+            <IconoAtencion className="icono-atencion" />{" "}
+            <strong>Sin ejercicios en la semana: {sinSeries.join(", ").toLowerCase()}.</strong>
+          </p>
         )}
       </div>
 

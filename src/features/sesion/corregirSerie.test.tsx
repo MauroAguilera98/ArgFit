@@ -1,3 +1,4 @@
+// REQ-F6-04 · REQ-F5-28 · TST-F6-180 · TST-F6-181 · TST-F5-152 · TST-F5-153 · TASK-F5-31
 // REQ-F5-08 · REQ-F5-09 · TST-F5-140 · TST-F5-141 · TST-F5-142 · TST-F5-143 · TST-F5-144 · TASK-F5-27
 // REQ-F6-18 · TST-F6-175 · TASK-F5-28
 // @vitest-environment jsdom
@@ -5,7 +6,7 @@ import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TEXTO_ALARMA_PECHO } from "../../catalogo/alarma";
+import { TEXTO_ALARMA_PECHO, TEXTO_DESCANSO_POR_DOLOR } from "../../catalogo/alarma";
 import { BIBLIOTECA } from "../../catalogo/biblioteca";
 import { ejercicioCarga } from "../../data/ajustes";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../../data/baseDePrueba";
@@ -368,5 +369,55 @@ describe("dolor en el pecho: corta la sesión entera (REQ-F6-18)", () => {
     fireEvent.click(boton("Lo marqué por error"));
     expect(await screen.findByText(/dónde te duele/i)).toBeInTheDocument();
     expect((await db.series.toArray())[0]).toMatchObject({ dolor: 6, zonaDolor: null });
+  });
+});
+
+describe("dolor de 7 o más en plena sesión y malestar al empezar (REQ-F6-04, REQ-F5-28)", () => {
+  const conAlternativa = () => {
+    const asignarZona = vi.fn(async (serie: Serie, zona: string) => {
+      const ctx = { db, generacion: base.generacion, candado: { esDueno: () => true } };
+      await asignarZonaDolor(ctx, serie.id, zona);
+      return { alternativa: BIBLIOTECA.find((e) => e.id === "EJ-028") as Ejercicio, zonaNoDeclarada: false };
+    });
+    return { asignarZona };
+  };
+
+  it("TST-F6-180 con 7 o más propone terminar por hoy, y la alternativa aparece solo si la persona decide seguir", async () => {
+    await abrir([hecha(1, { dolor: 8 })], conAlternativa());
+    fireEvent.click(boton("hombro"));
+    expect(await screen.findByText(TEXTO_DESCANSO_POR_DOLOR)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Hacer esta alternativa" })).toBeNull();
+    fireEvent.click(boton("Seguir con otro ejercicio"));
+    expect(boton("Hacer esta alternativa")).toBeInTheDocument();
+    fireEvent.click(boton("Terminar por hoy"));
+    await waitFor(() => expect(terminar).toHaveBeenCalledTimes(1));
+  });
+
+  it("TST-F6-181 con 4 a 6 ofrece la alternativa directo, sin proponer terminar", async () => {
+    await abrir([hecha(1, { dolor: 5 })], conAlternativa());
+    fireEvent.click(boton("hombro"));
+    expect(await screen.findByRole("button", { name: "Hacer esta alternativa" })).toBeInTheDocument();
+    expect(screen.queryByText(TEXTO_DESCANSO_POR_DOLOR)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Terminar por hoy" })).toBeNull();
+  });
+
+  it("TST-F5-152 'Hoy me siento mal' dice qué conviene y 'Descansar hoy' descarta la sesión recién abierta", async () => {
+    await abrir([]);
+    fireEvent.click(boton("Hoy me siento mal"));
+    const aviso = screen.getByRole("region", { name: "Hoy me siento mal" });
+    expect(aviso).toHaveFocus();
+    expect(aviso).toHaveTextContent(/107 o 911/);
+    fireEvent.click(boton("Seguir con la sesión"));
+    expect(screen.queryByRole("region", { name: "Hoy me siento mal" })).toBeNull();
+    fireEvent.click(boton("Hoy me siento mal"));
+    fireEvent.click(boton("Descansar hoy"));
+    await waitFor(() => expect(alDescartada).toHaveBeenCalledTimes(1));
+    expect(await db.sesiones.count()).toBe(0);
+  });
+
+  it("TST-F5-153 con una serie hecha ya no se ofrece: descartar borraría lo entrenado", async () => {
+    await abrir([hecha(1)]);
+    expect(screen.queryByRole("button", { name: "Hoy me siento mal" })).toBeNull();
+    expect(boton("Terminar sesión")).toBeInTheDocument();
   });
 });
