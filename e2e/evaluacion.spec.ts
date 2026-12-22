@@ -140,12 +140,18 @@ test("TST-F3-051 a 360 px, en Marcas de fuerza la carga y las repeticiones queda
     ["Carga de Sentadilla trasera con barra", "Repeticiones de Sentadilla trasera con barra"],
     ["Lastre de Dominadas", "Repeticiones de Dominadas"],
   ] as const) {
-    const cajaCarga = await page.getByLabel(carga).boundingBox();
-    const cajaReps = await page.getByLabel(reps).boundingBox();
-    const idAyuda = await page.getByLabel(carga).getAttribute("aria-describedby");
-    if (cajaCarga === null || cajaReps === null || idAyuda === null) throw new Error(`Sin caja: ${carga}`);
-    const cajaEtiqueta = await page.locator(`[id="${idAyuda}"]`).boundingBox();
-    if (cajaEtiqueta === null) throw new Error(`Sin etiqueta: ${carga}`);
+    // Las tres en una sola lectura: las ilustraciones de los otros ejercicios pueden estar llegando y corren la página.
+    const [cajaCarga, cajaReps, cajaEtiqueta] = await page.getByLabel(carga).evaluate(
+      (campo, otro) => {
+        const etiqueta = document.getElementById(campo.getAttribute("aria-describedby") ?? "");
+        return [campo, otro, etiqueta].map((el) => {
+          if (el === null) throw new Error("Falta un campo o la etiqueta");
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return { x, y, width, height };
+        }) as [DOMRect, DOMRect, DOMRect];
+      },
+      await page.getByLabel(reps).elementHandle(),
+    );
     // Los dos campos a la misma altura y del mismo ancho, aunque el rótulo de uno ocupe dos renglones.
     expect(Math.abs(cajaCarga.y - cajaReps.y), carga).toBeLessThanOrEqual(1);
     expect(Math.abs(cajaCarga.width - cajaReps.width), carga).toBeLessThanOrEqual(1);

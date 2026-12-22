@@ -11,8 +11,11 @@ import { ejercicioPorId } from "../../catalogo/biblioteca";
 import { conTextos } from "../../catalogo/textosFicha";
 import { AvisoParar, ListaDeErrores, PasosNumerados } from "../../ui/Explicacion";
 
-// La ilustración va en su propio chunk (PAR-62), el mismo de la ficha de la biblioteca.
-const IlustracionFicha = lazy(() => import("../biblioteca/IlustracionFicha"));
+// La ilustración va en su propio chunk (PAR-62), el mismo de la ficha de la biblioteca. Se pide al cargar esta pantalla y no
+// al dibujarla: si llega con la serie ya a la vista, empuja "Hecha" 250 px justo cuando la persona la va a tocar.
+const cargarIlustracion = () => import("../biblioteca/IlustracionFicha");
+cargarIlustracion().catch(() => undefined);
+const IlustracionFicha = lazy(cargarIlustracion);
 
 export function Referencia({
   id,
