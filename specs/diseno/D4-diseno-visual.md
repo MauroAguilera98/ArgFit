@@ -1,12 +1,12 @@
 ---
-version: 0.86.1
+version: 0.87.0
 ---
 
 # D4 · Diseño visual e ilustraciones (diseño)
 
 Estado: **aprobado por Mauro (2026-12-03, plan con D52 a D58: todas a).** Deriva de `specs/01-alcance.md` 0.16.0 (P6, PAR-63 a PAR-65, PAR-72), REQ-F1-10, REQ-F1-13, REQ-F2-10, REQ-F3-01, REQ-F3-02, REQ-F7-11 y REQ-F7-13. Plan: https://claude.ai/artifact/RmVeSm9WsHDQ7rSM3g778v. Sin librerías nuevas: CSS propio y SVG propio (DES-D1-01).
 
-Changelog: 0.86.1 (2026-12-22) D154: DES-D4-28, la ilustración de la sesión se pide al cargar la pantalla (TASK-D1-10). 0.86.0 (2026-12-22) D154: DES-D4-42, cómo se publica una ilustración rehecha (TASK-D4-85); DES-D4-41, el rango atenuado (TASK-D3-27). 0.85.0 (2026-12-19) DES-D4-42 (Mauro, 2026-12-19: "Deja anotado que si una imagen no sale como queres, hay que pasarle boceto. Luego, revisa cuales se subieron con duda y apliquemos esa tecnica"): se rehacen con boceto de la pose 8 ilustraciones del paquete que se habían subido con dudas (EJ-174, 183, 216, 217, 218, 219, 222 y 240), con su recorte nuevo; el paquete sigue en 241 archivos (4,8 MB). EJ-230 queda como estaba: con boceto tampoco salió el cambio de tobillo. La regla del boceto queda en `CLAUDE.md`.
+Changelog: 0.87.0 (2026-12-22) D154: DES-D4-06, dibujo de EJ-136 en el piso (TASK-D4-86). 0.86.1 (2026-12-22) D154: DES-D4-28, la ilustración de la sesión se pide al cargar la pantalla (TASK-D1-10). 0.86.0 (2026-12-22) D154: DES-D4-42, cómo se publica una ilustración rehecha (TASK-D4-85); DES-D4-41, el rango atenuado (TASK-D3-27). 0.85.0 (2026-12-19) DES-D4-42 (Mauro, 2026-12-19: "Deja anotado que si una imagen no sale como queres, hay que pasarle boceto. Luego, revisa cuales se subieron con duda y apliquemos esa tecnica"): se rehacen con boceto de la pose 8 ilustraciones del paquete que se habían subido con dudas (EJ-174, 183, 216, 217, 218, 219, 222 y 240), con su recorte nuevo; el paquete sigue en 241 archivos (4,8 MB). EJ-230 queda como estaba: con boceto tampoco salió el cambio de tobillo. La regla del boceto queda en `CLAUDE.md`.
 Changelog: 0.84.0 (2026-12-19) DES-D4-42 (Mauro, 2026-12-19: "Busca la manera de que la imagen que falta salga bien"): el paquete suma EJ-169 (241 archivos, 4,8 MB); se generó con un boceto de la pose como referencia y una ilustración del paquete como referencia de estilo, y deja de ser supuesto que quede con su dibujo de contorno.
 Changelog: 0.83.0 (2026-12-19) DES-D4-42 (Mauro, 2026-12-17: "Hay varios ejercicios que me siguen apareciendo la imagen que generaste en vez de las generadas por nano banana"): el paquete de descarga suma las ilustraciones de EJ-168 a EJ-223 menos EJ-169 (240 archivos, 4,8 MB) con su recorte de movimiento; EJ-185 lleva corte en escalón. `[SUPUESTO: EJ-169 sigue con su dibujo de contorno; en cuatro intentos el generador dibujó los pies apoyados enteros.]`
 Changelog: 0.82.0 (2026-12-17) DES-D4-54 y DES-D4-07, Mauro (2026-12-17): "Saca la explicación redundante “cada sesion de fuerza carga un disco de cada lado”, “x dias entrenados en las ultimas x semanas”, “ semanas cumplidas x de y”, “con 4 la semana queda cumplida…” , “las semanas en pausa no la cortan”": salen esas cinco explicaciones de la barra del Plan, de la tarjeta "Tu semana" y de la constancia de Evolución (TASK-D4-81).
@@ -112,6 +112,8 @@ Cubre: REQ-F2-10, REQ-F3-01, REQ-F3-02, REQ-F7-13
 - Lupa para gestos chicos (D106): donde el movimiento casi no se ve con la figura entera, un círculo en la esquina de arriba más despejada muestra esa parte del cuerpo al doble de tamaño, unido por una línea fina a un aro sobre la figura; si la figura no deja lugar, el cuadro se ensancha. Usa `--marca` y acompaña a las dos posiciones. [SUPUESTO] Se muestra en la ficha de los ejercicios de movilidad de tobillos (el pie), muñecas (la mano) y cuello (la cabeza) que usan la figura propia, y ahí reemplaza al aro de zona.
 - Encuadre automático (D106): si la ilustración no declara su recorte, el cuadro se calcula para que las dos poses, su equipo y la flecha lo llenen, con la proporción de siempre (5:4), un alto mínimo de 96 unidades y el piso siempre a la misma altura.
 - El personaje (REQ-F7-13) usa la misma figura con equipo por tramo.
+
+- **EJ-136 (D154, TASK-D4-86)**: el dibujo de contorno pasa del banco al piso, igual que sus pasos. La ilustración descargada todavía muestra el banco: se rehace con boceto cuando se pueda usar el generador, y entra con versión en el nombre (DES-D4-42).
 
 ## DES-D4-07 · Barra de la semana
 
