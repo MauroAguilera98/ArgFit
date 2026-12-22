@@ -15,7 +15,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "peso": "node scripts/peso-bundle.mjs",
-    "e2e": "playwright test",
+    "e2e": "playwright test --project=chromium",
+    "e2e:safari": "playwright test --project=safari",
     "juez": "node scripts/juez.mjs",
     "specs": "node scripts/revisar-specs.mjs",
     "specs:matriz": "node scripts/revisar-specs.mjs --matriz"

@@ -45,7 +45,7 @@ Web app instalable (PWA) de Mauro para entrenar fuerza, movilidad y postura, con
 TypeScript estricto · React + Vite · `vite-plugin-pwa` (instalable y offline) · IndexedDB con Dexie, local primero · Vitest + Testing Library · Playwright para e2e · Biome (lint y formato) · CI en GitHub Actions. Sin backend en el MVP: los datos de salud quedan en el dispositivo. Si la Fase 3 lo cambia, se actualizan este bloque, `scripts/juez.mjs`, el hook y la CI.
 
 ## Comandos
-- **App** (los crea la TASK base): `npm run dev` · `npm run typecheck` · `npm run lint` (Biome, falla con lint o formato) · `npm test` (Vitest) · `npm run build` · `npm run e2e` (Playwright).
+- **App** (los crea la TASK base): `npm run dev` · `npm run typecheck` · `npm run lint` (Biome, falla con lint o formato) · `npm test` (Vitest) · `npm run build` · `npm run e2e` (Playwright) · `npm run e2e:safari` (los recorridos principales en WebKit).
 - **Juez:** `/juez TASK-…`, o `npm run juez -- --task TASK-…` (`node scripts/juez.mjs`).
 - **Specs:** `npm run specs` (control, `node scripts/revisar-specs.mjs`) · `npm run specs:matriz` (regenera `specs/trazabilidad.md`).
 - **CI:** cada PR y cada push a `main` corre el control de specs, tipos, Biome, Vitest, el build y Playwright. Un push nuevo cancela la corrida anterior de la misma rama, y los cambios solo de documentación (`README.md`, `README.es.md`, `LICENSE`, `CLAUDE.md`, `docs/`, `claude/` y las guías de `.claude/`) no la disparan.
