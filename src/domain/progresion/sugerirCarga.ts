@@ -4,6 +4,8 @@
 // REQ-F6-02 · TST-F6-109 · TST-F6-101 · TST-F6-102 · TST-F6-103 · TST-F6-104 · TST-F6-105 · TST-F6-114 · TST-F6-115 · TST-F6-116 · TST-F6-118 · TST-F6-119 · TST-F6-120 · TASK-D3-18
 // REQ-F6-01 · REQ-F6-15 · TST-F6-091 · TST-F6-099 · TASK-D3-17
 // Sugerencia de carga (DES-D3-03). Función pura: la hora entra como argumento y el resultado no depende del orden de carga.
+
+import { EN_MINUTOS, EN_PASOS } from "../../catalogo/medida";
 import { diasEntre, semanaDe } from "../tiempo";
 import type {
   BajadaCarga,
@@ -385,6 +387,9 @@ export function cotaSegundos(
   const { propiasDeSesion, validasIds } = registros(ejercicio, historial);
   return cotaDe(ejercicio.id, ordenarSesiones(historial.sesiones), propiasDeSesion, validasIds, rutina);
 }
+
+const TEXTO_POR_MINUTOS =
+  "mismo tiempo: si te quedó fácil, subí un poco la resistencia o la velocidad, mientras puedas hablar.";
 
 /** D142: el texto de "mismo tope" cuando la cota manda, con el motivo de la última sesión con el ejercicio. */
 function textoCota(c: CotaSegundos): string {
@@ -1118,7 +1123,9 @@ function calcular(
   // `logrado` = el mínimo de reps (o segundos) de las series planificadas, nunca menos que el tope del rango vigente y
   // acotado al techo; solo cuenta si se cumplió la subida (D108).
   const salto = ejercicio.modo === "segundos" ? SALTO_SEGUNDOS : SALTO_REPS;
-  const techo = ejercicio.modo === "segundos" ? TOPE_SEGUNDOS : TOPE_REPS;
+  // D154: un paseo se cuenta en pasos y su rango (20 a 40) ya arranca arriba de las 15 repeticiones: su techo es el rango.
+  const techoReps = EN_PASOS.has(ejercicio.id) ? Math.max(TOPE_REPS, rango.max) : TOPE_REPS;
+  const techo = ejercicio.modo === "segundos" ? TOPE_SEGUNDOS : techoReps;
   const hechoDe = (x: Serie) => (ejercicio.modo === "segundos" ? x.segundos : x.reps) ?? rango.max;
   const logrado = cumpleTodas ? Math.min(techo, Math.max(rango.max, Math.min(...seriesPlan.map(hechoDe)))) : rango.max;
   // D142 (REQ-F6-02): por segundos la variante llega con el tope del rango ya en 60 s, no con lo logrado (el tope sube
@@ -1155,7 +1162,7 @@ function calcular(
           const topeReps = Math.floor((base * logrado * (1000 + topes.sesion)) / (propuesta * 1000));
           if (
             !estricto &&
-            logrado >= TOPE_REPS &&
+            logrado >= techoReps &&
             superaTope(propuesta, base, topeSalto) &&
             !superaTope(propuesta, base, TOPE_SALTO_MENOS_REPS) &&
             base <= referencia &&
@@ -1254,6 +1261,12 @@ function calcular(
   } else if (subeRango) {
     regla = "sube-rango";
   }
+  // D154: el acondicionamiento no sube el tiempo solo ni manda a una variante: lo que se ajusta es la máquina.
+  const porMinutos = EN_MINUTOS.has(ejercicio.id) && (regla === "sube-rango" || regla === "misma-carga");
+  if (porMinutos) {
+    regla = "misma-carga";
+    subeRango = false;
+  }
 
   // Las bajadas acortan el rango (D29); un rango vigente sobre el techo no baja.
   const nuevoMax =
@@ -1282,6 +1295,7 @@ function calcular(
     regla = forzada.motivo === "alternativa-fuera" ? "sin-plan" : "misma-carga";
     textoForzado = textoCota(forzada);
   }
+  if (porMinutos) textoForzado ??= TEXTO_POR_MINUTOS;
   const sugerencia: Sugerencia = {
     carga,
     repsMin: rango.min,

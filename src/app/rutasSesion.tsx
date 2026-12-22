@@ -13,11 +13,13 @@
 // servicios (`sesion/servicios.ts`), que viven en `app/` porque leen la base (DES-D1-02): las pantallas no importan la
 // base y `rutas.tsx` no debe crecer con la lógica de cada feature.
 // Toda escritura pasa por `data/series.ts` y `data/sesiones.ts`; las reglas son funciones de `domain/`.
+
 import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Redirect, useLocation, useSearch } from "wouter";
 import { nombreDe, zonasDeclaradas } from "../catalogo/biblioteca";
 import { notasDeCondiciones } from "../catalogo/condiciones";
+import { rangoComoTexto } from "../catalogo/medida";
 import { type Candado, crearCandado, entornoDelNavegador } from "../data/candado";
 import type { ArgFitDb } from "../data/db";
 import { leerMovilidadExcluida } from "../data/dolorZona";
@@ -548,7 +550,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
                     </span>
                     <span className="fila-ejercicio-ficha">
                       <span className="solo-lector"> · </span>
-                      {i.series} × {r.repsMin} a {r.repsMax}
+                      {rangoComoTexto(i.ejercicioId, i.series, r)}
                     </span>
                   </li>
                 );

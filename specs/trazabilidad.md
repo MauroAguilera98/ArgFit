@@ -2,7 +2,7 @@
 
 Generado por `npm run specs:matriz` el 2026-12-22. No se edita a mano.
 
-Totales: 218 REQ · 154 DES · 1025 TST (978 con test en el código) · 305 TASK.
+Totales: 218 REQ · 155 DES · 1036 TST (989 con test en el código) · 306 TASK.
 
 ## Por requisito
 
@@ -30,7 +30,7 @@ Totales: 218 REQ · 154 DES · 1025 TST (978 con test en el código) · 305 TASK
 | REQ-F1-20 | specs/requisitos/F1-inicio-perfil.md | Could | DES-F1-07 | TST-F1-072, TST-F1-073, TST-F1-074 | TASK-F1-11 |
 | REQ-F1-21 | specs/requisitos/F1-inicio-perfil.md | Must | DES-D4-39, DES-D4-50 | TST-F1-086, TST-F1-087, TST-F1-088 | TASK-D4-56, TASK-D4-73 |
 | REQ-F1-22 | specs/requisitos/F1-inicio-perfil.md | Should | DES-F1-08 | TST-F1-094, TST-F1-095, TST-F1-096, TST-F1-097 | TASK-F1-14 |
-| REQ-F1-23 | specs/requisitos/F1-inicio-perfil.md | Should | DES-F1-11 | TST-F1-109, TST-F1-110, TST-F1-111, TST-F1-112, TST-F1-113, TST-F1-114, TST-F1-122, TST-F1-123 | TASK-F1-17, TASK-F1-19 |
+| REQ-F1-23 | specs/requisitos/F1-inicio-perfil.md | Should | DES-F1-11 | TST-F1-109, TST-F1-110, TST-F1-111, TST-F1-112, TST-F1-113, TST-F1-114, TST-F1-122, TST-F1-123 | TASK-D3-28, TASK-F1-17, TASK-F1-19 |
 | REQ-F1-24 | specs/requisitos/F1-inicio-perfil.md | Must | DES-F1-12 | TST-F1-115, TST-F1-116, TST-F1-117, TST-F1-118, TST-F1-119, TST-F1-120, TST-F1-121 | TASK-F1-18 |
 | REQ-F10-01 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-001, TST-F10-002, TST-F10-052 | TASK-D3-27, TASK-F10-01 |
 | REQ-F10-02 | specs/requisitos/F10-evolucion.md | Should | DES-F10-01 | TST-F10-003, TST-F10-004 | TASK-F10-01 |
@@ -71,7 +71,7 @@ Totales: 218 REQ · 154 DES · 1025 TST (978 con test en el código) · 305 TASK
 | REQ-F12-16 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-07 | TST-F12-037, TST-F12-038 | TASK-F12-07 |
 | REQ-F12-17 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-08 | TST-F12-039, TST-F12-040, TST-F12-041, TST-F12-042 | TASK-F12-08 |
 | REQ-F12-18 | specs/requisitos/F12-suscripcion-cuentas.md | Must | DES-F12-08 | TST-F12-043, TST-F12-044 | TASK-F12-08 |
-| REQ-F2-01 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-01 | TST-F2-001, TST-F2-002 | TASK-D1-06, TASK-D4-51, TASK-F10-17, TASK-F10-18, TASK-F10-20, TASK-F10-21, TASK-F2-01, TASK-F2-07, TASK-F2-09, TASK-F2-10, TASK-F2-11, TASK-F2-20, TASK-F2-21 |
+| REQ-F2-01 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-01 | TST-F2-001, TST-F2-002, TST-F2-093 | TASK-D1-06, TASK-D3-28, TASK-D4-51, TASK-F10-17, TASK-F10-18, TASK-F10-20, TASK-F10-21, TASK-F2-01, TASK-F2-07, TASK-F2-09, TASK-F2-10, TASK-F2-11, TASK-F2-20, TASK-F2-21 |
 | REQ-F2-02 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-003, TST-F2-004, TST-F2-026, TST-F2-027 | TASK-F2-02, TASK-F2-04 |
 | REQ-F2-03 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-005, TST-F2-006, TST-F2-007, TST-F2-028, TST-F2-029, TST-F2-044, TST-F2-045, TST-F2-046, TST-F2-047, TST-F2-088, TST-F2-089 | TASK-D3-25, TASK-F2-01, TASK-F2-05, TASK-F2-11, TASK-F2-13, TASK-F2-14, TASK-F2-30 |
 | REQ-F2-04 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-03 | TST-F2-008, TST-F2-009, TST-F2-048, TST-F2-049, TST-F2-063, TST-F2-064, TST-F2-068 | TASK-F2-02, TASK-F2-15, TASK-F2-17, TASK-F2-19, TASK-F4-32 |
@@ -90,7 +90,7 @@ Totales: 218 REQ · 154 DES · 1025 TST (978 con test en el código) · 305 TASK
 | REQ-F2-16 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-06 | TST-F2-042, TST-F2-043 | TASK-F2-12 |
 | REQ-F2-17 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-07 | TST-F2-050, TST-F2-051 | TASK-F2-16 |
 | REQ-F2-19 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-08 | TST-F2-065, TST-F2-066, TST-F2-067, TST-F2-069 | TASK-F2-18, TASK-F2-19, TASK-F2-20, TASK-F2-21, TASK-F2-23, TASK-F2-25, TASK-F2-26, TASK-F2-27 |
-| REQ-F2-20 | specs/requisitos/F2-biblioteca.md | Must | DES-D2-10, DES-D3-03 | TST-F2-072, TST-F2-073, TST-F2-074, TST-F2-075, TST-F2-076, TST-F2-077 | TASK-D3-19 |
+| REQ-F2-20 | specs/requisitos/F2-biblioteca.md | Must | DES-D2-10, DES-D3-03, DES-D3-11 | TST-F2-072, TST-F2-073, TST-F2-074, TST-F2-075, TST-F2-076, TST-F2-077, TST-F2-091, TST-F2-092 | TASK-D3-19, TASK-D3-28 |
 | REQ-F2-21 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-10 | TST-F2-080, TST-F2-081, TST-F2-082, TST-F2-083, TST-F2-084, TST-F2-085, TST-F2-086, TST-F2-087 | TASK-D3-23, TASK-F2-23, TASK-F2-24, TASK-F2-25, TASK-F2-28, TASK-F2-29, TASK-F2-30 |
 | REQ-F3-01 | specs/requisitos/F3-evaluacion.md | Must | DES-D4-06, DES-D4-22, DES-D4-44, DES-D4-52, DES-F3-01 | TST-F3-001, TST-F3-002, TST-F3-003, TST-F3-025, TST-F3-026, TST-F3-027 | TASK-D4-10, TASK-D4-33, TASK-D4-34, TASK-D4-37, TASK-D4-61, TASK-D4-76, TASK-F3-01, TASK-F3-04, TASK-F3-05 |
 | REQ-F3-02 | specs/requisitos/F3-evaluacion.md | Must | DES-D4-06, DES-D4-22, DES-D4-52, DES-F3-01 | TST-F3-004, TST-F3-005, TST-F3-028, TST-F3-045, TST-F3-046, TST-F3-047 | TASK-D4-10, TASK-D4-33, TASK-D4-34, TASK-D4-37, TASK-D4-76, TASK-F3-01, TASK-F3-05, TASK-F3-06 |
@@ -101,7 +101,7 @@ Totales: 218 REQ · 154 DES · 1025 TST (978 con test en el código) · 305 TASK
 | REQ-F3-07 | specs/requisitos/F3-evaluacion.md | Must | DES-F3-01 | TST-F3-018, TST-F3-019 | TASK-F3-01 |
 | REQ-F3-08 | specs/requisitos/F3-evaluacion.md | Must | DES-F3-03 | TST-F3-020, TST-F3-021 | TASK-F3-03 |
 | REQ-F3-09 | specs/requisitos/F3-evaluacion.md | Must | DES-D4-40, DES-D4-41, DES-F3-03 | TST-F3-022, TST-F3-023, TST-F3-024, TST-F3-034, TST-F3-035, TST-F3-037, TST-F3-038, TST-F3-039, TST-F3-042, TST-F3-043, TST-F3-044 | TASK-D4-57, TASK-D4-58, TASK-F3-03, TASK-F3-09 |
-| REQ-F4-01 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-01, DES-F4-02 | TST-F4-001, TST-F4-002, TST-F4-036 | TASK-F4-01, TASK-F4-19 |
+| REQ-F4-01 | specs/requisitos/F4-plan-semanal.md | Must | DES-D3-11, DES-F4-01, DES-F4-02 | TST-F4-001, TST-F4-002, TST-F4-036, TST-F4-163 | TASK-D3-28, TASK-F4-01, TASK-F4-19 |
 | REQ-F4-02 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-01 | TST-F4-003, TST-F4-004 | TASK-F4-01 |
 | REQ-F4-03 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-05 | TST-F4-005, TST-F4-006, TST-F4-007 | TASK-F4-03, TASK-F4-10 |
 | REQ-F4-04 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-04 | TST-F4-008, TST-F4-009, TST-F4-132, TST-F4-133, TST-F4-134 | TASK-F4-02, TASK-F4-16, TASK-F4-29 |
@@ -110,7 +110,7 @@ Totales: 218 REQ · 154 DES · 1025 TST (978 con test en el código) · 305 TASK
 | REQ-F4-07 | specs/requisitos/F4-plan-semanal.md | Must | DES-D2-01, DES-F4-05 | TST-F4-015, TST-F4-016, TST-F4-017 | TASK-F4-03 |
 | REQ-F4-08 | specs/requisitos/F4-plan-semanal.md | Must | DES-F4-06 | TST-F4-018, TST-F4-019, TST-F4-020 | TASK-F4-04 |
 | REQ-F4-09 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-05 | TST-F4-021, TST-F4-022 | TASK-F4-03 |
-| REQ-F4-10 | specs/requisitos/F4-plan-semanal.md | Must | DES-D2-07, DES-F4-03 | TST-F4-023, TST-F4-024, TST-F4-025, TST-F4-049, TST-F4-050 | TASK-F4-02, TASK-F4-07 |
+| REQ-F4-10 | specs/requisitos/F4-plan-semanal.md | Must | DES-D2-07, DES-F4-03 | TST-F4-023, TST-F4-024, TST-F4-025, TST-F4-049, TST-F4-050, TST-F4-162 | TASK-D3-28, TASK-F4-02, TASK-F4-07 |
 | REQ-F4-12 | specs/requisitos/F4-plan-semanal.md | Must | DES-D4-14, DES-F4-01, DES-F4-02 | TST-F4-028, TST-F4-029, TST-F4-030, TST-F4-031, TST-F4-070, TST-F4-071 | TASK-F4-01, TASK-F4-12, TASK-F4-20 |
 | REQ-F4-13 | specs/requisitos/F4-plan-semanal.md | Must | DES-D4-14, DES-F4-02 | TST-F4-032, TST-F4-033, TST-F4-034 | TASK-F4-01, TASK-F4-12 |
 | REQ-F4-11 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-14, DES-D4-36, DES-D4-45, DES-F4-03, DES-F4-12 | TST-F4-026, TST-F4-035, TST-F4-027, TST-F4-051, TST-F4-052, TST-F4-053, TST-F4-074, TST-F4-075, TST-F4-111, TST-F4-112, TST-F4-113, TST-F4-114, TST-F4-143, TST-F4-144, TST-F4-145 | TASK-D4-50, TASK-D4-53, TASK-D4-68, TASK-F4-02, TASK-F4-07, TASK-F4-12, TASK-F4-15, TASK-F4-25, TASK-F5-30 |
@@ -120,19 +120,19 @@ Totales: 218 REQ · 154 DES · 1025 TST (978 con test en el código) · 305 TASK
 | REQ-F4-17 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-07, DES-D4-54 | TST-F4-045, TST-F4-046, TST-F4-148 | TASK-D4-13, TASK-D4-81, TASK-F10-19 |
 | REQ-F4-18 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-08, DES-D4-14, DES-D4-30 | TST-F4-047, TST-F4-048, TST-F4-072, TST-F4-073 | TASK-D4-15, TASK-D4-42, TASK-D4-51, TASK-F4-12 |
 | REQ-F4-19 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-07 | TST-F4-054, TST-F4-055, TST-F4-110 | TASK-D4-48, TASK-D4-50, TASK-F4-10 |
-| REQ-F4-20 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-24, DES-F4-07, DES-F4-08 | TST-F4-056, TST-F4-057, TST-F4-153, TST-F4-091 | TASK-F4-09, TASK-F4-10, TASK-F4-14, TASK-F4-21, TASK-F4-33 |
+| REQ-F4-20 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-24, DES-F4-07, DES-F4-08 | TST-F4-056, TST-F4-057, TST-F4-153, TST-F4-091, TST-F4-159, TST-F4-161 | TASK-D3-28, TASK-F4-09, TASK-F4-10, TASK-F4-14, TASK-F4-21, TASK-F4-33 |
 | REQ-F4-21 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-13, DES-F4-07 | TST-F4-058, TST-F4-059, TST-F4-064, TST-F4-065 | TASK-F4-09, TASK-F4-10, TASK-F4-11 |
 | REQ-F4-22 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-07 | TST-F4-060, TST-F4-061, TST-F4-141, TST-F4-142, TST-F4-066, TST-F4-067 | TASK-F4-09, TASK-F4-10, TASK-F4-11, TASK-F4-31, TASK-F4-32 |
 | REQ-F4-23 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-23, DES-D4-43, DES-D4-44, DES-D4-46, DES-F4-07 | TST-F4-062, TST-F4-063, TST-F4-151, TST-F4-152, TST-F4-084, TST-F4-146, TST-F4-147 | TASK-D4-60, TASK-D4-61, TASK-D4-69, TASK-D4-78, TASK-F4-10, TASK-F5-08 |
 | REQ-F4-24 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-14, DES-D4-24, DES-D4-36 | TST-F4-076, TST-F4-077, TST-F4-092, TST-F4-088 | TASK-D4-53, TASK-F4-12, TASK-F4-14, TASK-F4-15 |
 | REQ-F4-25 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-18 | TST-F4-080, TST-F4-081, TST-F4-082, TST-F4-083, TST-F4-129, TST-F4-130, TST-F4-131 | TASK-F4-13, TASK-F4-28 |
 | REQ-F4-28 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-09 | TST-F4-097, TST-F4-098 | TASK-F4-18 |
-| REQ-F4-29 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-10 | TST-F4-099, TST-F4-100, TST-F4-101 | TASK-F4-20 |
+| REQ-F4-29 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-10 | TST-F4-099, TST-F4-100, TST-F4-101, TST-F4-160 | TASK-D3-28, TASK-F4-20 |
 | REQ-F4-30 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-11 | TST-F4-102, TST-F4-103 | TASK-F4-22 |
 | REQ-F4-31 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-11 | TST-F4-104, TST-F4-105, TST-F4-106, TST-F4-107 | TASK-F4-23 |
 | REQ-F4-32 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-12 | TST-F4-108, TST-F4-109 | TASK-F4-24 |
 | REQ-F4-26 | specs/requisitos/F4-plan-semanal.md | Should | DES-D4-24 | TST-F4-089, TST-F4-090 | TASK-F4-14 |
-| REQ-F4-27 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-08 | TST-F4-093, TST-F4-094, TST-F4-095, TST-F4-096 | TASK-F4-17 |
+| REQ-F4-27 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-08 | TST-F4-093, TST-F4-094, TST-F4-095, TST-F4-096, TST-F4-158 | TASK-D3-28, TASK-F4-17 |
 | REQ-F4-33 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-13, DES-F4-14 | TST-F4-115, TST-F4-116, TST-F4-117, TST-F4-118, TST-F4-120, TST-F4-119 | TASK-F4-26, TASK-F4-27 |
 | REQ-F4-34 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-14 | TST-F4-121, TST-F4-122, TST-F4-123, TST-F4-124, TST-F4-125 | TASK-F4-27 |
 | REQ-F4-35 | specs/requisitos/F4-plan-semanal.md | Should | DES-F4-14 | TST-F4-126, TST-F4-127, TST-F4-128 | TASK-F4-27 |
@@ -160,14 +160,14 @@ Totales: 218 REQ · 154 DES · 1025 TST (978 con test en el código) · 305 TASK
 | REQ-F5-19 | specs/requisitos/F5-registro-sesion.md | Could | DES-D4-10 | TST-F5-040, TST-F5-041 | TASK-D4-19, TASK-F5-21 |
 | REQ-F5-23 | specs/requisitos/F5-registro-sesion.md | Should | DES-F5-05 | TST-F5-061, TST-F5-062, TST-F5-063, TST-F5-064 | TASK-F5-13 |
 | REQ-F5-24 | specs/requisitos/F5-registro-sesion.md | Could | DES-D4-44, DES-F5-06 | TST-F5-069, TST-F5-070, TST-F5-071 | TASK-D4-62, TASK-F5-15 |
-| REQ-F5-22 | specs/requisitos/F5-registro-sesion.md | Should | DES-D4-53, DES-F5-01 | TST-F5-083, TST-F5-084, TST-F5-092, TST-F5-093, TST-F5-059, TST-F5-060, TST-F5-068 | TASK-D3-15, TASK-D4-64, TASK-F5-12, TASK-F5-14, TASK-F5-20, TASK-F5-23 |
+| REQ-F5-22 | specs/requisitos/F5-registro-sesion.md | Should | DES-D3-11, DES-D4-53, DES-F5-01 | TST-F5-083, TST-F5-084, TST-F5-092, TST-F5-093, TST-F5-059, TST-F5-060, TST-F5-068, TST-F5-151 | TASK-D3-15, TASK-D3-28, TASK-D4-64, TASK-F5-12, TASK-F5-14, TASK-F5-20, TASK-F5-23 |
 | REQ-F5-25 | specs/requisitos/F5-registro-sesion.md | Should | DES-F4-04 | TST-F5-072, TST-F5-073, TST-F5-080, TST-F5-074, TST-F5-081, TST-F5-082 | TASK-F4-29, TASK-F5-16, TASK-F5-19 |
 | REQ-F5-26 | specs/requisitos/F5-registro-sesion.md | Should | DES-F5-07 | TST-F5-075, TST-F5-076, TST-F5-077, TST-F5-139 | TASK-F5-17 |
 | REQ-F5-20 | specs/requisitos/F5-registro-sesion.md | Should | DES-D1-04 | TST-F5-051, TST-F5-052 | TASK-D1-04 |
 | REQ-F5-21 | specs/requisitos/F5-registro-sesion.md | Should | DES-D4-28 | TST-F5-053, TST-F5-054, TST-F5-055, TST-F5-066, TST-F5-067, TST-F5-078, TST-F5-079, TST-F5-056 | TASK-D1-06, TASK-D4-51, TASK-D4-77, TASK-F3-08, TASK-F5-10, TASK-F5-14, TASK-F5-18, TASK-F5-19 |
 | REQ-F5-27 | specs/requisitos/F5-registro-sesion.md | Should | DES-D2-01, DES-F5-08 | TST-F5-112, TST-F5-113, TST-F5-114, TST-F5-115, TST-F5-116, TST-F5-117, TST-F5-118, TST-F5-119, TST-F5-120, TST-F5-121, TST-F5-122 | TASK-F5-25, TASK-F5-26 |
 | REQ-F6-01 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-001, TST-F6-002, TST-F6-003, TST-F6-080, TST-F6-081, TST-F6-082, TST-F6-083, TST-F6-084, TST-F6-085, TST-F6-086, TST-F6-087, TST-F6-088, TST-F6-089, TST-F6-090, TST-F6-091, TST-F6-092, TST-F6-093, TST-F6-094, TST-F6-095, TST-F6-096, TST-F6-097, TST-F6-098, TST-F6-099 | TASK-D3-03, TASK-D3-16, TASK-D3-17, TASK-D3-18 |
-| REQ-F6-02 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-004, TST-F6-005, TST-F6-006, TST-F6-052, TST-F6-056, TST-F6-057, TST-F6-058, TST-F6-059, TST-F6-060, TST-F6-109, TST-F6-101, TST-F6-102, TST-F6-103, TST-F6-104, TST-F6-105, TST-F6-106, TST-F6-107, TST-F6-110, TST-F6-111, TST-F6-112, TST-F6-113, TST-F6-114, TST-F6-115, TST-F6-116, TST-F6-118, TST-F6-119, TST-F6-120, TST-F6-121, TST-F6-122, TST-F6-123, TST-F6-124, TST-F6-125, TST-F6-126, TST-F6-160, TST-F6-161, TST-F6-162, TST-F6-163, TST-F6-164, TST-F6-127, TST-F6-128, TST-F6-129, TST-F6-130 | TASK-D3-03, TASK-D3-12, TASK-D3-15, TASK-D3-16, TASK-D3-18, TASK-D3-19, TASK-D3-23, TASK-D3-24 |
+| REQ-F6-02 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03, DES-D3-11 | TST-F6-004, TST-F6-005, TST-F6-006, TST-F6-052, TST-F6-056, TST-F6-057, TST-F6-058, TST-F6-059, TST-F6-060, TST-F6-109, TST-F6-101, TST-F6-102, TST-F6-103, TST-F6-104, TST-F6-105, TST-F6-106, TST-F6-107, TST-F6-110, TST-F6-111, TST-F6-112, TST-F6-113, TST-F6-114, TST-F6-115, TST-F6-116, TST-F6-118, TST-F6-119, TST-F6-120, TST-F6-121, TST-F6-122, TST-F6-123, TST-F6-124, TST-F6-125, TST-F6-126, TST-F6-160, TST-F6-161, TST-F6-162, TST-F6-163, TST-F6-164, TST-F6-127, TST-F6-128, TST-F6-129, TST-F6-130, TST-F6-179 | TASK-D3-03, TASK-D3-12, TASK-D3-15, TASK-D3-16, TASK-D3-18, TASK-D3-19, TASK-D3-23, TASK-D3-24, TASK-D3-28 |
 | REQ-F6-03 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03, DES-F5-01 | TST-F6-007, TST-F6-008, TST-F6-009, TST-F6-051 | TASK-D3-03, TASK-D3-15, TASK-D3-16, TASK-D3-17 |
 | REQ-F6-04 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-04, DES-D4-44 | TST-F6-010, TST-F6-011, TST-F6-012 | TASK-D3-05, TASK-D3-25, TASK-D4-62, TASK-D4-64 |
 | REQ-F6-05 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-04, DES-F4-05 | TST-F6-013, TST-F6-014, TST-F6-045, TST-F6-046, TST-F6-015, TST-F6-131, TST-F6-132, TST-F6-133, TST-F6-134, TST-F6-135, TST-F6-136, TST-F6-137, TST-F6-138, TST-F6-139, TST-F6-140, TST-F6-141, TST-F6-142, TST-F6-143, TST-F6-144, TST-F6-145, TST-F6-146, TST-F6-147, TST-F6-148, TST-F6-149, TST-F6-150, TST-F6-151, TST-F6-152, TST-F6-153, TST-F6-154, TST-F6-155, TST-F6-156, TST-F6-157, TST-F6-158, TST-F6-159 | TASK-D3-05, TASK-D3-20, TASK-D3-21, TASK-D3-22 |
@@ -456,6 +456,7 @@ Totales: 218 REQ · 154 DES · 1025 TST (978 con test en el código) · 305 TASK
 | TST-F12-044 | REQ-F12-18 | negativo | TASK-F12-08 | — |
 | TST-F2-001 | REQ-F2-01 | feliz | TASK-D1-06, TASK-D4-51, TASK-F2-01, TASK-F2-07, TASK-F2-09, TASK-F2-10, TASK-F2-11, TASK-F2-21 | src/catalogo/biblioteca.test.ts, src/catalogo/textosFicha.test.ts, src/features/biblioteca/biblioteca.test.tsx, src/features/biblioteca/figura.test.tsx |
 | TST-F2-002 | REQ-F2-01 | negativo | TASK-D1-06, TASK-F2-01 | src/catalogo/biblioteca.test.ts, src/catalogo/textosFicha.test.ts |
+| TST-F2-093 | REQ-F2-01 | riesgo | TASK-D3-28 | src/catalogo/textosFicha.test.ts |
 | TST-F2-003 | REQ-F2-02 | feliz | TASK-F2-02 | src/domain/disponible.test.ts, src/domain/rutinaPropia.test.ts |
 | TST-F2-004 | REQ-F2-02 | negativo | TASK-F2-02 | src/domain/disponible.test.ts |
 | TST-F2-026 | REQ-F2-02 | feliz | TASK-F2-04 | src/domain/disponible.test.ts |
@@ -536,6 +537,8 @@ Totales: 218 REQ · 154 DES · 1025 TST (978 con test en el código) · 305 TASK
 | TST-F2-075 | REQ-F2-20 | borde | TASK-D3-19 | src/app/planchasSegundos.test.ts |
 | TST-F2-076 | REQ-F2-20 | riesgo | TASK-D3-19 | src/app/planchasSegundos.test.ts |
 | TST-F2-077 | REQ-F2-20 | negativo | TASK-D3-19 | src/app/planchasTransicion.test.ts |
+| TST-F2-091 | REQ-F2-20 | feliz | TASK-D3-28 | src/domain/medidas.test.ts |
+| TST-F2-092 | REQ-F2-20 | borde | TASK-D3-28 | src/domain/medidas.test.ts |
 | TST-F2-080 | REQ-F2-21 | feliz | TASK-F2-23, TASK-F2-25, TASK-F2-28, TASK-F2-29, TASK-F2-30 | src/features/biblioteca/guiaPrincipiantes.test.tsx, e2e/guia-principiantes.spec.ts |
 | TST-F2-081 | REQ-F2-21 | negativo | TASK-F2-23 | src/features/biblioteca/guiaPrincipiantes.test.tsx, e2e/guia-principiantes.spec.ts |
 | TST-F2-082 | REQ-F2-21 | feliz | TASK-F2-23, TASK-F2-29 | src/features/biblioteca/guiaPrincipiantes.test.tsx, e2e/guia-principiantes.spec.ts |
@@ -603,6 +606,7 @@ Totales: 218 REQ · 154 DES · 1025 TST (978 con test en el código) · 305 TASK
 | TST-F4-001 | REQ-F4-01 | feliz | TASK-F4-01, TASK-F4-19 | src/domain/plan.test.ts |
 | TST-F4-002 | REQ-F4-01 | negativo | TASK-F4-01 | src/domain/plan.test.ts |
 | TST-F4-036 | REQ-F4-01 | borde | TASK-F4-01 | src/domain/plan.test.ts |
+| TST-F4-163 | REQ-F4-01 | feliz | TASK-D3-28 | src/domain/medidas.test.ts |
 | TST-F4-003 | REQ-F4-02 | feliz | TASK-F4-01 | src/domain/plan.propiedades.test.ts, src/domain/plan.test.ts |
 | TST-F4-004 | REQ-F4-02 | negativo | TASK-F4-01 | src/domain/plan.propiedades.test.ts, src/domain/plan.test.ts |
 | TST-F4-005 | REQ-F4-03 | feliz | TASK-F4-03, TASK-F4-10 | src/data/rutinas.test.ts, src/domain/rutinaPropia.test.ts |
@@ -633,6 +637,7 @@ Totales: 218 REQ · 154 DES · 1025 TST (978 con test en el código) · 305 TASK
 | TST-F4-025 | REQ-F4-10 | borde | TASK-F4-02 | src/domain/calentamiento.test.ts |
 | TST-F4-049 | REQ-F4-10 | feliz | TASK-F4-07 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx, e2e/plan-dias.spec.ts |
 | TST-F4-050 | REQ-F4-10 | negativo | TASK-F4-07 | src/domain/dias.test.ts, src/features/plan/plan.test.tsx |
+| TST-F4-162 | REQ-F4-10 | borde | TASK-D3-28 | src/domain/calentamiento.test.ts, src/features/plan/plan.test.tsx |
 | TST-F4-028 | REQ-F4-12 | feliz | TASK-F4-01, TASK-F4-20 | src/domain/plan.test.ts |
 | TST-F4-029 | REQ-F4-12 | negativo | TASK-F4-01 | src/domain/plan.test.ts, src/features/plan/plan.test.tsx |
 | TST-F4-030 | REQ-F4-12 | negativo | TASK-F4-01 | src/domain/calentamiento.test.ts, src/domain/plan.test.ts |
@@ -683,6 +688,8 @@ Totales: 218 REQ · 154 DES · 1025 TST (978 con test en el código) · 305 TASK
 | TST-F4-057 | REQ-F4-20 | negativo | TASK-F4-09, TASK-F4-10, TASK-F4-33 | src/app/creador.test.tsx, e2e/creador-rutina.spec.ts |
 | TST-F4-153 | REQ-F4-20 | negativo | TASK-F4-33 | src/app/creador.test.tsx, src/domain/rutinaAlAzar.test.ts |
 | TST-F4-091 | REQ-F4-20 | negativo | TASK-F4-14 | src/app/creador.test.tsx |
+| TST-F4-159 | REQ-F4-20 | borde | TASK-D3-28 | src/app/creador.test.tsx |
+| TST-F4-161 | REQ-F4-20 | borde | TASK-D3-28 | src/app/creador.test.tsx |
 | TST-F4-058 | REQ-F4-21 | feliz | TASK-F4-09, TASK-F4-10 | src/app/creador.test.tsx, src/domain/creadorRutina.test.ts, src/domain/gruposMusculares.test.ts |
 | TST-F4-059 | REQ-F4-21 | negativo | TASK-F4-09, TASK-F4-10 | src/app/creador.test.tsx, src/domain/creadorRutina.test.ts |
 | TST-F4-064 | REQ-F4-21 | feliz | TASK-F4-11 | src/app/creador.test.tsx, src/ui/iconos.test.tsx |
@@ -716,6 +723,7 @@ Totales: 218 REQ · 154 DES · 1025 TST (978 con test en el código) · 305 TASK
 | TST-F4-099 | REQ-F4-29 | feliz | TASK-F4-20 | src/domain/plan.test.ts, src/domain/rutinaAlAzar.test.ts |
 | TST-F4-100 | REQ-F4-29 | negativo | TASK-F4-20 | src/domain/plan.test.ts, src/domain/recomendaciones.test.ts |
 | TST-F4-101 | REQ-F4-29 | negativo | TASK-F4-20 | src/domain/plan.test.ts, src/domain/rutinaAlAzar.test.ts |
+| TST-F4-160 | REQ-F4-29 | negativo | TASK-D3-28 | src/app/creador.test.tsx |
 | TST-F4-102 | REQ-F4-30 | feliz | TASK-F4-22 | src/domain/rutinaTexto.test.ts, src/features/plan/plan.test.tsx |
 | TST-F4-103 | REQ-F4-30 | negativo | TASK-F4-22 | src/features/plan/plan.test.tsx |
 | TST-F4-104 | REQ-F4-31 | feliz | TASK-F4-23 | src/app/importarRutina.test.tsx, src/domain/importarRutina.test.ts, src/domain/rutinaTexto.test.ts |
@@ -730,6 +738,7 @@ Totales: 218 REQ · 154 DES · 1025 TST (978 con test en el código) · 305 TASK
 | TST-F4-094 | REQ-F4-27 | negativo | TASK-F4-17 | src/domain/rutinaAlAzar.test.ts |
 | TST-F4-095 | REQ-F4-27 | borde | TASK-F4-17 | src/app/creador.test.tsx |
 | TST-F4-096 | REQ-F4-27 | riesgo | TASK-F4-17 | src/app/creador.test.tsx, src/domain/plan.test.ts, src/domain/rutinaAlAzar.test.ts |
+| TST-F4-158 | REQ-F4-27 | negativo | TASK-D3-28 | src/domain/medidas.test.ts |
 | TST-F4-115 | REQ-F4-33 | feliz | TASK-F4-26 | src/app/creador.test.tsx, src/domain/creadorRutina.test.ts, e2e/creador-rutina.spec.ts |
 | TST-F4-116 | REQ-F4-33 | feliz | TASK-F4-26 | src/app/creador.test.tsx |
 | TST-F4-117 | REQ-F4-33 | negativo | TASK-F4-26 | src/app/creador.test.tsx, src/domain/creadorRutina.test.ts, src/features/plan/panelEjercicios.test.tsx |
@@ -873,6 +882,7 @@ Totales: 218 REQ · 154 DES · 1025 TST (978 con test en el código) · 305 TASK
 | TST-F5-059 | REQ-F5-22 | feliz | TASK-F5-12, TASK-F5-23 | src/features/sesion/sesion.test.tsx |
 | TST-F5-060 | REQ-F5-22 | negativo | TASK-F5-12 | src/features/sesion/sesion.test.tsx |
 | TST-F5-068 | REQ-F5-22 | negativo | TASK-D4-64, TASK-F5-14 | src/features/sesion/sesion.test.tsx, e2e/sesion.spec.ts |
+| TST-F5-151 | REQ-F5-22 | feliz | TASK-D3-28 | src/features/sesion/sesion.test.tsx |
 | TST-F5-072 | REQ-F5-25 | feliz | TASK-F5-16 | src/domain/calentamiento.test.ts |
 | TST-F5-073 | REQ-F5-25 | negativo | TASK-F5-16 | src/domain/calentamiento.test.ts |
 | TST-F5-080 | REQ-F5-25 | feliz | TASK-F4-29 | src/domain/calentamiento.test.ts |
@@ -969,6 +979,7 @@ Totales: 218 REQ · 154 DES · 1025 TST (978 con test en el código) · 305 TASK
 | TST-F6-128 | REQ-F6-02 | negativo | TASK-D3-19 | src/domain/progresion/planchasSegundos.test.ts |
 | TST-F6-129 | REQ-F6-02 | borde | TASK-D3-19 | src/domain/progresion/planchasSegundos.test.ts |
 | TST-F6-130 | REQ-F6-02 | negativo | TASK-D3-19 | src/app/planchasTransicion.test.ts |
+| TST-F6-179 | REQ-F6-02 | borde | TASK-D3-28 | src/domain/medidas.test.ts |
 | TST-F6-007 | REQ-F6-03 | feliz | TASK-D3-03 | src/domain/progresion/sugerirCarga.test.ts |
 | TST-F6-008 | REQ-F6-03 | negativo | TASK-D3-03 | src/domain/progresion/sugerirCarga.test.ts, src/features/sesion/sesion.test.tsx |
 | TST-F6-009 | REQ-F6-03 | riesgo | TASK-D3-03 | src/domain/progresion/sugerirCarga.test.ts |

@@ -8,7 +8,7 @@ import { calentamientoPropuesto, correspondeCierre } from "./calentamiento";
 import { alternativaPara } from "./disponible";
 import { armarSemana, diasValidos, type PerfilPlan, proponible, SERIES_POR_DEFECTO, tipoRecomendado } from "./plan";
 import { CONFIRMACION_MANTENER, cargaAltaPara } from "./progresion/zonas";
-import { type DiaRutina, patronesFaltantes } from "./rutinaPropia";
+import { type DiaRutina, ejercicioNuevo, patronesFaltantes } from "./rutinaPropia";
 import type { Confirmacion, Perfil, TestFisico } from "./tipos";
 
 export type PerfilRecomendaciones = PerfilPlan & Pick<Perfil, "diasPorSemana">;
@@ -198,7 +198,7 @@ export function aceptar(
           i === destino
             ? {
                 ...d,
-                ejercicios: [...d.ejercicios, { ejercicioId: id, series: 3, repsMin: 8, repsMax: 12, descansoSeg: 60 }],
+                ejercicios: [...d.ejercicios, ejercicioNuevo(id)],
               }
             : d,
         ),

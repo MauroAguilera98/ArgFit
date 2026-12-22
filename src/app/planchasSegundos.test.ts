@@ -73,20 +73,22 @@ const VIEJA: VersionRutina = {
 };
 
 describe("isométricos de sostén por segundos (REQ-F2-20, D143)", () => {
-  it("TST-F2-072 la plancha frontal, la lateral y la de Copenhague van por segundos", () => {
+  it("TST-F2-072 las tres planchas y el acondicionamiento en máquina van por tiempo", () => {
     const porSegundos = BIBLIOTECA.filter((e) => e.paso === "segundos").map((e) => [e.id, nombreDe(e.id)]);
     expect(porSegundos).toEqual([
       ["EJ-058", "Plancha frontal"],
       ["EJ-059", "Plancha lateral"],
+      ["EJ-063", nombreDe("EJ-063")],
       ["EJ-195", "Plancha de Copenhague con rodilla apoyada"],
+      ...["EJ-203", "EJ-204", "EJ-205", "EJ-206"].map((id) => [id, nombreDe(id)]),
     ]);
-    expect([...PASARON_A_SEGUNDOS].sort()).toEqual(["EJ-058", "EJ-059", "EJ-195"]);
+    expect([...PASARON_A_SEGUNDOS].sort()).toEqual(porSegundos.map(([id]) => id).sort());
     for (const id of PASARON_A_SEGUNDOS) expect(modoDe(id)).toBe("segundos");
   });
 
-  it("TST-F2-073 ningún otro ejercicio cambia de medida: los de repeticiones siguen siendo 138", () => {
+  it("TST-F2-073 ningún otro ejercicio cambia de medida: los de repeticiones son 133", () => {
     const porReps = BIBLIOTECA.filter((e) => e.paso === "reps");
-    expect(porReps).toHaveLength(138);
+    expect(porReps).toHaveLength(133);
     // Los de core que no se sostienen quietos, y los sostenidos de movilidad (van con tiempo en su propia sesión), igual.
     for (const id of ["EJ-060", "EJ-061", "EJ-062", "EJ-077", "EJ-098", "EJ-105", "EJ-162"])
       expect(modoDe(id), id).toBe("reps");
@@ -259,9 +261,9 @@ describe("isométricos de sostén por segundos (REQ-F2-20, D143)", () => {
   });
 
   it.each([
-    ["versionesRutina", 3],
+    ["versionesRutina", UNIDADES_CATALOGO + 1],
     ["versionesRutina", 0],
-    ["sesiones", 3],
+    ["sesiones", UNIDADES_CATALOGO + 1],
     ["sesiones", 1.5],
   ])("TST-F2-076 negativo: %s con unidadesCatalogo %s rechaza el archivo", async (tabla, valor) => {
     const db = await nuevaBase();

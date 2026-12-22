@@ -63,6 +63,21 @@ export const DIVISIONES: readonly Division[] = [
   { id: "en-blanco", nombre: "Personalizado", dias: [{ nombre: "Día 1", grupos: [], plantilla: null }] },
 ];
 
+/**
+ * Las divisiones que se ofrecen (D118): "Empuje, tirón y pierna" de 3 días entrena cada músculo una sola vez por semana,
+ * así que no va para principiantes, como en "Elegí tu tipo de rutina".
+ */
+export const divisionesPara = (experiencia: string): readonly Division[] =>
+  experiencia === "principiante" ? DIVISIONES.filter((d) => d.id !== "empuje-tiron-pierna") : DIVISIONES;
+
+export const NOMBRE_RUTINA_AL_AZAR = "Rutina al azar";
+
+/** El nombre lo puso la app (o está vacío): elegir otra división lo puede cambiar. Uno escrito por la persona, no. */
+export const nombreAutomatico = (nombre: string): boolean => {
+  const n = nombre.trim();
+  return n === "" || n === NOMBRE_RUTINA_AL_AZAR || DIVISIONES.some((d) => d.nombre === n);
+};
+
 /** Grupos sugeridos del día: los de la división si el nombre coincide con uno de sus días; si no, `null`. */
 export function gruposSugeridosDelDia(nombre: string, division: Division | null): readonly Grupo[] | null {
   if (division === null) return null;

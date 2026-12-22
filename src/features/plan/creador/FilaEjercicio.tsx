@@ -2,7 +2,9 @@
 // Una fila de ejercicio del creador de rutinas (DES-F4-07), sacada de `RutinaPropia.tsx`: imagen, "Cambiar ejercicio",
 // avisos de lugar y de carga alta, los cuatro valores y las acciones. Hallazgo A14: cada error va junto a su campo y
 // atado a él; solo el campo que está mal queda inválido (REQ-F4-23).
+
 import { ejercicioPorId } from "../../../catalogo/biblioteca";
+import { medidaDe } from "../../../catalogo/medida";
 import { EJERCICIO_PROPIO } from "../../../domain/creadorRutina";
 import { type CampoEjercicio, campoConError } from "../../../domain/rutinaPropia";
 import type { EjercicioDeRutina, ModoEjercicio } from "../../../domain/tipos";
@@ -59,10 +61,15 @@ export function FilaEjercicio(p: Props) {
   const error = campoConError(e, modo);
   const idError = `${idFila}-error`;
   const idAviso = `${idFila}-aviso`;
+  const medida = medidaDe(e.ejercicioId);
+  const unidad =
+    medida === "minutos" ? "Minutos" : modo === "segundos" ? "Segundos" : medida === "pasos" ? "Pasos" : "Reps";
+  // El acondicionamiento se escribe en minutos y se guarda en segundos (D154).
+  const factor = (k: string) => (medida === "minutos" && (k === "repsMin" || k === "repsMax") ? 60 : 1);
   const campos = [
     ["series", "Series"],
-    ["repsMin", modo === "segundos" ? "Segundos mín." : "Reps mín."],
-    ["repsMax", modo === "segundos" ? "Segundos máx." : "Reps máx."],
+    ["repsMin", `${unidad} mín.`],
+    ["repsMax", `${unidad} máx.`],
     ["descansoSeg", "Descanso (s)"],
   ] as const;
   return (
@@ -131,11 +138,11 @@ export function FilaEjercicio(p: Props) {
                 inputMode="numeric"
                 aria-invalid={mal}
                 aria-describedby={mal ? idError : undefined}
-                value={e[k]}
+                value={e[k] / factor(k)}
                 onChange={(ev) => {
                   // Un campo de texto admite letras: lo que no es un número no cambia el valor.
                   if (ev.target.value !== "" && Number.isNaN(Number(ev.target.value))) return;
-                  p.alCambiarValor(k, ev.target.value);
+                  p.alCambiarValor(k, factor(k) === 1 ? ev.target.value : String(Number(ev.target.value) * factor(k)));
                 }}
               />
             </label>

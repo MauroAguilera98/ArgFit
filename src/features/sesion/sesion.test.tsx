@@ -1,3 +1,4 @@
+// REQ-F5-22 · TST-F5-151 · TASK-D3-28
 // REQ-F5-16 · TST-F5-150 · TASK-F5-30
 // REQ-F5-27 · TST-F5-112 · TST-F5-113 · TST-F5-114 · TST-F5-115 · TST-F5-116 · TST-F5-121 · TASK-F5-26
 // REQ-F5-01 · REQ-F5-02 · TST-F5-106 · TST-F5-107 · TST-F5-108 · TST-F5-109 · TST-F5-111 · TASK-F5-23
@@ -14,6 +15,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BIBLIOTECA, dosMancuernas, unilateral } from "../../catalogo/biblioteca";
+import type { Medida } from "../../catalogo/medida";
 import { TEXTOS_FICHA } from "../../catalogo/textosFicha";
 import { ejercicioCarga } from "../../data/ajustes";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../../data/baseDePrueba";
@@ -1905,12 +1907,17 @@ describe("sesión de a un ejercicio (REQ-F5-18)", () => {
 
 describe("la serie en foco (REQ-F5-22, DES-F5-01)", () => {
   type Extra = { dolor: number; punzante: boolean; sobreTope: boolean };
-  const ver = (modo: "kg" | "reps" | "segundos", inicial: { carga: string; reps: string; rir: string }) => {
+  const ver = (
+    modo: "kg" | "reps" | "segundos",
+    inicial: { carga: string; reps: string; rir: string },
+    medida: Medida | null = null,
+  ) => {
     const alConfirmar = vi.fn(async (_valor: SerieValida, _extra: Extra) => {});
     const vista = render(
       <SerieForm
         etiqueta="Serie 2 de 3"
         modo={modo}
+        medida={medida}
         unidad="kg"
         paso={125}
         inicial={inicial}
@@ -2033,6 +2040,30 @@ describe("la serie en foco (REQ-F5-22, DES-F5-01)", () => {
     // 296 − 2 botones de 44 − 2 separaciones de 4 = 200 px de campo; "100" a 16 px mide unos 25.
     expect(container.querySelector(".serie-secundarios")).toBeNull();
     expect(200 - 2 * Number.parseFloat(reps.style.paddingLeft) - 3).toBeGreaterThanOrEqual(25);
+  });
+
+  it("TST-F5-151 la bici se anota en minutos y se guarda en segundos; fuera de 1 a 10 lo dice en minutos", async () => {
+    const { alConfirmar } = ver("segundos", { carga: "", reps: "480", rir: "" }, "minutos");
+    const minutos = screen.getByLabelText("Minutos");
+    expect(minutos).toHaveValue("8");
+    expect(screen.queryByLabelText("Segundos")).toBeNull();
+    fireEvent.change(minutos, { target: { value: "25" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Hecha/ }));
+    expect(screen.getByText("Los minutos van de 1 a 10.")).toBeInTheDocument();
+    expect(alConfirmar).not.toHaveBeenCalled();
+    fireEvent.change(minutos, { target: { value: "9" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Hecha/ }));
+    await waitFor(() => expect(alConfirmar).toHaveBeenCalledTimes(1));
+    expect(alConfirmar.mock.calls[0]?.[0]).toMatchObject({ reps: null, segundos: 540, rir: null });
+  });
+
+  it("TST-F5-151 un paseo con peso se anota en pasos y se guarda como repeticiones, con su carga", async () => {
+    const { alConfirmar } = ver("kg", { carga: "20", reps: "30", rir: "2" }, "pasos");
+    expect(screen.getByLabelText("Pasos")).toHaveValue("30");
+    expect(screen.queryByLabelText("Repeticiones")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Hecha/ }));
+    await waitFor(() => expect(alConfirmar).toHaveBeenCalledTimes(1));
+    expect(alConfirmar.mock.calls[0]?.[0]).toMatchObject({ carga: 2000, reps: 30, segundos: null });
   });
 
   it("TST-F5-060 en un ejercicio por tiempo el valor principal son los segundos y no hay campo de carga", () => {

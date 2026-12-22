@@ -4,10 +4,11 @@
 // lo lee de vuelta, tolerante con lo que suman los chats (espacios, `\r\n`, mayúsculas, viñetas y asteriscos de negrita).
 // El texto lleva solo la rutina: ni perfil, ni zonas, ni cargas, ni dolor, ni sesiones (REQ-F4-30).
 import { BIBLIOTECA, nombreDe } from "../catalogo/biblioteca";
+import { seriesPropias } from "../catalogo/medida";
 import { MAX_NOMBRE_DIA } from "./creadorRutina";
 import { type DiaRutina, modoDe, NOMBRE_RUTINA_MAX, validarEjercicioDeRutina } from "./rutinaPropia";
 import type { EjercicioPropio, ModoEjercicio } from "./tipos";
-import { PASARON_A_SEGUNDOS, RANGO_SEGUNDOS_POR_DEFECTO } from "./unidadesCatalogo";
+import { PASARON_A_SEGUNDOS, rangoAlPasar } from "./unidadesCatalogo";
 
 export const ENCABEZADO_V1 = "ArgFit · rutina v1";
 export const PIE_TEXTO = "Importalo en ArgFit: Mis rutinas > Importar rutina.";
@@ -138,9 +139,9 @@ export function leerRutinaTexto(texto: string): Lectura {
     const modo: ModoEjercicio =
       codigo !== null && ID_DE_BIBLIOTECA.has(codigo) ? modoDe(codigo) : ej[5] !== undefined ? "segundos" : "reps";
     // D143 (REQ-F2-20): una plancha sin la marca " s" viene de un texto de antes, cuando iba por repeticiones: sus reps no
-    // se leen como segundos y toma el rango por defecto en segundos, con sus series y su descanso.
+    // se leen como segundos y toma el rango por defecto en segundos, con sus series y su descanso. Igual la bicicleta (D154).
     if (codigo !== null && PASARON_A_SEGUNDOS.has(codigo) && ej[5] === undefined)
-      Object.assign(leido, RANGO_SEGUNDOS_POR_DEFECTO);
+      Object.assign(leido, rangoAlPasar(codigo), { series: seriesPropias(codigo, leido.series) });
     const v = validarEjercicioDeRutina({ ejercicioId: codigo ?? "", ...leido }, modo);
     if (!v.ok) return { ok: false, motivo: `Línea ${l.numero}: ${v.motivo}` };
     actual.ejercicios.push(leido);

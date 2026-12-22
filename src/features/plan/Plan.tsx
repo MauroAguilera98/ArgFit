@@ -3,9 +3,11 @@
 // REQ-F5-01 · REQ-F4-01 · REQ-F4-04 · REQ-F4-05 · REQ-F4-08 · REQ-F4-10 · REQ-F4-11 · REQ-F4-12 · REQ-F4-13 · REQ-F3-05 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-023 · TST-F4-024 · TST-F4-026 · TST-F4-028 · TST-F4-029 · REQ-F4-14 · REQ-F4-15 · TST-F4-037 · TST-F4-038 · TST-F4-039 · TST-F4-040 · TST-F4-041 · TST-F4-042 · TST-F4-043 · REQ-F4-16 · TASK-F4-02 · TASK-F4-05 · TASK-F4-06 · TASK-F5-01 · REQ-F4-17 · TST-F4-045 · TASK-D4-13 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · TST-F4-070 · TST-F4-071 · TST-F4-072 · TST-F4-073 · TST-F4-076 · TST-F4-077 · TASK-F4-12 · DES-D4-14 · TASK-D4-42 · DES-D4-30 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10 · REQ-F6-17 · TST-F6-061 · TST-F6-063 · TASK-D3-13 · REQ-F5-25 · TST-F5-074 · TASK-F5-16 · TASK-D4-51 · TASK-D4-53 · DES-D4-36 · REQ-F5-26 · TST-F5-075 · TST-F5-076 · TASK-F5-17 · DES-F5-07 · TST-F4-143 · TST-F4-144 · TST-F4-145 · TASK-D4-68 · DES-D4-45
 // La pantalla "Tu plan" (DES-F4-03, DES-F4-04): elegir el tipo de rutina, la semana con sus días, la sesión de hoy con su
 // calentamiento y cierre, la movilidad opcional y las propuestas. Muestra y pide; las reglas están en `domain/`.
+
 import { type MouseEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { BIBLIOTECA, ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
+import { rangoComoTexto } from "../../catalogo/medida";
 import { DIAS, type IdTipo } from "../../catalogo/plantillas";
 import {
   armarCalentamiento,
@@ -159,7 +161,7 @@ function ElegirTipo({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
     setGuardando(true);
     setFallo(false);
     try {
-      await servicios.elegirPlantilla(elegido, diasPropuestos(dias));
+      await servicios.elegirPlantilla(elegido, diasPropuestos(dias, elegido === "T4b"));
     } catch {
       setFallo(true);
     } finally {
@@ -435,10 +437,10 @@ function rangoDeHoy(
   segundos: boolean,
   topes: Readonly<Record<string, number>> | undefined,
 ): string {
-  if (!segundos) return `${e.series} × ${e.repsMin} a ${e.repsMax}`;
+  if (!segundos) return rangoComoTexto(e.ejercicioId, e.series, e);
   const tope = topes?.[e.ejercicioId];
   if (tope === undefined) return `${e.series} × …`;
-  return `${e.series} × ${Math.min(e.repsMin, tope)} a ${tope}`;
+  return rangoComoTexto(e.ejercicioId, e.series, { repsMin: Math.min(e.repsMin, tope), repsMax: tope });
 }
 
 function Hoy({ datos }: Pick<Props, "datos">) {

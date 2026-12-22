@@ -5,10 +5,10 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ejercicioPorId, ZONAS_CARGA } from "../catalogo/biblioteca";
 import { CLASES, DIAS, HUECOS, type IdDia, type IdHueco, tipoPorId } from "../catalogo/plantillas";
-import { DIVISIONES } from "./creadorRutina";
+import { DIVISIONES, NOMBRE_RUTINA_AL_AZAR } from "./creadorRutina";
 import { disponible, MAQUINA_MULTIUSO } from "./disponible";
 import { type PerfilPlan, patronesQueFaltan, proponible, requisitosFaltantes, tiposPara } from "./plan";
-import { divisionPrearmada, NOMBRE_RUTINA_AL_AZAR, ordenAlAzar, rutinaAlAzar, VARIEDAD } from "./rutinaAlAzar";
+import { divisionPrearmada, ordenAlAzar, rutinaAlAzar, VARIEDAD } from "./rutinaAlAzar";
 import { validarRutinaPropia } from "./rutinaPropia";
 
 type PerfilAlAzar = PerfilPlan & { diasPorSemana: number };
@@ -168,7 +168,7 @@ describe("ordenAlAzar (DES-F4-08)", () => {
         fc.uniqueArray(fc.string({ minLength: 1, maxLength: 4 }), { maxLength: 9 }),
         fc.integer(),
         (candidatos, semilla) => {
-          const r = ordenAlAzar(conSemilla(semilla))(candidatos);
+          const r = ordenAlAzar(conSemilla(semilla))(candidatos, "PIE_A");
           expect([...r].sort()).toEqual([...candidatos].sort());
           expect(r.slice(VARIEDAD)).toEqual(candidatos.slice(VARIEDAD));
           expect([...r.slice(0, VARIEDAD)].sort()).toEqual([...candidatos.slice(0, VARIEDAD)].sort());

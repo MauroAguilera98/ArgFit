@@ -1,7 +1,9 @@
 // REQ-F5-08 · TST-F5-016 · TST-F5-017 · TST-F5-140 · TST-F5-141 · TST-F5-143 · TASK-F5-27
 // Corregir o borrar una serie ya guardada (DES-F5-09): el mismo formulario de la serie, con lo que se había anotado, y
 // "Borrar serie" con su confirmación. La usan la sesión en curso y el detalle de un día en Evolución. No escribe: pide.
+
 import { useEffect, useRef, useState } from "react";
+import { medidaDe } from "../../catalogo/medida";
 import { hayCorteDolor } from "../../domain/progresion/bajadas";
 import type { Centesimas, EjercicioBase, ModoCarga, Serie } from "../../domain/tipos";
 import { mostrarCarga } from "../../domain/unidades";
@@ -112,6 +114,7 @@ export function CorregirSerie(p: Props) {
             etiqueta={p.etiqueta}
             modo={modo}
             unidad={serie.unidad}
+            medida={medidaDe(serie.ejercicioId)}
             paso={p.paso}
             inicial={valoresDeSerie(serie, modo, unilateral)}
             correccion={{ dolor: serie.dolor, punzante: serie.punzante }}

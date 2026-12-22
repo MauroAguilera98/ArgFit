@@ -1,3 +1,4 @@
+// REQ-F4-10 · TST-F4-162 · TASK-D3-28
 // REQ-F4-04 · REQ-F4-05 · REQ-F4-10 · REQ-F4-11 · TST-F4-008 · TST-F4-009 · TST-F4-010 · TST-F4-011 · TST-F4-023 · TST-F4-024 · TST-F4-025 · TST-F4-026 · TST-F4-035 · TST-F4-027 · TASK-F4-02 · TASK-F4-16 · REQ-F5-25 · TST-F5-072 · TST-F5-073 · TASK-F5-16 · TST-F4-132 · TST-F4-133 · TST-F4-134 · TST-F5-080 · TASK-F4-29 · REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TASK-F4-30
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId, ZONAS_CARGA } from "../catalogo/biblioteca";
@@ -241,6 +242,17 @@ describe("sesiones de movilidad (REQ-F4-11)", () => {
   it("TST-F4-026 los días de movilidad por defecto coinciden con la tabla de DES-F4-03", () => {
     const esperado: Record<number, number[]> = { 1: [1, 4], 2: [2, 5], 3: [2, 4], 4: [3, 6], 5: [4, 7], 6: [7] };
     for (const n of [1, 2, 3, 4, 5, 6]) expect(diasDeMovilidad(diasPropuestos(n))).toEqual(esperado[n]);
+  });
+
+  it("TST-F4-162 cuatro días de cuerpo completo quedan separados: una sola vez hay dos sesiones pegadas, no dos", () => {
+    const pegadas = (dias: number[]) => dias.filter((d) => dias.includes((d % 7) + 1)).length;
+    expect(diasPropuestos(4, true)).toEqual([1, 3, 5, 6]);
+    expect(pegadas(diasPropuestos(4, true))).toBe(1);
+    expect(pegadas(diasPropuestos(4))).toBe(2);
+    // Torso y pierna sigue en pares: cada día pegado trabaja otra cosa. Con otra cantidad de días no cambia nada.
+    expect(diasPropuestos(4)).toEqual([1, 2, 4, 5]);
+    for (const n of [1, 2, 3, 5, 6]) expect(diasPropuestos(n, true)).toEqual(diasPropuestos(n));
+    expect(validarDiasSemana(diasPropuestos(4, true)).ok).toBe(true);
   });
 
   it("TST-F4-035 con 6 días: 1 sesión el domingo y un bloque de 8 minutos al final de la sesión de fuerza más corta", () => {

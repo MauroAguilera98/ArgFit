@@ -11,13 +11,17 @@ import type { Ejercicio, EjercicioBase, TextosFicha } from "../domain/tipos";
 export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   "EJ-001": {
     pasos: [
-      "Barra en la espalda alta, sacala del soporte",
+      "Topes del rack puestos; sacá la barra en la espalda alta",
       "Pies al ancho de hombros, tomá aire y apretá el abdomen",
       "Bajá con la cadera atrás, rodillas hacia los pies",
       "Bajá hasta donde la espalda siga neutra, talones apoyados",
       "Subí empujando el piso con todo el pie",
     ],
-    errores: ["Dejar que las rodillas se vayan hacia adentro", "Redondear la espalda al bajar"],
+    errores: [
+      "Dejar que las rodillas se vayan hacia adentro",
+      "Redondear la espalda al bajar",
+      "Entrenar solo sin los topes del rack puestos ni alguien que te asista: si la barra no sube, no tenés cómo salir",
+    ],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
@@ -2809,6 +2813,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-235": {
     pasos: [
+      "Topes del rack puestos o alguien que te asista",
       "Banco a 30° o 45°, acostate con los ojos bajo la barra",
       "Sacá la barra con manos algo más abiertas que hombros",
       "Bajá controlado a la parte alta del pecho, sin rebotar",
@@ -2817,7 +2822,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     errores: [
       "Usar un banco tan inclinado que trabaje sobre todo el hombro",
       "Despegar la cadera del banco",
-      "Rebotar la barra en el pecho",
+      "Entrenar solo sin los topes del rack puestos ni alguien que te asista: si la barra no sube, no tenés cómo salir",
     ],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
@@ -3021,6 +3026,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-249": {
     pasos: [
+      "Topes del rack puestos o alguien que te asista",
       "En banco plano, manos al ancho de hombros, muñecas rectas",
       "Sacá la barra y sostenela sobre el pecho",
       "Bajá controlado al pecho bajo, codos cerca del cuerpo",
@@ -3029,7 +3035,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     errores: [
       "Juntar tanto las manos que se doblen las muñecas",
       "Abrir los codos hacia los costados",
-      "Rebotar la barra en el pecho",
+      "Entrenar solo sin los topes del rack puestos ni alguien que te asista: si la barra no sube, no tenés cómo salir",
     ],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",

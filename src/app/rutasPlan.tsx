@@ -168,7 +168,9 @@ export function useServiciosPlan(
         const clave = `${vigente?.version.id ?? "sin-rutina"}~${p.id}~${sugerencia ?? ""}`;
         await guardarNueva(
           nueva,
-          mismos && vigente !== null ? vigente.plan.diasSemana : diasPropuestos(nueva.dias.length),
+          mismos && vigente !== null
+            ? vigente.plan.diasSemana
+            : diasPropuestos(nueva.dias.length, nueva.origen === "plantilla" && nueva.tipo === "T4b"),
           `v~${clave}`,
           `p~${clave}`,
         );
