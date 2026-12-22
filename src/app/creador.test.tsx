@@ -1428,6 +1428,16 @@ describe("acciones con íconos, partes del cuerpo y avisos (REQ-F4-06, REQ-F4-21
     expect(aviso).toHaveTextContent("A tu semana le falta bisagra de cadera");
   });
 
+  it("TST-F4-164 con los 5 patrones cubiertos avisa en una línea los músculos sin ejercicios; si falta un patrón, dice solo el patrón", () => {
+    const base = ["EJ-001", "EJ-015", "EJ-025", "EJ-039", "EJ-044", "EJ-060"];
+    montar({ inicial: { nombre: "R", dias: [dia("A", base)] } });
+    expect(screen.getByText("Sin ejercicios en la semana: pantorrillas.")).toBeInTheDocument();
+    cleanup();
+    montar({ inicial: { nombre: "R", dias: [dia("A", ["EJ-001", "EJ-025", "EJ-039"])] } });
+    expect(screen.getAllByText(/A tu semana le falta/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/^Sin ejercicios en la semana/)).toBeNull();
+  });
+
   it("TST-F4-069 con los 5 patrones no aparece ningún aviso ni triángulo de atención", () => {
     montar({ inicial: { nombre: "R", dias: [dia("A", cinco())] } });
     expect(screen.queryByRole("region", { name: "Patrones que faltan" })).toBeNull();
@@ -1902,7 +1912,14 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
       const grupo = screen.getByRole("group", { name: "Equipo en casa" });
       expect(getComputedStyle(grupo).display).toBe("grid");
       expect(getComputedStyle(grupo).gridTemplateColumns).toMatch(/^repeat\(2, minmax\(0(px)?, 1fr\)\)$/);
-      expect(grupo.querySelectorAll("button")).toHaveLength(4);
+      const chips = [...grupo.querySelectorAll("button")];
+      expect(chips.map((b) => b.textContent)).toEqual([
+        "Mancuernas",
+        "Bandas",
+        "Barra de dominadas",
+        "Máquina multiuso",
+        "Banco o cajón firme",
+      ]);
     } finally {
       hoja.remove();
     }

@@ -354,13 +354,15 @@ test("TST-F4-120 en 360 px los 4 equipos de casa van en 2 × 2 parejos y la nota
   await expect(nota).toHaveCount(0);
   await page.getByRole("button", { name: "Casa", exact: true }).click();
   const chips = page.getByRole("group", { name: "Equipo en casa" }).getByRole("button");
-  await expect(chips).toHaveCount(4);
-  const cajas = await chips.evaluateAll((bs) =>
+  // Los 4 equipos y, abajo, el banco (D154).
+  await expect(chips).toHaveCount(5);
+  const todas = await chips.evaluateAll((bs) =>
     bs.map((b) => {
       const r = b.getBoundingClientRect();
       return { x: r.x, y: r.y, w: r.width, h: r.height };
     }),
   );
+  const cajas = todas.slice(0, 4);
   for (const c of cajas) {
     expect(c.w).toBeCloseTo(cajas[0]?.w ?? 0, 0);
     expect(c.h).toBeCloseTo(cajas[0]?.h ?? 0, 0);
@@ -369,6 +371,12 @@ test("TST-F4-120 en 360 px los 4 equipos de casa van en 2 × 2 parejos y la nota
   }
   expect(new Set(cajas.map((c) => Math.round(c.y))).size).toBe(2);
   expect(new Set(cajas.map((c) => Math.round(c.x))).size).toBe(2);
+  // El banco, en su fila y a todo el ancho de las otras dos.
+  const banco = todas[4] ?? { x: 0, y: 0, w: 0, h: 0 };
+  expect(banco.y).toBeGreaterThan(Math.max(...cajas.map((c) => c.y)));
+  expect(banco.x).toBeCloseTo(Math.min(...cajas.map((c) => c.x)), 0);
+  expect(banco.x + banco.w).toBeCloseTo(Math.max(...cajas.map((c) => c.x + c.w)), 0);
+  expect(banco.h).toBeGreaterThanOrEqual(44);
 });
 
 test("TST-F4-121 TST-F4-122 la imagen del ejercicio se abre y se cierra en el panel y en el día sin añadir nada", async ({

@@ -7,7 +7,7 @@ import { BIBLIOTECA } from "../catalogo/biblioteca";
 import type { IdDia } from "../catalogo/plantillas";
 import { disponiblesPara, type PerfilDisponible } from "./disponible";
 import { EJERCICIO_PROPIO, GRUPOS, type Grupo, gruposDeId } from "./gruposMusculares";
-import { EQUIPOS_EN_CASA } from "./puedeEntrenar";
+import { EQUIPOS_EN_CASA, equipoParaElegir, equipoParaGuardar, SIN_BANCO } from "./puedeEntrenar";
 import { type DiaRutina, modoDe, NOMBRE_RUTINA_MAX, validarEjercicioDeRutina } from "./rutinaPropia";
 import type { Ejercicio, ModoEjercicio, Perfil } from "./tipos";
 
@@ -179,6 +179,21 @@ export function gruposDeRutina(dias: readonly DiaRutina[]): Grupo[] {
   return porFrecuencia(conteo);
 }
 
+/** Los que se esperan en una semana de fuerza; los demás (antebrazos, aductores, movilidad) son a gusto. */
+const GRUPOS_DE_LA_SEMANA: readonly Grupo[] = [...new Set([...TORSO, ...PIERNA])];
+
+/**
+ * Músculos que ningún ejercicio de la semana trabaja, ni como secundarios (REQ-F4-06, D154). Vacío mientras se arma (algún
+ * día sin ejercicios) y si hay ejercicios propios, porque de esos no se sabe qué trabajan.
+ */
+export function musculosSinSeries(dias: readonly DiaRutina[]): Grupo[] {
+  if (dias.length === 0) return [];
+  const porDia = dias.map(gruposDelDia);
+  if (dias.some((d) => d.ejercicios.length === 0) || porDia.some((g) => g.propios > 0)) return [];
+  const vistos = new Set(porDia.flatMap((g) => [...g.principales, ...g.secundarios]));
+  return GRUPOS_DE_LA_SEMANA.filter((g) => !vistos.has(g));
+}
+
 export type ResumenRutina = { dias: number; ejercicios: number; grupos: number };
 
 /** "N días · M ejercicios · G grupos" [SUPUESTO: los grupos son los principales distintos de toda la rutina]. */
@@ -256,7 +271,8 @@ export type LugarRutina = "gimnasio" | "casa";
 
 /** Con lo que dice el perfil arranca el creador: casa con su equipo (solo el que vale en casa) o gimnasio. */
 export function lugarInicial(perfil: Pick<Perfil, "lugar" | "equipo">): { lugar: LugarRutina; equipo: string[] } {
-  const equipo = perfil.equipo.filter((e) => (EQUIPOS_EN_CASA as readonly string[]).includes(e));
+  const vale = (e: string) => e === SIN_BANCO || (EQUIPOS_EN_CASA as readonly string[]).includes(e);
+  const equipo = equipoParaElegir(perfil.equipo.filter(vale));
   return { lugar: perfil.lugar === "casa" ? "casa" : "gimnasio", equipo };
 }
 
@@ -265,7 +281,7 @@ export const perfilConLugar = <P extends Pick<Perfil, "lugar" | "equipo">>(
   perfil: P,
   lugar: LugarRutina,
   equipo: readonly string[],
-): P => ({ ...perfil, lugar, equipo: [...equipo] });
+): P => ({ ...perfil, lugar, equipo: equipoParaGuardar(equipo) });
 
 /** Ids de la biblioteca que están en la rutina y no se pueden hacer con ese lugar y equipo. Los propios nunca salen. */
 export function fueraDeLugar(dias: readonly DiaRutina[], perfilLugar: PerfilDisponible): string[] {

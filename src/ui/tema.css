@@ -3124,6 +3124,11 @@ fieldset.grupo-campos > legend {
   grid-column: 1 / -1;
 }
 
+/* Con cantidad impar, la última opción ocupa la fila entera (el primer hijo es el título). */
+.creador-lugar .creador-equipo button.creador-chip:last-child:nth-child(even) {
+  grid-column: 1 / -1;
+}
+
 .creador-lugar .creador-equipo button.creador-chip {
   width: 100%;
   min-width: 0;

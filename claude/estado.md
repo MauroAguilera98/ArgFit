@@ -6,6 +6,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-22: **Lote 199** (auditoría del 2026-12-22, D154): banco en casa y parar a tiempo. Sigue: las mejoras de sistemas.
 - 2026-12-22: **Lote 198** (auditoría del 2026-12-22, D154): rutinas y catálogo. Sigue: banco en casa, aviso de músculo sin series y las mejoras.
 - 2026-12-22: **Lote 197** (auditoría del 2026-12-22, D154): ilustraciones rehechas, puntajes al día, sesión olvidada, foco y control antes de publicar. Sigue: rutinas y catálogo.
 - 2026-12-22: lote 196, TASK-F3-11, TASK-F5-28, TASK-F5-29 y TASK-F9-09 (D154, **para revisar**: críticas, salud y datos): la prueba de resistencia no pide el máximo y con el modo prudente queda para después; marcar "pecho" corta la sesión y dice qué hacer (REQ-F6-18, textos `[SUPUESTO D154]` para PAR-45); una sesión empezada con el reloj adelantado ya no queda trabada, y "Mi reloj estaba mal" trae el plan a hoy.

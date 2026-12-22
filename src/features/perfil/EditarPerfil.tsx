@@ -13,7 +13,8 @@ import { diasRecomendados } from "../../domain/plan";
 import { modoPrudenteActivo } from "../../domain/progresion/zonas";
 import {
   admiteAproximacion,
-  EQUIPOS_EN_CASA,
+  equipoParaElegir,
+  equipoParaGuardar,
   MENSAJE_EDAD,
   MENSAJE_ERROR_GUARDAR,
   MENSAJE_HORARIO,
@@ -21,6 +22,7 @@ import {
   MINUTOS_FIJOS,
   NIVELES,
   OBJETIVOS,
+  OPCIONES_DE_EQUIPO,
   parsearMinutos,
   type RespuestaPerfil,
   SEXOS,
@@ -148,7 +150,7 @@ function valorTexto(p: Perfil, c: Campo): string {
       // D146: la edad exacta no se guarda; se muestra la marca.
       return p.mayorDeEdad === true ? "Mayor de edad" : "—";
     case "equipo":
-      return p.equipo.length === 0 ? "—" : p.equipo.join(", ");
+      return p.equipo.length === 0 ? "—" : equipoParaElegir(p.equipo).join(", ");
     case "dias":
       return p.diasPorSemana === 0 ? "—" : String(p.diasPorSemana);
     case "minutos":
@@ -301,7 +303,7 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
     );
     setMultiples(
       c === "equipo"
-        ? [...perfil.equipo]
+        ? equipoParaElegir(perfil.equipo)
         : c === "zonas"
           ? perfil.zonasSensibles.filter((z) => z !== ZONA_NINGUNA)
           : c === "condiciones"
@@ -351,7 +353,8 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
     }
     if (editando === "equipo" || editando === "zonas") {
       const valor = editando === "zonas" && multiples.length === 0 ? [ZONA_NINGUNA] : multiples;
-      const resp: RespuestaPerfil = editando === "equipo" ? { campo: "equipo", valor } : { campo: "zonas", valor };
+      const resp: RespuestaPerfil =
+        editando === "equipo" ? { campo: "equipo", valor: equipoParaGuardar(valor) } : { campo: "zonas", valor };
       const motivo = validarRespuesta(resp);
       if (motivo !== null) return setError(motivo);
       if (editando === "zonas") {
@@ -573,7 +576,7 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
           {(c === "equipo" || c === "zonas") && (
             <fieldset style={{ border: "none", padding: 0, margin: "8px 0" }}>
               <legend>{ETIQUETA[c]}</legend>
-              {(c === "equipo" ? EQUIPOS_EN_CASA : ZONAS_CARGA).map((o) => (
+              {(c === "equipo" ? OPCIONES_DE_EQUIPO : ZONAS_CARGA).map((o) => (
                 <label key={o} style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 44 }}>
                   <input
                     type="checkbox"
