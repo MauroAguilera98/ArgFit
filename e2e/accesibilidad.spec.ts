@@ -239,7 +239,9 @@ test("TST-F1-041 al pasar de una pantalla a otra con la navegación inferior, el
   const principal = page.getByRole("navigation", { name: "Principal" });
   const titulo = page.locator("main h1");
   await principal.getByRole("link", { name: "Biblioteca" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Biblioteca" })).toBeFocused({ timeout: 1000 });
+  const biblioteca = page.getByRole("heading", { level: 1, name: "Biblioteca" });
+  await expect(biblioteca).toBeVisible();
+  await expect(biblioteca).toBeFocused({ timeout: 1000 });
   await expect(page).toHaveTitle("Biblioteca · ArgFit");
   // De vuelta al plan: el título de esa pantalla recibe el foco y la pestaña cambia con ella.
   await principal.getByRole("link", { name: "Plan" }).click();
@@ -255,6 +257,8 @@ test("TST-F1-079 al cambiar de pantalla el título recibe el foco sin recuadro d
   await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Biblioteca" }).focus();
   await page.keyboard.press("Enter");
   const titulo = page.getByRole("heading", { level: 1, name: "Biblioteca" });
+  // Primero la pantalla (la Biblioteca se baja al entrar): el segundo es para el foco, no para la descarga.
+  await expect(titulo).toBeVisible();
   await expect(titulo).toBeFocused({ timeout: 1000 });
   expect(await titulo.evaluate((h) => getComputedStyle(h).outlineStyle)).toBe("none");
 });
