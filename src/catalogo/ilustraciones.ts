@@ -867,25 +867,25 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       pieLejos: 90,
     },
   },
-  // Rezo de dorsal: de rodillas frente a un banco, las manos juntas y los codos apoyados; el pecho va hacia el piso.
+  // Rezo de dorsal en el piso: de rodillas con los brazos estirados y las manos quietas; la cadera va a los talones y baja el pecho.
   "EJ-136": {
     inicio: {
-      cadera: [78, 108],
-      tronco: 110,
-      cabeza: 110,
-      brazo: { hacia: [146, 74], doblez: "adelante" },
+      cadera: [72, 108],
+      tronco: 96,
+      cabeza: 84,
+      brazo: { hacia: [134, APOYO], doblez: "abajo" },
       pierna: { a: [0, -90] },
       pie: -90,
     },
     final: {
-      cadera: [78, 108],
-      tronco: 95,
-      cabeza: 96,
-      brazo: { hacia: [146, 74], doblez: "adelante" },
-      pierna: { a: [0, -90] },
+      cadera: [47, 120],
+      tronco: 80,
+      cabeza: 76,
+      brazo: { hacia: [134, APOYO], doblez: "arriba" },
+      pierna: { a: [45, -90] },
       pie: -90,
     },
-    equipo: [{ tipo: "banco", x: [130, 184], y: 104 }],
+    equipo: [{ tipo: "colchoneta", x: [14, 146] }],
   },
   // Dedos y muñeca en cuadrupedia: las palmas no se despegan; el peso va hacia atrás con los brazos estirados.
   "EJ-145": {

@@ -1,3 +1,4 @@
+// REQ-F2-10 · TST-F2-095 · TASK-D4-86
 // REQ-F2-10 · TST-F2-021 · TASK-D4-06 · TASK-D4-28 · TASK-D4-29 · TASK-D4-30 · TASK-D4-31 · TASK-D4-32 · TASK-D4-35 · TASK-D4-36 · TASK-D4-59 · DES-D4-06
 // Motor de la figura: la cinemática inversa respeta los largos y el doblez, y cada ilustración del piloto entra en su cuadro.
 import { describe, expect, it } from "vitest";
@@ -83,6 +84,17 @@ describe("motor de figuras (DES-D4-06)", () => {
       for (const pose of ilu.final === undefined ? [ilu.inicio] : [ilu.inicio, ilu.final])
         for (const [, py] of todosLosPuntos(puntosDe(pose))) expect(py, id).toBeLessThanOrEqual(SUELO);
     }
+  });
+
+  it("TST-F2-095 el rezo de dorsal en el piso va sin banco, con las manos quietas en el piso y la cadera hacia los talones", () => {
+    const ilu = ILUSTRACIONES["EJ-136"];
+    if (ilu?.final === undefined) throw new Error("EJ-136");
+    expect(ilu.equipo?.map((e) => e.tipo)).toEqual(["colchoneta"]);
+    const [de, a] = [puntosDe(ilu.inicio), puntosDe(ilu.final)];
+    for (const p of [de, a]) expect(p.brazo.punta[1]).toBeCloseTo(APOYO, 0);
+    expect(dist(de.brazo.punta, a.brazo.punta)).toBeLessThan(2);
+    expect(a.cadera[0]).toBeLessThan(de.cadera[0] - 15);
+    expect(a.hombro[1]).toBeGreaterThan(de.hombro[1] + 15);
   });
 
   it("TST-F2-021 la articulación del medio respeta los dos largos y el lado del doblez", () => {
