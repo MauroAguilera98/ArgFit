@@ -1,8 +1,10 @@
+// REQ-F1-25 · TST-F1-125 · TST-F1-126 · TST-F1-128 · TASK-F1-20
 // REQ-F1-03 · REQ-F1-04 · TST-F1-007 · TST-F1-008 · TST-F1-009 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TASK-F1-01 · TST-F1-050 · TASK-F1-05 · DES-D4-16 · DES-D4-44 · TASK-D4-62 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15 · TASK-D4-74
 // Cuestionario de aptitud (6 o 7 preguntas: la de embarazo depende del sexo; sí o no, sin nada elegido) y salida del modo prudente (DES-F1-01). "Sí" y "No"
 // son dos tarjetas de opción por pregunta, con el radio real adentro (DES-D4-16). Con sexo "hombre" la pregunta de
 // embarazo no se muestra y se guarda en `false` (TASK-F1-15, regla en `domain/aptitud.ts`).
 import { useEffect, useRef, useState } from "react";
+import { Link } from "wouter";
 import { APTITUD, introAptitud } from "../../catalogo/aviso";
 import { muestraEmbarazo, preguntasAptitud, respuestasAptitud } from "../../domain/aptitud";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
@@ -126,8 +128,44 @@ export function Aptitud({ sexo, alResponder }: Props) {
   );
 }
 
-/** Pantalla con algún "sí": recomienda consultar a un médico y avisa que queda el modo prudente. */
-export function RecomendacionMedica({ alSeguir }: { alSeguir: () => void | Promise<void> }) {
+/** Qué decir con algún "sí": el modo prudente o, con `sintomas`, que la fuerza queda en pausa (REQ-F1-25). */
+function QueHacer({ sintomas }: { sintomas: boolean }) {
+  if (!sintomas) return <p role="status">{APTITUD.conSi}</p>;
+  return (
+    <div role="status">
+      <p>{APTITUD.conSintomas}</p>
+      <p>
+        <strong>{APTITUD.urgente}</strong>
+      </p>
+    </div>
+  );
+}
+
+/** En lugar de la sesión de fuerza mientras está en pausa por síntomas (REQ-F1-25). */
+export function FuerzaEnPausa({ alVolver }: { alVolver: () => void }) {
+  return (
+    <main style={pantalla}>
+      <h1>Consultá a un médico</h1>
+      <QueHacer sintomas />
+      <p>
+        Cuando lo tengas, marcalo en <Link href="/perfil">tu perfil</Link>. Si respondiste "sí" por error, ahí también
+        podés volver a responder.
+      </p>
+      <button className="primario" type="button" style={boton} onClick={alVolver}>
+        Volver al plan
+      </button>
+    </main>
+  );
+}
+
+/** Pantalla con algún "sí": recomienda consultar a un médico y avisa que queda el modo prudente o la fuerza en pausa. */
+export function RecomendacionMedica({
+  sintomas = false,
+  alSeguir,
+}: {
+  sintomas?: boolean;
+  alSeguir: () => void | Promise<void>;
+}) {
   const [fallo, setFallo] = useState(false);
   const [guardando, setGuardando] = useState(false);
   async function seguir() {
@@ -145,7 +183,7 @@ export function RecomendacionMedica({ alSeguir }: { alSeguir: () => void | Promi
   return (
     <main style={pantalla}>
       <h1>Consultá a un médico</h1>
-      <p role="status">{APTITUD.conSi}</p>
+      <QueHacer sintomas={sintomas} />
       {fallo && (
         <p role="alert">
           <strong>{MENSAJE_ERROR_GUARDAR}</strong>
@@ -161,12 +199,14 @@ export function RecomendacionMedica({ alSeguir }: { alSeguir: () => void | Promi
 type PropsVisto = {
   /** El modo prudente está activo. */
   activo: boolean;
+  /** La fuerza está en pausa por dolor en el pecho, mareos o desmayos (REQ-F1-25). */
+  sintomas?: boolean;
   alConfirmar: () => void | Promise<void>;
   alVolverAResponder: () => void;
 };
 
 /** En el perfil: "Tengo el visto bueno de un médico" con confirmación, y "Volver a responder el cuestionario". */
-export function VistoBueno({ activo, alConfirmar, alVolverAResponder }: PropsVisto) {
+export function VistoBueno({ activo, sintomas = false, alConfirmar, alVolverAResponder }: PropsVisto) {
   const [confirmando, setConfirmando] = useState(false);
   const [fallo, setFallo] = useState(false);
   const cancelar = useRef<HTMLButtonElement>(null);
@@ -187,7 +227,11 @@ export function VistoBueno({ activo, alConfirmar, alVolverAResponder }: PropsVis
     <section>
       {activo && (
         <>
-          <p role="status">El modo prudente está activo: las cargas suben a la mitad de lo normal.</p>
+          <p role="status">
+            {sintomas
+              ? "Las sesiones de fuerza están en pausa hasta que un médico te dé el visto bueno."
+              : "El modo prudente está activo: las cargas suben a la mitad de lo normal."}
+          </p>
           {!confirmando && (
             <button type="button" style={boton} onClick={() => setConfirmando(true)}>
               Tengo el visto bueno de un médico

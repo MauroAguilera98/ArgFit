@@ -8,6 +8,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
+import { AVISO_VERSION } from "../catalogo/aviso";
 import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
 import type { EstadoInicio } from "../data/inicio";
@@ -245,7 +246,7 @@ describe("la pantalla de importar (REQ-F4-31, DES-F4-11)", () => {
 describe("la ruta de importar con la base (REQ-F4-31)", () => {
   const perfil: Perfil = {
     id: "yo",
-    avisoAceptado: { version: "1", fecha: 1 },
+    avisoAceptado: { version: AVISO_VERSION, fecha: 1 },
     mayorDeEdad: true,
     objetivo: "fuerza",
     experiencia: "intermedio",

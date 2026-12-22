@@ -7,6 +7,7 @@
 import { type ReactNode, useState } from "react";
 import { AVISO_VERSION } from "../../catalogo/aviso";
 import type { EstadoInicio } from "../../data/inicio";
+import { bloqueadaPorSintomas } from "../../domain/aptitud";
 import { type CampoPerfil, perfilListo } from "../../domain/puedeEntrenar";
 import { Aptitud, RecomendacionMedica } from "./Aptitud";
 import { Aviso } from "./Aviso";
@@ -43,7 +44,13 @@ export function Inicio({ estado, servicios, alTerminar, conResumenInicial, child
   if (estado.perfil === null || !mayorDeEdad(estado)) return <Edad alGuardar={servicios.guardarMayorDeEdad} />;
   // Persistida: si cierra la app antes de tocar "Seguir", al volver se muestra de nuevo.
   const pendiente = recomendacionPendiente(estado);
-  if (pendiente !== null) return <RecomendacionMedica alSeguir={() => servicios.marcarRecomendacionVista(pendiente)} />;
+  if (pendiente !== null)
+    return (
+      <RecomendacionMedica
+        sintomas={bloqueadaPorSintomas(estado.aptitudes)}
+        alSeguir={() => servicios.marcarRecomendacionVista(pendiente)}
+      />
+    );
   // Sin aptitud, o (TASK-F1-15) la última se respondió sin la pregunta de embarazo y el sexo de ahora la muestra (pasó de
   // "hombre" a otro valor, por "Atrás", "Cambiar" en el resumen o Mi perfil). Sale de lo guardado: recargar o cerrar la
   // app no lo saltea. Se guarda con el mismo servicio de siempre; al responder sigue donde estaba.

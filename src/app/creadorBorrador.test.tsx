@@ -8,6 +8,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
+import { AVISO_VERSION } from "../catalogo/aviso";
 import { abrirBaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
 import type { EstadoInicio } from "../data/inicio";
 import { guardarRutina } from "../data/rutinas";
@@ -194,7 +195,7 @@ describe("borrador de la rutina a medio armar (REQ-F4-37)", () => {
         aviso: null,
         perfil: {
           id: "yo",
-          avisoAceptado: { version: "1", fecha: Date.now() - 30 * 86_400_000 },
+          avisoAceptado: { version: AVISO_VERSION, fecha: Date.now() - 30 * 86_400_000 },
           mayorDeEdad: true,
           objetivo: "fuerza",
           sexo: "hombre",

@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { nombreDe, ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { CONDICIONES } from "../../catalogo/condiciones";
-import { faltaPreguntaEmbarazo, ultimaAptitud } from "../../domain/aptitud";
+import { bloqueadaPorSintomas, faltaPreguntaEmbarazo, ultimaAptitud } from "../../domain/aptitud";
 import { barraYDiscos, DISCOS_POSIBLES, listaDeDiscos, numeroTexto, validarBarraDiscos } from "../../domain/discos";
 import { diasRecomendados } from "../../domain/plan";
 import { modoPrudenteActivo } from "../../domain/progresion/zonas";
@@ -388,10 +388,11 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
   }
 
   const prudente = modoPrudenteActivo([...aptitudes]);
+  const sintomas = bloqueadaPorSintomas(aptitudes);
   // TASK-F1-15: derivado de lo guardado (la última aptitud y el sexo), así que sigue a la vista tras recargar o salir.
   const faltaEmbarazo = faltaPreguntaEmbarazo(ultimaAptitud(aptitudes), perfil.sexo);
   // Con algún "sí" se recomienda consultar a un médico, igual que la primera vez (REQ-F1-03).
-  if (recomendarMedico) return <RecomendacionMedica alSeguir={() => setRecomendarMedico(false)} />;
+  if (recomendarMedico) return <RecomendacionMedica sintomas={sintomas} alSeguir={() => setRecomendarMedico(false)} />;
   if (reResponder) {
     return (
       <>
@@ -692,6 +693,7 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
               )}
               <VistoBueno
                 activo={prudente}
+                sintomas={sintomas}
                 alConfirmar={servicios.confirmarVistoBueno}
                 alVolverAResponder={() => setReResponder(true)}
               />
