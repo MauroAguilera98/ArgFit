@@ -1,4 +1,4 @@
-// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TASK-D4-64 · TASK-D4-74 · TST-F3-048 · TST-F3-049 · TST-F3-050 · TASK-F3-10 · TST-F3-053 · TST-F3-054 · TST-F3-055 · TASK-F3-11
+// REQ-F3-03 · REQ-F3-04 · TST-F3-006 · TST-F3-007 · TST-F3-008 · TST-F3-009 · TST-F3-010 · TST-F3-011 · TST-F3-012 · TST-F3-029 · TST-F3-030 · TST-F3-031 · TST-F3-032 · TASK-F3-02 · TASK-F3-07 · REQ-F5-21 · TST-F5-055 · TASK-F5-10 · TST-F5-066 · TASK-F5-14 · REQ-F1-17 · TST-F1-058 · TASK-F1-08 · TST-F3-036 · TASK-D4-57 · TST-F3-041 · TASK-D4-58 · TASK-D4-64 · TASK-D4-74 · TST-F3-048 · TST-F3-049 · TST-F3-050 · TASK-F3-10 · TST-F3-053 · TST-F3-054 · TST-F3-055 · TASK-F3-11 · TST-F3-058 · TASK-F5-32
 // REQ-F3-09 · TST-F3-043 · TST-F3-044 · TASK-F3-09 · TST-F3-051 · TASK-D3-15 · DES-F3-02
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
@@ -168,6 +168,32 @@ describe("la prueba de resistencia y la salud (REQ-F3-03, D154)", () => {
     expect(screen.getByRole("button", { name: "Me duele la zona lumbar" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Me duele la zona lumbar" }));
     await waitFor(() => expect(p.alMedir).toHaveBeenCalledWith("plancha", 0, false));
+  });
+
+  it("TST-F3-058 con preparación, el tiempo empieza 5 segundos después de 'Empezar' y no cuenta los de acomodarse", async () => {
+    vi.useFakeTimers();
+    try {
+      const { reloj, avanzar } = relojFalso();
+      const p = props();
+      render(<Resistencia zonasSensibles={[]} flexionesGuardadas={0} preparacion={5} reloj={reloj} {...p} />);
+      const pasar = (ms: number) =>
+        act(() => {
+          avanzar(ms);
+          vi.advanceTimersByTime(ms);
+        });
+      fireEvent.click(screen.getByRole("button", { name: "Empezar" }));
+      expect(screen.getByText("Acomodate: empieza en 5 segundos.")).toBeInTheDocument();
+      pasar(3_000);
+      fireEvent.click(screen.getByRole("button", { name: "Paré" }));
+      expect(p.alMedir).not.toHaveBeenCalled();
+      pasar(2_000);
+      expect(screen.getByText("Empezó.")).toBeInTheDocument();
+      pasar(20_000);
+      await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Paré" })));
+      expect(p.alMedir).toHaveBeenCalledWith("plancha", 20, false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("TST-F3-055 mientras corre la plancha la pantalla queda encendida", async () => {

@@ -57,6 +57,7 @@ import { usePantallaEncendida } from "./pantallaEncendida";
 import { Referencia } from "./Referencia";
 import { type DatosResumen, Resumen } from "./Resumen";
 import { cargaSugeridaComoTexto, mensajeDeFallo, SerieForm, type SerieValida, type ValoresSerie } from "./Serie";
+import { borrarAMedias, claveDeSerie, guardarAMedias, leerAMedias } from "./serieAMedias";
 
 /** Un ejercicio de la sesión en su posición, con lo que hace falta para precargar y validar sus series. */
 export type FichaSesion = {
@@ -301,7 +302,15 @@ export function Sesion({ datos, servicios }: Props) {
   const [series, setSeries] = useState<Serie[]>([...datos.series]);
   const [fichas, setFichas] = useState<FichaSesion[]>([...datos.fichas]);
   const [duena, setDuena] = useState(datos.duena);
-  const [elegido, setElegido] = useState(() => primeroQueFalta(datos.fichas, datos.series));
+  // REQ-F5-30: lo que había en pantalla antes de una recarga. El ref es la única copia en memoria; lo que cambia se guarda.
+  const aMedias = useRef(leerAMedias(datos.sesion.id));
+  const [elegido, setElegido] = useState(() => {
+    const i = datos.fichas.findIndex((f) => f.posicion === aMedias.current?.posicion);
+    const f = datos.fichas[i];
+    return f !== undefined && estadoDe(f, datos.series).estado !== "hecho"
+      ? i
+      : primeroQueFalta(datos.fichas, datos.series);
+  });
   // La pestaña pierde o recupera la sesión por fuera (otra pestaña tomó "Seguir acá"); sin ser la dueña, lo que se ve
   // es lo que la dueña va guardando.
   // Mientras esta pestaña cierra la sesión, una suelta propia del candado no es "otra pestaña": se ignora hasta el resumen.
@@ -314,6 +323,12 @@ export function Sesion({ datos, servicios }: Props) {
   useEffect(() => {
     if (!duena) setSeries([...datos.series]);
   }, [duena, datos.series]);
+  const posicionALaVista = fichas[Math.min(elegido, Math.max(0, fichas.length - 1))]?.posicion;
+  useEffect(() => {
+    if (posicionALaVista === undefined || cerrando.current) return;
+    aMedias.current = { ...aMedias.current, sesionId: sesion.id, posicion: posicionALaVista };
+    guardarAMedias(aMedias.current);
+  }, [posicionALaVista, sesion.id]);
   // D145, "También hoy": los puestos que salieron hoy por la zona del dolor repetido y el aviso de lo que cambió.
   const [fuera, setFuera] = useState<number[]>(() => [...(datos.fuera ?? [])]);
   const [avisoZona, setAvisoZona] = useState<AvisoZonaHoy | null>(datos.avisoZona ?? null);
@@ -345,7 +360,9 @@ export function Sesion({ datos, servicios }: Props) {
     const cal = datos.bloques?.[0];
     const pendiente = cal?.pasos.some((p) => !sesion.marcasHecho.includes(p.clave)) ?? false;
     const conSeries = datos.series.some((s) => !s.calentamiento);
-    return datos.fichas.length > 0 && pendiente && !conSeries ? "calentamiento" : "ejercicios";
+    // Con una serie a medio cargar ya estaba en los ejercicios (REQ-F5-30).
+    const enSerie = aMedias.current?.serie !== undefined;
+    return datos.fichas.length > 0 && pendiente && !conSeries && !enSerie ? "calentamiento" : "ejercicios";
   });
   // Al cambiar de etapa el botón tocado desaparece: el foco pasa al título de la etapa nueva (REQ-F5-16).
   const cierreRef = useRef<HTMLDivElement>(null);
@@ -542,6 +559,9 @@ export function Sesion({ datos, servicios }: Props) {
       previo.numero !== numero;
     if (!extra.tocada && esLaQueSigue && tocadaEn - previo.en < ANTIREBOTE_MS) return;
     ultimoToque.current = { posicion: f.posicion, ejercicioId: f.ejercicio.id, numero, en: tocadaEn };
+    // Ya no está a medio cargar; si la escritura falla, vuelve con sus valores por `vueltas` (REQ-F5-13).
+    aMedias.current = { sesionId: sesion.id, posicion: f.posicion };
+    guardarAMedias(aMedias.current);
     if (hayCorteDolor(serie) || extra.sobreTope) {
       // Con dolor de 4 o más, punzante o sobre el tope se espera lo guardado: de ahí salen el corte, el bloqueo, la zona y
       // la alternativa (DES-F5-01). Si falla, el formulario avisa y conserva los valores.
@@ -670,6 +690,7 @@ export function Sesion({ datos, servicios }: Props) {
       }
       const datosResumen = await servicios.terminar(fuera);
       borrarDescanso();
+      borrarAMedias();
       setResumen(datosResumen);
     } catch (e) {
       // La sesión no se cerró: vuelve a valer lo que diga el candado.
@@ -690,6 +711,7 @@ export function Sesion({ datos, servicios }: Props) {
       await escritura.current;
       await servicios.descartar();
       borrarDescanso();
+      borrarAMedias();
     } catch (e) {
       cerrando.current = false;
       setDuena(duenaDeAfuera.current);
@@ -1009,6 +1031,17 @@ export function Sesion({ datos, servicios }: Props) {
                     )}
                   <SerieForm
                     key={`${f.ejercicio.id}-${siguiente}`}
+                    aMedias={
+                      vuelta === undefined &&
+                      aMedias.current?.serie?.clave === claveDeSerie(f.posicion, f.ejercicio.id, siguiente)
+                        ? aMedias.current.serie
+                        : undefined
+                    }
+                    alTocar={(x) => {
+                      const clave = claveDeSerie(f.posicion, f.ejercicio.id, siguiente);
+                      aMedias.current = { sesionId: sesion.id, posicion: f.posicion, serie: { ...x, clave } };
+                      guardarAMedias(aMedias.current);
+                    }}
                     etiqueta={`Serie ${siguiente} de ${f.series}`}
                     modo={f.modo}
                     medida={medidaDe(f.ejercicio.id)}

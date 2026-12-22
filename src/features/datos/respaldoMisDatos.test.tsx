@@ -1,3 +1,4 @@
+// REQ-F9-01 · TST-F9-078 · TASK-F9-11
 // REQ-F9-14 · TST-F9-047 · TST-F9-048 · TST-F9-050 · TST-F9-051 · TST-F9-052 · TASK-D2-08
 // REQ-F9-15 · TST-F9-073 · TASK-D2-10
 // @vitest-environment jsdom
@@ -51,6 +52,17 @@ describe("aviso del archivo exportado que pasa el tope (REQ-F9-14)", () => {
     const tarjeta = await screen.findByRole("status");
     expect(tarjeta).toHaveTextContent("Datos exportados");
     expect(tarjeta).toHaveTextContent(/pesa más de 50 MB, lo máximo que ArgFit puede importar/);
+  });
+
+  it("TST-F9-078 si el archivo no se podría restaurar, la confirmación avisa y pide no borrar los datos", async () => {
+    const resultado = { estado: "hecha" as const, nombre: NOMBRE, bytes: 10 };
+    montar(servicios({ exportar: vi.fn(async () => ({ ...resultado, restaurable: false })) }));
+    await exportar();
+    expect(await screen.findByRole("status")).toHaveTextContent(/no lo podría restaurar.*no borres los datos/);
+    cleanup();
+    montar(servicios({ exportar: vi.fn(async () => ({ ...resultado, restaurable: true })) }));
+    await exportar();
+    expect(await screen.findByRole("status")).not.toHaveTextContent(/restaurar/);
   });
 
   it("TST-F9-048 con un archivo de 50 MB o menos, o sin saber cuánto pesa, la confirmación no avisa nada del tamaño", async () => {

@@ -20,4 +20,6 @@ fijarReloj();
 beforeEach(fijarReloj);
 afterEach(() => {
   vi.useRealTimers();
+  // Lo que la sesión deja en la pestaña para retomar una recarga (REQ-F5-30) no pasa de un test al siguiente.
+  if (typeof sessionStorage !== "undefined") sessionStorage.removeItem("argfit-serie-a-medias");
 });

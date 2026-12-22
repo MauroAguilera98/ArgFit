@@ -33,7 +33,7 @@ export type ServiciosDatos = {
    * `nombre` es el nombre real del archivo entregado: la confirmación lo muestra solo si `estado` es `hecha` (DES-D4-17).
    * `bytes`, lo que pesa: si pasa el tope de la importación, la confirmación lo avisa (TASK-D2-08).
    */
-  exportar: () => Promise<{ estado: "hecha" | "cancelada"; nombre: string; bytes?: number }>;
+  exportar: () => Promise<{ estado: "hecha" | "cancelada"; nombre: string; bytes?: number; restaurable?: boolean }>;
   /** Pasos 1 a 4 de la importación; lanza `ErrorImportacion` (con `codigo`, `tabla` y `campo`). */
   /**
    * La planilla de series (REQ-F9-13). `vacia`: no hay series en el rango y no se entregó nada. Fechas `AAAA-MM-DD` o
@@ -244,7 +244,12 @@ export function MisDatos({
 }: Props) {
   const [pendiente, setPendiente] = useState<Pendiente | null>(inicial === "borrar" ? { tipo: "borrar" } : null);
   /** Archivo recién exportado (respaldo o planilla): solo se guarda cuando la entrega salió bien. */
-  const [exportado, setExportado] = useState<{ nombre: string; planilla: boolean; muyGrande?: boolean } | null>(null);
+  const [exportado, setExportado] = useState<{
+    nombre: string;
+    planilla: boolean;
+    muyGrande?: boolean;
+    roto?: boolean;
+  } | null>(null);
   /** Lo elegido en la ventana de la planilla y su mensaje (sin series o error), que se muestra dentro de la ventana. */
   const [rango, setRango] = useState({ desde: "", hasta: "", conDolor: false });
   const [avisoPlanilla, setAvisoPlanilla] = useState<string | null>(null);
@@ -297,6 +302,7 @@ export function MisDatos({
           nombre: resultado.nombre,
           planilla: false,
           muyGrande: resultado.bytes !== undefined && superaLimite(resultado.bytes),
+          roto: resultado.restaurable === false,
         });
       else botonExportar.current?.focus();
     } catch {
@@ -439,6 +445,12 @@ export function MisDatos({
                 <p className="mis-datos-aviso-tamano">
                   Ojo: el archivo pesa más de {LIMITE_ARCHIVO_MB} MB, lo máximo que ArgFit puede importar, así que no
                   vas a poder traerlo de vuelta. Guardalo igual y contanos con "Reportar un problema".
+                </p>
+              )}
+              {exportado.roto === true && exportado.muyGrande !== true && (
+                <p className="mis-datos-aviso-tamano">
+                  Ojo: revisamos el archivo y ArgFit no lo podría restaurar, porque hay un dato que no reconoce.
+                  Guardalo igual, no borres los datos de este dispositivo y contanos con "Reportar un problema".
                 </p>
               )}
               <p className="mis-datos-acciones">

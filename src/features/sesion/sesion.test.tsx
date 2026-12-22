@@ -901,6 +901,8 @@ describe("dolor sin frenar (REQ-F5-10)", () => {
         fireEvent.click(screen.getByRole("button", { name: "Volver a los ejercicios" }));
         expect(screen.getByRole("button", { name: "Hecha" })).toBeInTheDocument();
         unmount();
+        // Otra sesión, no una recarga de la misma: sin el ejercicio que quedó a la vista (REQ-F5-30).
+        sessionStorage.clear();
 
         // Con "Listo" en cada estiramiento pasa igual.
         render(
