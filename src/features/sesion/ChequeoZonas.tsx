@@ -3,6 +3,7 @@
 // es el único toque. Con 4 o más muestra qué ejercicios salen y por cuáles se cambian; con 7 o más propone descansar.
 // Muestra y pide; la sesión adaptada la calcula `adaptarDia` (dominio), que entra como `adaptar`.
 import { useEffect, useRef, useState } from "react";
+import { TEXTO_DESCANSO_POR_DOLOR } from "../../catalogo/alarma";
 import { nombreDe } from "../../catalogo/biblioteca";
 import type { ChequeoZonas as Chequeo, SesionAdaptada } from "../../domain/adaptarDia";
 import { RANGOS } from "../../domain/validacion";
@@ -82,10 +83,7 @@ export function ChequeoZonas({ zonas, adaptar, alEmpezar, alDescansar, alMovilid
         {adaptada.proponerDescanso && (
           <section aria-labelledby="titulo-descanso" className="aviso aviso-marcado">
             <h2 id="titulo-descanso">Hoy conviene descansar</h2>
-            <p>
-              Marcaste un dolor de 7 o más. Te sugerimos descansar y consultar a un profesional de la salud antes de
-              volver a entrenar.
-            </p>
+            <p>{TEXTO_DESCANSO_POR_DOLOR}</p>
             <button type="button" style={{ ...boton, width: "100%" }} onClick={() => alDescansar(chequeo)}>
               Descansar hoy
             </button>

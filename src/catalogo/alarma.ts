@@ -13,3 +13,15 @@ export const TEXTO_PECHO_DESPUES = "Aunque se te pase, consultá a un médico an
 /** En la guía "Dolor y cuándo parar". */
 export const TEXTO_SENALES_ALARMA =
   "Pará y no sigas ese día si sentís dolor u opresión en el pecho, falta de aire que no se va al descansar, palpitaciones, mareo fuerte, o si te desmayás. Si no se va enseguida con el reposo, llamá a emergencias (107 o 911 en Argentina).";
+
+/** Al empezar, con "Hoy me siento mal" (REQ-F5-28): para postergar la sesión, no para adaptarla. */
+export const TEXTO_MALESTAR =
+  "Con fiebre, vómitos o dolor de cuerpo, descansá hoy y volvé a entrenar cuando te sientas bien. Si no mejora en unos días, consultá a un médico.";
+/** Lo único que no espera: va aparte, a la vista. */
+export const TEXTO_MALESTAR_URGENTE =
+  "Si te falta el aire en reposo o te duele el pecho, llamá a emergencias (107 o 911 en Argentina).";
+
+/** Con un dolor de 7 o más, antes de entrenar y en plena sesión (REQ-F6-10, REQ-F6-04). */
+export const TEXTO_DESCANSO_POR_DOLOR =
+  "Marcaste un dolor de 7 o más. Te sugerimos descansar y consultar a un profesional de la salud antes de volver a entrenar.";
+export const TEXTO_DESCANSO_CORTO = "Con un dolor de 7 o más conviene descansar hoy.";

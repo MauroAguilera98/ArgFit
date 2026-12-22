@@ -2,7 +2,7 @@
 // Resumen de las respuestas del perfil al terminar el cuestionario: una fila por pregunta con "Cambiar" y el botón para
 // seguir al plan. Solo muestra lo respondido: no lo interpreta ni da consejos.
 import { CONDICIONES } from "../../catalogo/condiciones";
-import { type CampoPerfil, camposDelPerfil, ZONA_NINGUNA } from "../../domain/puedeEntrenar";
+import { type CampoPerfil, camposDelPerfil, equipoParaElegir, ZONA_NINGUNA } from "../../domain/puedeEntrenar";
 import type { Perfil } from "../../domain/tipos";
 import { boton, pantalla } from "../estilos";
 
@@ -38,7 +38,7 @@ function valorDe(c: CampoPerfil, p: Perfil): string {
     case "lugar":
       return p.lugar === "casa" ? "Casa con equipo" : "Gimnasio";
     case "equipo":
-      return p.equipo.map(mayuscula).join(", ");
+      return equipoParaElegir(p.equipo).map(mayuscula).join(", ");
     case "dias":
       return String(p.diasPorSemana);
     case "horario":

@@ -1,3 +1,4 @@
+// REQ-F2-02 · TST-F2-094 · TASK-F2-31
 // REQ-F2-03 · TST-F2-088 · TASK-D3-25
 // REQ-F2-02 · REQ-F2-03 · TST-F2-003 · TST-F2-004 · TST-F2-026 · TST-F2-027 · TST-F2-028 · TST-F2-029 · TASK-F2-02 · TASK-F2-04 · TASK-F2-05 · TASK-D1-06 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TST-F2-047 · TASK-F2-14
 import { describe, expect, it } from "vitest";
@@ -8,9 +9,10 @@ import {
   EN_MULTIUSO,
   MAQUINA_MULTIUSO,
   marcaDeNivel,
+  PIDEN_BANCO,
   remoInvertidoSinBarra,
 } from "./disponible";
-import { NIVELES } from "./puedeEntrenar";
+import { NIVELES, SIN_BANCO } from "./puedeEntrenar";
 import type { EjercicioBase, Perfil } from "./tipos";
 
 type P = Pick<Perfil, "lugar" | "equipo">;
@@ -24,6 +26,22 @@ const ej = (id: string): EjercicioBase => {
 };
 
 describe("disponible (DES-F2-02)", () => {
+  it("TST-F2-094 sin banco no se proponen los que lo piden, ni como alternativa; un perfil que nunca lo contestó sigue igual", () => {
+    const sinBanco: P = { lugar: "casa", equipo: ["mancuernas", "bandas", SIN_BANCO] };
+    for (const id of PIDEN_BANCO) {
+      expect(disponible(ej(id), casaMancuernasBandas), id).toBe(true);
+      expect(disponible(ej(id), sinBanco), id).toBe(false);
+      expect(disponible(ej(id), { lugar: "gimnasio", equipo: [] }), id).toBe(true);
+    }
+    // Lo demás no cambia: solo se van los que piden banco.
+    const ids = (p: P) => BIBLIOTECA.filter((e) => disponible(e, p)).map((e) => e.id);
+    expect(ids(sinBanco)).toEqual(ids(casaMancuernasBandas).filter((id) => !PIDEN_BANCO.has(id)));
+    for (const e of BIBLIOTECA) {
+      const alt = alternativaPara(e, [], sinBanco, []);
+      expect(alt === null || !PIDEN_BANCO.has(alt.id), e.id).toBe(true);
+    }
+  });
+
   it("TST-F2-003 en casa con mancuernas y bandas, las alternativas del patrón tirón usan mancuernas, bandas o peso corporal", () => {
     const tirones = BIBLIOTECA.filter((e) => e.patron === "tirón" && disponible(e, casaMancuernasBandas));
     expect(tirones.length).toBeGreaterThan(0);

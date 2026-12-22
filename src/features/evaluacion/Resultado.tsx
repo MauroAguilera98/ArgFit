@@ -44,6 +44,10 @@ const NOMBRE_ZONA: Record<string, string> = {
   tobillos: "Tobillos",
 };
 
+/** Para quien hoy hace 0 flexiones (REQ-F3-03, D154): por dónde empezar. `[SUPUESTO]` texto (PAR-45). */
+export const TEXTO_CERO_FLEXIONES =
+  "Para llegar a la primera flexión, sumá a tu rutina Flexiones inclinadas, con las manos en un banco o una mesa firme. Cuanto más alto el apoyo, más fácil.";
+
 const fechaTexto = (f: number | null) => (f === null ? "" : fechaLegible(diaLogico(f)));
 
 function Barra({
@@ -162,9 +166,12 @@ export function Resultado({
   const mov = resultadoDe(tests, "movilidad");
   const pos = resultadoDe(tests, "postura");
   const res = resultadoDe(tests, "resistencia");
-  const ultimaFuerza = tests
-    .filter((t) => t.tipo === "fuerza")
-    .reduce<TestFisico | null>((a, t) => (a === null || t.fecha > a.fecha ? t : a), null);
+  const ultimo = (tipo: TestFisico["tipo"]) =>
+    tests
+      .filter((t) => t.tipo === tipo)
+      .reduce<TestFisico | null>((a, t) => (a === null || t.fecha > a.fecha ? t : a), null);
+  const ultimaFuerza = ultimo("fuerza");
+  const ultimaResistencia = ultimo("resistencia");
   const filasFuerza =
     ultimaFuerza === null
       ? []
@@ -256,6 +263,7 @@ export function Resultado({
               rango={res.rango}
               estreno={estreno === "resistencia"}
             />
+            {ultimaResistencia?.valores.flexiones === 0 && <p>{TEXTO_CERO_FLEXIONES}</p>}
             <Accion
               texto={res.puntaje === null ? "Hacer la prueba de resistencia" : "Rehacer la prueba de resistencia"}
               alTocar={() => alRehacer("resistencia")}

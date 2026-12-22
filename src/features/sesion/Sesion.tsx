@@ -18,6 +18,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { medidaDe, rangoComoTexto, tiempoDe } from "../../catalogo/medida";
+import { DOLOR_DESCANSO } from "../../domain/adaptarDia";
 import { ejerciciosConAproximacion, seriesDeAproximacion } from "../../domain/aproximacion";
 import { barraYDiscos } from "../../domain/discos";
 import { seriesConMarca } from "../../domain/marcaNueva";
@@ -49,6 +50,7 @@ import { CorregirSerie, modoDeSerie } from "./CorregirSerie";
 import { Descanso } from "./Descanso";
 import { AlarmaPecho, CorteDolor, type ResultadoZona } from "./Dolor";
 import { borrarDescanso, type DescansoGuardado, retomarDescanso } from "./descansoGuardado";
+import { Malestar } from "./Malestar";
 import { AvisoOtraPestana, type PasoLista } from "./Movilidad";
 import { conArticulo, PasoAPaso } from "./PasoAPaso";
 import { usePantallaEncendida } from "./pantallaEncendida";
@@ -331,6 +333,8 @@ export function Sesion({ datos, servicios }: Props) {
   const focoCorregir = useRef<string | null>(null);
   // REQ-F5-09: con series sin hacer, "Terminar sesión" pregunta antes; "Descartar sesión", siempre.
   const [preguntando, setPreguntando] = useState<"terminar" | "descartar" | null>(null);
+  // REQ-F5-28: "Hoy me siento mal", antes de la primera serie.
+  const [malestar, setMalestar] = useState(false);
   // Qué cortes piden consultar a un profesional, según lo guardado: así el aviso no depende de la reacción de esta carga.
   const [profesional, setProfesional] = useState<Record<string, boolean>>({});
   const consultados = useRef(new Set<string>());
@@ -967,6 +971,7 @@ export function Sesion({ datos, servicios }: Props) {
                 }
                 soloLectura={!duena}
                 experiencia={datos.experiencia}
+                alDescansar={corte.dolor >= DOLOR_DESCANSO ? () => void terminar() : undefined}
                 alElegirZona={async (zona) => {
                   const r = await servicios.asignarZona(corte, zona);
                   poner({ ...corte, zonaDolor: zona });
@@ -1167,8 +1172,17 @@ export function Sesion({ datos, servicios }: Props) {
           }}
         />
       )}
+      {duena && servicios.descartar !== undefined && pregunta === null && malestar && (
+        <Malestar alDescansar={() => void descartar()} alSeguir={() => setMalestar(false)} />
+      )}
       {duena && servicios.descartar !== undefined && pregunta === null && (
         <p className="descartar-sesion">
+          {/* REQ-F5-28: solo antes de la primera serie; después está "Terminar sesión". */}
+          {series.length === 0 && !malestar && (
+            <button type="button" className="corregir-boton" onClick={() => setMalestar(true)}>
+              Hoy me siento mal
+            </button>
+          )}
           <button type="button" className="corregir-boton" onClick={() => setPreguntando("descartar")}>
             Descartar sesión
           </button>

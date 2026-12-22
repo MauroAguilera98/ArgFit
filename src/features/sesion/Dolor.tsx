@@ -4,7 +4,12 @@
 // El valor elegido de la escala usa los colores del tema por `aria-pressed` (`--acento` y `--sobre-acento`, con contraste
 // AA en claro y en oscuro, DES-D4-50); el aviso de corte usa el token `--peligro` (tema.css, DES-D4-44).
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { TEXTO_ALARMA_PECHO, TEXTO_PECHO_DESPUES } from "../../catalogo/alarma";
+import {
+  TEXTO_ALARMA_PECHO,
+  TEXTO_DESCANSO_CORTO,
+  TEXTO_DESCANSO_POR_DOLOR,
+  TEXTO_PECHO_DESPUES,
+} from "../../catalogo/alarma";
 import { ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { ZONA_OTRA, ZONA_PECHO } from "../../domain/progresion/zonas";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
@@ -144,6 +149,8 @@ type PropsCorte = {
   alUsarAlternativa: (e: EjercicioBase) => Promise<void>;
   alDeclarar: (zona: string) => Promise<void>;
   soloLectura: boolean;
+  /** Con un dolor de 7 o más: terminar la sesión acá. La alternativa queda detrás de "Seguir con otro ejercicio" (REQ-F6-04). */
+  alDescansar?: (() => void) | undefined;
   /** Nivel que eligió la persona: con él la alternativa de un nivel más alto lleva su marca (D76). Sin él, sin marca. */
   experiencia?: string | undefined;
 };
@@ -157,6 +164,9 @@ export function CorteDolor(p: PropsCorte) {
   const [declarada, setDeclarada] = useState(false);
   const [fallo, setFallo] = useState(false);
   const [profesionalPorZona, setProfesionalPorZona] = useState(false);
+  const [sigue, setSigue] = useState(false);
+  const descanso = p.alDescansar !== undefined;
+  const conProfesional = p.sugerirProfesional || profesionalPorZona;
   const ocupado = useRef(false);
   // Solo al abrir (sesión retomada con la zona ya guardada): la función de la pantalla cambia en cada dibujo.
   const buscar = useRef(p.alBuscarAlternativa);
@@ -203,7 +213,7 @@ export function CorteDolor(p: PropsCorte) {
       <p id={idTitulo} className="aviso-dolor-titulo">
         Cortamos este ejercicio por el dolor.
       </p>
-      {(p.sugerirProfesional || profesionalPorZona) && <p role="status">{CONSULTAR_PROFESIONAL}</p>}
+      {conProfesional && <p role="status">{CONSULTAR_PROFESIONAL}</p>}
       {zona === null ? (
         <PreguntaZona soloLectura={p.soloLectura} alElegir={(z) => void elegir(z)} />
       ) : (
@@ -227,7 +237,23 @@ export function CorteDolor(p: PropsCorte) {
             </p>
           )}
           {declarada && <p role="status">Listo: la zona quedó en tu perfil y se cuida en lo que sigue.</p>}
-          {alternativa === undefined ? (
+          {descanso && (
+            <>
+              {/* Arriba ya se lee "consultá a un profesional": acá alcanza con el descanso. */}
+              <p role="status">{conProfesional ? TEXTO_DESCANSO_CORTO : TEXTO_DESCANSO_POR_DOLOR}</p>
+              <div className="fila-botones">
+                <button type="button" style={boton} disabled={p.soloLectura} onClick={() => p.alDescansar?.()}>
+                  Terminar por hoy
+                </button>
+                {!sigue && (
+                  <button type="button" style={boton} disabled={p.soloLectura} onClick={() => setSigue(true)}>
+                    Seguir con otro ejercicio
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+          {descanso && !sigue ? null : alternativa === undefined ? (
             <p>Buscando una alternativa…</p>
           ) : alternativa === null ? (
             <p>No hay una alternativa disponible para vos. Seguí con el próximo ejercicio.</p>
