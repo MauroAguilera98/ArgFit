@@ -13,6 +13,7 @@ import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AVISO_VERSION } from "../catalogo/aviso";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
 import type { Candado } from "../data/candado";
 import type { EstadoInicio } from "../data/inicio";
@@ -45,7 +46,7 @@ const DEL_PLAN = { ejercicioId: PLANCHA, series: 3, repsMin: 30, repsMax: 45, de
 type Perfil = NonNullable<EstadoInicio["perfil"]>;
 const perfil: Perfil = {
   id: "yo",
-  avisoAceptado: { version: "1", fecha: Date.now() },
+  avisoAceptado: { version: AVISO_VERSION, fecha: Date.now() },
   mayorDeEdad: true,
   objetivo: "fuerza",
   experiencia: "intermedio",

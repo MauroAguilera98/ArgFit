@@ -1688,7 +1688,7 @@ describe("`meta.inicio` limpio por partes y los cruces con el perfil (REQ-F9-14,
     expect(await otra.meta.get("inicio")).toBeUndefined();
     expect((await otra.perfil.get("yo"))?.objetivo).toBe("");
     // Sin perfil, ninguna pregunta queda respondida, con aviso válido o no.
-    for (const aviso of [AVISO, { version: "2", fecha: AHORA }]) {
+    for (const aviso of [AVISO, { version: "9", fecha: AHORA }]) {
       const sinPerfil = conInicio(["unidades", "unidades"], aviso);
       sinPerfil.datos.perfil = [];
       const meta = preparar(sinPerfil).datos.meta as { clave: string; valor: unknown }[];

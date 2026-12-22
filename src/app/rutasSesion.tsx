@@ -38,6 +38,7 @@ import {
 import { ahoraEfectiva, leerTests } from "../data/tests";
 import { versionDeDatos } from "../data/versionDatos";
 import { adaptarDia, type ChequeoZonas as ChequeoDeZonas } from "../domain/adaptarDia";
+import { bloqueadaPorSintomas } from "../domain/aptitud";
 import { armarSesionMovilidad } from "../domain/calentamiento";
 import { sesionDeHoy } from "../domain/dias";
 import { barraYDiscos } from "../domain/discos";
@@ -47,6 +48,7 @@ import { diaLogico } from "../domain/tiempo";
 import type { EjercicioBase, EjercicioPlanificado, Serie, Sesion } from "../domain/tipos";
 import { mensajeDeGuardar, mensajeSinEspacio } from "../features/errorGuardar";
 import { boton, lista, pantalla } from "../features/estilos";
+import { FuerzaEnPausa } from "../features/inicio/Aptitud";
 import type { AvisoZonaHoy } from "../features/sesion/CambiosPorZona";
 import { ChequeoZonas } from "../features/sesion/ChequeoZonas";
 import { Movilidad, resumirMarcas } from "../features/sesion/Movilidad";
@@ -126,6 +128,8 @@ export const LINEA_DESCARGA = "Semana de descarga: la mitad de las series, con e
 type Vista =
   | { t: "cargando" }
   | { t: "sinPlan" }
+  // REQ-F1-25: la fuerza en pausa por dolor en el pecho, mareos o desmayos.
+  | { t: "enPausaMedica" }
   | { t: "error" }
   | {
       t: "previa";
@@ -308,6 +312,8 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
         setVista(vistaAbierta);
         return;
       }
+      // REQ-F1-25: después de lo que ya estaba empezado, que no se corta.
+      if (bloqueadaPorSintomas(estado.aptitudes)) return setVista({ t: "enPausaMedica" });
       const e = liviano;
       if (e.vigente === null) return setVista({ t: "sinPlan" });
       const hoy = sesionDeHoy(ahora, e.vigente.plan);
@@ -495,6 +501,7 @@ export function SesionRuta({ base, estado }: { base: Base; estado: EstadoInicio 
       />
     );
   }
+  if (vista.t === "enPausaMedica") return <FuerzaEnPausa alVolver={() => irA("/")} />;
   if (vista.t === "sinPlan") {
     return (
       <main style={pantalla}>

@@ -1,3 +1,4 @@
+// REQ-F1-25 · TST-F1-125 · TST-F1-126 · TST-F1-128 · TASK-F1-20
 // REQ-F1-03 · REQ-F1-05 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15 · REQ-F1-24 · TST-F1-115 · TST-F1-116 · TST-F1-120 · TASK-F1-18
 // Qué preguntas del cuestionario de aptitud se muestran según el sexo del perfil (TASK-F1-15) y cuándo vence la última
 // respuesta (TASK-F1-18, D144). Funciones puras.
@@ -5,7 +6,7 @@
 // muestra, que es lo más seguro. La respuesta guardada sigue teniendo las 7 en el mismo orden; la oculta va en `false` y
 // la fila lleva `sinEmbarazo: true`. Si el sexo deja de ser "hombre", falta esa pregunta: se deriva de lo guardado (la
 // última fila y el sexo del perfil), así que sobrevive a recargar o cerrar la app.
-import { APTITUD, APTITUD_EMBARAZO } from "../catalogo/aviso";
+import { APTITUD, APTITUD_BLOQUEAN, APTITUD_EMBARAZO } from "../catalogo/aviso";
 import { diasSinEntrenar } from "./progresion/bajadas";
 import { diaLogico } from "./tiempo";
 import type { Aptitud, DiaLogico, Instante } from "./tipos";
@@ -34,6 +35,19 @@ export function respuestasAptitud(elegidas: readonly (boolean | null)[], sexo: s
 /** La última respuesta de aptitud (la que rige), con el mismo orden que `modoPrudenteActivo`: fecha y después id. */
 export function ultimaAptitud<T extends Pick<Aptitud, "fecha" | "id">>(aptitudes: readonly T[]): T | undefined {
   return [...aptitudes].sort((a, b) => a.fecha - b.fecha || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).pop();
+}
+
+/**
+ * ¿La fuerza está en pausa por síntomas (REQ-F1-25, D155)? La última respuesta tiene un "sí" en dolor de pecho o en mareos y
+ * desmayos, y ningún médico dio el visto bueno. Los otros "sí" siguen con el modo prudente.
+ */
+export function bloqueadaPorSintomas(
+  aptitudes: readonly Pick<Aptitud, "fecha" | "id" | "respuestas" | "vistoBuenoMedico">[],
+): boolean {
+  const ultima = ultimaAptitud(aptitudes);
+  return (
+    ultima !== undefined && !ultima.vistoBuenoMedico && APTITUD_BLOQUEAN.some((i) => ultima.respuestas[i] === true)
+  );
 }
 
 /**

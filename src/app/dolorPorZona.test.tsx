@@ -11,6 +11,7 @@
 import "fake-indexeddb/auto";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { AVISO_VERSION } from "../catalogo/aviso";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
 import type { Candado } from "../data/candado";
@@ -40,7 +41,7 @@ const PROFESIONAL = /consultá a un profesional de la salud/;
 
 const perfil = (): Perfil => ({
   id: "yo",
-  avisoAceptado: { version: "1", fecha: Date.now() - 400 * DIA },
+  avisoAceptado: { version: AVISO_VERSION, fecha: Date.now() - 400 * DIA },
   mayorDeEdad: true,
   objetivo: "fuerza",
   experiencia: "intermedio",
@@ -407,7 +408,7 @@ describe('la zona del dolor repetido se evita hasta desbloquear (TST-F6-140 a 14
 describe("recordatorio cada 7 días en el inicio (D145: 'Pero que cada 7 dias avise', TST-F6-150)", () => {
   const RECORDATORIO = /Recordatorio: dolor repetido en la rodilla/;
   const estadoPlan = (): EstadoInicio => ({
-    aviso: { version: "1", fecha: 1 },
+    aviso: { version: AVISO_VERSION, fecha: 1 },
     perfil: perfil(),
     aptitudes: [],
     respondidas: [],

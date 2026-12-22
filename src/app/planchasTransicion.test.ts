@@ -6,6 +6,7 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { AVISO_VERSION } from "../catalogo/aviso";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
 import type { Candado } from "../data/candado";
 import type { EstadoInicio } from "../data/inicio";
@@ -22,7 +23,7 @@ const DIA = 86_400_000;
 type Perfil = NonNullable<EstadoInicio["perfil"]>;
 const perfil: Perfil = {
   id: "yo",
-  avisoAceptado: { version: "1", fecha: Date.now() },
+  avisoAceptado: { version: AVISO_VERSION, fecha: Date.now() },
   mayorDeEdad: true,
   objetivo: "fuerza",
   experiencia: "intermedio",

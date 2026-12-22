@@ -1,3 +1,4 @@
+// REQ-F1-25 · TST-F1-125 · TST-F1-126 · TST-F1-127 · TST-F1-128 · TASK-F1-20
 // REQ-F5-07 · TST-F5-149 · TASK-F5-30
 // REQ-F6-10 · TST-F6-173 · TST-F6-174 · TASK-D3-26
 // REQ-F1-24 · TST-F1-118 · TASK-F1-18
@@ -15,6 +16,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StrictMode, useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
+import { AVISO_VERSION } from "../catalogo/aviso";
 import { BIBLIOTECA, nombreDe } from "../catalogo/biblioteca";
 import { CONDICIONES } from "../catalogo/condiciones";
 import { MUEVE_LA_ZONA } from "../catalogo/movilidadPorZona";
@@ -52,7 +54,7 @@ const PRESS = BIBLIOTECA.find((e) => e.id === "EJ-025") as Ejercicio;
 type Perfil = NonNullable<EstadoInicio["perfil"]>;
 const perfil = (o: Partial<Perfil> = {}): Perfil => ({
   id: "yo",
-  avisoAceptado: { version: "1", fecha: HOY },
+  avisoAceptado: { version: AVISO_VERSION, fecha: HOY },
   mayorDeEdad: true,
   objetivo: "fuerza",
   experiencia: "intermedio",
@@ -905,6 +907,74 @@ describe("empezar la sesión (REQ-F5-01)", () => {
     fireEvent.click(reintentar);
     expect(await screen.findByRole("heading", { name: "Sesión de fuerza" })).toBeInTheDocument();
     expect(await db.sesiones.count()).toBe(1);
+  });
+
+  describe("fuerza en pausa por síntomas (REQ-F1-25)", () => {
+    /** Con "sí" en esas preguntas (0 a 6). */
+    const conSi = (indices: number[], vistoBuenoMedico = false): EstadoInicio => ({
+      ...estado(),
+      aptitudes: [
+        {
+          id: "apt-si",
+          fecha: HOY,
+          respuestas: Array.from({ length: 7 }, (_, i) => indices.includes(i)),
+          vistoBuenoMedico,
+        },
+      ],
+    });
+    const enPausa = () => screen.findByRole("heading", { name: "Consultá a un médico" });
+
+    it.each([
+      ["dolor en el pecho", [1]],
+      ["mareos o desmayos", [2]],
+    ])("TST-F1-126 con 'sí' en %s no se abre la sesión: dice qué hacer, con el 107 y el 911", async (_, indices) => {
+      await conRutinaDeHoy();
+      render(<SesionRuta base={base} estado={conSi(indices)} />);
+      expect(await enPausa()).toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent(/107 o 911/);
+      expect(screen.queryByRole("button", { name: "Empezar" })).toBeNull();
+      expect(screen.getByRole("link", { name: "tu perfil" })).toHaveAttribute("href", "/perfil");
+      expect(await db.sesiones.count()).toBe(0);
+    });
+
+    it("TST-F1-125 con el visto bueno de un médico la sesión se abre", async () => {
+      await conRutinaDeHoy();
+      const { rerender } = render(<SesionRuta base={base} estado={conSi([1, 2])} />);
+      await enPausa();
+      rerender(<SesionRuta base={base} estado={conSi([1, 2], true)} />);
+      expect(await screen.findByRole("button", { name: "Empezar" })).toBeInTheDocument();
+    });
+
+    it("TST-F1-128 con 'sí' en otra pregunta se entrena con el modo prudente, como siempre", async () => {
+      await conRutinaDeHoy();
+      render(<SesionRuta base={base} estado={conSi([0, 3, 4, 5, 6])} />);
+      expect(await screen.findByRole("button", { name: "Empezar" })).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "Consultá a un médico" })).toBeNull();
+    });
+
+    it("TST-F1-128 la movilidad se abre igual", async () => {
+      await conRutinaDeHoy();
+      render(<MovilidadRuta base={base} estado={conSi([1])} />);
+      expect(await screen.findByRole("heading", { level: 1, name: /movilidad/i })).toBeInTheDocument();
+    });
+
+    it("TST-F1-127 una sesión de fuerza ya empezada no se corta", async () => {
+      await conRutinaDeHoy();
+      await empezarSesion(
+        { db, generacion: base.generacion, candado: { esDueno: () => true } },
+        {
+          id: "ses-abierta",
+          tipo: "fuerza",
+          ahora: Date.now() - 60_000,
+          versionRutinaId: "v1",
+          diaDeRutina: 0,
+          fotoPlan: [{ ejercicioId: PRESS.id, series: 3, repsMin: 6, repsMax: 10 }],
+          chequeoZonas: [],
+        },
+      );
+      render(<SesionRuta base={base} estado={conSi([1])} />);
+      expect(await screen.findByRole("heading", { name: "Sesión de fuerza" })).toBeInTheDocument();
+    });
   });
 
   describe("con la aptitud vencida (REQ-F1-24, TASK-F1-18)", () => {
