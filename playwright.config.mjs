@@ -40,7 +40,8 @@ export default defineConfig({
     },
     // El motor de Safari (TASK-D1-10): los recorridos de los que depende un iPhone, no la suite entera, que mide píxeles
     // y rendimiento de Chromium.
-    { name: "safari", testMatch: RECORRIDOS_SAFARI, use: { ...devices["iPhone 13"] } },
+    // WebKit en Linux dibuja sin placa de video y tarda cerca del triple: el tope por test es más alto, el de cada espera no.
+    { name: "safari", testMatch: RECORRIDOS_SAFARI, timeout: 90_000, use: { ...devices["iPhone 13"] } },
   ],
   webServer: {
     command: `npm run build && npm run preview -- --port ${puerto} --strictPort`,
