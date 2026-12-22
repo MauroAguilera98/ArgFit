@@ -124,3 +124,8 @@ jobs:
       - if: steps.navegador.outputs.cache-hit == 'true'
         run: npx playwright install-deps webkit
       - run: npm run e2e:safari
+        env:
+          DEBUG: pw:api
+      # WebKit no se puede correr en cualquier máquina: lo que se veía al fallar queda en el registro.
+      - if: failure()
+        run: cat test-results/*/error-context.md
