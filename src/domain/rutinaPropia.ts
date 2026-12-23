@@ -5,7 +5,7 @@
 import { BIBLIOTECA, nombreDe, PATRONES_FUERZA, zonasDeclaradas } from "../catalogo/biblioteca";
 import { medidaDe, rangoPropio, seriesPropias } from "../catalogo/medida";
 import { HUECOS, type IdHueco } from "../catalogo/plantillas";
-import { alternativaPara, disponiblesPara } from "./disponible";
+import { alternativaPara, disponiblesPara, mochilaDeMas } from "./disponible";
 import { duracionSeg, minutosDe, type PerfilPlan, patronesDe, proponible } from "./plan";
 import { SEGUNDOS_MAX_RUTINA } from "./progresion/topeVigente";
 import { marcarCargaAlta } from "./progresion/zonas";
@@ -126,7 +126,8 @@ export function patronesFaltantes(
     for (const h of HUECOS_DE_PATRON[patron] ?? []) {
       for (const id of HUECOS[h].candidatos) {
         const e = BIBLIOTECA.find((x) => x.id === id);
-        if (e !== undefined && !presentes.has(id) && proponible(e, perfil, bloqueados)) vistos.add(id);
+        if (e === undefined || presentes.has(id) || mochilaDeMas(e, perfil)) continue;
+        if (proponible(e, perfil, bloqueados)) vistos.add(id);
       }
     }
     return { patron, sugerencias: [...vistos].slice(0, MAX_SUGERENCIAS) };

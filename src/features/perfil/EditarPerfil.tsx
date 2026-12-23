@@ -16,6 +16,7 @@ import { esObjetivo } from "../../domain/objetivo";
 import { diasRecomendados } from "../../domain/plan";
 import { modoPrudenteActivo } from "../../domain/progresion/zonas";
 import {
+  alternarEquipo,
   equipoParaElegir,
   equipoParaGuardar,
   MENSAJE_EDAD,
@@ -649,7 +650,9 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
                     onChange={() => {
                       // Lo que se iba a confirmar ya no es lo marcado: vuelve "Guardar" (TST-F1-131).
                       setConfirmando(null);
-                      setMultiples((m) => (m.includes(o) ? m.filter((x) => x !== o) : [...m, o]));
+                      setMultiples((m) =>
+                        c === "equipo" ? alternarEquipo(m, o) : m.includes(o) ? m.filter((x) => x !== o) : [...m, o],
+                      );
                     }}
                   />
                   {mayuscula(o)}

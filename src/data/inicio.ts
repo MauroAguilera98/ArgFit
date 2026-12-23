@@ -12,6 +12,7 @@ import { APTITUD, APTITUD_EMBARAZO } from "../catalogo/aviso";
 import { aptitudVencida, ultimaAptitud } from "../domain/aptitud";
 import { validarBarraDiscos } from "../domain/discos";
 import {
+  armadaConDe,
   armadaConValida,
   EDAD_MAX,
   EDAD_MIN,
@@ -228,7 +229,7 @@ export async function confirmarVistoBueno(db: ArgFitDb, generacion: number, fech
  */
 async function anotarConQueSeArmo(db: ArgFitDb, antes: Perfil): Promise<void> {
   const vigente = await leerRutinaVigente(db);
-  const armadaCon = { minutos: antes.minutosPorSesion, nivel: antes.experiencia, lugar: antes.lugar };
+  const armadaCon = armadaConDe(antes);
   if (vigente?.rutina.origen !== "plantilla" || vigente.version.armadaCon !== undefined) return;
   if (armadaConValida(armadaCon)) await db.versionesRutina.put({ ...vigente.version, armadaCon });
 }
@@ -238,7 +239,7 @@ export async function responderPerfil(db: ArgFitDb, generacion: number, r: Respu
   const error = validarRespuesta(r);
   if (error !== null) throw new RangeError("ARGFIT-F1-RESPUESTA");
   // El sexo cambia el estándar de Fuerza (PAR-73): las filas guardadas se rehacen en la misma transacción (D154).
-  const armado = r.campo === "minutos" || r.campo === "experiencia" || r.campo === "lugar";
+  const armado = r.campo === "minutos" || r.campo === "experiencia" || r.campo === "lugar" || r.campo === "equipo";
   const tablas =
     r.campo === "sexo"
       ? tablasPuntajes(db)

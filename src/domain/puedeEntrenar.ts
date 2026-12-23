@@ -14,7 +14,7 @@ export const EDAD_MAX = 100;
 export const MENSAJE_EDAD = `La edad va de ${EDAD_MIN} a ${EDAD_MAX} años.`;
 /** [SUPUESTO] Texto genérico cuando una escritura falla: no lleva datos de la persona ni el detalle del error. */
 export const MENSAJE_ERROR_GUARDAR = "No se pudo guardar. Probá de nuevo; si sigue, recargá la app.";
-export const MENSAJE_EQUIPO = "El MVP necesita al menos mancuernas, bandas, barra de dominadas o máquina multiuso.";
+export const MENSAJE_EQUIPO = "Marcá lo que tenés en casa, o Sin equipo.";
 export const EQUIPOS_EN_CASA = ["mancuernas", "bandas", "barra de dominadas", "máquina multiuso"] as const;
 /**
  * El banco (REQ-F1-05, D154) se pregunta con el equipo, pero se guarda la respuesta negativa: `sin banco`. Así un perfil o un
@@ -22,14 +22,28 @@ export const EQUIPOS_EN_CASA = ["mancuernas", "bandas", "barra de dominadas", "m
  */
 export const BANCO = "banco o cajón firme";
 export const SIN_BANCO = "sin banco";
-export const OPCIONES_DE_EQUIPO: readonly string[] = [...EQUIPOS_EN_CASA, BANCO];
+/**
+ * D164: entrenar en casa solo con el cuerpo. Se guarda como una respuesta más, y no como `[]`, que es "sin responder". Con un
+ * banco y nada más también es sin equipo: ahí se guarda sin `sin banco`.
+ */
+export const SIN_EQUIPO = "sin equipo";
+export const OPCIONES_DE_EQUIPO: readonly string[] = [SIN_EQUIPO, ...EQUIPOS_EN_CASA, BANCO];
+export const entrenaSinEquipo = (perfil: Pick<Perfil, "lugar" | "equipo">): boolean =>
+  perfil.lugar === "casa" && perfil.equipo.includes(SIN_EQUIPO);
+/** Marcar o desmarcar una opción: "Sin equipo" no va con ninguna otra. */
+export const alternarEquipo = (elegido: readonly string[], opcion: string): string[] => {
+  if (elegido.includes(opcion)) return elegido.filter((e) => e !== opcion);
+  return opcion === SIN_EQUIPO ? [SIN_EQUIPO] : [...elegido.filter((e) => e !== SIN_EQUIPO), opcion];
+};
 /** Lo guardado → lo que se ve marcado. Sin responder (`[]`), nada marcado. */
 export const equipoParaElegir = (guardado: readonly string[]): string[] => {
+  if (guardado.includes(SIN_EQUIPO)) return [guardado.includes(SIN_BANCO) ? SIN_EQUIPO : BANCO];
   const equipo = guardado.filter((e) => e !== SIN_BANCO);
   return equipo.length === 0 || guardado.includes(SIN_BANCO) ? equipo : [...equipo, BANCO];
 };
 /** Lo marcado → lo que se guarda. */
 export const equipoParaGuardar = (elegido: readonly string[]): string[] => {
+  if (elegido.length === 1 && elegido[0] === BANCO) return [SIN_EQUIPO];
   const equipo = elegido.filter((e) => e !== BANCO);
   return equipo.length === 0 || elegido.includes(BANCO) ? equipo : [...equipo, SIN_BANCO];
 };
@@ -56,13 +70,21 @@ export function parsearMinutos(texto: string): number {
   return /^\d{1,4}$/.test(t) ? Number(t) : Number.NaN;
 }
 
+/** D161: lo que se guarda al armar una plantilla con este perfil. */
+export const armadaConDe = (
+  perfil: Pick<Perfil, "minutosPorSesion" | "experiencia" | "lugar" | "equipo">,
+): ArmadaCon => ({
+  minutos: perfil.minutosPorSesion,
+  nivel: perfil.experiencia,
+  lugar: entrenaSinEquipo(perfil) ? SIN_EQUIPO : perfil.lugar,
+});
 /** D161: lo que se guarda con una plantilla son respuestas válidas de minutos, nivel y lugar. */
 export const armadaConValida = (a: ArmadaCon): boolean =>
   Number.isInteger(a.minutos) &&
   a.minutos >= MINUTOS_MIN &&
   a.minutos <= MINUTOS_MAX &&
   (NIVELES as readonly string[]).includes(a.nivel) &&
-  (a.lugar === "gimnasio" || a.lugar === "casa");
+  ["gimnasio", "casa", SIN_EQUIPO].includes(a.lugar);
 
 /** "−" y "+" de "Personalizado": de a `MINUTOS_PASO`, sin salir del rango; desde un valor inválido parte del de entrada. */
 export function sumarMinutos(texto: string, signo: 1 | -1): number {
@@ -183,6 +205,8 @@ export function validarRespuesta(r: RespuestaPerfil): string | null {
     case "lugar":
       return r.valor === "gimnasio" || r.valor === "casa" ? null : FALTA;
     case "equipo":
+      if (r.valor.includes(SIN_EQUIPO))
+        return r.valor.every((e) => e === SIN_EQUIPO || e === SIN_BANCO) ? null : MENSAJE_EQUIPO;
       return r.valor.some((e) => e !== SIN_BANCO) &&
         r.valor.every((e) => e === SIN_BANCO || (EQUIPOS_EN_CASA as readonly string[]).includes(e))
         ? null

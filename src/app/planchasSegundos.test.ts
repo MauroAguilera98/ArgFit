@@ -86,9 +86,9 @@ describe("isométricos de sostén por segundos (REQ-F2-20, D143)", () => {
     for (const id of PASARON_A_SEGUNDOS) expect(modoDe(id)).toBe("segundos");
   });
 
-  it("TST-F2-073 ningún otro ejercicio cambia de medida: los de repeticiones son 133", () => {
+  it("TST-F2-073 ningún otro ejercicio cambia de medida: los de repeticiones son 141 (con los 8 de D164)", () => {
     const porReps = BIBLIOTECA.filter((e) => e.paso === "reps");
-    expect(porReps).toHaveLength(133);
+    expect(porReps).toHaveLength(141);
     // Los de core que no se sostienen quietos, y los sostenidos de movilidad (van con tiempo en su propia sesión), igual.
     for (const id of ["EJ-060", "EJ-061", "EJ-062", "EJ-077", "EJ-098", "EJ-105", "EJ-162"])
       expect(modoDe(id), id).toBe("reps");

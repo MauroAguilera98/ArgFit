@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { ejercicioPorId } from "../catalogo/biblioteca";
 import type { IdTipo } from "../catalogo/plantillas";
 import { armarSemana, proponible } from "./plan";
+import { armadaConDe } from "./puedeEntrenar";
 import {
   aceptar,
-  armadaConDe,
   CONFIRMACION_RECHAZADA,
   type PerfilRecomendaciones,
   type Propuesta,
@@ -84,6 +84,18 @@ describe("volver a armar la rutina cuando cambia el perfil (REQ-F4-08, D161)", (
     // Otro cambio después de rechazarla es otra propuesta.
     const mediano = perfil({ minutosPorSesion: 45 });
     expect(unica(proponer(mediano, antes, p)).minutos).toBe(45);
+  });
+
+  it("TST-F4-196 pasar a Sin equipo, y de Sin equipo a tener algo, propone armarla de nuevo; con torso y piernas pasa a cuerpo completo", () => {
+    const con = perfil({ lugar: "casa", equipo: ["mancuernas"], diasPorSemana: 4 });
+    const sin = perfil({ lugar: "casa", equipo: ["sin equipo", "sin banco"], diasPorSemana: 4 });
+    const antes = armada("T4a", con);
+    const p = unica(proponer(sin, antes));
+    expect(p).toMatchObject({ motivos: ["lugar"], rutina: "T4b" });
+    const nueva = aceptar(antes, p, sin, []);
+    expect(nueva).toEqual(armada("T4b", sin));
+    expect(proponer(sin, nueva)).toEqual([]);
+    expect(unica(proponer(con, nueva)).motivos).toEqual(["lugar"]);
   });
 
   it("TST-F4-190 del gimnasio a casa con mancuernas propone armarla de nuevo en lugar de cambiar cada ejercicio, y al aceptar se puede hacer entera", () => {

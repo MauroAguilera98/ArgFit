@@ -4,7 +4,7 @@
 // otra ilustración van incluidos, en `ilustracionesNuevas.ts`). La persona los baja con "Descargar ilustraciones" (DES-D4-27).
 // Este catálogo solo lleva la lista: no trae ninguna imagen. [SUPUESTO D135: las revisaron Claude y Mauro; entran en PAR-45.]
 
-/** Los ejercicios cuya ilustración nueva se descarga aparte (243). */
+/** Los ejercicios cuya ilustración nueva se descarga aparte (251). */
 export const IDS_APARTE: readonly string[] = [
   "EJ-001",
   "EJ-002",
@@ -249,6 +249,14 @@ export const IDS_APARTE: readonly string[] = [
   "EJ-255",
   "EJ-256",
   "EJ-257",
+  "EJ-258",
+  "EJ-259",
+  "EJ-260",
+  "EJ-261",
+  "EJ-262",
+  "EJ-263",
+  "EJ-264",
+  "EJ-265",
 ];
 
 /**
@@ -262,7 +270,7 @@ const EN_APARTE: ReadonlySet<string> = new Set(IDS_APARTE);
 export const esAparte = (id: string): boolean => EN_APARTE.has(id);
 
 /** Peso de todos los archivos, sin comprimir, en KB: lo dice el recuadro de descarga. Un test lo compara con los archivos. */
-export const PESO_APARTE_KB = 4928;
+export const PESO_APARTE_KB = 5061;
 
 /**
  * TASK-D4-85: las que se rehicieron después de publicadas (TASK-D4-84, TASK-D4-88) y qué versión es. El nombre del archivo cambia con la

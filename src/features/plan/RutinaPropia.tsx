@@ -42,7 +42,7 @@ import {
 } from "../../domain/creadorRutina";
 import { gruposDeId, parteDelCuerpo } from "../../domain/gruposMusculares";
 import { diasValidos } from "../../domain/plan";
-import { MENSAJE_ERROR_GUARDAR, OPCIONES_DE_EQUIPO } from "../../domain/puedeEntrenar";
+import { alternarEquipo, MENSAJE_ERROR_GUARDAR, OPCIONES_DE_EQUIPO } from "../../domain/puedeEntrenar";
 import { divisionPrearmada, rutinaAlAzar } from "../../domain/rutinaAlAzar";
 import {
   agregarEjercicio,
@@ -162,8 +162,6 @@ function Creador({
   const [lugar, setLugar] = useState<LugarRutina>(borrador?.lugar ?? desdePerfil.lugar);
   const [equipo, setEquipo] = useState<string[]>(borrador?.equipo ?? desdePerfil.equipo);
   const perfilLugar = perfilConLugar(perfil, lugar, equipo);
-  const alternarEquipo = (e: string) =>
-    setEquipo((actual) => (actual.includes(e) ? actual.filter((x) => x !== e) : [...actual, e]));
   // Refuerzo de postura (REQ-F4-36): siempre una de las dos respuestas marcada; "Armar al azar" y la división no la tocan.
   const [refuerzo, setRefuerzo] = useState(borrador?.refuerzo ?? refuerzoInicial);
   const [nombreRutina, setNombreRutina] = useState(borrador?.nombre ?? inicial?.nombre ?? "");
@@ -614,7 +612,7 @@ function Creador({
                   type="button"
                   className="creador-chip"
                   aria-pressed={equipo.includes(e)}
-                  onClick={() => alternarEquipo(e)}
+                  onClick={() => setEquipo((actual) => alternarEquipo(actual, e))}
                 >
                   {mayuscula(e)}
                 </button>

@@ -314,8 +314,9 @@ describe("codo y muñeca como zonas separadas (REQ-F1-17, D113)", () => {
     const conMuneca = BIBLIOTECA.filter((e) => e.cargaAltaPara.includes("muñeca"));
     expect(conCodo.map((e) => e.id)).toEqual(conMuneca.map((e) => e.id));
     // Las 4 de la zona combinada, las flexiones en pica (EJ-165, D117) y 6 de los ejercicios comunes sumados después
-    // (EJ-224, EJ-225, EJ-232, EJ-245, EJ-249 y EJ-251), y los curls de muñeca e invertido (EJ-189 a EJ-191, D154).
-    expect(conCodo).toHaveLength(14);
+    // (EJ-224, EJ-225, EJ-232, EJ-245, EJ-249 y EJ-251), los curls de muñeca e invertido (EJ-189 a EJ-191, D154) y las
+    // flexiones con los pies en una silla (EJ-262, D164).
+    expect(conCodo).toHaveLength(15);
     for (const e of conCodo) {
       expect(e.alternativas.codo, e.id).toBeDefined();
       expect(e.alternativas.muñeca, e.id).toEqual(e.alternativas.codo);
@@ -417,7 +418,7 @@ describe("ejercicios a un lado (REQ-F5-27, D140)", () => {
 
   it("TST-F5-122 y al revés: cada unilateral es de fuerza y, o sus pasos dicen 'cambiá de lado', o está en la lista con su motivo", () => {
     const ids = [...UNILATERALES];
-    expect(ids).toHaveLength(35);
+    expect(ids).toHaveLength(39);
     expect([...ids].sort()).toEqual(ids);
     for (const id of ids) {
       expect(BIBLIOTECA.find((e) => e.id === id)?.tipo, id).toBe("fuerza");

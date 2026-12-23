@@ -44,6 +44,8 @@ export type Pose = {
 export type Equipo =
   | { readonly tipo: "barra"; readonly en: "manos" | "nuca" }
   | { readonly tipo: "mancuerna"; readonly en: "manos" | "manoCerca" }
+  /** Una mochila cargada, colgada de las manos o puesta en la espalda (D164). */
+  | { readonly tipo: "mochila"; readonly en: "manos" | "espalda" }
   | { readonly tipo: "banco"; readonly x: readonly [number, number]; readonly y: number }
   | { readonly tipo: "barraFija"; readonly en: Punto }
   | { readonly tipo: "pared"; readonly x: number }

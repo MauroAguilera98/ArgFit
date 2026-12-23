@@ -9,6 +9,8 @@ import { armarSemana, minutosDe, type PerfilPlan, tipoRecomendado } from "./plan
 import { EQUIPOS_EN_CASA } from "./puedeEntrenar";
 import { aceptar, type RutinaActual, recomendaciones } from "./recomendaciones";
 
+const enGimnasio = (experiencia: string) => ({ experiencia, lugar: "gimnasio", equipo: [] as string[] });
+
 const perfil = (p: Partial<PerfilPlan> = {}): PerfilPlan => ({
   lugar: "gimnasio",
   equipo: [],
@@ -56,7 +58,7 @@ describe("la rutina según el objetivo (REQ-F4-39, D156)", () => {
   it("TST-F4-179 hipertrofia: más series de músculo que equilibrado cuando los minutos alcanzan y nunca menos, y 12 a 20 repeticiones en los accesorios", () => {
     for (const p of PERFILES) {
       for (const dias of DIAS_POR_SEMANA) {
-        const tipo = tipoRecomendado(dias);
+        const tipo = tipoRecomendado(dias, enGimnasio("intermedio"));
         const hip = semana(tipo, p, "hipertrofia");
         const donde = `${p.lugar} ${p.equipo.join()} ${p.experiencia} ${dias} días ${p.minutosPorSesion} min`;
         const base = deMusculo(semana(tipo, p, "equilibrado"));
@@ -79,7 +81,7 @@ describe("la rutina según el objetivo (REQ-F4-39, D156)", () => {
   it("TST-F4-180 perder grasa: en gimnasio desde 45 minutos, cada sesión cierra con 5 a 10 minutos de aeróbico; en casa es la de hipertrofia", () => {
     for (const p of PERFILES) {
       for (const dias of DIAS_POR_SEMANA) {
-        const tipo = tipoRecomendado(dias);
+        const tipo = tipoRecomendado(dias, enGimnasio("intermedio"));
         const s = semana(tipo, p, "perder grasa");
         if (p.lugar === "casa" || p.minutosPorSesion < 45) {
           expect(filas(s).some((e) => esAerobico(e.ejercicioId))).toBe(false);
@@ -125,7 +127,7 @@ describe("la rutina según el objetivo (REQ-F4-39, D156)", () => {
   it("TST-F4-182 movilidad y postura: ninguna sesión más larga ni con más series de músculo, con las series de siempre en los principales, y hasta 3 días de movilidad", () => {
     for (const p of PERFILES)
       for (const dias of DIAS_POR_SEMANA) {
-        const tipo = tipoRecomendado(dias);
+        const tipo = tipoRecomendado(dias, enGimnasio("intermedio"));
         const base = semana(tipo, p);
         const mov = semana(tipo, p, "movilidad y postura");
         expect(deMusculo(mov)).toBeLessThanOrEqual(deMusculo(base));
@@ -190,8 +192,8 @@ describe("cambiar el objetivo con una rutina ya armada (REQ-F4-39)", () => {
       tipo: "T3a",
       dias: semana("T3a", casa, "equilibrado").map((s) => ({ nombre: s.nombre, ejercicios: s.ejercicios })),
     };
-    // De flexiones con las rodillas apoyadas a flexiones.
-    const cambio = { de: "EJ-038", a: "EJ-029" };
+    // De flexiones con los pies en una silla a flexiones.
+    const cambio = { de: "EJ-262", a: "EJ-029" };
     expect(base.dias.flatMap((d) => d.ejercicios.map((e) => e.ejercicioId))).toContain(cambio.de);
     const conVariante: RutinaActual = {
       ...base,

@@ -949,7 +949,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     expect(screen.getByRole("group", { name: /zona sensible/i })).toHaveFocus();
   });
 
-  it("TST-F1-015 casa sin ningún equipo explica el mínimo del MVP y no avanza", async () => {
+  it("TST-F1-015 casa sin nada marcado dice qué marcar y no avanza", async () => {
     const alResponder = vi.fn();
     render(
       <Perfil
@@ -963,7 +963,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(alResponder).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent("mancuernas, bandas, barra de dominadas o máquina multiuso");
+    expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_EQUIPO);
     expect(tarjeta("Bandas")).toHaveAttribute("type", "checkbox");
     fireEvent.click(tarjeta("Bandas"));
     fireEvent.click(boton("Continuar"));
@@ -971,7 +971,7 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     expect(alResponder).toHaveBeenCalledWith({ campo: "equipo", valor: ["bandas", "sin banco"] });
   });
 
-  it("TST-F1-124 con 'Banco o cajón firme' marcado se guarda el equipo solo, y el banco solo no alcanza", async () => {
+  it("TST-F1-124 con 'Banco o cajón firme' marcado se guarda el equipo solo, y el banco solo es sin equipo", async () => {
     const alResponder = vi.fn();
     render(
       <Perfil
@@ -983,11 +983,31 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     fireEvent.click(tarjeta("Banco o cajón firme"));
     fireEvent.click(boton("Continuar"));
     await esperar();
-    expect(alResponder).not.toHaveBeenCalled();
+    expect(alResponder).toHaveBeenLastCalledWith({ campo: "equipo", valor: ["sin equipo"] });
+    fireEvent.click(boton("Atrás"));
     fireEvent.click(tarjeta("Mancuernas"));
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(alResponder).toHaveBeenCalledWith({ campo: "equipo", valor: ["mancuernas"] });
+  });
+
+  it("TST-F1-132 'Sin equipo' es la primera opción, desmarca el resto y se guarda", async () => {
+    const alResponder = vi.fn();
+    render(
+      <Perfil
+        perfil={perfilBase({ lugar: "casa" })}
+        respondidas={["sexo", "objetivo", "experiencia", "lugar"]}
+        alResponder={alResponder}
+      />,
+    );
+    expect(screen.getAllByRole("checkbox")[0]).toBe(tarjeta("Sin equipo"));
+    fireEvent.click(tarjeta("Bandas"));
+    fireEvent.click(tarjeta("Sin equipo"));
+    expect(tarjeta("Bandas")).not.toBeChecked();
+    expect(tarjeta("Sin equipo")).toBeChecked();
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledWith({ campo: "equipo", valor: ["sin equipo", "sin banco"] });
   });
 
   it("TST-F1-016 marcar 'Ninguna' desmarca lumbar y rodilla, y marcar una zona desmarca 'Ninguna'", async () => {
@@ -1237,14 +1257,14 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
     expect(screen.getByRole("heading", { name: "¿Dónde entrenás?" })).toBeInTheDocument();
     expect(tarjeta("Gimnasio")).toBeChecked();
     // Otra respuesta en la tercera: la cuarta pasa a ser el equipo de casa (la cadena cambia por la respuesta nueva).
-    fireEvent.click(tarjeta("Casa con equipo"));
+    fireEvent.click(tarjeta("Casa"));
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(screen.getByText("5 de 12")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "¿Qué equipo tenés en casa?" })).toBeInTheDocument();
     // Las demás respuestas siguen: la tercera con lo nuevo, la segunda y la primera como estaban.
     fireEvent.click(boton("Atrás"));
-    expect(tarjeta("Casa con equipo")).toBeChecked();
+    expect(tarjeta("Casa")).toBeChecked();
     fireEvent.click(boton("Atrás"));
     expect(tarjeta(/^Intermedio/)).toBeChecked();
     fireEvent.click(boton("Atrás"));
@@ -1296,7 +1316,7 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
     fireEvent.click(boton("Continuar"));
     await esperar();
     fireEvent.click(boton("Cambiar: dónde entrenás"));
-    fireEvent.click(tarjeta("Casa con equipo"));
+    fireEvent.click(tarjeta("Casa"));
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(screen.getByRole("heading", { name: "¿Qué equipo tenés en casa?" })).toBeInTheDocument();

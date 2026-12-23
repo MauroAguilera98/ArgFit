@@ -301,11 +301,10 @@ describe("la alternativa sale de las zonas declaradas y del mismo patrón (REQ-F
     }
   });
 
-  it("TST-F2-045 en casa sin equipo un tirón no tiene alternativa: no hay tirón disponible y no se ofrece otro patrón", () => {
+  it("TST-F2-045 en casa sin equipo un tirón tiene de alternativa otro tirón, de los que van con mochila o en el piso (D164)", () => {
     const sinEquipo: P = { lugar: "casa", equipo: [] };
-    for (const e of BIBLIOTECA.filter((x) => x.patron === "tirón" && x.cargaAltaPara.length > 0)) {
-      expect(alternativaPara(e, e.cargaAltaPara, sinEquipo, []), e.id).toBeNull();
-    }
+    for (const e of BIBLIOTECA.filter((x) => x.patron === "tirón" && x.cargaAltaPara.length > 0))
+      expect(["EJ-258", "EJ-260", "EJ-261"], e.id).toContain(alternativaPara(e, e.cargaAltaPara, sinEquipo, [])?.id);
   });
 
   it("TST-F2-046 en cada lugar y equipo, combinación de zonas, zona de dolor y bloqueo, toda alternativa es del mismo patrón, otra, no bloqueada y sin carga alta para las zonas a evitar", () => {
@@ -387,23 +386,8 @@ describe("la alternativa sale de las zonas declaradas y del mismo patrón (REQ-F
         for (const z of e.cargaAltaPara) expect(alt.cargaAltaPara, `${donde} ${z}`).not.toContain(z);
       }
     }
-    // Los únicos casos sin alternativa: los tirones con carga alta en casa sin equipo (no hay ningún tirón disponible).
-    expect(nulos).toEqual([
-      "EJ-039 casa:",
-      "EJ-045 casa:",
-      "EJ-051 casa:",
-      "EJ-052 casa:",
-      "EJ-174 casa:",
-      "EJ-175 casa:",
-      "EJ-189 casa:",
-      "EJ-190 casa:",
-      "EJ-191 casa:",
-      "EJ-224 casa:",
-      "EJ-234 casa:",
-      "EJ-238 casa:",
-      "EJ-239 casa:",
-      "EJ-245 casa:",
-    ]);
+    // Desde D164 no queda ninguno: sin equipo también hay tirones.
+    expect(nulos).toEqual([]);
     expect(ofrecidas).toBeGreaterThan(200);
   });
 
