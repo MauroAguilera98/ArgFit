@@ -44,7 +44,7 @@ export function seriesDeAproximacion(
 }
 
 /** La app las propone salvo que la persona las haya apagado (REQ-F1-16, D159). */
-export const proponeAproximacion = (perfil: { sinAproximacion?: boolean }): boolean => perfil.sinAproximacion !== true;
+export const proponeAproximacion = (perfil: { sinAproximacion?: boolean | undefined }): boolean => perfil.sinAproximacion !== true;
 
 /** Lo que hace falta de cada ejercicio de la sesión para saber si lleva series de aproximación. */
 export type FilaAproximacion = { posicion: number; patron: string; modo: ModoCarga; equipo: string };
