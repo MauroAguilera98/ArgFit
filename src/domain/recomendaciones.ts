@@ -216,23 +216,31 @@ export function recomendaciones(
     const conCierre = correspondeCierre(perfil, tests);
     // D159: contar las series de aproximación y acortar las sesiones cortas tampoco cambia una guardada. No se sabe con qué
     // regla se armó cada una: por día se compara con la que menos ejercicios cambia.
-    const ideales = [bloqueados, [...bloqueados, ...SUMADOS_D164]].flatMap((sin) => [
-      armarSemana(tipoIdeal, { ...armada, sinAproximacion: true }, sin, { conCierre, seriesPrincipal }),
-      armarSemana(tipoIdeal, { ...armada, sinAproximacion: false }, sin, { conCierre, seriesPrincipal }),
-      armarSemana(tipoIdeal, armada, sin, { conCierre }),
+    const formas = [bloqueados, [...bloqueados, ...SUMADOS_D164]].flatMap((sin) => [
+      () => armarSemana(tipoIdeal, { ...armada, sinAproximacion: true }, sin, { conCierre, seriesPrincipal }),
+      () => armarSemana(tipoIdeal, { ...armada, sinAproximacion: false }, sin, { conCierre, seriesPrincipal }),
+      () => armarSemana(tipoIdeal, armada, sin, { conCierre }),
     ]);
     // Se compara contra lo que armaría hoy por para qué sirve cada ejercicio y no por el puesto: uno que se suma corre a los
     // demás y ofrecía cambiar flexiones por un curl (D165). La posición que se propone es la de la rutina real.
-    rutina.dias.forEach((d, i) => {
-      const vivos = vigentes(d);
-      const actuales = new Set(vivos.map(([e]) => e.ejercicioId));
-      const faltan = (filas: readonly { ejercicioId: string }[]): number => {
+    const porDia = rutina.dias.map((d) => ({
+      vivos: vigentes(d),
+      nuevo: [] as readonly EjercicioDeRutina[],
+      faltan: Number.POSITIVE_INFINITY,
+    }));
+    for (const armar of formas) {
+      // Armar una semana es lo que más tarda: con todos los días iguales a una forma, las demás no cambian nada.
+      if (porDia.every((x) => x.faltan === 0)) break;
+      const semana = armar();
+      porDia.forEach((x, i) => {
+        const filas = semana[i]?.ejercicios ?? [];
         const ids = new Set(filas.map((f) => f.ejercicioId));
-        return vivos.filter(([e]) => !ids.has(e.ejercicioId)).length;
-      };
-      const nuevo = ideales
-        .map((semana) => semana[i]?.ejercicios ?? [])
-        .reduce((mejor, otro) => (faltan(otro) < faltan(mejor) ? otro : mejor));
+        const faltan = x.vivos.filter(([e]) => !ids.has(e.ejercicioId)).length;
+        if (faltan < x.faltan) Object.assign(x, { nuevo: filas, faltan });
+      });
+    }
+    porDia.forEach(({ vivos, nuevo }, i) => {
+      const actuales = new Set(vivos.map(([e]) => e.ejercicioId));
       const deHoy = new Set(nuevo.map((e) => e.ejercicioId));
       const libres = nuevo.map((e) => e.ejercicioId).filter((id) => !actuales.has(id));
       for (const [e, posicion] of vivos) {
