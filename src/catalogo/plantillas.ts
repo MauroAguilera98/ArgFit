@@ -372,6 +372,21 @@ export const TIPOS: readonly TipoDeRutina[] = [
   },
 ];
 
+/**
+ * Los que sumó D164. Una rutina guardada antes se compara también con lo que se armaba sin ellos, así sumarlos no propone
+ * cambiarle nada (D165).
+ */
+export const SUMADOS_D164: readonly string[] = [
+  "EJ-258",
+  "EJ-259",
+  "EJ-260",
+  "EJ-261",
+  "EJ-262",
+  "EJ-263",
+  "EJ-264",
+  "EJ-265",
+];
+
 /** Los de cuerpo completo: los únicos que se ofrecen sin equipo, porque sin tirones un día de torso queda vacío (D164). */
 export const CUERPO_COMPLETO: ReadonlySet<IdTipo> = new Set(["T1", "T2", "T3a", "T4b", "T5c", "T6b"]);
 /** Con equipo, 5 y 6 días van con las divisiones de siempre. */
