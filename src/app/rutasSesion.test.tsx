@@ -1376,17 +1376,14 @@ describe("series de aproximación en la sesión real (REQ-F5-23, DES-F5-05)", ()
   });
 
   it.each([
-    ["intermedio con la preferencia en sí la ve", { seriesAproximacion: true }, true],
-    ["intermedio con la preferencia en no no la ve", { seriesAproximacion: false }, false],
-    [
-      "principiante con la preferencia en sí no la ve",
-      { experiencia: "principiante", seriesAproximacion: true },
-      false,
-    ],
+    ["intermedio que no eligió la ve", {}, true],
+    ["principiante que no eligió la ve", { experiencia: "principiante" }, true],
+    ["intermedio de antes, con el 'no' que venía sin marcar, la ve", { seriesAproximacion: false }, true],
+    ["que las apagó no la ve", { sinAproximacion: true }, false],
   ])("TST-F5-062 en la sesión abierta desde el plan, un perfil %s", async (_t, o, ve) => {
     await sesionPasada("previa", 3, [{ ejercicioId: SENTADILLA.id }, { ejercicioId: SENTADILLA.id }]);
     await conRutinaDeHoy();
-    render(<SesionRuta base={base} estado={estado(o)} />);
+    render(<SesionRuta base={base} estado={estado(o as Partial<Perfil>)} />);
     fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
     expect(await screen.findByRole("heading", { name: "Sesión de fuerza" })).toBeInTheDocument();
     // La sesión abre en el calentamiento (TST-F5-078): se saltea para ver la serie.
@@ -1964,12 +1961,12 @@ describe("refuerzo de postura de la sesión según su versión de rutina (REQ-F4
       .map((li) => li.textContent ?? "");
   const conRefuerzo = () => etapas().some((t) => t.includes("Refuerzo de postura"));
   const empezar = async (o: Partial<Perfil> = {}) => {
-    render(<SesionRuta base={base} estado={estado(o)} />);
+    render(<SesionRuta base={base} estado={estado(o as Partial<Perfil>)} />);
     fireEvent.click(await screen.findByRole("button", { name: "Empezar" }));
     await screen.findByRole("heading", { name: "Sesión de fuerza" });
   };
   const retomar = async (o: Partial<Perfil> = {}) => {
-    render(<SesionRuta base={base} estado={estado(o)} />);
+    render(<SesionRuta base={base} estado={estado(o as Partial<Perfil>)} />);
     await screen.findByRole("heading", { name: "Sesión de fuerza" });
   };
 

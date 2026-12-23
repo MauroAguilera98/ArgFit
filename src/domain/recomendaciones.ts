@@ -145,14 +145,23 @@ export function recomendaciones(
       rutina.dias.flatMap((d) => d.ejercicios).filter((e) => REPS_DE_PRINCIPAL.has(e.repsMin)),
     );
     // Con el objetivo con que se armó: si cambió en el perfil, eso es una sola propuesta (arriba), no una por ejercicio.
-    const ideal = armarSemana(tipoIdeal, { ...perfil, objetivo: objetivoGuardado(rutina.objetivo) }, bloqueados, {
-      conCierre: correspondeCierre(perfil, tests),
-      seriesPrincipal,
-    });
+    const armada = { ...perfil, objetivo: objetivoGuardado(rutina.objetivo) };
+    const conCierre = correspondeCierre(perfil, tests);
+    // D159: contar las series de aproximación y acortar las sesiones cortas tampoco cambia una guardada. No se sabe con qué
+    // regla se armó cada una: por día se compara con la que menos ejercicios cambia.
+    const ideales = [
+      armarSemana(tipoIdeal, { ...armada, sinAproximacion: true }, bloqueados, { conCierre, seriesPrincipal }),
+      armarSemana(tipoIdeal, { ...armada, sinAproximacion: false }, bloqueados, { conCierre, seriesPrincipal }),
+      armarSemana(tipoIdeal, armada, bloqueados, { conCierre }),
+    ];
     // Se compara contra lo que armaría hoy sin los bloqueados, pero la posición que se propone es la de la rutina real.
     rutina.dias.forEach((d, i) => {
-      const nuevo = ideal[i]?.ejercicios ?? [];
       const vivos = vigentes(d);
+      const distintos = (filas: readonly { ejercicioId: string }[]): number =>
+        vivos.filter(([e], k) => filas[k] !== undefined && filas[k]?.ejercicioId !== e.ejercicioId).length;
+      const nuevo = ideales
+        .map((semana) => semana[i]?.ejercicios ?? [])
+        .reduce((mejor, otro) => (distintos(otro) < distintos(mejor) ? otro : mejor));
       const actuales = new Set(vivos.map(([e]) => e.ejercicioId));
       vivos.forEach(([e, posicion], k) => {
         const b = nuevo[k]?.ejercicioId;

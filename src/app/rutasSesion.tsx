@@ -38,6 +38,7 @@ import {
 import { ahoraEfectiva, leerTests } from "../data/tests";
 import { versionDeDatos } from "../data/versionDatos";
 import { adaptarDia, type ChequeoZonas as ChequeoDeZonas } from "../domain/adaptarDia";
+import { proponeAproximacion } from "../domain/aproximacion";
 import { bloqueadaPorSintomas } from "../domain/aptitud";
 import { armarSesionMovilidad } from "../domain/calentamiento";
 import { sesionDeHoy } from "../domain/dias";
@@ -735,7 +736,7 @@ function SesionEnCurso({
       bloques: vista.bloques,
       modoPrudente: modoPrudenteActivo(entorno.aptitudes),
       experiencia: perfil.experiencia,
-      seriesAproximacion: perfil.seriesAproximacion === true,
+      seriesAproximacion: proponeAproximacion({ sinAproximacion: perfil.sinAproximacion }),
       barraDiscos: barraYDiscos({ unidades: perfil.unidades, barraDiscos: perfil.barraDiscos }),
       fuera: vista.fuera ?? [],
       avisoZona: vista.avisoZona ?? null,
@@ -750,7 +751,7 @@ function SesionEnCurso({
       vista.bloques,
       perfil.unidades,
       perfil.experiencia,
-      perfil.seriesAproximacion,
+      perfil.sinAproximacion,
       perfil.barraDiscos,
       duena,
       entorno.aptitudes,

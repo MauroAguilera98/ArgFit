@@ -9,6 +9,7 @@ import { Link, useLocation } from "wouter";
 import { BIBLIOTECA, ejercicioPorId, nombreDe } from "../../catalogo/biblioteca";
 import { rangoComoTexto } from "../../catalogo/medida";
 import { DIAS, type IdTipo } from "../../catalogo/plantillas";
+import { proponeAproximacion } from "../../domain/aproximacion";
 import {
   armarCalentamiento,
   armarSesionMovilidad,
@@ -526,6 +527,7 @@ function Hoy({ datos }: Pick<Props, "datos">) {
     duracionSeg(
       sesion.ejercicios.map((x) => x.ejercicio),
       cierre !== null,
+      proponeAproximacion(perfil),
     ),
   );
   const detalle = (

@@ -104,20 +104,23 @@ describe("series de aproximación (PAR-75, DES-F5-05)", () => {
 });
 
 describe("qué ejercicios llevan series de aproximación (DES-F5-05)", () => {
-  it("TST-F5-064 marca solo el primer ejercicio en kg de cada patrón, en el orden de la sesión", () => {
+  it("TST-F5-064 marca solo el primer ejercicio con barra de cada patrón, en el orden de la sesión", () => {
     const filas = [
-      { posicion: 0, patron: "empuje", modo: "reps" as const },
-      { posicion: 1, patron: "empuje", modo: "kg" as const },
-      { posicion: 2, patron: "rodilla", modo: "kg" as const },
-      { posicion: 3, patron: "empuje", modo: "kg" as const },
-      { posicion: 4, patron: "core", modo: "segundos" as const },
-      { posicion: 5, patron: "rodilla", modo: "kg" as const },
+      { posicion: 0, patron: "empuje", modo: "reps" as const, equipo: "peso corporal" },
+      { posicion: 1, patron: "empuje", modo: "kg" as const, equipo: "mancuernas" },
+      { posicion: 2, patron: "empuje", modo: "kg" as const, equipo: "barra" },
+      { posicion: 3, patron: "rodilla", modo: "kg" as const, equipo: "barra" },
+      { posicion: 4, patron: "empuje", modo: "kg" as const, equipo: "barra" },
+      { posicion: 5, patron: "core", modo: "segundos" as const, equipo: "peso corporal" },
+      { posicion: 6, patron: "tirón", modo: "kg" as const, equipo: "polea" },
     ];
-    expect([...ejerciciosConAproximacion(filas)].sort()).toEqual([1, 2]);
+    expect([...ejerciciosConAproximacion(filas)].sort()).toEqual([2, 3]);
   });
 
-  it("TST-F5-064 sin ejercicios en kg no marca ninguno", () => {
-    expect(ejerciciosConAproximacion([{ posicion: 0, patron: "core", modo: "segundos" }]).size).toBe(0);
+  it("TST-F5-064 sin ejercicios con barra no marca ninguno", () => {
+    expect(
+      ejerciciosConAproximacion([{ posicion: 0, patron: "core", modo: "segundos", equipo: "peso corporal" }]).size,
+    ).toBe(0);
     expect(ejerciciosConAproximacion([]).size).toBe(0);
   });
 });

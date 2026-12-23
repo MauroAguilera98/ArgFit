@@ -140,8 +140,13 @@ export function patronesFaltantes(
 export type AvisoDuracion = { aviso: boolean; minutos: number; texto: string | null };
 
 /** Duración estimada de un día y si pasa del margen del perfil (sin impedir guardarlo). */
-export function avisoDuracion(dia: DiaRutina, minutosPerfil: number, conCierre = false): AvisoDuracion {
-  const seg = duracionSeg(dia.ejercicios, conCierre);
+export function avisoDuracion(
+  dia: DiaRutina,
+  minutosPerfil: number,
+  conCierre = false,
+  conAproximacion = true,
+): AvisoDuracion {
+  const seg = duracionSeg(dia.ejercicios, conCierre, conAproximacion);
   const minutos = minutosDe(seg);
   const pasa = seg * 100 > minutosPerfil * 60 * (100 + MARGEN_DURACION_PCT);
   return { aviso: pasa, minutos, texto: pasa ? `${minutos} min estimados` : null };
@@ -348,7 +353,7 @@ export function cambiarEjercicio(
   return { ...dia, ejercicios: dia.ejercicios.map((e, i) => (i === posicion ? { ...e, ...cambios } : e)) };
 }
 
-export type PerfilRutina = Pick<PerfilPlan, "lugar" | "equipo" | "experiencia" | "zonasSensibles">;
+export type PerfilRutina = Pick<PerfilPlan, "lugar" | "equipo" | "experiencia" | "zonasSensibles" | "sinAproximacion">;
 export const sinCambios = (a: readonly DiaRutina[], b: readonly DiaRutina[]): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
 

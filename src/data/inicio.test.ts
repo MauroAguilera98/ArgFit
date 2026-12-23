@@ -334,17 +334,16 @@ describe("preferencia de series de aproximación (REQ-F1-16, DES-F1-05)", () => 
     await conPerfil();
     await responderPerfil(db, gen, { campo: "experiencia", valor: "intermedio", seriesAproximacion: true });
     const e = await leerEstadoInicio(db);
-    expect(e.perfil).toMatchObject({ experiencia: "intermedio", seriesAproximacion: true });
+    expect(e.perfil).toMatchObject({ experiencia: "intermedio", sinAproximacion: false });
     expect(e.respondidas).toEqual(["experiencia"]);
   });
 
-  it("TST-F1-054 con principiante la preferencia queda en no aunque la respuesta traiga la casilla en sí", async () => {
+  it("TST-F1-054 con principiante vale la casilla como en los demás niveles", async () => {
     await conPerfil();
+    await responderPerfil(db, gen, { campo: "experiencia", valor: "principiante", seriesAproximacion: false });
+    expect((await leerEstadoInicio(db)).perfil).toMatchObject({ experiencia: "principiante", sinAproximacion: true });
     await responderPerfil(db, gen, { campo: "experiencia", valor: "principiante", seriesAproximacion: true });
-    expect((await leerEstadoInicio(db)).perfil).toMatchObject({
-      experiencia: "principiante",
-      seriesAproximacion: false,
-    });
+    expect((await leerEstadoInicio(db)).perfil).toMatchObject({ experiencia: "principiante", sinAproximacion: false });
   });
 
   it("TST-F1-054 una casilla que no es sí ni no se rechaza y no guarda nada", async () => {
@@ -366,39 +365,23 @@ describe("preferencia de series de aproximación (REQ-F1-16, DES-F1-05)", () => 
     await conPerfil();
     await responderPerfil(db, gen, { campo: "experiencia", valor: "avanzado" });
     const antes = await leerEstadoInicio(db);
-    expect(antes.perfil?.seriesAproximacion).not.toBe(true);
-    await responderPerfil(db, gen, { campo: "seriesAproximacion", valor: true });
-    const despues = await leerEstadoInicio(db);
-    expect(despues.perfil).toEqual({ ...antes.perfil, seriesAproximacion: true });
-    expect(despues.respondidas).toEqual(antes.respondidas);
+    // Sin haber elegido no queda nada guardado: la app las propone (D159).
+    expect(antes.perfil?.sinAproximacion).toBeUndefined();
     await responderPerfil(db, gen, { campo: "seriesAproximacion", valor: false });
-    expect((await leerEstadoInicio(db)).perfil?.seriesAproximacion).toBe(false);
+    const despues = await leerEstadoInicio(db);
+    expect(despues.perfil).toEqual({ ...antes.perfil, sinAproximacion: true });
+    expect(despues.respondidas).toEqual(antes.respondidas);
+    await responderPerfil(db, gen, { campo: "seriesAproximacion", valor: true });
+    expect((await leerEstadoInicio(db)).perfil?.sinAproximacion).toBe(false);
   });
 
-  it.each(["principiante", ""] as const)(
-    "TST-F1-055 con nivel '%s' la preferencia en sí se rechaza y no queda guardada",
-    async (nivel) => {
-      await conPerfil();
-      if (nivel !== "") await responderPerfil(db, gen, { campo: "experiencia", valor: nivel });
-      await expect(responderPerfil(db, gen, { campo: "seriesAproximacion", valor: true })).rejects.toThrow();
-      expect((await db.perfil.get("yo"))?.seriesAproximacion).not.toBe(true);
-    },
-  );
-
-  it("TST-F1-056 pasar de intermedio a principiante deja la preferencia en no, y volver a intermedio la deja en no", async () => {
+  it("TST-F1-056 cambiar de nivel sin la casilla conserva la preferencia guardada, también al pasar por principiante", async () => {
     await conPerfil();
-    await responderPerfil(db, gen, { campo: "experiencia", valor: "intermedio", seriesAproximacion: true });
-    await responderPerfil(db, gen, { campo: "experiencia", valor: "principiante" });
-    expect((await db.perfil.get("yo"))?.seriesAproximacion).toBe(false);
-    await responderPerfil(db, gen, { campo: "experiencia", valor: "intermedio" });
-    expect(await db.perfil.get("yo")).toMatchObject({ experiencia: "intermedio", seriesAproximacion: false });
-  });
-
-  it("TST-F1-056 cambiar entre intermedio y avanzado sin la casilla conserva la preferencia guardada", async () => {
-    await conPerfil();
-    await responderPerfil(db, gen, { campo: "experiencia", valor: "intermedio", seriesAproximacion: true });
-    await responderPerfil(db, gen, { campo: "experiencia", valor: "avanzado" });
-    expect(await db.perfil.get("yo")).toMatchObject({ experiencia: "avanzado", seriesAproximacion: true });
+    await responderPerfil(db, gen, { campo: "experiencia", valor: "intermedio", seriesAproximacion: false });
+    for (const valor of ["avanzado", "principiante", "intermedio"] as const) {
+      await responderPerfil(db, gen, { campo: "experiencia", valor });
+      expect(await db.perfil.get("yo")).toMatchObject({ experiencia: valor, sinAproximacion: true });
+    }
   });
 });
 

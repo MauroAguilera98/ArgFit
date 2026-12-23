@@ -1,8 +1,9 @@
-// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · TST-F4-071 · TASK-F4-12 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18 · REQ-F4-29 · TST-F4-099 · TST-F4-100 · TST-F4-101 · TASK-F4-20 · TASK-D1-06
+// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-185 · TST-F4-186 · TASK-F4-38 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · TST-F4-071 · TASK-F4-12 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18 · REQ-F4-29 · TST-F4-099 · TST-F4-100 · TST-F4-101 · TASK-F4-20 · TASK-D1-06
 // El armador de plantillas (DES-F4-01, DES-F4-02). Funciones puras: arma por huecos con el filtro único de zonas y
 // bloqueos (`proponibles`) y el mismo `disponible` que la biblioteca. Aritmética entera (segundos).
 // [SUPUESTO] `armarSemana(tipo, perfil, bloqueos, opciones)` no recibe `zonasDebiles` como el borrador del diseño: las
 // zonas débiles solo sirven al calentamiento, que arma `calentamiento.ts` (TASK-F4-02); acá no se usan.
+
 import { BIBLIOTECA, PATRONES_FUERZA, unilateral, zonasDeclaradas } from "../catalogo/biblioteca";
 import { EN_MINUTOS, RANGO_MINUTOS } from "../catalogo/medida";
 import {
@@ -16,13 +17,16 @@ import {
   type TipoDeRutina,
   tipoPorId,
 } from "../catalogo/plantillas";
+import { ejerciciosConAproximacion, proponeAproximacion } from "./aproximacion";
 import { disponible, remoInvertidoSinBarra } from "./disponible";
 import {
   AEROBICOS,
   cierraConAerobico,
   completaConSeries,
   dosisDe,
+  esCorta,
   minutosDeFuerza,
+  SERIES_CORTA_MIN,
   SERIES_POR_DEFECTO,
   SERIES_PRINCIPAL_ENTRENADO,
   seriesDe,
@@ -31,7 +35,7 @@ import { proponibles } from "./progresion/zonas";
 import type { EjercicioBase, EjercicioDeRutina, Perfil } from "./tipos";
 
 export type PerfilPlan = Pick<Perfil, "lugar" | "equipo" | "experiencia" | "minutosPorSesion" | "zonasSensibles"> &
-  Partial<Pick<Perfil, "trabajoSentado" | "diasPorSemana" | "objetivo">>;
+  Partial<Pick<Perfil, "trabajoSentado" | "diasPorSemana" | "objetivo" | "sinAproximacion">>;
 
 export { SERIES_POR_DEFECTO, SERIES_PRINCIPAL_ENTRENADO, seriesDe };
 /** Calentamiento y cierre que entran en la duración estimada (DES-F4-01, punto 4). */
@@ -70,10 +74,30 @@ function segDeSerie(e: FilaConDuracion): number {
   return unilateral({ id: e.ejercicioId }) ? 2 * SEG_POR_SERIE : SEG_POR_SERIE;
 }
 
-/** Duración estimada en segundos: calentamiento + series × (serie + descanso) + cierre si corresponde (DES-F4-01). */
-export function duracionSeg(ejercicios: readonly FilaConDuracion[], conCierre: boolean): number {
+/** Lo que llevan las series de aproximación (PAR-75): 2 por ejercicio, sin descanso, en el primero con barra de cada patrón. */
+function aproximacionSeg(ejercicios: readonly FilaConDuracion[]): number {
+  const filas = ejercicios.flatMap((e, posicion) => {
+    const f = e.ejercicioId === undefined ? undefined : PORID.get(e.ejercicioId);
+    return f === undefined || typeof f.paso !== "number"
+      ? []
+      : [{ posicion, patron: f.patron, modo: "kg" as const, equipo: f.equipo }];
+  });
+  return ejerciciosConAproximacion(filas).size * 2 * SEG_POR_SERIE;
+}
+
+/**
+ * Duración estimada en segundos: calentamiento + series × (serie + descanso) + series de aproximación si la persona no las
+ * apagó (D159) + cierre si corresponde (DES-F4-01).
+ */
+export function duracionSeg(
+  ejercicios: readonly FilaConDuracion[],
+  conCierre: boolean,
+  conAproximacion = true,
+): number {
   const series = ejercicios.reduce((a, e) => a + e.series * (segDeSerie(e) + e.descansoSeg), 0);
-  return CALENTAMIENTO_SEG + series + (conCierre ? CIERRE_SEG : 0);
+  return (
+    CALENTAMIENTO_SEG + series + (conAproximacion ? aproximacionSeg(ejercicios) : 0) + (conCierre ? CIERRE_SEG : 0)
+  );
 }
 
 /** Minutos para mostrar: redondeo al entero más cercano (a la mitad, hacia arriba). */
@@ -176,6 +200,8 @@ export function armarSesion(
   const plantilla = DIAS[dia];
   const conCierre = opciones.conCierre ?? false;
   const minutos = opciones.minutos ?? perfil.minutosPorSesion;
+  const duracion = (filas: readonly EjercicioDeRutina[]): number =>
+    duracionSeg(filas, conCierre, proponeAproximacion(perfil));
   const ejercicios: EjercicioDeRutina[] = [];
   const usados = new Set<string>();
   const omitidos: string[] = [];
@@ -188,8 +214,10 @@ export function armarSesion(
     reordenar(HUECOS[hueco].candidatos.filter(esProponible), opciones.orden, hueco);
   const elegir = (hueco: IdHueco): string | null => candidatosDe(hueco).find((id) => !usados.has(id)) ?? null;
   const fijas = opciones.seriesPrincipal;
+  // Con las series de una rutina guardada se compara sin acortar: las guardadas no cambian por esto (PAR-88).
+  const corta = fijas === undefined && esCorta(minutos);
   const fila = (id: string, clase: "P" | "A" | "C"): EjercicioDeRutina => {
-    const d = dosisDe(id, clase, perfil.experiencia, perfil.objetivo, PORID.get(id)?.paso === "segundos");
+    const d = dosisDe(id, clase, perfil.experiencia, perfil.objetivo, PORID.get(id)?.paso === "segundos", corta);
     const fija = clase === "P" && fijas !== undefined && Number.isInteger(fijas) && fijas > 0;
     return { ejercicioId: id, ...d, series: fija ? fijas : d.series };
   };
@@ -202,7 +230,8 @@ export function armarSesion(
     cierraConAerobico(perfil.objetivo) && minutos >= MINUTOS_CON_AEROBICO ? AEROBICOS.find(esProponible) : undefined;
   const final = aerobico === undefined ? [] : [filaAerobica(aerobico)];
   const limiteSeg = minutosDeFuerza(minutos, perfil.objetivo) * 60;
-  // Obligatorios: siempre completos con sus series (PAR-77), aunque pasen los minutos (D22). Se asignan de modo que ningún hueco
+  // Obligatorios: siempre todos, y con sus series completas (PAR-77) aunque pasen los minutos (D22), salvo en una sesión corta
+  // (PAR-88). Se asignan de modo que ningún hueco
   // quede vacío por haber gastado el único candidato de otro: primero la asignación más completa y, entre esas, la
   // de mejor orden de preferencia (el primer hueco decide primero).
   const asignacion = asignarObligatorios(plantilla.obligatorios.map((o) => candidatosDe(o.hueco)));
@@ -211,7 +240,9 @@ export function armarSesion(
     if (id === null) omitidos.push(o.hueco);
     else agregar(id, o.clase);
   });
-  const entra = (): boolean => duracionSeg([...ejercicios, ...final], conCierre) <= limiteSeg;
+  const entra = (): boolean => duracion([...ejercicios, ...final]) <= limiteSeg;
+  // Sesión corta (PAR-88): de a una serie menos por ejercicio, del último al primero, hasta que entra. Nunca menos de 2.
+  if (corta) for (const e of [...ejercicios].reverse()) if (e.series > SERIES_CORTA_MIN && !entra()) e.series -= 1;
   // Para que el aeróbico entre en los minutos, los principales ceden su 4.ª serie, del último al primero.
   if (final.length > 0)
     for (const e of [...ejercicios].reverse()) if (e.series > SERIES_POR_DEFECTO && !entra()) e.series -= 1;
@@ -225,13 +256,14 @@ export function armarSesion(
     // Los que se completan después entran con 3 series, para que quepan más músculos antes de sumar la 4.ª.
     const base = fila(id, o.clase);
     const nueva = completa ? { ...base, series: Math.min(base.series, SERIES_POR_DEFECTO) } : base;
-    if (duracionSeg([...ejercicios, nueva, ...final], conCierre) > limiteSeg) continue;
+    if (duracion([...ejercicios, nueva, ...final]) > limiteSeg) continue;
     usados.add(id);
     ejercicios.push(nueva);
   }
+  const tope = corta ? SERIES_POR_DEFECTO : SERIES_PRINCIPAL_ENTRENADO;
   if (completa)
     for (const e of ejercicios) {
-      if (PORID.get(e.ejercicioId)?.patron === "core" || e.series >= SERIES_PRINCIPAL_ENTRENADO) continue;
+      if (PORID.get(e.ejercicioId)?.patron === "core" || e.series >= tope) continue;
       e.series += 1;
       if (!entra()) e.series -= 1;
     }
@@ -241,7 +273,7 @@ export function armarSesion(
     nombre: plantilla.nombre,
     ejercicios,
     omitidos,
-    duracionSeg: duracionSeg(ejercicios, conCierre),
+    duracionSeg: duracion(ejercicios),
     conCierre,
   };
 }

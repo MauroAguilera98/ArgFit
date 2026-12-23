@@ -95,12 +95,12 @@ describe("Preferencias en 3 grupos (REQ-F1-07, DES-D4-36)", () => {
     await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "dias", valor: 4 }));
   });
 
-  it("TST-F1-084 'Series de aproximación' sigue siendo condicional (solo con nivel intermedio o avanzado)", () => {
-    ver(perfilBase({ experiencia: "principiante" }));
-    expect(screen.queryByText("Series de aproximación")).toBeNull();
-    cleanup();
-    ver(perfilBase({ experiencia: "intermedio" }));
-    expect(within(grupo("Mi entrenamiento")).getByText("Series de aproximación")).toBeInTheDocument();
+  it("TST-F1-084 'Series de aproximación' figura con cualquier nivel (D159)", () => {
+    for (const experiencia of ["principiante", "intermedio", "avanzado"]) {
+      ver(perfilBase({ experiencia }));
+      expect(within(grupo("Mi entrenamiento")).getByText("Series de aproximación")).toBeInTheDocument();
+      cleanup();
+    }
   });
 });
 
@@ -549,44 +549,39 @@ describe("preferencia de series de aproximación en Mi perfil (REQ-F1-16, DES-F1
     <EditarPerfil perfil={perfil} aptitudes={[aptitud("a", NO)]} idsEnRutina={[]} servicios={s} />
   );
 
-  it("TST-F1-055 con nivel avanzado y la preferencia en no, 'Cambiar' y 'Sí' la guardan en sí y la fila lo muestra", async () => {
+  it("TST-F1-055 con la preferencia en sí, 'Cambiar' y 'No' la guardan en no y la fila lo muestra", async () => {
     const s = servicios();
-    const perfil = perfilBase({ experiencia: "avanzado", seriesAproximacion: false });
+    const perfil = perfilBase({ experiencia: "avanzado" });
     const { rerender } = render(pantalla(perfil, s));
-    expect(fila()).toHaveTextContent("Series de aproximación: No");
+    expect(fila()).toHaveTextContent("Series de aproximación: Sí");
     cambiar("series de aproximación");
     const opciones = within(screen.getByRole("group", { name: "Series de aproximación" })).getAllByRole("radio");
     expect(opciones.map((o) => o.closest("label")?.textContent)).toEqual(["Sí", "No"]);
-    expect(screen.getByRole("radio", { name: "No" })).toBeChecked();
-    fireEvent.click(screen.getByRole("radio", { name: "Sí" }));
+    expect(screen.getByRole("radio", { name: "Sí" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "No" }));
     fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
-    await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "seriesAproximacion", valor: true }));
+    await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "seriesAproximacion", valor: false }));
     expect(s.responder).toHaveBeenCalledTimes(1);
-    rerender(pantalla({ ...perfil, seriesAproximacion: true }, s));
-    expect(fila()).toHaveTextContent("Series de aproximación: Sí");
-  });
-
-  it("TST-F1-055 un perfil intermedio de antes, sin la preferencia guardada, muestra la fila en No", () => {
-    render(pantalla(perfilBase({ experiencia: "intermedio" }), servicios()));
+    rerender(pantalla({ ...perfil, sinAproximacion: true }, s));
     expect(fila()).toHaveTextContent("Series de aproximación: No");
   });
 
-  it("TST-F1-056 con nivel principiante o sin nivel la fila no figura; al volver a intermedio figura con No", async () => {
-    const s = servicios();
-    const perfil = perfilBase({ experiencia: "intermedio", seriesAproximacion: true });
-    const { rerender } = render(pantalla(perfil, s));
+  it("TST-F1-055 un perfil de antes, con el 'no' que venía sin marcar, muestra la fila en Sí", () => {
+    const deAntes = { ...perfilBase({ experiencia: "intermedio" }), seriesAproximacion: false };
+    render(pantalla(deAntes, servicios()));
     expect(fila()).toHaveTextContent("Series de aproximación: Sí");
+  });
+
+  it("TST-F1-056 al pasar a principiante la fila sigue y conserva lo elegido", async () => {
+    const s = servicios();
+    const perfil = perfilBase({ experiencia: "intermedio", sinAproximacion: true });
+    const { rerender } = render(pantalla(perfil, s));
+    expect(fila()).toHaveTextContent("Series de aproximación: No");
     cambiar("nivel");
     fireEvent.click(screen.getByRole("radio", { name: "Principiante" }));
     fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "experiencia", valor: "principiante" }));
-    // La capa de datos deja la preferencia en "no" en la misma transacción (data/inicio.test.ts).
-    rerender(pantalla({ ...perfil, experiencia: "principiante", seriesAproximacion: false }, s));
-    expect(fila()).toBeNull();
-    expect(screen.queryByRole("button", { name: "Cambiar series de aproximación" })).toBeNull();
-    rerender(pantalla({ ...perfil, experiencia: "", seriesAproximacion: false }, s));
-    expect(fila()).toBeNull();
-    rerender(pantalla({ ...perfil, experiencia: "intermedio", seriesAproximacion: false }, s));
+    rerender(pantalla({ ...perfil, experiencia: "principiante" }, s));
     expect(fila()).toHaveTextContent("Series de aproximación: No");
   });
 });

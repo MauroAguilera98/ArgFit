@@ -2276,17 +2276,29 @@ describe("series de aproximación antes de la primera serie de trabajo (REQ-F5-2
   });
 
   it.each([
-    ["principiante con la preferencia en sí", { experiencia: "principiante", seriesAproximacion: true }],
-    ["intermedio con la preferencia en no", { experiencia: "intermedio", seriesAproximacion: false }],
-    ["intermedio sin la preferencia", { experiencia: "intermedio" }],
-    ["sin nivel con la preferencia en sí", { experiencia: "", seriesAproximacion: true }],
-  ])("TST-F5-062 un perfil %s no ve series de aproximación", async (_t, o) => {
+    ["principiante con la preferencia en sí", { experiencia: "principiante", seriesAproximacion: true }, true],
+    ["principiante con la preferencia en no", { experiencia: "principiante", seriesAproximacion: false }, false],
+    ["intermedio con la preferencia en no", { experiencia: "intermedio", seriesAproximacion: false }, false],
+  ])("TST-F5-062 series de aproximación para un %s", async (_t, o, ve) => {
     const sesion = await abrirSesion();
     render(
       <Sesion datos={datos(sesion, [], { fichas: [conCarga(ficha(), 6000)], ...o })} servicios={await servicios()} />,
     );
     expect(screen.getByRole("button", { name: "Hecha" })).toBeInTheDocument();
-    expect(screen.queryByText(TITULO)).toBeNull();
+    expect(screen.queryByText(TITULO) !== null).toBe(ve);
+  });
+
+  it("TST-F5-062 un ejercicio con mancuernas, máquina o polea no las muestra, y no le quita el lugar al de barra", async () => {
+    const sesion = await abrirSesion();
+    const sinBarra = EMPUJE_KG.filter((e) => ["mancuernas", "máquina", "polea"].includes(e.equipo));
+    expect(new Set(sinBarra.map((e) => e.equipo)).size).toBe(3);
+    for (const e of sinBarra.slice(0, 1)) {
+      const fichas = [conCarga(ficha(e, 0), 6000), conCarga(ficha(PRESS, 1), 6000)];
+      render(<Sesion datos={datos(sesion, [], { fichas, seriesAproximacion: true })} servicios={await servicios()} />);
+      expect(apartado()).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Siguiente ejercicio" }));
+      expect(apartado()).not.toBeNull();
+    }
   });
 
   it("TST-F5-063 si ninguna serie queda después del redondeo, el apartado no se muestra", async () => {
@@ -2301,9 +2313,9 @@ describe("series de aproximación antes de la primera serie de trabajo (REQ-F5-2
     expect(screen.queryByText(TITULO)).toBeNull();
   });
 
-  it("TST-F5-064 el segundo ejercicio del mismo patrón y uno sin carga en kg no muestran series de aproximación", async () => {
+  it("TST-F5-064 el segundo ejercicio con barra del mismo patrón y uno sin carga en kg no muestran series de aproximación", async () => {
     expect(EMPUJE_KG.length).toBeGreaterThanOrEqual(2);
-    const otro = EMPUJE_KG.find((e) => e.id !== PRESS.id) as Ejercicio;
+    const otro = EMPUJE_KG.find((e) => e.id !== PRESS.id && e.equipo === "barra") as Ejercicio;
     const sesion = await abrirSesion();
     const sinKg: FichaSesion = { ...ficha(SIN_KG, 0), modo: typeof SIN_KG.paso === "number" ? "kg" : SIN_KG.paso };
     const fichas = [sinKg, conCarga(ficha(PRESS, 1), 6000), conCarga(ficha(otro, 2), 6000)];

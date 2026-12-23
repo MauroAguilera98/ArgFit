@@ -15,7 +15,6 @@ import { IDS_LOGROS } from "../domain/logros";
 import { esIdMision } from "../domain/misiones";
 import { ZONA_CODO_MUNECA_ANTERIOR, zonaConocida } from "../domain/progresion/zonas";
 import {
-  admiteAproximacion,
   CAMPOS_PERFIL,
   type CampoPerfil,
   EDAD_MAX,
@@ -153,8 +152,8 @@ const FORMA_V3: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
     horaEntrenamiento: texto,
     sexo: texto,
     unidades: uno("kg", "lb"),
-    // Opcional (DES-F1-05); su valor lo controla la validación de rangos del perfil, con el nivel al lado.
-    seriesAproximacion: libre,
+    // Opcional (DES-F1-05); su valor lo controla la validación de rangos del perfil.
+    sinAproximacion: libre,
     // Opcional (DES-F1-07); su valor lo controla `validarBarraDiscos` en la validación de rangos del perfil.
     barraDiscos: libre,
   },
@@ -449,6 +448,7 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema, ahora: num
     sexo: string;
     diasPorSemana: number;
     minutosPorSesion: number;
+    sinAproximacion?: unknown;
     seriesAproximacion?: unknown;
     barraDiscos?: unknown;
   }[]) {
@@ -488,11 +488,15 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema, ahora: num
       rango("perfil", p.id, "diasPorSemana");
     if (p.minutosPorSesion !== 0 && validarRespuesta({ campo: "minutos", valor: p.minutosPorSesion }) !== null)
       rango("perfil", p.id, "minutosPorSesion");
-    // REQ-F1-16: la preferencia de series de aproximación falta (vale "no") o es sí o no; un "sí" solo con nivel
-    // intermedio o avanzado, porque la app no lo escribe con otro nivel (DES-F1-05).
+    // REQ-F1-16: la preferencia de series de aproximación falta (la app las propone) o es sí o no.
+    if (p.sinAproximacion !== undefined && typeof p.sinAproximacion !== "boolean")
+      rango("perfil", p.id, "sinAproximacion");
+    // La de antes de D159 ya no se lee, pero un valor que aquella app no escribía sigue rechazando el archivo: con otro nivel
+    // que intermedio o avanzado, nunca un "sí".
     const aproximacion = p.seriesAproximacion;
     if (aproximacion !== undefined && typeof aproximacion !== "boolean") rango("perfil", p.id, "seriesAproximacion");
-    if (aproximacion === true && !admiteAproximacion(p.experiencia)) rango("perfil", p.id, "seriesAproximacion");
+    if (aproximacion === true && !["intermedio", "avanzado"].includes(p.experiencia))
+      rango("perfil", p.id, "seriesAproximacion");
     // REQ-F1-20: la barra y los discos faltan (valen los de la unidad) o son unos que la app puede escribir (D91).
     if (p.barraDiscos !== undefined && validarBarraDiscos(p.barraDiscos) !== null) rango("perfil", p.id, "barraDiscos");
   }

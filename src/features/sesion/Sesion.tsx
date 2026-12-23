@@ -26,7 +26,6 @@ import { hayCorteDolor } from "../../domain/progresion/bajadas";
 import type { ReaccionDolor } from "../../domain/progresion/dolor";
 import { cargaDeSerie, esSerieTop, topeSemanaDeSerie } from "../../domain/progresion/topSet";
 import { ZONA_PECHO } from "../../domain/progresion/zonas";
-import { admiteAproximacion } from "../../domain/puedeEntrenar";
 import {
   type BarraDiscos,
   type Centesimas,
@@ -100,7 +99,7 @@ export type DatosSesion = {
   modoPrudente?: boolean;
   /** Nivel que eligió la persona, para la marca de nivel de la alternativa cuando se corta por dolor (D76). */
   experiencia?: string;
-  /** La preferencia de series de aproximación del perfil (REQ-F1-16); solo vale con nivel intermedio o avanzado. */
+  /** La preferencia de series de aproximación del perfil (REQ-F1-16). */
   seriesAproximacion?: boolean;
   /** Barra y discos de la persona (REQ-F1-20) para "¿Qué discos pongo?"; sin ellos, los valores por defecto de la unidad. */
   barraDiscos?: BarraDiscos;
@@ -791,12 +790,17 @@ export function Sesion({ datos, servicios }: Props) {
       </main>
     );
   }
-  // REQ-F5-23: con la preferencia en sí y nivel intermedio o avanzado, el primer ejercicio en kg de cada patrón.
+  // REQ-F5-23: con la preferencia en sí, el primer ejercicio con barra de cada patrón.
   // Después de un corte por dolor no se proponen más en la sesión: un reemplazo puede cambiar de patrón.
   const conAproximacion =
-    datos.seriesAproximacion === true && admiteAproximacion(datos.experiencia ?? "") && !series.some(hayCorteDolor)
+    datos.seriesAproximacion === true && !series.some(hayCorteDolor)
       ? ejerciciosConAproximacion(
-          fichas.map((f) => ({ posicion: f.posicion, patron: f.ejercicio.patron, modo: f.modo })),
+          fichas.map((f) => ({
+            posicion: f.posicion,
+            patron: f.ejercicio.patron,
+            modo: f.modo,
+            equipo: f.ejercicio.equipo,
+          })),
         )
       : new Set<number>();
 

@@ -43,15 +43,18 @@ export function seriesDeAproximacion(
   return series;
 }
 
-/** Lo que hace falta de cada ejercicio de la sesión para saber si lleva series de aproximación. */
-export type FilaAproximacion = { posicion: number; patron: string; modo: ModoCarga };
+/** La app las propone salvo que la persona las haya apagado (REQ-F1-16, D159). */
+export const proponeAproximacion = (perfil: { sinAproximacion?: boolean }): boolean => perfil.sinAproximacion !== true;
 
-/** Las posiciones del primer ejercicio con carga en kg de cada patrón de movimiento, en el orden de la sesión. */
+/** Lo que hace falta de cada ejercicio de la sesión para saber si lleva series de aproximación. */
+export type FilaAproximacion = { posicion: number; patron: string; modo: ModoCarga; equipo: string };
+
+/** Las posiciones del primer ejercicio con barra de cada patrón de movimiento, en el orden de la sesión (D159). */
 export function ejerciciosConAproximacion(filas: readonly FilaAproximacion[]): ReadonlySet<number> {
   const patrones = new Set<string>();
   const posiciones = new Set<number>();
   for (const f of filas) {
-    if (f.modo !== "kg" || patrones.has(f.patron)) continue;
+    if (f.equipo !== "barra" || f.modo !== "kg" || patrones.has(f.patron)) continue;
     patrones.add(f.patron);
     posiciones.add(f.posicion);
   }

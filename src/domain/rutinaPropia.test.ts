@@ -146,7 +146,7 @@ describe("duración de la rutina propia (REQ-F4-09)", () => {
   });
 
   it("TST-F4-021 con perfil de 45 minutos y una sesión de 40 estimados no hay aviso", () => {
-    const a = avisoDuracion(diaDe(7), 45);
+    const a = avisoDuracion(diaDe(7), 45, false, false);
     expect(a.minutos).toBe(40);
     expect(a.aviso).toBe(false);
     expect(a.texto).toBeNull();
@@ -154,7 +154,7 @@ describe("duración de la rutina propia (REQ-F4-09)", () => {
 
   it("TST-F4-022 con perfil de 45 minutos y una sesión de 55 estimados ve el aviso con la duración y la rutina sigue siendo válida", () => {
     const d = diaDe(10);
-    const a = avisoDuracion(d, 45);
+    const a = avisoDuracion(d, 45, false, false);
     expect(a.minutos).toBe(55);
     expect(a.texto).toBe("55 min estimados");
     expect(validarRutinaPropia({ nombre: "Larga", dias: [d] }).ok).toBe(true);
@@ -166,8 +166,10 @@ describe("duración de la rutina propia (REQ-F4-09)", () => {
       nombre: "D",
       ejercicios: Array.from({ length: 10 }, () => ej("EJ-001", { descansoSeg: 55 })),
     };
-    expect(avisoDuracion(dia3300, 50).aviso).toBe(false);
-    expect(avisoDuracion(dia3300, 49).aviso).toBe(true);
+    expect(avisoDuracion(dia3300, 50, false, false).aviso).toBe(false);
+    expect(avisoDuracion(dia3300, 49, false, false).aviso).toBe(true);
+    // Con las series de aproximación prendidas, el primero con barra suma 90 s (D159).
+    expect(avisoDuracion(dia3300, 50).aviso).toBe(true);
   });
 });
 
