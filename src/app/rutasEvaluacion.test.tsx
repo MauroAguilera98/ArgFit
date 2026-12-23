@@ -1,4 +1,4 @@
-// REQ-F1-07 · TST-F1-021 · TASK-F1-03 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09
+// REQ-F1-07 · TST-F1-021 · TST-F1-130 · TASK-F1-03 · TASK-F1-21 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09
 // REQ-F3-09 · REQ-F3-04 · REQ-F3-03 · TST-F3-036 · TST-F3-042 · TST-F3-043 · TST-F3-044 · TST-F3-056 · TASK-F3-09 · TASK-F3-11 · DES-F3-03
 // @vitest-environment jsdom
 // La conexión de Mi perfil con los datos (glue): los servicios reales de la pantalla, sin mocks, sobre una base aislada.
@@ -41,6 +41,19 @@ describe("Mi perfil conectado a los datos (REQ-F1-07)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
     await waitFor(async () => expect((await db.perfil.get("yo"))?.zonasSensibles).toEqual(["hombro"]));
     expect((await db.confirmaciones.toArray()).map((c) => c.zona)).toEqual(["lumbar"]);
+  });
+
+  it("TST-F1-130 sacar la única zona declarada y confirmar deja guardada 'ninguna'", async () => {
+    const { db, generacion } = base;
+    await aceptarAviso(db, generacion, "1", 1);
+    await guardarMayorDeEdad(db, generacion, 30, 2);
+    await responderPerfil(db, generacion, { campo: "zonas", valor: ["lumbar"] });
+    render(<PerfilRuta base={base} estado={await leerEstadoInicio(db)} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Cambiar zonas sensibles" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Lumbar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    await waitFor(async () => expect((await db.perfil.get("yo"))?.zonasSensibles).toEqual([ZONA_NINGUNA]));
   });
 });
 

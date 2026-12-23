@@ -1,6 +1,6 @@
-// REQ-F1-01 · REQ-F1-05 · REQ-F1-06 · REQ-F1-09 · REQ-F1-10 · REQ-F1-11 · TST-F1-002 · TST-F1-013 · TST-F1-017 · TST-F1-018 · TST-F1-025 · TST-F1-026 · TST-F1-027 · TST-F1-029 · TST-F1-030 · TST-F1-032 · TST-F1-036 · TASK-F1-02 · TST-F1-046 · TST-F1-048 · TST-F1-049 · TASK-F1-05 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-067 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · TST-F1-092 · TASK-F1-12 · REQ-F1-03 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15 · TST-F1-105 · TASK-F1-16
+// REQ-F1-01 · REQ-F1-05 · REQ-F1-06 · REQ-F1-09 · REQ-F1-10 · REQ-F1-11 · TST-F1-002 · TST-F1-013 · TST-F1-017 · TST-F1-018 · TST-F1-025 · TST-F1-026 · TST-F1-027 · TST-F1-029 · TST-F1-030 · TST-F1-032 · TST-F1-036 · TASK-F1-02 · TST-F1-046 · TST-F1-048 · TST-F1-049 · TASK-F1-05 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-067 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · TST-F1-092 · TASK-F1-12 · REQ-F1-03 · TST-F1-101 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15 · TST-F1-105 · TASK-F1-16 · REQ-F1-07 · TST-F1-130 · TASK-F1-21
 import { expect, type Page, test } from "@playwright/test";
-import { avanzar } from "./datos-generados";
+import { avanzar, llegarAlPlan } from "./datos-generados";
 
 // 360 px de ancho: el celular chico de REQ-F1-10.
 test.use({ viewport: { width: 360, height: 740 } });
@@ -345,4 +345,38 @@ test("TST-F1-105 si el guardado del nivel falla, el aviso con 'Recargar' se ve j
   await expect(page.getByRole("button", { name: "Continuar" })).toBeInViewport({ ratio: 1 });
   // No avanzó.
   await expect(page.getByRole("heading", { name: "¿Qué nivel de experiencia tenés?" })).toBeVisible();
+});
+
+test("TST-F1-130 con 'Guardar' justo arriba de las pestañas, sacar una zona muestra la confirmación a la vista y guarda", async ({
+  page,
+}) => {
+  // Como un navegador que no desplaza la pantalla al darle el foco a un botón: la confirmación no puede depender de eso.
+  await page.addInitScript(() => {
+    const enfocar = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (opciones) {
+      enfocar.call(this, { ...opciones, preventScroll: true });
+    };
+  });
+  await llegarAlPlan(page, { zonas: ["lumbar"] });
+  await page.goto("/perfil");
+  await page.getByRole("button", { name: "Cambiar zonas sensibles" }).click();
+  await page.getByRole("checkbox", { name: "Lumbar" }).uncheck();
+  const guardar = page.getByRole("button", { name: "Guardar" });
+  const pestanas = page.getByRole("navigation", { name: "Principal" });
+  // La persona baja solo hasta ver "Guardar": queda 8 px arriba de las pestañas.
+  const borde = (await pestanas.boundingBox())?.y ?? 0;
+  await guardar.evaluate((el, y) => window.scrollBy(0, el.getBoundingClientRect().bottom + 8 - y), borde);
+  await guardar.click();
+  const texto = page.getByRole("alertdialog").getByText("Vas a sacar: lumbar.");
+  await expect(texto).toBeVisible();
+  await expect
+    .poll(async () => {
+      const caja = await texto.boundingBox();
+      return caja !== null && caja.y >= 0 && caja.y + caja.height <= borde;
+    })
+    .toBe(true);
+  await page.getByRole("button", { name: "Confirmar" }).click();
+  await expect(page.getByText(/^Zona sacada/)).toBeVisible();
+  await page.getByRole("button", { name: "Cambiar zonas sensibles" }).click();
+  await expect(page.getByRole("checkbox", { name: "Lumbar" })).not.toBeChecked();
 });

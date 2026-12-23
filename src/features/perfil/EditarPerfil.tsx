@@ -1,4 +1,4 @@
-// REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F1-024 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · DES-F1-05 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · DES-F1-07 · TASK-D4-51 · TASK-D4-53 · DES-D4-36 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TST-F1-097 · TASK-F1-14 · DES-F1-08 · TASK-D4-61 · REQ-F1-03 · TST-F1-104 · TASK-F1-15 · TASK-D4-74
+// REQ-F1-07 · REQ-F1-08 · REQ-F1-04 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F1-024 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · DES-F1-05 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · DES-F1-07 · TASK-D4-51 · TASK-D4-53 · DES-D4-36 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TST-F1-097 · TASK-F1-14 · DES-F1-08 · TASK-D4-61 · REQ-F1-03 · TST-F1-104 · TASK-F1-15 · TASK-D4-74 · TST-F1-130 · TST-F1-131 · TASK-F1-21
 // REQ-F9-15 · TST-F9-068 · TASK-D2-10
 // Editar el perfil después del inicio (DES-F1-04): cada dato se cambia con las mismas reglas del cuestionario, sacar una
 // zona pide una confirmación que dice qué ejercicios vuelven a proponerse, y unidades kg o lb cambia solo `perfil.unidades`.
@@ -239,11 +239,21 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
   const [confirmando, setConfirmando] = useState<{ salen: string[]; nuevas: string[] } | null>(null);
   const [reResponder, setReResponder] = useState(false);
   const [recomendarMedico, setRecomendarMedico] = useState(false);
-  // AF-06 (DES-D4-50): al abrir la confirmación de zona, el foco va a "Cancelar".
+  // AF-06 (DES-D4-50): al abrir la confirmación de zona, el foco va a "Cancelar"; al cancelarla vuelve a "Guardar". Que
+  // quede a la vista no depende del foco, que no siempre desplaza la pantalla (TST-F1-130).
+  const dialogoZona = useRef<HTMLDivElement>(null);
   const cancelarZona = useRef<HTMLButtonElement>(null);
+  const botonGuardar = useRef<HTMLButtonElement>(null);
+  const zonaCancelada = useRef(false);
   const abiertaZona = confirmando !== null;
   useEffect(() => {
-    if (abiertaZona) cancelarZona.current?.focus();
+    if (abiertaZona) {
+      cancelarZona.current?.focus({ preventScroll: true });
+      dialogoZona.current?.scrollIntoView?.({ block: "nearest" });
+    } else if (zonaCancelada.current) {
+      zonaCancelada.current = false;
+      botonGuardar.current?.focus();
+    }
   }, [abiertaZona]);
 
   // Tres grupos, cada uno con su título y su tarjeta (DES-D4-36). Las filas condicionales siguen siéndolo.
@@ -426,6 +436,64 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
           [...perfil.zonasSensibles, ...confirmando.nuevas],
           idsEnRutina,
         );
+  function cancelarSacarZona() {
+    zonaCancelada.current = true;
+    setError(null);
+    setConfirmando(null);
+  }
+  // Va en el lugar de "Guardar" (DES-F1-04): debajo de la tarjeta quedaba fuera de la vista y "Guardar" parecía no andar.
+  const confirmacionZona =
+    confirmando === null || vuelven === null ? null : (
+      <div
+        ref={dialogoZona}
+        role="alertdialog"
+        aria-label="Confirmar que sacás una zona"
+        style={{ border: "2px solid var(--cuidado)", borderRadius: 8, padding: 12, marginTop: 12 }}
+      >
+        <p>
+          <strong>Vas a sacar: {confirmando.salen.join(", ")}.</strong> Estos ejercicios vuelven a proponerse:
+        </p>
+        <ul>
+          {vuelven.enRutina.map((id) => (
+            <li key={id}>{nombreDe(id) ?? id} (está en tu rutina y deja de ir marcado)</li>
+          ))}
+          {vuelven.enBiblioteca.slice(0, 8).map((id) => (
+            <li key={id}>{nombreDe(id) ?? id}</li>
+          ))}
+        </ul>
+        {vuelven.enBiblioteca.length > 8 && <p>Y {vuelven.enBiblioteca.length - 8} más de la biblioteca.</p>}
+        {vuelven.enRutina.length + vuelven.enBiblioteca.length === 0 && (
+          <p>Ninguno: no cambia nada de lo que se propone.</p>
+        )}
+        {error !== null && (
+          <p role="alert">
+            <strong>{error}</strong>
+          </p>
+        )}
+        {/* AF-06 (DES-D4-50): "Cancelar" primero y con el foco al abrir. */}
+        <div className="fila-botones">
+          <button type="button" style={boton} ref={cancelarZona} onClick={cancelarSacarZona}>
+            Cancelar
+          </button>
+          <button
+            className="primario"
+            type="button"
+            style={boton}
+            disabled={ocupado}
+            onClick={() =>
+              void correr(
+                () => servicios.sacarZonas(confirmando.salen, confirmando.nuevas),
+                confirmando.nuevas.some((z) => !perfil.zonasSensibles.includes(z))
+                  ? "Zonas actualizadas: se aplica desde tu próxima sesión."
+                  : "Zona sacada: se aplica desde tu próxima sesión.",
+              )
+            }
+          >
+            Confirmar
+          </button>
+        </div>
+      </div>
+    );
   const fila = (c: Campo) => (
     <li key={c} className="pref-fila">
       <span className="pref-texto">
@@ -586,7 +654,11 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
                     type="checkbox"
                     style={{ width: 24, height: 24 }}
                     checked={multiples.includes(o)}
-                    onChange={() => setMultiples((m) => (m.includes(o) ? m.filter((x) => x !== o) : [...m, o]))}
+                    onChange={() => {
+                      // Lo que se iba a confirmar ya no es lo marcado: vuelve "Guardar" (TST-F1-131).
+                      setConfirmando(null);
+                      setMultiples((m) => (m.includes(o) ? m.filter((x) => x !== o) : [...m, o]));
+                    }}
                   />
                   {mayuscula(o)}
                 </label>
@@ -594,32 +666,41 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
               {c === "zonas" && <p>Sin ninguna marcada, queda "Ninguna".</p>}
             </fieldset>
           )}
-          {error !== null && (
+          {error !== null && confirmando === null && (
             <p role="alert" id={ID_ERROR_PREFERENCIA}>
               <strong>{error}</strong>
             </p>
           )}
           {/* AF-05 (DES-D4-50): una fila de botones con la separación común. */}
-          <div className="fila-botones">
-            <button className="primario" type="button" style={boton} disabled={ocupado} onClick={guardar}>
-              Guardar
-            </button>
-            {c === "horario" && perfil.horaEntrenamiento !== "" && (
+          {confirmacionZona ?? (
+            <div className="fila-botones">
               <button
+                ref={botonGuardar}
+                className="primario"
                 type="button"
                 style={boton}
                 disabled={ocupado}
-                onClick={() =>
-                  void correr(() => servicios.responder({ campo: "horario", valor: "" }), "Horario quitado.")
-                }
+                onClick={guardar}
               >
-                Quitar horario
+                Guardar
               </button>
-            )}
-            <button type="button" style={boton} onClick={() => setEditando(null)}>
-              Cancelar
-            </button>
-          </div>
+              {c === "horario" && perfil.horaEntrenamiento !== "" && (
+                <button
+                  type="button"
+                  style={boton}
+                  disabled={ocupado}
+                  onClick={() =>
+                    void correr(() => servicios.responder({ campo: "horario", valor: "" }), "Horario quitado.")
+                  }
+                >
+                  Quitar horario
+                </button>
+              )}
+              <button type="button" style={boton} onClick={() => setEditando(null)}>
+                Cancelar
+              </button>
+            </div>
+          )}
         </div>
       )}
     </li>
@@ -643,56 +724,6 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
                     Responder el cuestionario de aptitud
                   </button>
                 </p>
-              )}
-              {confirmando !== null && vuelven !== null && (
-                <div
-                  role="alertdialog"
-                  aria-label="Confirmar que sacás una zona"
-                  style={{ border: "2px solid var(--cuidado)", borderRadius: 8, padding: 12, marginTop: 12 }}
-                >
-                  <p>
-                    <strong>Vas a sacar: {confirmando.salen.join(", ")}.</strong> Estos ejercicios vuelven a proponerse:
-                  </p>
-                  <ul>
-                    {vuelven.enRutina.map((id) => (
-                      <li key={id}>{nombreDe(id) ?? id} (está en tu rutina y deja de ir marcado)</li>
-                    ))}
-                    {vuelven.enBiblioteca.slice(0, 8).map((id) => (
-                      <li key={id}>{nombreDe(id) ?? id}</li>
-                    ))}
-                  </ul>
-                  {vuelven.enBiblioteca.length > 8 && <p>Y {vuelven.enBiblioteca.length - 8} más de la biblioteca.</p>}
-                  {vuelven.enRutina.length + vuelven.enBiblioteca.length === 0 && (
-                    <p>Ninguno: no cambia nada de lo que se propone.</p>
-                  )}
-                  {error !== null && (
-                    <p role="alert">
-                      <strong>{error}</strong>
-                    </p>
-                  )}
-                  {/* AF-06 (DES-D4-50): "Cancelar" primero y con el foco al abrir. */}
-                  <div className="fila-botones">
-                    <button type="button" style={boton} ref={cancelarZona} onClick={() => setConfirmando(null)}>
-                      Cancelar
-                    </button>
-                    <button
-                      className="primario"
-                      type="button"
-                      style={boton}
-                      disabled={ocupado}
-                      onClick={() =>
-                        void correr(
-                          () => servicios.sacarZonas(confirmando.salen, confirmando.nuevas),
-                          confirmando.nuevas.some((z) => !perfil.zonasSensibles.includes(z))
-                            ? "Zonas actualizadas: se aplica desde tu próxima sesión."
-                            : "Zona sacada: se aplica desde tu próxima sesión.",
-                        )
-                      }
-                    >
-                      Confirmar
-                    </button>
-                  </div>
-                </div>
               )}
               <VistoBueno
                 activo={prudente}
