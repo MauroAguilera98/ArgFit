@@ -116,15 +116,15 @@ function historial(sesionesReps: number[][], rir: number, max = 10) {
       cerradaSola: false,
       cargadaDespues: false,
     });
-    reps.forEach((n, i) =>
-      series.push({
+    series.push(
+      ...reps.map((n, i) => ({
         id: `s${k}:0:EJ-044:${i + 1}`,
         sesionId: `s${k}`,
         ejercicioId: "EJ-044",
         diaLogico: diaLogico(inicio),
         carga: 0,
         cargaIngresada: 0,
-        unidad: "kg",
+        unidad: "kg" as const,
         reps: n,
         segundos: null,
         rir,
@@ -133,7 +133,7 @@ function historial(sesionesReps: number[][], rir: number, max = 10) {
         punzante: false,
         zonaDolor: null,
         confirmadaEn: inicio + (i + 1) * 60_000,
-      }),
+      })),
     );
   });
   return { sesiones, series };
