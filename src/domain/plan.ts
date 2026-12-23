@@ -3,7 +3,8 @@
 // bloqueos (`proponibles`) y el mismo `disponible` que la biblioteca. Aritmética entera (segundos).
 // [SUPUESTO] `armarSemana(tipo, perfil, bloqueos, opciones)` no recibe `zonasDebiles` como el borrador del diseño: las
 // zonas débiles solo sirven al calentamiento, que arma `calentamiento.ts` (TASK-F4-02); acá no se usan.
-import { BIBLIOTECA, PATRONES_FUERZA, zonasDeclaradas } from "../catalogo/biblioteca";
+import { BIBLIOTECA, PATRONES_FUERZA, unilateral, zonasDeclaradas } from "../catalogo/biblioteca";
+import { EN_MINUTOS, RANGO_MINUTOS } from "../catalogo/medida";
 import {
   DIAS,
   descansoDe,
@@ -56,12 +57,22 @@ export function proponible(
   return proponibles([ejercicio], zonasDeclaradas(perfil.zonasSensibles), bloqueados).length === 1;
 }
 
-/** Duración estimada en segundos: calentamiento + series × (45 s + descanso) + cierre si corresponde (DES-F4-01). */
-export function duracionSeg(
-  ejercicios: readonly Pick<EjercicioDeRutina, "series" | "descansoSeg">[],
-  conCierre: boolean,
-): number {
-  const series = ejercicios.reduce((a, e) => a + e.series * (SEG_POR_SERIE + e.descansoSeg), 0);
+type FilaConDuracion = Pick<EjercicioDeRutina, "series" | "descansoSeg"> &
+  Partial<Pick<EjercicioDeRutina, "ejercicioId" | "repsMax">>;
+
+/**
+ * Lo que dura una serie sin el descanso (D156): 45 s, el doble en un ejercicio de a un lado (las repeticiones van por lado) y
+ * el tiempo mismo en los que se cuentan en minutos.
+ */
+function segDeSerie(e: FilaConDuracion): number {
+  if (e.ejercicioId === undefined) return SEG_POR_SERIE;
+  if (EN_MINUTOS.has(e.ejercicioId)) return e.repsMax ?? RANGO_MINUTOS.repsMax;
+  return unilateral({ id: e.ejercicioId }) ? 2 * SEG_POR_SERIE : SEG_POR_SERIE;
+}
+
+/** Duración estimada en segundos: calentamiento + series × (serie + descanso) + cierre si corresponde (DES-F4-01). */
+export function duracionSeg(ejercicios: readonly FilaConDuracion[], conCierre: boolean): number {
+  const series = ejercicios.reduce((a, e) => a + e.series * (segDeSerie(e) + e.descansoSeg), 0);
   return CALENTAMIENTO_SEG + series + (conCierre ? CIERRE_SEG : 0);
 }
 
@@ -196,7 +207,7 @@ export function armarSesion(
     if (id === null) continue;
     // El descanso real (PAR-76) y las series del nivel (PAR-77) cuentan: si con ellos un opcional ya no entra en los
     // minutos, queda afuera (REQ-F4-01).
-    const con = [...ejercicios, { series: series(o.clase), descansoSeg: descansoDe(id, o.clase) }];
+    const con = [...ejercicios, { ejercicioId: id, series: series(o.clase), descansoSeg: descansoDe(id, o.clase) }];
     if (duracionSeg(con, conCierre) <= limiteSeg) agregar(id, o.clase);
   }
   return {

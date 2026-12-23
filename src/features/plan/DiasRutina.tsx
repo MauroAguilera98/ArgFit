@@ -20,10 +20,12 @@ export const MENSAJE_GUARDAR_DIAS = "No pudimos guardar los días. Probá de nue
 type Props = {
   version: VersionRutina;
   plan: Plan;
+  /** El nombre de la sesión `i` esta semana, si no es siempre el mismo (cuerpo completo de 3 días alterna, D156). */
+  nombreDeSesion?: (i: number) => string | undefined;
   guardarDias: (diasSemana: number[]) => Promise<void>;
 };
 
-export function DiasRutina({ version, plan, guardarDias }: Props) {
+export function DiasRutina({ version, plan, nombreDeSesion, guardarDias }: Props) {
   const [dias, setDias] = useState<number[]>(() => [...plan.diasSemana]);
   const [errorDias, setErrorDias] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -83,12 +85,12 @@ export function DiasRutina({ version, plan, guardarDias }: Props) {
                 </span>
                 <span className="dias-sesion-texto">
                   <span className="dias-sesion-etiqueta">Sesión {i + 1}</span>
-                  <span className="dias-sesion-nombre">{d.nombre}</span>
+                  <span className="dias-sesion-nombre">{nombreDeSesion?.(i) ?? d.nombre}</span>
                 </span>
                 <select
                   className="dias-sesion-dia"
                   style={{ ...campoSelect, width: "100%", minWidth: 0 }}
-                  aria-label={`Sesión ${i + 1}: ${d.nombre}`}
+                  aria-label={`Sesión ${i + 1}: ${nombreDeSesion?.(i) ?? d.nombre}`}
                   value={dias[i] ?? ""}
                   onChange={(ev) => {
                     const n = Number(ev.target.value);

@@ -20,7 +20,11 @@ export const ENTRENAMIENTO_PROPUESTO: Readonly<Record<number, readonly number[]>
 export const MENSAJE_MISMA_SEMANA = "Una sesión solo se mueve dentro de la misma semana (de lunes a domingo).";
 export const MENSAJE_DESCANSO = "Hace falta al menos 1 día de descanso: elegí 6 días o menos.";
 
-export type PlanDias = Pick<Plan, "diasSemana" | "movimientos"> & Partial<Pick<Plan, "diasMovilidad">>;
+export type PlanDias = Pick<Plan, "diasSemana" | "movimientos"> &
+  Partial<Pick<Plan, "diasMovilidad">> & {
+    /** Cuerpo completo A, B y A (T3a): desde cuándo se cuenta la alternancia con B, A y B (`leerRutinaVigente`, D156). */
+    alternaDesde?: Instante;
+  };
 
 /**
  * Con 4 días de cuerpo completo cada sesión repite los mismos músculos: se separan. Con 4 sesiones en 7 días siempre
@@ -87,11 +91,23 @@ const mismaSemana = (a: DiaLogico, b: DiaLogico) => semanaDe(inicioDeDia(a)) ===
 export type SesionDelDia = { diaLogico: DiaLogico; indice: number };
 
 /**
+ * Qué día de la rutina toca en la sesión `i` de esa semana (REQ-F4-10, DES-F4-03, D156). Es el mismo número, salvo en cuerpo
+ * completo de 3 días, donde una semana es A, B y A y la siguiente B, A y B, contadas desde que empezó la rutina.
+ */
+export function diaDeRutinaDeSesion(i: number, semana: DiaLogico, plan: Pick<PlanDias, "alternaDesde">): number {
+  if (plan.alternaDesde === undefined || semanasDesdeInicio(plan.alternaDesde, semana) % 2 === 0) return i;
+  return i % 2 === 0 ? 1 : 0;
+}
+
+/**
  * Qué sesión (1.ª, 2.ª…, desde 0) cae en cada día lógico de la semana que abre el lunes `semana`, con los movimientos.
  * `diasSemana[i]` es el día de la sesión `i` (D152): no tienen que ir en orden. Sale ordenado por día.
  */
 export function sesionesDeSemana(semana: DiaLogico, plan: PlanDias): SesionDelDia[] {
-  const base = plan.diasSemana.map((d, indice) => ({ dia: sumarDias(semana, d - 1), indice }));
+  const base = plan.diasSemana.map((d, i) => ({
+    dia: sumarDias(semana, d - 1),
+    indice: diaDeRutinaDeSesion(i, semana, plan),
+  }));
   return base
     .map(({ dia, indice }) => {
       const mov = [...plan.movimientos].reverse().find((m) => m.de === dia && mismaSemana(m.a, semana));
