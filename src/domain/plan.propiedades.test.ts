@@ -5,7 +5,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId, ZONAS_CARGA } from "../catalogo/biblioteca";
-import { CLASES, HUECOS, TIPOS } from "../catalogo/plantillas";
+import { CLASES, DIAS, HUECOS, TIPOS } from "../catalogo/plantillas";
 import { armarBloqueMovilidad, armarCalentamiento, armarSesionMovilidad, cierrePostura } from "./calentamiento";
 import { PIDEN_BANCO } from "./disponible";
 import { armarSemana, duracionSeg, type PerfilPlan, patronesQueFaltan, requisitosFaltantes } from "./plan";
@@ -88,7 +88,9 @@ describe("armarSemana: todas las combinaciones (DES-F4-01)", () => {
                   // 3 series, o 4 en los principales para intermedio y avanzado (PAR-77, D118).
                   for (const e of s.ejercicios) {
                     const esperadas = e.repsMin === CLASES.P.repsMin && experiencia !== "principiante" ? 4 : 3;
-                    if (e.series !== esperadas) fallas.push(`${clave}: series ${e.series}`);
+                    // En una sesión corta, 2 o 3 (PAR-88, D159).
+                    if (minutos < 45 ? e.series < 2 || e.series > 3 : e.series !== esperadas)
+                      fallas.push(`${clave}: series ${e.series}`);
                   }
                   for (const id of idsDeSesion) {
                     const malas = violaciones(id, perfil, zonas, []);
@@ -99,10 +101,10 @@ describe("armarSemana: todas las combinaciones (DES-F4-01)", () => {
                   fallas.push(`${clave}: semana sin ${patronesQueFaltan(todos)}`);
                 // Solo los obligatorios pueden pasar los minutos elegidos (REQ-F4-01, D22).
                 for (const s of semana) {
-                  const soloOblig = armarSemana(tipo.id, perfil, [], { conCierre, minutos: 0 }).find(
-                    (x) => x.dia === s.dia,
-                  );
-                  if (s.duracionSeg > Math.max(minutos * 60, soloOblig?.duracionSeg ?? 0))
+                  const obligatorios = s.ejercicios.slice(0, DIAS[s.dia].obligatorios.length - s.omitidos.length);
+                  const pasa = s.duracionSeg > Math.max(minutos * 60, duracionSeg(obligatorios, conCierre));
+                  // Y en una sesión corta, solo con todos en 2 series.
+                  if (pasa || (minutos < 45 && s.duracionSeg > minutos * 60 && s.ejercicios.some((e) => e.series > 2)))
                     fallas.push(`${clave}: ${s.dia} pasa los minutos`);
                 }
                 if (fallas.length > 20) break;

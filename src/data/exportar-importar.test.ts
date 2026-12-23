@@ -1759,6 +1759,9 @@ describe("preferencia de series de aproximación en el respaldo (REQ-F1-16, DES-
     ["null", { seriesAproximacion: null }],
     ["sí con nivel principiante", { experiencia: "principiante", seriesAproximacion: true }],
     ["sí con el nivel vacío", { experiencia: "", seriesAproximacion: true }],
+    ["un texto, con el campo de ahora", { sinAproximacion: "si" }],
+    ["un número, con el campo de ahora", { sinAproximacion: 1 }],
+    ["null, con el campo de ahora", { sinAproximacion: null }],
   ])("TST-F1-057 rechaza el archivo entero con la preferencia en %s y no cambia ningún dato", async (_t, campos) => {
     await importarTexto(db, FIXTURE);
     const antes = await foto(db);
@@ -1769,31 +1772,33 @@ describe("preferencia de series de aproximación en el respaldo (REQ-F1-16, DES-
       error = e;
     }
     expect(error).toBeInstanceOf(ErrorImportacion);
-    expect(error).toMatchObject({ codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "seriesAproximacion" });
+    expect(error).toMatchObject({ codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: Object.keys(campos).at(-1) });
     expect(await foto(db)).toEqual(antes);
   });
 
   it.each([
     ["sin la preferencia (respaldo anterior)", {}],
-    ["en no con principiante", { experiencia: "principiante", seriesAproximacion: false }],
-    ["en sí con intermedio", { experiencia: "intermedio", seriesAproximacion: true }],
-    ["en sí con avanzado", { experiencia: "avanzado", seriesAproximacion: true }],
+    ["en no con principiante (de antes)", { experiencia: "principiante", seriesAproximacion: false }],
+    ["en sí con intermedio (de antes)", { experiencia: "intermedio", seriesAproximacion: true }],
+    ["en sí con avanzado (de antes)", { experiencia: "avanzado", seriesAproximacion: true }],
+    ["apagada con principiante", { experiencia: "principiante", sinAproximacion: true }],
+    ["prendida con avanzado", { experiencia: "avanzado", sinAproximacion: false }],
   ])("TST-F1-057 acepta la preferencia que la app puede escribir: %s", async (_t, campos) => {
     await importarTexto(db, JSON.stringify(conPerfil(campos)));
     const perfil = await db.perfil.get("yo");
     expect(perfil).toMatchObject(campos);
-    if (!("seriesAproximacion" in campos)) expect(perfil?.seriesAproximacion).toBeUndefined();
+    if (!("sinAproximacion" in campos)) expect(perfil?.sinAproximacion).toBeUndefined();
   });
 
   it("TST-F1-057 exportar incluye la preferencia y el archivo vuelve igual al importarlo en otra base", async () => {
-    await importarTexto(db, JSON.stringify(conPerfil({ experiencia: "intermedio", seriesAproximacion: true })));
+    await importarTexto(db, JSON.stringify(conPerfil({ experiencia: "intermedio", sinAproximacion: true })));
     let texto = "";
     await exportarDatos(db, await leerGeneracion(db), AHORA, async (a) => {
       texto = a.texto;
       return "hecha";
     });
     const exportado = JSON.parse(texto) as ArchivoDatos;
-    expect(exportado.datos.perfil?.[0]).toMatchObject({ experiencia: "intermedio", seriesAproximacion: true });
+    expect(exportado.datos.perfil?.[0]).toMatchObject({ experiencia: "intermedio", sinAproximacion: true });
     const otra = await otraBase();
     await importarTexto(otra, texto);
     expect(await otra.perfil.get("yo")).toEqual(await db.perfil.get("yo"));

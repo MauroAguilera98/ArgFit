@@ -2,12 +2,13 @@
 // Cuestionario de perfil: una pregunta por pantalla (DES-F1-02, DES-D4-16). Arriba "N de M" y la barra que se arma; las
 // opciones son tarjetas con un radio (una opción) o una casilla (varias). Elegir no guarda: "Continuar" guarda y avanza.
 // Retoma en la primera pregunta sin responder, con las respuestas ya dadas elegidas.
+
 import { useEffect, useRef, useState } from "react";
 import { ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { AYUDA_CONDICIONES, CONDICIONES, PREGUNTA_CONDICIONES } from "../../catalogo/condiciones";
 import { DESCRIPCION_OBJETIVO } from "../../catalogo/objetivos";
+import { proponeAproximacion } from "../../domain/aproximacion";
 import {
-  admiteAproximacion,
   type CampoPerfil,
   camposDelPerfil,
   equipoParaElegir,
@@ -61,7 +62,7 @@ const DESCRIPCION_NIVEL: Record<(typeof NIVELES)[number], string> = {
 /** La casilla de series de aproximación en la pregunta del nivel (DES-F1-05). */
 export const TEXTO_APROXIMACION = "Proponerme series de aproximación";
 export const FRASE_APROXIMACION =
-  "Una o dos series livianas antes de la primera serie pesada de un ejercicio, para entrar en calor con el mismo movimiento. No se registran.";
+  "Una o dos series livianas antes de la primera serie pesada con barra, para entrar en calor con el mismo movimiento. No se registran.";
 
 /** Debajo del título de zonas y de condiciones mientras no están respondidas (DES-F1-08, D129). [SUPUESTO] */
 export const AYUDA_NINGUNA = "Viene marcada “Ninguna”. Si tenés alguna, marcala.";
@@ -92,7 +93,7 @@ type Borrador = { campo: CampoPerfil; valor: unknown };
 
 /**
  * Una respuesta aplicada al perfil con las mismas reglas de campos que `responderPerfil` (`data/inicio.ts`): con
- * principiante la preferencia de aproximación queda en no, con gimnasio el equipo se vacía, y "ninguna" va sola.
+ * gimnasio el equipo se vacía, y "ninguna" va sola.
  */
 function aplicarRespuesta(p: PerfilGuardado, r: RespuestaPerfil): PerfilGuardado {
   switch (r.campo) {
@@ -102,9 +103,7 @@ function aplicarRespuesta(p: PerfilGuardado, r: RespuestaPerfil): PerfilGuardado
       return {
         ...p,
         experiencia: r.valor,
-        seriesAproximacion: admiteAproximacion(r.valor)
-          ? (r.seriesAproximacion ?? p.seriesAproximacion ?? false)
-          : false,
+        ...(r.seriesAproximacion === undefined ? {} : { sinAproximacion: !r.seriesAproximacion }),
       };
     case "lugar":
       return { ...p, lugar: r.valor, equipo: r.valor === "gimnasio" ? [] : p.equipo };
@@ -127,7 +126,7 @@ function aplicarRespuesta(p: PerfilGuardado, r: RespuestaPerfil): PerfilGuardado
     case "unidades":
       return { ...p, unidades: r.valor };
     case "seriesAproximacion":
-      return r.valor && !admiteAproximacion(p.experiencia) ? p : { ...p, seriesAproximacion: r.valor };
+      return { ...p, sinAproximacion: !r.valor };
   }
 }
 
@@ -218,7 +217,7 @@ export function Perfil({
   const topeGuardado = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Al desmontar solo se apaga el tope: un guardado en curso sigue y termina lo suyo (por ejemplo, volver al resumen).
   useEffect(() => () => clearTimeout(topeGuardado.current), []);
-  // La casilla de series de aproximación sin guardar; null = lo guardado en el perfil (sin marcar si nunca se eligió).
+  // La casilla de series de aproximación sin guardar; null = lo guardado en el perfil (marcada si nunca se eligió).
   const [aproximacion, setAproximacion] = useState<boolean | null>(null);
   // El campo de "Personalizado" sin guardar; null = lo guardado si no es 30, 45 ni 60, o el de entrada (90).
   const [minutosTexto, setMinutosTexto] = useState<string | null>(null);
@@ -393,19 +392,19 @@ export function Perfil({
       );
       break;
     case "experiencia": {
-      // REQ-F1-16: con intermedio o avanzado elegido, una casilla opcional en un grupo aparte; se guarda con el nivel.
-      const marcada = aproximacion ?? perfil.seriesAproximacion === true;
+      // REQ-F1-16: con un nivel elegido, una casilla ya marcada en un grupo aparte; se guarda con el nivel.
+      const marcada = aproximacion ?? proponeAproximacion(perfil);
       const [tarjetas, r] = unica(
         "¿Qué nivel de experiencia tenés?",
         NIVELES.map((n) => ({ valor: n, texto: mayuscula(n), detalle: DESCRIPCION_NIVEL[n] })),
         perfil.experiencia as (typeof NIVELES)[number],
-        (valor) => ({ campo: "experiencia", valor, seriesAproximacion: admiteAproximacion(valor) && marcada }),
+        (valor) => ({ campo: "experiencia", valor, seriesAproximacion: marcada }),
       );
       respuesta = r;
       cuerpo = (
         <>
           {tarjetas}
-          {r?.campo === "experiencia" && admiteAproximacion(r.valor) && (
+          {r?.campo === "experiencia" && (
             // DES-F1-08: un grupo aparte con su subtítulo, para que no se lea como un nivel más.
             <fieldset className="grupo-opcional">
               <legend className="grupo-opcional-leyenda">

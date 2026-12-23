@@ -1511,15 +1511,14 @@ describe("pregunta opcional de series de aproximación (REQ-F1-16, DES-F1-05)", 
     return alResponder;
   };
 
-  it("TST-F1-053 con 'Intermedio' aparece la casilla sin marcar con la frase de qué son; marcada, 'Continuar' guarda nivel y preferencia en una respuesta", async () => {
+  it("TST-F1-053 con 'Intermedio' aparece la casilla marcada con la frase de qué son; 'Continuar' guarda nivel y preferencia en una respuesta", async () => {
     const alResponder = enNivel();
     expect(screen.queryByLabelText(CASILLA)).toBeNull();
     fireEvent.click(screen.getByLabelText(/^Intermedio/));
     const casilla = screen.getByLabelText(CASILLA);
     expect(casilla).toHaveAttribute("type", "checkbox");
-    expect(casilla).not.toBeChecked();
-    expect(casilla.closest("label")).toHaveTextContent(/antes de la primera serie pesada.*No se registran\./);
-    fireEvent.click(casilla);
+    expect(casilla).toBeChecked();
+    expect(casilla.closest("label")).toHaveTextContent(/antes de la primera serie pesada con barra.*No se registran\./);
     expect(alResponder).not.toHaveBeenCalled();
     fireEvent.click(boton("Continuar"));
     await esperar();
@@ -1527,9 +1526,10 @@ describe("pregunta opcional de series de aproximación (REQ-F1-16, DES-F1-05)", 
     expect(alResponder).toHaveBeenCalledWith({ campo: "experiencia", valor: "intermedio", seriesAproximacion: true });
   });
 
-  it("TST-F1-053 sin marcar la casilla se puede continuar con un solo toque más y la preferencia queda en no", async () => {
+  it("TST-F1-053 al desmarcar la casilla y continuar la preferencia queda en no", async () => {
     const alResponder = enNivel();
     fireEvent.click(screen.getByLabelText(/^Avanzado/));
+    fireEvent.click(screen.getByLabelText(CASILLA));
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(alResponder).toHaveBeenCalledWith({ campo: "experiencia", valor: "avanzado", seriesAproximacion: false });
@@ -1565,21 +1565,23 @@ describe("pregunta opcional de series de aproximación (REQ-F1-16, DES-F1-05)", 
     );
   });
 
-  it("TST-F1-053 si el perfil ya tenía la preferencia en sí, al volver a la pregunta la casilla aparece marcada", () => {
-    const perfil = perfilBase({ objetivo: "fuerza", experiencia: "intermedio", seriesAproximacion: true });
+  it("TST-F1-053 si la persona las había apagado, al volver a la pregunta la casilla aparece sin marcar", () => {
+    const perfil = perfilBase({ objetivo: "fuerza", experiencia: "intermedio", sinAproximacion: true });
     render(<Perfil perfil={perfil} respondidas={["sexo", "objetivo", "experiencia"]} alResponder={vi.fn()} />);
     // Con la pregunta ya respondida el cuestionario sigue en la próxima: se vuelve con "Atrás".
     fireEvent.click(boton("Atrás"));
     expect(screen.getByLabelText(/^Intermedio/)).toBeChecked();
-    expect(screen.getByLabelText(CASILLA)).toBeChecked();
+    expect(screen.getByLabelText(CASILLA)).not.toBeChecked();
   });
 
-  it("TST-F1-054 con 'Principiante' no se ofrece la casilla y al continuar la preferencia queda en no", async () => {
+  it("TST-F1-054 con 'Principiante' también se ofrece, y lo desmarcado sigue al cambiar de nivel", async () => {
     const alResponder = enNivel();
-    fireEvent.click(screen.getByLabelText(/^Intermedio/));
-    fireEvent.click(screen.getByLabelText(CASILLA));
     fireEvent.click(screen.getByLabelText(/^Principiante/));
-    expect(screen.queryByLabelText(CASILLA)).toBeNull();
+    expect(screen.getByLabelText(CASILLA)).toBeChecked();
+    fireEvent.click(screen.getByLabelText(CASILLA));
+    fireEvent.click(screen.getByLabelText(/^Intermedio/));
+    fireEvent.click(screen.getByLabelText(/^Principiante/));
+    expect(screen.getByLabelText(CASILLA)).not.toBeChecked();
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(alResponder).toHaveBeenCalledWith({
@@ -2067,11 +2069,12 @@ describe("vista efectiva del cuestionario: datos con lo guardado en la pantalla 
     expect(perfilEfectivo(viejo, []).zonasSensibles).toEqual([]);
   });
 
-  it("TST-F1-054 pasar a principiante deja la preferencia de aproximación en no, como al guardarla", () => {
-    const viejo = perfilBase({ experiencia: "intermedio", seriesAproximacion: true });
-    const efectivo = perfilEfectivo(viejo, [{ campo: "experiencia", valor: "principiante", seriesAproximacion: true }]);
-    expect(efectivo.experiencia).toBe("principiante");
-    expect(efectivo.seriesAproximacion).toBe(false);
+  it("TST-F1-056 cambiar de nivel sin la casilla conserva la preferencia de aproximación, y con la casilla la cambia", () => {
+    const viejo = perfilBase({ experiencia: "intermedio", sinAproximacion: true });
+    const sinCasilla = perfilEfectivo(viejo, [{ campo: "experiencia", valor: "principiante" }]);
+    expect(sinCasilla).toMatchObject({ experiencia: "principiante", sinAproximacion: true });
+    const con = perfilEfectivo(viejo, [{ campo: "experiencia", valor: "principiante", seriesAproximacion: true }]);
+    expect(con.sinAproximacion).toBe(false);
   });
 
   it("TST-F1-037 pasar de casa a gimnasio vacía el equipo y lo deja sin responder; volver a casa lo vuelve a pedir", () => {
@@ -2111,11 +2114,12 @@ describe("series de aproximación en un grupo aparte (REQ-F1-16, DES-F1-08)", ()
     expect(regla).toMatch(/border-top:\s*1px solid var\(--borde\)/);
   });
 
-  it("TST-F1-093 con 'Principiante' no existe el grupo 'Opcional'", () => {
+  it("TST-F1-093 sin un nivel elegido no existe el grupo 'Opcional'; con 'Principiante', sí", () => {
     enNivel();
-    fireEvent.click(screen.getByLabelText(/^Principiante/));
     expect(screen.queryByRole("group", { name: "Opcional" })).toBeNull();
     expect(screen.queryByLabelText(CASILLA)).toBeNull();
+    fireEvent.click(screen.getByLabelText(/^Principiante/));
+    expect(within(screen.getByRole("group", { name: "Opcional" })).getByLabelText(CASILLA)).toBeInTheDocument();
   });
 });
 
@@ -2743,7 +2747,7 @@ describe("avisos del cuestionario en el pie y guardado que no traba (REQ-F1-05, 
     expect(alResponder).toHaveBeenLastCalledWith({
       campo: "experiencia",
       valor: "intermedio",
-      seriesAproximacion: false,
+      seriesAproximacion: true,
     });
     await act(async () => segundo.resolver());
     expect(screen.getByRole("heading", { name: /dónde entrenás/i })).toBeInTheDocument();
@@ -2850,7 +2854,7 @@ describe("avisos del cuestionario en el pie y guardado que no traba (REQ-F1-05, 
 
   /** El nivel a la vista, con lo que llegaría de la lectura en vivo si el guardado termina (rerender con los datos nuevos). */
   const PREVIAS = ["sexo", "objetivo"];
-  const nivelGuardado = () => perfilBase({ objetivo: "fuerza", experiencia: "intermedio", seriesAproximacion: false });
+  const nivelGuardado = () => perfilBase({ objetivo: "fuerza", experiencia: "intermedio", sinAproximacion: false });
 
   it("TST-F1-106 un guardado vencido que termina bien y llega por la lectura en vivo: el aviso no pasa a la pregunta siguiente", async () => {
     const primero = diferida();
