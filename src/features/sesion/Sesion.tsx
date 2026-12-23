@@ -20,7 +20,7 @@ import { Link } from "wouter";
 import { medidaDe, rangoComoTexto, tiempoDe } from "../../catalogo/medida";
 import { DOLOR_DESCANSO } from "../../domain/adaptarDia";
 import { ejerciciosConAproximacion, seriesDeAproximacion } from "../../domain/aproximacion";
-import { barraYDiscos } from "../../domain/discos";
+import { barraYDiscos, discosDelEjercicio } from "../../domain/discos";
 import { seriesConMarca } from "../../domain/marcaNueva";
 import { hayCorteDolor } from "../../domain/progresion/bajadas";
 import type { ReaccionDolor } from "../../domain/progresion/dolor";
@@ -1073,7 +1073,12 @@ export function Sesion({ datos, servicios }: Props) {
                       deBiblioteca: f.deBiblioteca !== false,
                     })}
                     {...(f.ejercicio.equipo === EQUIPO_BARRA
-                      ? { discos: datos.barraDiscos ?? barraYDiscos({ unidades: unidad }) }
+                      ? {
+                          discos: discosDelEjercicio(
+                            f.deBiblioteca === false ? undefined : f.cargaMinima,
+                            datos.barraDiscos ?? barraYDiscos({ unidades: unidad }),
+                          ),
+                        }
                       : {})}
                   />
                 </>

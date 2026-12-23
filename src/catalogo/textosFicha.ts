@@ -2757,7 +2757,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
       "Piernas casi estiradas, puntas firmes en el borde de abajo",
       "Dejá las trabas puestas o al alcance de la mano",
       "Empujá estirando los tobillos, rodillas quietas",
-      "Bajá lento con los talones hacia vos, sin rebotar",
+      "Bajá lento dejando que las puntas vengan hacia vos",
     ],
     errores: [
       "Doblar las rodillas para ayudarte",
