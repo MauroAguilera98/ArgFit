@@ -53,10 +53,12 @@ type Caso = {
 
 /**
  * D138: el salto con menos reps sube el menor salto del equipo y baja el tope de reps para que el volumen de una serie
- * (carga × reps) no suba más del 5 % sobre las reps logradas, que acá son siempre 15 (el techo del rango).
+ * (carga × reps) no suba más del 5 % sobre las reps logradas, que acá son siempre el techo del rango: 15, o el tope del
+ * rango si ya pasa de 15 (D156).
  */
 const TOPE_VOLUMEN = 50;
 const LOGRADO_SALTO = 15;
+const techoDe = (maximo: number | null) => Math.max(LOGRADO_SALTO, maximo ?? 0);
 
 /**
  * `cota`: máximo para cualquier sugerencia. `cotaSalto`: máximo para una `salto-minimo` (el tope por sesión pasa a
@@ -140,10 +142,13 @@ function oraculo(c: Caso): Veredicto {
     r.planificadas !== null &&
     r.planificadas > 0 &&
     r.plan.length >= r.planificadas &&
-    r.plan.every((s) => (s.reps ?? 0) >= 15 && s.rir !== null && s.rir >= RIR_EXIGIDO[modo] && s.carga === baseDe(r));
+    r.plan.every(
+      (s) =>
+        (s.reps ?? 0) >= techoDe(r.maximo) && s.rir !== null && s.rir >= RIR_EXIGIDO[modo] && s.carga === baseDe(r),
+    );
   // D138: tope de reps del salto con menos reps desde `base` a `carga`, en enteros.
-  const topeVolumen = (base: number, carga: number) =>
-    Math.floor((base * LOGRADO_SALTO * (1000 + TOPE_VOLUMEN)) / (carga * 1000));
+  const topeVolumen = (base: number, carga: number, maximo: number | null) =>
+    Math.floor((base * techoDe(maximo) * (1000 + TOPE_VOLUMEN)) / (carga * 1000));
   // D138 (DES-D3-03, bloque de propiedades): el tope de la semana después de un salto con menos reps se deriva solo de lo
   // registrado, sin recalcular ninguna sugerencia. La carga del salto admitida es la primera carga de esta semana (a lo
   // sumo una por ejercicio y semana) que superó la referencia sin confirmación `sobre-tope` y que es
@@ -169,7 +174,7 @@ function oraculo(c: Caso): Veredicto {
       en15(previo, "normal") &&
       bp <= referencia &&
       carga * 100 <= bp * TOPE_SALTO_MENOS_REPS &&
-      topeVolumen(bp, carga) >= Math.max(1, previo.minimo ?? 0);
+      topeVolumen(bp, carga, previo.maximo) >= Math.max(1, previo.minimo ?? 0);
     if (!condiciones) continue;
     if (r.trabajo.some((x) => x.carga === carga && x.carga > referencia && !c.sobreTope.has(x.id)))
       saltoAdmitido = carga;
@@ -196,7 +201,9 @@ function oraculo(c: Caso): Veredicto {
     ultima.planificadas !== null &&
     ultima.planificadas > 0 &&
     ultima.plan.length >= ultima.planificadas &&
-    ultima.plan.every((s) => (s.reps ?? 0) >= 15 && s.rir !== null && s.rir >= RIR_EXIGIDO[k] && s.carga === base);
+    ultima.plan.every(
+      (s) => (s.reps ?? 0) >= techoDe(ultima.maximo) && s.rir !== null && s.rir >= RIR_EXIGIDO[k] && s.carga === base,
+    );
   acotar(topeSemana, saltoAdmitido > topeReferencia ? "tope de la semana tras un salto" : "tope semanal", false, true);
 
   // Dolor en el patrón en las 2 últimas sesiones terminadas, o en una abierta; y reloj atrasado: no sube.
@@ -248,8 +255,9 @@ function oraculo(c: Caso): Veredicto {
     if (base > referencia) return "la carga ya había subido en la semana";
     if (carga * 100 > base * TOPE_SALTO_MENOS_REPS) return "la carga pasa el 50 % sobre la base";
     if (repsMax === null) return "sin tope de reps";
-    if (carga * repsMax * 1000 > base * LOGRADO_SALTO * (1000 + TOPE_VOLUMEN)) return "el volumen sube más del 5 %";
-    const sinAcotar = topeVolumen(base, carga);
+    if (carga * repsMax * 1000 > base * techoDe(ultima.maximo) * (1000 + TOPE_VOLUMEN))
+      return "el volumen sube más del 5 %";
+    const sinAcotar = topeVolumen(base, carga, ultima.maximo);
     if (sinAcotar < Math.max(1, ultima.minimo ?? 0)) return "el tope de reps queda debajo del mínimo del rango";
     if (ultima.maximo !== null && repsMax > ultima.maximo) return "el tope de reps pasa del máximo del rango vigente";
     const esperado = ultima.maximo === null ? sinAcotar : Math.min(sinAcotar, ultima.maximo);

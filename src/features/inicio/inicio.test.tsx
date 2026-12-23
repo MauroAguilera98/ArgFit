@@ -846,11 +846,28 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
     expect(despues.querySelectorAll(".barra-semana-disco.cargado")).toHaveLength(4);
   });
 
+  it("TST-F1-129 el objetivo ofrece cinco opciones, cada una con qué cambia; 'Perder grasa' no da metas de peso ni de calorías", async () => {
+    const alResponder = vi.fn();
+    render(<Perfil perfil={perfilBase()} respondidas={["sexo"]} alResponder={alResponder} />);
+    const nombres = screen.getAllByRole("radio").map((r) => r.closest("label")?.textContent ?? "");
+    expect(
+      nombres.map((n) => n.replace(/^(Fuerza|Hipertrofia|Perder grasa|Movilidad y postura|Equilibrado).+$/, "$1")),
+    ).toEqual(["Fuerza", "Hipertrofia", "Perder grasa", "Movilidad y postura", "Equilibrado"]);
+    const grasa = nombres[2] ?? "";
+    expect(grasa).toContain("Lo que comés pesa más que la rutina");
+    expect(grasa).toContain("profesional");
+    expect(grasa).not.toMatch(/\d|kg|calor/i);
+    fireEvent.click(tarjeta(/^Perder grasa/));
+    fireEvent.click(boton("Continuar"));
+    await esperar();
+    expect(alResponder).toHaveBeenCalledWith({ campo: "objetivo", valor: "perder grasa" });
+  });
+
   it("TST-F1-046 elegir una tarjeta no guarda: 'Continuar' guarda la elegida una sola vez", async () => {
     const alResponder = vi.fn();
     render(<Perfil perfil={perfilBase()} respondidas={["sexo"]} alResponder={alResponder} />);
-    fireEvent.click(tarjeta("Equilibrado"));
-    fireEvent.click(tarjeta("Fuerza"));
+    fireEvent.click(tarjeta(/^Equilibrado/));
+    fireEvent.click(tarjeta(/^Fuerza/));
     expect(alResponder).not.toHaveBeenCalled();
     fireEvent.click(boton("Continuar"));
     await esperar();
@@ -1096,13 +1113,13 @@ describe("cuestionario de perfil (REQ-F1-05, REQ-F1-06, REQ-F1-10)", () => {
       .mockRejectedValueOnce(new Error("ARGFIT-D2-GENERACION casi-secreto"))
       .mockResolvedValueOnce(undefined);
     render(<Perfil perfil={perfilBase()} respondidas={["sexo"]} alResponder={alResponder} />);
-    fireEvent.click(tarjeta("Fuerza"));
+    fireEvent.click(tarjeta(/^Fuerza/));
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(screen.getByRole("alert")).toHaveTextContent(MENSAJE_ERROR_GUARDAR);
     expect(document.body.textContent).not.toContain("casi-secreto");
     // Lo elegido se conserva: reintentar es tocar "Continuar" otra vez.
-    expect(tarjeta("Fuerza")).toBeChecked();
+    expect(tarjeta(/^Fuerza/)).toBeChecked();
     fireEvent.click(boton("Continuar"));
     await esperar();
     expect(alResponder).toHaveBeenCalledTimes(2);
@@ -1209,7 +1226,7 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
     fireEvent.click(boton("Atrás"));
     expect(tarjeta(/^Avanzado/)).toBeChecked();
     fireEvent.click(boton("Atrás"));
-    expect(tarjeta("Fuerza")).toBeChecked();
+    expect(tarjeta(/^Fuerza/)).toBeChecked();
   });
 
   it("TST-F1-035 desde la cuarta pregunta, 'Atrás' muestra la tercera con su respuesta y, al elegir otra y continuar, llega a la cuarta sin perder las demás", async () => {
@@ -1231,7 +1248,7 @@ describe("volver y resumen del cuestionario (REQ-F1-14)", () => {
     fireEvent.click(boton("Atrás"));
     expect(tarjeta(/^Intermedio/)).toBeChecked();
     fireEvent.click(boton("Atrás"));
-    expect(tarjeta("Fuerza")).toBeChecked();
+    expect(tarjeta(/^Fuerza/)).toBeChecked();
   });
 
   it("TST-F1-035 TST-F1-101 en la primera pregunta (el sexo) 'Atrás' está deshabilitado y no hace nada", () => {

@@ -141,6 +141,11 @@ export type VersionRutina = {
    * = antes de D143, con las planchas por repeticiones: al leerla toman el rango por defecto en segundos.
    */
   unidadesCatalogo?: number;
+  /**
+   * D156 (REQ-F4-39): el objetivo del perfil con que la app armó esta plantilla. Sin índice ni migración; ausente = antes de
+   * D156 o una rutina propia, armada como "equilibrado".
+   */
+  objetivo?: string;
 };
 
 export type Plan = {

@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { AYUDA_CONDICIONES, CONDICIONES, PREGUNTA_CONDICIONES } from "../../catalogo/condiciones";
+import { DESCRIPCION_OBJETIVO } from "../../catalogo/objetivos";
 import {
   admiteAproximacion,
   type CampoPerfil,
@@ -386,7 +387,7 @@ export function Perfil({
     case "objetivo":
       [cuerpo, respuesta] = unica(
         "¿Cuál es tu objetivo?",
-        OBJETIVOS.map((o) => ({ valor: o, texto: mayuscula(o) })),
+        OBJETIVOS.map((o) => ({ valor: o, texto: mayuscula(o), detalle: DESCRIPCION_OBJETIVO[o] })),
         perfil.objetivo as (typeof OBJETIVOS)[number],
         (valor) => ({ campo: "objetivo", valor }),
       );

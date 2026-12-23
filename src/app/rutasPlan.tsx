@@ -35,9 +35,11 @@ import {
 } from "../data/rutinas";
 import { ahoraEfectiva, leerRetestDescartado, leerTests } from "../data/tests";
 import { correspondeCierre, sumaRefuerzoPostura } from "../domain/calentamiento";
-import { diasPropuestos, sesionDeHoy } from "../domain/dias";
+import { diasDeMovilidad, diasPropuestos, sesionDeHoy } from "../domain/dias";
+import { DIAS_MOVILIDAD_CON_OBJETIVO, objetivoGuardado, objetivoParaArmar } from "../domain/objetivo";
 import { armarSemana } from "../domain/plan";
 import { objetivosDeLaSesion } from "../domain/progresion/topeVigente";
+import { modoPrudenteActivo } from "../domain/progresion/zonas";
 import {
   aceptar as aplicarPropuesta,
   type PerfilRecomendaciones,
@@ -48,6 +50,7 @@ import { rutinaSinBloqueados } from "../domain/rutinaPropia";
 import { contarSemana, diasConMovilidadHecha, sesionHecha } from "../domain/semana";
 import { diaLogico, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
 import {
+  type Aptitud,
   type DiaLogico,
   type EjercicioPropio,
   ordenarSesiones,
@@ -82,8 +85,19 @@ export const tipoDeRutina = (id: string): IdTipo | null => {
 };
 export const nuevoId = (prefijo: string) => `${prefijo}-${crypto.randomUUID()}`;
 
-export function perfilRecomendaciones(p: Perfil): PerfilRecomendaciones & { trabajoSentado: boolean } {
-  return { ...p };
+export function perfilRecomendaciones(
+  p: Perfil,
+  aptitudes: readonly Aptitud[],
+): PerfilRecomendaciones & { trabajoSentado: boolean } {
+  return { ...p, objetivo: objetivoParaArmar(p.objetivo, modoPrudenteActivo(aptitudes)) };
+}
+
+/** El perfil con que se arma la rutina: en modo prudente la fuerza va con las repeticiones de siempre (REQ-F4-39). */
+export function usePerfilParaArmar({ perfil, aptitudes }: Pick<EstadoInicio, "perfil" | "aptitudes">): Perfil {
+  return useMemo(
+    () => (perfil === null ? ({} as Perfil) : { ...perfil, ...perfilRecomendaciones(perfil, aptitudes) }),
+    [perfil, aptitudes],
+  );
 }
 
 /** Todo lo que leen las pantallas. Un campo `undefined` es "todavía cargando": no se arma ni se acepta nada hasta tenerlos. */
@@ -140,8 +154,13 @@ export function useServiciosPlan(
         // Lo bloqueado por dolor no queda en la rutina nueva: se cambia por su alternativa o se saca (REQ-F4-08).
         dias: rutinaSinBloqueados(nueva.dias, perfil, bloqueados, propios),
         diasSemana,
-        // Los días de movilidad elegidos pasan al plan nuevo (REQ-F4-11).
-        ...(vigente?.plan.diasMovilidad === undefined ? {} : { diasMovilidad: vigente.plan.diasMovilidad }),
+        // Los días de movilidad elegidos pasan al plan nuevo (REQ-F4-11). Sin elegirlos, el objetivo puede proponer más (REQ-F4-39).
+        ...(vigente?.plan.diasMovilidad !== undefined
+          ? { diasMovilidad: vigente.plan.diasMovilidad }
+          : origen === "plantilla" && nueva.objetivo === "movilidad y postura"
+            ? { diasMovilidad: diasDeMovilidad(diasSemana, DIAS_MOVILIDAD_CON_OBJETIVO) }
+            : {}),
+        ...(origen === "plantilla" && nueva.objetivo !== undefined ? { objetivo: nueva.objetivo } : {}),
         ahora: await ahoraEfectiva(db),
         // Aceptar o elegir es pedir que el plan pase a esta rutina, aunque ya exista (volver de T4a a T3a).
         activar: true,
@@ -159,7 +178,12 @@ export function useServiciosPlan(
       elegirPlantilla: async (tipo, diasSemana) => {
         const semana = armarSemana(tipo, perfil, bloqueados, { conCierre: correspondeCierre(perfil, tests) });
         await guardarNueva(
-          { origen: "plantilla", tipo, dias: semana.map((s) => ({ nombre: s.nombre, ejercicios: s.ejercicios })) },
+          {
+            origen: "plantilla",
+            tipo,
+            dias: semana.map((s) => ({ nombre: s.nombre, ejercicios: s.ejercicios })),
+            objetivo: objetivoGuardado(perfil.objetivo),
+          },
           diasSemana,
           idsPlantilla.current.v,
           idsPlantilla.current.p,
@@ -329,9 +353,10 @@ export function PlanRuta({
   const perfil = estado.perfil;
   const topesSegundos = useTopesSegundos(base, estado, d.vigente, d.sesionHoy, hechos);
   const variantes = useVariantes(base, estado, d.vigente, d.sesionHoy, d.bloqueados);
+  const paraArmar = usePerfilParaArmar(estado);
   const servicios = useServiciosPlan(
     base,
-    perfil ?? ({} as Perfil),
+    paraArmar,
     d.vigente ?? null,
     d.bloqueados ?? [],
     d.tests ?? [],
@@ -350,7 +375,7 @@ export function PlanRuta({
     return <Cargando />;
   const bloqueados = d.bloqueados;
   const datos = {
-    perfil: perfilRecomendaciones(perfil),
+    perfil: paraArmar,
     vigente:
       d.vigente === null
         ? null
@@ -394,7 +419,7 @@ export function PlanRuta({
       descarga={hechos == null ? null : <DescargaConectada base={base} hechos={hechos} lugar="plan" />}
       datos={datos}
       servicios={servicios}
-      alAceptarNueva={(rutina, p, s) => aplicarPropuesta(rutina, p, perfil, bloqueados, s)}
+      alAceptarNueva={(rutina, p, s) => aplicarPropuesta(rutina, p, paraArmar, bloqueados, s)}
     />
   );
   if (!recorrido) return plan;
@@ -591,6 +616,7 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
   const [eliminada, setEliminada] = useState(false);
   const seVio = useRef<string | null>(null);
   const perfil = estado.perfil;
+  const paraArmar = usePerfilParaArmar(estado);
   if (
     perfil === null ||
     d.vigente === undefined ||
@@ -627,7 +653,7 @@ export function RutinaPropiaRuta({ base, estado }: { base: Base; estado: EstadoI
           existente === undefined ? undefined : { rutinaId: existente.rutina.id, versionId: existente.version.id },
         )}
         key={rutinaId ?? "nueva"}
-        perfil={perfil}
+        perfil={paraArmar}
         bloqueados={d.bloqueados}
         confirmaciones={d.confirmaciones}
         propios={d.propios}

@@ -198,6 +198,8 @@ const FORMA_V3: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
     // D143: las unidades del catálogo con que se guardó; ausente en los respaldos de antes. Un entero de 1 a
     // `UNIDADES_CATALOGO`; otro tipo rechaza el archivo entero y otro número, por rango.
     unidadesCatalogo: opcional(entero),
+    // REQ-F4-39 (D156): el objetivo con que se armó; ausente en los respaldos de antes.
+    objetivo: opcional(texto),
   },
   plan: {
     id: texto,
@@ -546,10 +548,13 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema, ahora: num
     creadaEn: number;
     dias: DiaVersion[];
     unidadesCatalogo?: number;
+    objetivo?: string;
   }[]) {
     versionesPorId.set(v.id, v.dias);
     if (v.creadaEn < 0) rango("versionesRutina", v.id, "creadaEn");
     if (!unidadesValidas(v.unidadesCatalogo)) rango("versionesRutina", v.id, "unidadesCatalogo");
+    if (v.objetivo !== undefined && !(OBJETIVOS as readonly string[]).includes(v.objetivo))
+      rango("versionesRutina", v.id, "objetivo");
     for (const d of v.dias) {
       for (const e of d.ejercicios) {
         if (!ejercicioValido(e)) rango("versionesRutina", v.id, "ejercicios");

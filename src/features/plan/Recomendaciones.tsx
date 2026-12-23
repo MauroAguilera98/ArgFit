@@ -33,6 +33,8 @@ function texto(p: Propuesta): string {
       return `Cambiar ${nombre(p.de)} por ${nombre(p.a)}: ${POR_QUE[p.motivo]}.`;
     case "cambiar-tipo":
       return `Pasar de "${nombreTipo(p.de)}" a "${nombreTipo(p.a)}" para tus días por semana.`;
+    case "cambiar-objetivo":
+      return `Volver a armar tu rutina para tu objetivo: ${p.a}.`;
     case "sumar-patron":
       return `A tu semana le falta ${p.patron}. Sumá uno: ${p.sugerencias.map(nombre).join(", ")}.`;
     case "calentamiento":

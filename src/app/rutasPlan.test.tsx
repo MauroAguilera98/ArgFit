@@ -1,10 +1,11 @@
+// REQ-F4-39 · TST-F4-182 · TST-F4-183 · TASK-F4-36
 // REQ-F4-36 · REQ-F4-05 · TST-F4-010 · TST-F4-011 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TASK-F4-30 · TST-F1-041 · TASK-D4-73
 // REQ-F4-08 · REQ-F4-23 · TST-F4-020 · TASK-F4-03 · REQ-F1-19 · TST-F1-067 · TST-F1-070 · TASK-F1-10
 // @vitest-environment jsdom
 // Los servicios reales del plan (glue), sin mocks, sobre una base aislada: aceptar una propuesta hace regir la rutina nueva.
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AVISO_VERSION } from "../catalogo/aviso";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
@@ -76,6 +77,43 @@ describe("aceptar propuestas del plan (REQ-F4-08)", () => {
     expect(vigente?.rutina.id).toBe("plantilla-T3a");
     expect(vigente?.plan.diasSemana).toHaveLength(3);
     expect(await base.db.plan.count()).toBe(3);
+  });
+});
+
+describe("el objetivo al armar el plan (REQ-F4-39)", () => {
+  const usar = async (objetivo: string) => {
+    const { result } = renderHook(() => useServiciosPlan(base, { ...perfil, objetivo }, null, [], [], []));
+    await result.current.elegirPlantilla("T3a", diasPropuestos(3));
+    return leerRutinaVigente(base.db);
+  };
+
+  it("TST-F4-182 'Usar este plan' con movilidad y postura deja 3 días de movilidad; con otro objetivo, los 2 de siempre sin elegir", async () => {
+    const mov = await usar("movilidad y postura");
+    expect(mov?.version.objetivo).toBe("movilidad y postura");
+    expect(mov?.plan.diasMovilidad).toHaveLength(3);
+    for (const d of mov?.plan.diasMovilidad ?? []) expect(mov?.plan.diasSemana).not.toContain(d);
+    const hip = await usar("hipertrofia");
+    expect(hip?.version.objetivo).toBe("hipertrofia");
+  });
+
+  it("TST-F4-183 la rutina guardada no cambia al cambiar el objetivo: el plan ofrece volver a armarla y, al aceptar, rige la nueva", async () => {
+    const antes = await usar("equilibrado");
+    const estado: EstadoInicio = {
+      aviso: { version: AVISO_VERSION, fecha: 1 },
+      perfil: { ...perfil, objetivo: "hipertrofia" },
+      aptitudes: [],
+      respondidas: [],
+      recomendacionVista: null,
+    };
+    render(<PlanRuta base={base} estado={estado} avisos={null} />);
+    const propuesta = await screen.findByText("Volver a armar tu rutina para tu objetivo: hipertrofia.");
+    expect((await leerRutinaVigente(base.db))?.version.id).toBe(antes?.version.id);
+    const item = propuesta.closest("li") as HTMLElement;
+    fireEvent.click(within(item).getByRole("button", { name: /^Aceptar/ }));
+    await waitFor(async () => expect((await leerRutinaVigente(base.db))?.version.objetivo).toBe("hipertrofia"));
+    await waitFor(() => expect(screen.queryByText(/Volver a armar tu rutina/)).toBeNull());
+    const reps = (await leerRutinaVigente(base.db))?.version.dias.flatMap((d) => d.ejercicios.map((e) => e.repsMax));
+    expect(reps).toContain(20);
   });
 });
 
