@@ -1,3 +1,4 @@
+// REQ-F6-14 · TST-F6-204 · TASK-D3-33
 // REQ-F2-06 · TST-F2-096 · TASK-D3-29 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TASK-F2-03 · REQ-F1-17 · TASK-F1-08 · TASK-D1-06 · REQ-F6-14 · TST-F6-074 · TST-F6-075 · TST-F6-076 · TASK-D3-15
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -6,6 +7,7 @@ import { discosPorLado } from "../domain/discos";
 import { sugerirCarga } from "../domain/progresion/sugerirCarga";
 import { diaLogico } from "../domain/tiempo";
 import type { ContextoCarga, EjercicioBase, EjercicioPropio, Serie, Sesion } from "../domain/tipos";
+import { lbACentesimas } from "../domain/unidades";
 import { cargaMinimaDe, ejercicioCarga, guardarAjuste, guardarPropio, leerAjuste, pasoDe } from "./ajustes";
 import { type ArgFitDb, crearDb, leerGeneracion } from "./db";
 import { ErrorGeneracion } from "./escribir";
@@ -206,6 +208,21 @@ describe("carga mínima de los ejercicios con barra = peso de la barra de Prefer
     // Sin la barra elegida en Preferencias, o sin perfil, vale la barra por defecto (20 kg).
     expect(ejercicioCarga(militar, null, null, { unidades: "kg" }).cargaMinima).toBe(2000);
     expect(ejercicioCarga(militar, null).cargaMinima).toBe(2000);
+  });
+
+  it("TST-F6-204 la barra Z cuenta 10 kg (25 lb) y la hexagonal 20 (45 lb), sin mirar la barra de Preferencias; un ajuste gana", () => {
+    for (const id of ["EJ-224", "EJ-225", "EJ-245"]) {
+      expect(ej(id).nombre).toMatch(/barra Z/);
+      expect(cargaMinimaDe(ej(id), null, kg(1500)), id).toBe(1000);
+      expect(cargaMinimaDe(ej(id), null), id).toBe(1000);
+      expect(cargaMinimaDe(ej(id), null, { unidades: "lb" }), id).toBe(lbACentesimas(2500));
+      expect(cargaMinimaDe(ej(id), { cargaMinima: 750 }, kg(1500)), id).toBe(750);
+    }
+    for (const id of ["EJ-064", "EJ-234"]) {
+      expect(ej(id).nombre).toMatch(/hexagonal/);
+      expect(cargaMinimaDe(ej(id), null, kg(1500)), id).toBe(2000);
+      expect(cargaMinimaDe(ej(id), null, { unidades: "lb" }), id).toBe(lbACentesimas(4500));
+    }
   });
 
   it("TST-F6-075 barra de 15 kg: 15 kg; barra de 45 lb con la unidad en lb: 45 lb guardado en kg; un ajuste de 10 kg gana", () => {

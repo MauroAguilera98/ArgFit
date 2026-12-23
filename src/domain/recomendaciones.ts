@@ -8,10 +8,18 @@ import { sonVariantes } from "../catalogo/variantes";
 import { calentamientoPropuesto, correspondeCierre } from "./calentamiento";
 import { alternativaPara } from "./disponible";
 import { objetivoGuardado, RANGO_FUERZA } from "./objetivo";
-import { armarSemana, diasValidos, type PerfilPlan, proponible, SERIES_POR_DEFECTO, tipoRecomendado } from "./plan";
+import {
+  armarSemana,
+  diasValidos,
+  type PerfilPlan,
+  proponible,
+  SERIES_POR_DEFECTO,
+  tipoRecomendado,
+  tiposPara,
+} from "./plan";
 import { CONFIRMACION_MANTENER, cargaAltaPara } from "./progresion/zonas";
 import { type DiaRutina, ejercicioNuevo, patronesFaltantes, reemplazarEjercicio } from "./rutinaPropia";
-import type { Confirmacion, EjercicioDeRutina, Perfil, TestFisico } from "./tipos";
+import type { ArmadaCon, Confirmacion, EjercicioDeRutina, Perfil, TestFisico } from "./tipos";
 
 export type PerfilRecomendaciones = PerfilPlan & Pick<Perfil, "diasPorSemana">;
 
@@ -22,7 +30,20 @@ export type RutinaActual = {
   dias: DiaRutina[];
   /** El objetivo con que se armó la plantilla (REQ-F4-39); ausente, "equilibrado". */
   objetivo?: string | undefined;
+  /** Con qué minutos, nivel y lugar se armó la plantilla (D161); ausente, no se sabe y no se propone nada por eso. */
+  armadaCon?: ArmadaCon | undefined;
 };
+
+/** Lo que cambió en el perfil desde que se armó la plantilla (D161). */
+export type MotivoRearmar = "lugar" | "objetivo" | "minutos" | "nivel";
+/** Desde cuántos ejercicios que ya no se pueden hacer se propone armarla de nuevo en lugar de cambiarlos de a uno. */
+const IMPOSIBLES_PARA_REARMAR = 3;
+/** Lo que se guarda al armar una plantilla con este perfil. */
+export const armadaConDe = (perfil: Pick<PerfilPlan, "minutosPorSesion" | "experiencia" | "lugar">): ArmadaCon => ({
+  minutos: perfil.minutosPorSesion,
+  nivel: perfil.experiencia,
+  lugar: perfil.lugar,
+});
 
 /** Tipo de `Confirmacion` de una propuesta rechazada (`ejercicioId` guarda el id de la propuesta). [SUPUESTO] sin tabla nueva. */
 export const CONFIRMACION_RECHAZADA = "recomendacion-rechazada";
@@ -50,9 +71,11 @@ export type Propuesta =
     }
   | { id: string; tipo: "cambiar-tipo"; de: IdTipo; a: IdTipo }
   | { id: string; tipo: "cambiar-objetivo"; rutina: IdTipo; a: string }
+  | { id: string; tipo: "rearmar"; rutina: IdTipo; motivos: MotivoRearmar[]; objetivo: string; minutos: number }
   | { id: string; tipo: "sumar-patron"; patron: string; sugerencias: string[] }
   | { id: string; tipo: "calentamiento"; a: string[] };
 
+const RESUELVE_REARMAR: ReadonlySet<MotivoCambio> = new Set(["equipo", "nivel", "plantilla"]);
 const PORID = new Map(BIBLIOTECA.map((e) => [e.id, e]));
 type Decisiones = readonly Pick<Confirmacion, "tipo" | "ejercicioId" | "zona" | "fecha">[];
 
@@ -71,14 +94,49 @@ export function quitarBloqueados(dias: readonly DiaRutina[], bloqueados: readonl
 
 const REPS_DE_PRINCIPAL: ReadonlySet<number> = new Set([CLASES.P.repsMin, RANGO_FUERZA.repsMin]);
 
-/** El objetivo del perfil no es el de la plantilla y armarla de nuevo cambia algo (REQ-F4-39). */
-function rutinaConOtroObjetivo(rutina: RutinaActual, perfil: PerfilPlan, bloqueados: readonly string[]): boolean {
-  const de = objetivoGuardado(rutina.objetivo);
+/** Qué cambió desde que se armó la plantilla y cambia lo que armaría hoy (REQ-F4-39, D161). */
+function motivosParaRearmar(
+  rutina: RutinaActual,
+  tipo: IdTipo,
+  perfil: PerfilPlan,
+  bloqueados: readonly string[],
+): MotivoRearmar[] {
+  const filasDe = (dias: readonly DiaRutina[]) => JSON.stringify(dias.map((d) => d.ejercicios));
+  const filas = (cambio: Partial<PerfilPlan>) => filasDe(armarSemana(tipo, { ...perfil, ...cambio }, bloqueados));
+  const hoy = filas({});
+  const cambia = (cambio: Partial<PerfilPlan>) => filas(cambio) !== hoy;
+  const { armadaCon } = rutina;
+  const imposibles = rutina.dias
+    .flatMap((d) => d.ejercicios)
+    .filter((e) => PORID.has(e.ejercicioId) && !bloqueados.includes(e.ejercicioId))
+    .filter((e) => motivoDe(e.ejercicioId, perfil) === "equipo");
+  const motivos: MotivoRearmar[] = [];
+  const seMudo = armadaCon !== undefined && armadaCon.lugar !== perfil.lugar && filasDe(rutina.dias) !== hoy;
+  if (seMudo || imposibles.length >= IMPOSIBLES_PARA_REARMAR) motivos.push("lugar");
+  if (cambia({ objetivo: objetivoGuardado(rutina.objetivo) })) motivos.push("objetivo");
+  if (armadaCon !== undefined && cambia({ minutosPorSesion: armadaCon.minutos })) motivos.push("minutos");
+  if (armadaCon !== undefined && cambia({ experiencia: armadaCon.nivel })) motivos.push("nivel");
+  return motivos;
+}
+
+/** Una sola propuesta de armarla de nuevo con el perfil de hoy. Solo por el objetivo, la de REQ-F4-39 con su id de siempre. */
+function propuestaDeRearmar(
+  rutina: RutinaActual,
+  perfil: PerfilRecomendaciones,
+  bloqueados: readonly string[],
+): Propuesta | null {
+  if (rutina.tipo === null) return null;
+  const motivos = motivosParaRearmar(rutina, rutina.tipo, perfil, bloqueados);
+  if (motivos.length === 0) return null;
   const a = objetivoGuardado(perfil.objetivo);
-  if (rutina.tipo === null || de === a) return false;
-  const filas = (objetivo: string) =>
-    JSON.stringify(armarSemana(rutina.tipo as IdTipo, { ...perfil, objetivo }, bloqueados).map((s) => s.ejercicios));
-  return filas(de) !== filas(a);
+  if (motivos.length === 1 && motivos[0] === "objetivo")
+    return { id: `objetivo:${rutina.tipo}:${a}`, tipo: "cambiar-objetivo", rutina: rutina.tipo, a };
+  // Un tipo que el nivel nuevo no ofrece (push/pull/piernas de 3 días para principiante) pasa al recomendado.
+  const sirve = tiposPara(rutina.dias.length, perfil.experiencia).some((t) => t.id === rutina.tipo);
+  const tipo = sirve ? rutina.tipo : tipoRecomendado(rutina.dias.length);
+  const equipo = [...perfil.equipo].sort().join("|");
+  const id = `rearmar:${tipo}:${motivos.join("|")}:${perfil.lugar}:${equipo}:${a}:${perfil.minutosPorSesion}:${perfil.experiencia}`;
+  return { id, tipo: "rearmar", rutina: tipo, motivos, objetivo: a, minutos: perfil.minutosPorSesion };
 }
 
 /**
@@ -94,6 +152,8 @@ export function recomendaciones(
   variantes: readonly VarianteDeRutina[] = [],
 ): Propuesta[] {
   const propuestas: Propuesta[] = [];
+  // Las que la persona ya rechazó no se vuelven a mostrar mientras sean las mismas (su id cambia si cambia lo que se propone).
+  const rechazadas = new Set(confirmaciones.filter((c) => c.tipo === CONFIRMACION_RECHAZADA).map((c) => c.ejercicioId));
   const mantenidos = new Set(confirmaciones.filter((c) => c.tipo === CONFIRMACION_MANTENER).map((c) => c.ejercicioId));
   const dias = quitarBloqueados(rutina.dias, bloqueados);
   const zonas = zonasDeclaradas(perfil.zonasSensibles);
@@ -126,14 +186,17 @@ export function recomendaciones(
 
   // 1. Tipo de plantilla: si cambiaron los días, propone el recomendado; si no, compara con lo que armaría hoy.
   let tipoIdeal = rutina.tipo;
+  // Con la propuesta de armarla de nuevo a la vista, las diferencias que resuelve no van además de a una (D161).
+  let rearma = false;
   if (rutina.origen === "plantilla" && rutina.tipo !== null && diasValidos(perfil.diasPorSemana)) {
     if (dias.length !== perfil.diasPorSemana) {
       const nuevo = tipoRecomendado(perfil.diasPorSemana);
       propuestas.push({ id: `tipo:${rutina.tipo}:${nuevo}`, tipo: "cambiar-tipo", de: rutina.tipo, a: nuevo });
       tipoIdeal = null;
-    } else if (rutinaConOtroObjetivo(rutina, perfil, bloqueados)) {
-      const a = objetivoGuardado(perfil.objetivo);
-      propuestas.push({ id: `objetivo:${rutina.tipo}:${a}`, tipo: "cambiar-objetivo", rutina: rutina.tipo, a });
+    } else {
+      const p = propuestaDeRearmar(rutina, perfil, bloqueados);
+      if (p !== null) propuestas.push(p);
+      rearma = p?.tipo === "rearmar" && !rechazadas.has(p.id);
     }
   }
   // 2. Ejercicios de una plantilla: cada diferencia con lo que armaría hoy es una propuesta.
@@ -145,7 +208,11 @@ export function recomendaciones(
       rutina.dias.flatMap((d) => d.ejercicios).filter((e) => REPS_DE_PRINCIPAL.has(e.repsMin)),
     );
     // Con el objetivo con que se armó: si cambió en el perfil, eso es una sola propuesta (arriba), no una por ejercicio.
-    const armada = { ...perfil, objetivo: objetivoGuardado(rutina.objetivo) };
+    const armada = {
+      ...perfil,
+      objetivo: objetivoGuardado(rutina.objetivo),
+      minutosPorSesion: rutina.armadaCon?.minutos ?? perfil.minutosPorSesion,
+    };
     const conCierre = correspondeCierre(perfil, tests);
     // D159: contar las series de aproximación y acortar las sesiones cortas tampoco cambia una guardada. No se sabe con qué
     // regla se armó cada una: por día se compara con la que menos ejercicios cambia.
@@ -198,9 +265,9 @@ export function recomendaciones(
   const zonasNuevas = calentamientoPropuesto(tests, confirmaciones);
   if (zonasNuevas !== null)
     propuestas.push({ id: `calentamiento:${zonasNuevas.join("|")}`, tipo: "calentamiento", a: zonasNuevas });
-  // Las que la persona ya rechazó no se vuelven a mostrar mientras sean las mismas (su id cambia si cambia lo que se propone).
-  const rechazadas = new Set(confirmaciones.filter((c) => c.tipo === CONFIRMACION_RECHAZADA).map((c) => c.ejercicioId));
-  return propuestas.filter((p) => !rechazadas.has(p.id));
+  const laResuelve = (p: Propuesta): boolean =>
+    p.tipo === "sumar-patron" || (p.tipo === "cambiar-ejercicio" && RESUELVE_REARMAR.has(p.motivo));
+  return propuestas.filter((p) => !rechazadas.has(p.id) && !(rearma && laResuelve(p)));
 }
 
 /**
@@ -241,18 +308,26 @@ export function aceptar(
         tipo: propuesta.a,
         dias: semana.map((s) => ({ nombre: s.nombre, ejercicios: s.ejercicios })),
         objetivo: objetivoGuardado(perfil.objetivo),
+        armadaCon: armadaConDe(perfil),
       };
     }
+    case "rearmar":
     case "cambiar-objetivo": {
-      const semana = armarSemana(propuesta.rutina, { ...perfil, objetivo: propuesta.a }, bloqueados);
+      const objetivo = propuesta.tipo === "rearmar" ? propuesta.objetivo : propuesta.a;
+      // En otro lugar o con otro nivel, los ejercicios de antes no son una variante elegida: son los que tocaban ahí.
+      const otros = propuesta.tipo === "rearmar" && propuesta.motivos.some((m) => m === "lugar" || m === "nivel");
+      const semana = armarSemana(propuesta.rutina, { ...perfil, objetivo }, bloqueados);
       return {
         origen: "plantilla",
         tipo: propuesta.rutina,
         dias: semana.map((s, i) => ({
           nombre: s.nombre,
-          ejercicios: s.ejercicios.map((e) => conSuVariante(e, rutina.dias[i], s.ejercicios, perfil, bloqueados)),
+          ejercicios: otros
+            ? s.ejercicios
+            : s.ejercicios.map((e) => conSuVariante(e, rutina.dias[i], s.ejercicios, perfil, bloqueados)),
         })),
-        objetivo: propuesta.a,
+        objetivo,
+        armadaCon: armadaConDe(perfil),
       };
     }
     case "sumar-patron": {

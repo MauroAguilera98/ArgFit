@@ -92,8 +92,8 @@ export default function GuiaMaquinas() {
       <section className="guia-grupo">
         <EncabezadoGrupo titulo="Barras" equipo="Barra" />
         <p className="guia-nota">
-          El peso de la barra se suma al de los discos. La app cuenta 20 kg; si la que usás pesa otra cosa, cambialo en
-          Preferencias.
+          El peso de la barra se suma al de los discos. La app cuenta 20 kg, y 10 kg para la barra Z; si la que usás
+          pesa otra cosa, cambialo en Preferencias, y el de la Z o la hexagonal, en la ficha de cada ejercicio.
         </p>
         <ul className="grilla-ejercicios guia-barras" aria-label="Barras del gimnasio">
           {BARRAS.map((b) => (

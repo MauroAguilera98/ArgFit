@@ -5,7 +5,7 @@ import { useState } from "react";
 import { nombreDe } from "../../catalogo/biblioteca";
 import { TIPOS } from "../../catalogo/plantillas";
 import { MENSAJE_ERROR_GUARDAR } from "../../domain/puedeEntrenar";
-import type { MotivoCambio, Propuesta } from "../../domain/recomendaciones";
+import type { MotivoCambio, MotivoRearmar, Propuesta } from "../../domain/recomendaciones";
 import { IconoAtencion } from "../../ui/Iconos";
 import { boton, lista } from "../estilos";
 
@@ -27,6 +27,15 @@ const POR_QUE: Record<MotivoCambio, string> = {
 const nombreTipo = (id: string) => TIPOS.find((t) => t.id === id)?.nombre ?? id;
 const nombre = (id: string) => nombreDe(id) ?? "un ejercicio tuyo";
 
+type Rearmar = Extract<Propuesta, { tipo: "rearmar" }>;
+const PARA: Record<MotivoRearmar, (p: Rearmar) => string> = {
+  lugar: () => "tu lugar y equipo",
+  objetivo: (p) => `tu objetivo (${p.objetivo})`,
+  minutos: (p) => `tus ${p.minutos} minutos`,
+  nivel: () => "tu nivel",
+};
+const LISTA = new Intl.ListFormat("es", { type: "conjunction" });
+
 function texto(p: Propuesta): string {
   switch (p.tipo) {
     case "cambiar-ejercicio":
@@ -35,6 +44,8 @@ function texto(p: Propuesta): string {
       return `Pasar de "${nombreTipo(p.de)}" a "${nombreTipo(p.a)}" para tus días por semana.`;
     case "cambiar-objetivo":
       return `Volver a armar tu rutina para tu objetivo: ${p.a}.`;
+    case "rearmar":
+      return `Volver a armar tu rutina para ${LISTA.format(p.motivos.map((m) => PARA[m](p)))}.`;
     case "sumar-patron":
       return `A tu semana le falta ${p.patron}. Sumá uno: ${p.sugerencias.map(nombre).join(", ")}.`;
     case "calentamiento":

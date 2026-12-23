@@ -1,3 +1,4 @@
+// REQ-F5-24 · TST-F5-158 · TASK-D3-33
 // REQ-F5-22 · TST-F5-151 · TASK-D3-28
 // REQ-F5-16 · TST-F5-150 · TASK-F5-30
 // REQ-F5-27 · TST-F5-112 · TST-F5-113 · TST-F5-114 · TST-F5-115 · TST-F5-116 · TST-F5-121 · TASK-F5-26
@@ -2373,6 +2374,17 @@ describe("qué discos poner (REQ-F5-24, DES-F5-06)", () => {
     fireEvent.click(within(ventana).getByRole("button", { name: "Cerrar" }));
     fireEvent.change(screen.getByLabelText(/^Carga/), { target: { value: "72,5" } });
     expect(within(abrir()).getByText("De cada lado: 25 y 1,25")).toBeInTheDocument();
+  });
+
+  it("TST-F5-158 curl con barra Z y 20 kg: barra de 10 kg y 5 de cada lado", async () => {
+    const CURL_Z = BIBLIOTECA.find((e) => e.id === "EJ-224") as Ejercicio;
+    const sesion = await abrirSesion();
+    const fichas = [{ ...ficha(CURL_Z), cargaMinima: 1000 }];
+    render(<Sesion datos={datos(sesion, [], { fichas })} servicios={await servicios()} />);
+    fireEvent.change(screen.getByLabelText(/^Carga/), { target: { value: "20" } });
+    const ventana = abrir();
+    expect(ventana).toHaveTextContent("Barra de 10 kg");
+    expect(within(ventana).getByText("De cada lado: 5")).toBeInTheDocument();
   });
 
   it("TST-F5-069 el botón mide 44 × 44 px o más y va debajo de la carga", () => {

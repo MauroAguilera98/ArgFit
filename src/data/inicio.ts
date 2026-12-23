@@ -11,11 +11,19 @@ import Dexie from "dexie";
 import { APTITUD, APTITUD_EMBARAZO } from "../catalogo/aviso";
 import { aptitudVencida, ultimaAptitud } from "../domain/aptitud";
 import { validarBarraDiscos } from "../domain/discos";
-import { EDAD_MAX, EDAD_MIN, type RespuestaPerfil, validarRespuesta, ZONA_NINGUNA } from "../domain/puedeEntrenar";
+import {
+  armadaConValida,
+  EDAD_MAX,
+  EDAD_MIN,
+  type RespuestaPerfil,
+  validarRespuesta,
+  ZONA_NINGUNA,
+} from "../domain/puedeEntrenar";
 import { horaEfectiva } from "../domain/tiempo";
 import type { Aptitud, BarraDiscos, Instante, Perfil } from "../domain/tipos";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
+import { leerRutinaVigente } from "./lecturas";
 import { rehacerPuntajes, tablasPuntajes } from "./rehacerPuntajes";
 
 export type AvisoAceptado = { version: string; fecha: Instante };
@@ -214,12 +222,29 @@ export async function confirmarVistoBueno(db: ArgFitDb, generacion: number, fech
   });
 }
 
+/**
+ * D161: una plantilla de antes no dice con qué minutos, nivel y lugar se armó. Se anotan los que había justo antes del primer
+ * cambio, para poder proponer armarla de nuevo.
+ */
+async function anotarConQueSeArmo(db: ArgFitDb, antes: Perfil): Promise<void> {
+  const vigente = await leerRutinaVigente(db);
+  const armadaCon = { minutos: antes.minutosPorSesion, nivel: antes.experiencia, lugar: antes.lugar };
+  if (vigente?.rutina.origen !== "plantilla" || vigente.version.armadaCon !== undefined) return;
+  if (armadaConValida(armadaCon)) await db.versionesRutina.put({ ...vigente.version, armadaCon });
+}
+
 /** Guarda una respuesta del cuestionario de perfil y la marca como respondida, en una sola transacción. */
 export async function responderPerfil(db: ArgFitDb, generacion: number, r: RespuestaPerfil): Promise<void> {
   const error = validarRespuesta(r);
   if (error !== null) throw new RangeError("ARGFIT-F1-RESPUESTA");
   // El sexo cambia el estándar de Fuerza (PAR-73): las filas guardadas se rehacen en la misma transacción (D154).
-  const tablas = r.campo === "sexo" ? tablasPuntajes(db) : [db.perfil];
+  const armado = r.campo === "minutos" || r.campo === "experiencia" || r.campo === "lugar";
+  const tablas =
+    r.campo === "sexo"
+      ? tablasPuntajes(db)
+      : armado
+        ? [db.perfil, db.plan, db.rutinas, db.versionesRutina]
+        : [db.perfil];
   await escribir(db, tablas, { generacion }, async () => {
     const perfil = await db.perfil.get("yo");
     if (perfil === undefined) throw new Error("ARGFIT-F1-PERFIL");
@@ -273,6 +298,7 @@ export async function responderPerfil(db: ArgFitDb, generacion: number, r: Respu
         nuevo = { ...perfil, sinAproximacion: !r.valor };
         break;
     }
+    if (armado) await anotarConQueSeArmo(db, perfil);
     // Solo las preguntas del cuestionario cuentan como respondidas; la preferencia sola no es una pregunta.
     if (r.campo !== "seriesAproximacion" && !respondidas.includes(r.campo)) respondidas.push(r.campo);
     await db.perfil.put(nuevo);

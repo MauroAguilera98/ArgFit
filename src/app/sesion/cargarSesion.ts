@@ -62,7 +62,7 @@ import {
   type VersionRutina,
 } from "../../domain/tipos";
 import { fotoEnSegundos } from "../../domain/unidadesCatalogo";
-import { varianteDe } from "../../domain/variantes";
+import { varianteDe, vieneDe } from "../../domain/variantes";
 import { propioComoFicha } from "../../features/biblioteca/buscar";
 import type { AvisoZonaHoy } from "../../features/sesion/CambiosPorZona";
 import type { BloqueSesion, FichaSesion } from "../../features/sesion/Sesion";
@@ -224,6 +224,7 @@ export function armarFichas(
         masFacil: varianteDe(ficha.id, "masFacil", paraVariantes, e.bloqueados, enElDia),
         masDificil: varianteDe(ficha.id, "masDificil", paraVariantes, e.bloqueados, enElDia),
       },
+      vieneDe: vieneDe(ficha.id),
     };
     // Del historial entran las series del mismo patrón (freno por dolor) y las de ejercicios que la biblioteca no conoce.
     const series = e.series.filter((s) => (patrones[s.ejercicioId] ?? ficha.patron) === ficha.patron);

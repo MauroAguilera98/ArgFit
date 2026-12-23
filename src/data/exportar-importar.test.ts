@@ -1930,6 +1930,26 @@ describe("refuerzo de postura de las versiones de rutina en el respaldo (REQ-F4-
     expect(await foto(db)).toEqual(antes);
   });
 
+  it("TST-F4-191 los minutos, el nivel y el lugar con que se armó vuelven al importar; fuera de rango rechazan el archivo", async () => {
+    const armadaCon = { minutos: 45, nivel: "avanzado", lugar: "casa" };
+    await importarTexto(db, JSON.stringify(conVersion({ armadaCon })));
+    expect((await db.versionesRutina.get(idVersion()))?.armadaCon).toEqual(armadaCon);
+    const otra = await db.versionesRutina.get(idVersion(1));
+    expect(otra !== undefined && "armadaCon" in otra).toBe(false);
+    const antes = await foto(db);
+    for (const mala of [
+      { ...armadaCon, minutos: 5 },
+      { ...armadaCon, nivel: "experto" },
+      { ...armadaCon, lugar: "plaza" },
+      { minutos: 45 },
+      null,
+    ])
+      await expect(importarTexto(db, JSON.stringify(conVersion({ armadaCon: mala })))).rejects.toMatchObject({
+        tabla: "versionesRutina",
+      });
+    expect(await foto(db)).toEqual(antes);
+  });
+
   it("TST-F4-139 una copia vieja sin la elección se importa como siempre y las versiones quedan sin elección", async () => {
     await importarTexto(db, FIXTURE);
     const versiones = await db.versionesRutina.toArray();

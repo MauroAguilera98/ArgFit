@@ -6,7 +6,7 @@ export const DESCRIPCION_OBJETIVO: Readonly<Record<(typeof OBJETIVOS)[number], s
   fuerza: "Más peso, desde nivel intermedio.",
   hipertrofia: "Ganar músculo: más series y repeticiones.",
   "perder grasa":
-    "Como hipertrofia, con aeróbico al final si entrenás en gimnasio. Lo que comés pesa más que la rutina: consultalo con un profesional.",
+    "Como hipertrofia, con aeróbico al final en gimnasio, salvo en las sesiones cortas. Lo que comés pesa más que la rutina: consultalo con un profesional.",
   "movilidad y postura": "Menos pesas y más días de movilidad.",
   equilibrado: "Un poco de todo.",
 };

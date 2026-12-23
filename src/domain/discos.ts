@@ -3,8 +3,8 @@
 // centésimas de la unidad (20 kg = 2000; 45 lb = 4500). El peso de la barra es la carga mínima
 // predeterminada de los ejercicios de la biblioteca con barra (D138, `cargaMinimaDe` en `data/ajustes.ts`); ninguna regla de
 // salto ni de tope lee los discos.
-import type { BarraDiscos, Unidad } from "./tipos";
-import { PASO_VISTA } from "./unidades";
+import type { BarraDiscos, Centesimas, Unidad } from "./tipos";
+import { centesimasALb, lbACentesimas, PASO_VISTA } from "./unidades";
 
 export type { BarraDiscos };
 
@@ -14,6 +14,18 @@ export const DISCOS_POSIBLES: Readonly<Record<Unidad, readonly number[]>> = {
   lb: [4500, 3500, 2500, 1000, 500, 250],
 };
 export const BARRA_POR_DEFECTO: Readonly<Record<Unidad, number>> = { kg: 2000, lb: 4500 };
+/**
+ * Los ejercicios con una barra que no es la de Preferencias (D162): la Z, de 7 a 12 kg, y la hexagonal, de 20 a 30 (`BARRAS`, en
+ * `catalogo/maquinas.ts`). `[SUPUESTO D162]` el peso de cada una; la persona lo cambia en "Peso más liviano" de la ficha.
+ */
+const BARRA_Z: Readonly<Record<Unidad, number>> = { kg: 1000, lb: 2500 };
+export const BARRA_PROPIA: Readonly<Record<string, Readonly<Record<Unidad, number>>>> = {
+  "EJ-064": BARRA_POR_DEFECTO,
+  "EJ-224": BARRA_Z,
+  "EJ-225": BARRA_Z,
+  "EJ-234": BARRA_POR_DEFECTO,
+  "EJ-245": BARRA_Z,
+};
 /** De 1 a 50 kg o de 2 a 110 lb (REQ-F1-20). */
 export const RANGO_BARRA: Readonly<Record<Unidad, { min: number; max: number }>> = {
   kg: { min: 100, max: 5000 },
@@ -79,6 +91,19 @@ export function barraYDiscos(perfil: { unidades: Unidad; barraDiscos?: BarraDisc
   }
   const unidad = perfil.unidades;
   return { unidad, barra: BARRA_POR_DEFECTO[unidad], discos: [...DISCOS_POSIBLES[unidad]] };
+}
+
+/**
+ * La barra y los discos con que "¿Qué discos pongo?" arma la carga (REQ-F5-24, D162): la barra es la de ese ejercicio, que es su
+ * peso más liviano, y no siempre la de Preferencias.
+ */
+export function discosDelEjercicio(cargaMinima: Centesimas | undefined, preferencias: BarraDiscos): BarraDiscos {
+  const enLb = preferencias.unidad === "lb";
+  const enKg = enLb ? lbACentesimas(preferencias.barra) : preferencias.barra;
+  if (cargaMinima === undefined || cargaMinima === enKg) return preferencias;
+  const barra = enLb ? Math.round(centesimasALb(cargaMinima) / PASO_VISTA.lb) * PASO_VISTA.lb : cargaMinima;
+  const propia = { ...preferencias, barra };
+  return validarBarraDiscos(propia) === null ? propia : preferencias;
 }
 
 export type ArmadoBarra =

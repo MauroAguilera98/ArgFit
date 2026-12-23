@@ -15,6 +15,7 @@ import { IDS_LOGROS } from "../domain/logros";
 import { esIdMision } from "../domain/misiones";
 import { ZONA_CODO_MUNECA_ANTERIOR, zonaConocida } from "../domain/progresion/zonas";
 import {
+  armadaConValida,
   CAMPOS_PERFIL,
   type CampoPerfil,
   EDAD_MAX,
@@ -30,7 +31,7 @@ import {
 import { reconstruirPuntajes } from "../domain/puntajes";
 import { modoDe, REPS_MAX, SEGUNDOS_MAX } from "../domain/rutinaPropia";
 import { semanaDe } from "../domain/tiempo";
-import type { Atributo, ClaveMeta, ModoEjercicio, Serie } from "../domain/tipos";
+import type { ArmadaCon, Atributo, ClaveMeta, ModoEjercicio, Serie } from "../domain/tipos";
 import { type FilasPorTabla, MOTIVOS_PAUSA, NOMBRES_TABLAS, type NombreTabla } from "../domain/tipos";
 import { UNIDADES_CATALOGO } from "../domain/unidadesCatalogo";
 import { dolorValido, motivosInvalidos } from "../domain/validacion";
@@ -199,6 +200,8 @@ const FORMA_V3: { [T in NombreTabla]: Campos<FilasPorTabla[T]> } = {
     unidadesCatalogo: opcional(entero),
     // REQ-F4-39 (D156): el objetivo con que se armó; ausente en los respaldos de antes.
     objetivo: opcional(texto),
+    // D161: los minutos, el nivel y el lugar con que se armó; ausente en los respaldos de antes.
+    armadaCon: opcional(objeto({ minutos: entero, nivel: texto, lugar: texto })),
   },
   plan: {
     id: texto,
@@ -553,12 +556,14 @@ function validarRangos(datos: DatosPorTabla, version: VersionEsquema, ahora: num
     dias: DiaVersion[];
     unidadesCatalogo?: number;
     objetivo?: string;
+    armadaCon?: ArmadaCon;
   }[]) {
     versionesPorId.set(v.id, v.dias);
     if (v.creadaEn < 0) rango("versionesRutina", v.id, "creadaEn");
     if (!unidadesValidas(v.unidadesCatalogo)) rango("versionesRutina", v.id, "unidadesCatalogo");
     if (v.objetivo !== undefined && !(OBJETIVOS as readonly string[]).includes(v.objetivo))
       rango("versionesRutina", v.id, "objetivo");
+    if (v.armadaCon !== undefined && !armadaConValida(v.armadaCon)) rango("versionesRutina", v.id, "armadaCon");
     for (const d of v.dias) {
       for (const e of d.ejercicios) {
         if (!ejercicioValido(e)) rango("versionesRutina", v.id, "ejercicios");

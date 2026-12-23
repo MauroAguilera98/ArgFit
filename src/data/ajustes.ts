@@ -3,7 +3,7 @@
 // Las reglas de F6 solo usan `pasoDe` y `cargaMinimaDe` (vía `ejercicioCarga`); lo guardado vale más que la ficha.
 import { BIBLIOTECA, ZONAS_CARGA } from "../catalogo/biblioteca";
 import { partidaDeCarga } from "../catalogo/partida";
-import { BARRA_POR_DEFECTO, barraYDiscos } from "../domain/discos";
+import { BARRA_POR_DEFECTO, BARRA_PROPIA, barraYDiscos } from "../domain/discos";
 import { type PerfilDisponible, vaSinPeso } from "../domain/disponible";
 import { ZONA_NINGUNA } from "../domain/puedeEntrenar";
 import type {
@@ -111,7 +111,7 @@ export function pasoDe(
 
 /**
  * Carga mínima del equipo (DES-F2-04): el ajuste de la persona; sin ajuste, en un ejercicio de la biblioteca con barra,
- * el peso de la barra de Preferencias (D138); si no, la de la ficha. 0 si el ejercicio no lleva kg.
+ * el peso de la barra de Preferencias (D138) o el de su barra si es otra (D162); si no, la de la ficha. 0 si el ejercicio no lleva kg.
  */
 export function cargaMinimaDe(
   ejercicio: Pick<Ejercicio, "id" | "paso" | "cargaMinima">,
@@ -120,7 +120,10 @@ export function cargaMinimaDe(
 ): Centesimas {
   if (typeof ejercicio.paso !== "number") return 0;
   if (ajuste?.cargaMinima !== undefined && ajuste.cargaMinima !== null) return ajuste.cargaMinima;
-  return esDeBibliotecaConBarra(ejercicio.id) ? barraEnKg(perfil) : ejercicio.cargaMinima;
+  if (!esDeBibliotecaConBarra(ejercicio.id)) return ejercicio.cargaMinima;
+  const propia = BARRA_PROPIA[ejercicio.id];
+  if (propia === undefined) return barraEnKg(perfil);
+  return perfil?.unidades === "lb" ? lbACentesimas(propia.lb) : propia.kg;
 }
 
 /**

@@ -217,6 +217,7 @@ export function EvaluacionRuta({
           tipo: tipoDeRutina(d.vigente.rutina.id),
           dias: d.vigente.version.dias,
           objetivo: d.vigente.version.objetivo,
+          armadaCon: d.vigente.version.armadaCon,
         };
   const propuestas: Propuesta[] =
     rutina === null ? [] : recomendaciones(paraArmar, rutina, tests, bloqueados, d.confirmaciones);
