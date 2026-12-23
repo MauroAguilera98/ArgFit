@@ -4,7 +4,7 @@
 // lugar que la persona no tiene) y la alternativa del creador con los mismos filtros. No hay reglas nuevas: `disponible`,
 // `remoInvertidoSinBarra`, `alternativaPara`, `zonasDeclaradas` y `cargaAltaPara` son las del creador y la rutina propia.
 import { BIBLIOTECA, zonasDeclaradas } from "../catalogo/biblioteca";
-import { alternativaPara, disponible, leFaltaBanco, remoInvertidoSinBarra } from "./disponible";
+import { alternativaPara, disponible, leFaltaBanco, leFaltaBanda, remoInvertidoSinBarra } from "./disponible";
 import { cargaAltaPara } from "./progresion/zonas";
 import {
   type DiaRutina,
@@ -75,7 +75,9 @@ export function motivosDe(ficha: EjercicioBase, perfil: PerfilImportar, bloquead
           ? "Es de gimnasio y vos entrenás en casa."
           : leFaltaBanco(ficha, perfil)
             ? "Necesita un banco o un cajón firme, que no marcaste en tu equipo."
-            : `Necesita ${EQUIPO_EN_PALABRAS[ficha.equipo] ?? ficha.equipo}, que no marcaste en tu equipo.`,
+            : leFaltaBanda(ficha, perfil) && perfil.equipo.includes(ficha.equipo)
+              ? "Necesita una banda además de la barra, que no marcaste en tu equipo."
+              : `Necesita ${EQUIPO_EN_PALABRAS[ficha.equipo] ?? ficha.equipo}, que no marcaste en tu equipo.`,
     });
   else if (remoInvertidoSinBarra(ficha, perfil))
     motivos.push({ tipo: "equipo", texto: "Necesita una barra de dominadas, que no marcaste en tu equipo." });

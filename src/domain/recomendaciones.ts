@@ -4,11 +4,12 @@
 // con 255 ejercicios corre muy por debajo de 1 s. Solo un bloqueo por dolor cambia la rutina sin aceptación.
 import { BIBLIOTECA, zonasDeclaradas } from "../catalogo/biblioteca";
 import { CLASES, type IdTipo } from "../catalogo/plantillas";
+import { sonVariantes } from "../catalogo/variantes";
 import { calentamientoPropuesto, correspondeCierre } from "./calentamiento";
 import { alternativaPara } from "./disponible";
 import { armarSemana, diasValidos, type PerfilPlan, proponible, SERIES_POR_DEFECTO, tipoRecomendado } from "./plan";
 import { CONFIRMACION_MANTENER, cargaAltaPara } from "./progresion/zonas";
-import { type DiaRutina, ejercicioNuevo, patronesFaltantes } from "./rutinaPropia";
+import { type DiaRutina, ejercicioNuevo, patronesFaltantes, reemplazarEjercicio } from "./rutinaPropia";
 import type { Confirmacion, Perfil, TestFisico } from "./tipos";
 
 export type PerfilRecomendaciones = PerfilPlan & Pick<Perfil, "diasPorSemana">;
@@ -19,7 +20,16 @@ export type RutinaActual = { origen: "plantilla" | "propia"; tipo: IdTipo | null
 /** Tipo de `Confirmacion` de una propuesta rechazada (`ejercicioId` guarda el id de la propuesta). [SUPUESTO] sin tabla nueva. */
 export const CONFIRMACION_RECHAZADA = "recomendacion-rechazada";
 
-export type MotivoCambio = "carga-alta" | "equipo" | "nivel" | "plantilla";
+export type MotivoCambio = "carga-alta" | "equipo" | "nivel" | "plantilla" | "mas-facil" | "mas-dificil";
+
+/** D156: un ejercicio de la rutina que quedó grande o chico y la variante que sigue, según el historial (`sugerirCarga`). */
+export type VarianteDeRutina = {
+  dia: number;
+  posicion: number;
+  de: string;
+  a: string;
+  motivo: "mas-facil" | "mas-dificil";
+};
 
 export type Propuesta =
   | {
@@ -61,24 +71,38 @@ export function recomendaciones(
   tests: readonly TestFisico[],
   bloqueados: readonly string[],
   confirmaciones: Decisiones = [],
+  variantes: readonly VarianteDeRutina[] = [],
 ): Propuesta[] {
   const propuestas: Propuesta[] = [];
   const mantenidos = new Set(confirmaciones.filter((c) => c.tipo === CONFIRMACION_MANTENER).map((c) => c.ejercicioId));
   const dias = quitarBloqueados(rutina.dias, bloqueados);
   const zonas = zonasDeclaradas(perfil.zonasSensibles);
   const vistos = new Set<string>();
+  const proponiblePorId = (id: string): boolean => {
+    const f = PORID.get(id);
+    return f !== undefined && proponible(f, perfil, bloqueados);
+  };
   // Cada ejercicio no bloqueado con su posición en la rutina SIN filtrar: las propuestas se refieren siempre a esa posición.
   const vigentes = (d: DiaRutina) =>
     d.ejercicios.flatMap((e, posicion): [typeof e, number][] =>
       bloqueados.includes(e.ejercicioId) ? [] : [[e, posicion]],
     );
-  const agregarCambio = (dia: number, posicion: number, de: string, a: string) => {
+  const agregarCambio = (dia: number, posicion: number, de: string, a: string, porVariante?: MotivoCambio) => {
     const lugar = `${dia}:${posicion}`;
-    const motivo = motivoDe(de, perfil);
+    const motivo = porVariante ?? motivoDe(de, perfil);
     if (vistos.has(lugar) || (motivo === "carga-alta" && mantenidos.has(de))) return;
     vistos.add(lugar);
     propuestas.push({ id: `ejercicio:${lugar}:${de}:${a}`, tipo: "cambiar-ejercicio", dia, posicion, de, a, motivo });
   };
+
+  // 0. Lo que quedó grande o chico según lo que la persona viene haciendo (D156): va primero, así ese puesto lleva una sola
+  // propuesta. Con un ejercicio que ya no se puede hacer (zona, equipo, nivel) manda ese motivo, en el punto 3.
+  for (const v of variantes) {
+    const fila = rutina.dias[v.dia]?.ejercicios[v.posicion];
+    const actual = PORID.get(v.de);
+    if (fila?.ejercicioId !== v.de || actual === undefined || !proponible(actual, perfil, bloqueados)) continue;
+    agregarCambio(v.dia, v.posicion, v.de, v.a, v.motivo);
+  }
 
   // 1. Tipo de plantilla: si cambiaron los días, propone el recomendado; si no, compara con lo que armaría hoy.
   let tipoIdeal = rutina.tipo;
@@ -108,7 +132,10 @@ export function recomendaciones(
       const actuales = new Set(vivos.map(([e]) => e.ejercicioId));
       vivos.forEach(([e, posicion], k) => {
         const b = nuevo[k]?.ejercicioId;
-        if (b !== undefined && b !== e.ejercicioId && !actuales.has(b)) agregarCambio(i, posicion, e.ejercicioId, b);
+        // D156: el que la persona aceptó como variante más fácil o más difícil no se propone volver a cambiar.
+        const esVariante = b !== undefined && sonVariantes(b, e.ejercicioId) && proponiblePorId(e.ejercicioId);
+        if (b !== undefined && b !== e.ejercicioId && !actuales.has(b) && !esVariante)
+          agregarCambio(i, posicion, e.ejercicioId, b);
       });
     });
   }
@@ -170,12 +197,8 @@ export function aceptar(
         dias: rutina.dias.map((d, i) =>
           i !== propuesta.dia
             ? d
-            : {
-                ...d,
-                ejercicios: d.ejercicios.map((e, j) =>
-                  j === lugarDe(d, propuesta) ? { ...e, ejercicioId: propuesta.a } : e,
-                ),
-              },
+            : // Con el rango del nuevo si se cuenta en otra cosa (de una plancha a repeticiones, D154).
+              reemplazarEjercicio(d, lugarDe(d, propuesta), propuesta.a),
         ),
       };
     case "cambiar-tipo": {

@@ -17,7 +17,8 @@ import { conTextos, TEXTOS_FICHA } from "./textosFicha";
 // D154 (TASK-F2-30): cambia a propósito por las etiquetas de carga alta de EJ-034, 189, 190, 191 y 242; los textos, iguales.
 // D143 (TASK-D3-19): cambia a propósito por el `paso` de EJ-058, EJ-059 y EJ-195 ("reps" → "segundos"); los textos, iguales.
 // D154 (TASK-D3-28): cambia a propósito por los topes del rack en EJ-001, 235 y 249 y por el `paso` por tiempo de EJ-063 y EJ-203 a 206.
-const HASH_CATALOGO = "dcd9d2eb06bb35407f5e605121214bb9b167ed1f591962f4b08458d61f864598";
+// D156 (TASK-F2-32): cambia a propósito por dos ejercicios nuevos, EJ-256 y EJ-257; los otros 255, iguales.
+const HASH_CATALOGO = "fbbb2d34ffe80509fd3d88f8e4e92765b08b37534fa7e3f7e4adae3d3268875f";
 
 /** SHA-256 en hexadecimal con Web Crypto (el proyecto no tiene los tipos de Node para `node:crypto`). */
 async function sha256(texto: string): Promise<string> {

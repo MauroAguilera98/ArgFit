@@ -48,6 +48,7 @@ import {
   zonasDolorNoDeclaradas,
   zonasDolorVigentes,
 } from "../../domain/progresion/zonas";
+import type { VarianteDeRutina } from "../../domain/recomendaciones";
 import { ejerciciosDeHoy } from "../../domain/rutinaPropia";
 import { semanaDe } from "../../domain/tiempo";
 import {
@@ -61,6 +62,7 @@ import {
   type VersionRutina,
 } from "../../domain/tipos";
 import { fotoEnSegundos } from "../../domain/unidadesCatalogo";
+import { varianteDe } from "../../domain/variantes";
 import { propioComoFicha } from "../../features/biblioteca/buscar";
 import type { AvisoZonaHoy } from "../../features/sesion/CambiosPorZona";
 import type { BloqueSesion, FichaSesion } from "../../features/sesion/Sesion";
@@ -183,6 +185,12 @@ export function armarFichas(
   const ultimaMarcas = marcas[marcas.length - 1];
   const declaradas = zonasDeclaradas(entorno.perfil.zonasSensibles);
   const zonasDolor = zonasDolorDe(e, declaradas);
+  // D156: la variante que se nombra pasa por el mismo filtro que el plan, sin las zonas que duelen hoy ni lo que ya está en el día.
+  const paraVariantes = {
+    ...entorno.perfil,
+    zonasSensibles: [...declaradas, ...zonasDolorVigentes(zonasDolor, ahora), ...e.repetidasEnCurso],
+  };
+  const enElDia = items.map((it) => it.ejercicioId);
   const fichasSesion: FichaSesion[] = [];
   for (const it of items) {
     const ficha = e.fichas.find((x) => x.id === it.ejercicioId);
@@ -209,6 +217,10 @@ export function armarFichas(
       // REQ-F6-17: en una semana de descarga no se sube, también sin una sesión marcada en curso (la previa, o las
       // próximas cargas del resumen al terminar la sesión de descarga).
       enDescarga: e.enDescarga,
+      variantes: {
+        masFacil: varianteDe(ficha.id, "masFacil", paraVariantes, e.bloqueados, enElDia),
+        masDificil: varianteDe(ficha.id, "masDificil", paraVariantes, e.bloqueados, enElDia),
+      },
     };
     // Del historial entran las series del mismo patrón (freno por dolor) y las de ejercicios que la biblioteca no conoce.
     const series = e.series.filter((s) => (patrones[s.ejercicioId] ?? ficha.patron) === ficha.patron);
@@ -231,6 +243,24 @@ export function armarFichas(
     });
   }
   return fichasSesion;
+}
+
+/**
+ * D156: los ejercicios de la rutina vigente que quedaron grandes o chicos y la variante que les sigue, para ofrecer el cambio en el
+ * plan (REQ-F4-08). Sale de la misma sugerencia que ve la persona al entrenar.
+ */
+export function variantesDeLaRutina(e: EntornoLeido, entorno: Entorno, ahora: number): VarianteDeRutina[] {
+  return (e.vigente?.version.dias ?? []).flatMap((d, dia) => {
+    const items = d.ejercicios.flatMap((x, posicion) =>
+      e.bloqueados.includes(x.ejercicioId) ? [] : [{ ...x, posicion }],
+    );
+    return armarFichas(e, entorno, items, ahora).flatMap((f): VarianteDeRutina[] => {
+      const v = f.sugerencia.variante;
+      if (v?.ejercicioId === undefined) return [];
+      const motivo = v.criterio === "mas-facil" ? "mas-facil" : "mas-dificil";
+      return [{ dia, posicion: f.posicion, de: f.ejercicio.id, a: v.ejercicioId, motivo }];
+    });
+  });
 }
 
 /**

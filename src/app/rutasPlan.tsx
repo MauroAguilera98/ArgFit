@@ -38,7 +38,12 @@ import { correspondeCierre, sumaRefuerzoPostura } from "../domain/calentamiento"
 import { diasPropuestos, sesionDeHoy } from "../domain/dias";
 import { armarSemana } from "../domain/plan";
 import { objetivosDeLaSesion } from "../domain/progresion/topeVigente";
-import { aceptar as aplicarPropuesta, type PerfilRecomendaciones, type RutinaActual } from "../domain/recomendaciones";
+import {
+  aceptar as aplicarPropuesta,
+  type PerfilRecomendaciones,
+  type RutinaActual,
+  type VarianteDeRutina,
+} from "../domain/recomendaciones";
 import { rutinaSinBloqueados } from "../domain/rutinaPropia";
 import { contarSemana, diasConMovilidadHecha, sesionHecha } from "../domain/semana";
 import { diaLogico, horaEfectiva, semanaDe, sumarDias } from "../domain/tiempo";
@@ -275,6 +280,37 @@ function useTopesSegundos(
   return topes;
 }
 
+/**
+ * D156 (REQ-F4-08): las variantes que el historial pide para la rutina. Se leen aparte y un momento después de abrir, sin
+ * frenar la pantalla: hasta entonces el plan se ve sin esas propuestas. Vacío si algo falla.
+ */
+function useVariantes(base: Base, estado: EstadoInicio, ...cambios: readonly unknown[]): VarianteDeRutina[] {
+  const [variantes, setVariantes] = useState<VarianteDeRutina[]>([]);
+  const { perfil, aptitudes } = estado;
+  const [vigente, sesionHoy, bloqueados] = cambios;
+  useEffect(() => {
+    void [vigente, sesionHoy, bloqueados];
+    let vivo = true;
+    if (perfil === null) return;
+    const t = setTimeout(() => {
+      (async () => {
+        const { conHistoria, leerEntorno, variantesDeLaRutina } = await import("./sesion/cargarSesion");
+        const ahora = await ahoraEfectiva(base.db);
+        const e = await leerEntorno(base.db, ahora);
+        const ids = (e.vigente?.version.dias ?? []).flatMap((d) => d.ejercicios.map((x) => x.ejercicioId));
+        if (ids.length === 0) return vivo && setVariantes([]);
+        const leido = await conHistoria(base.db, e, ids);
+        if (vivo) setVariantes(variantesDeLaRutina(leido, { perfil, aptitudes }, ahora));
+      })().catch(() => vivo && setVariantes([]));
+    }, 500);
+    return () => {
+      vivo = false;
+      clearTimeout(t);
+    };
+  }, [base, perfil, aptitudes, vigente, sesionHoy, bloqueados]);
+  return variantes;
+}
+
 export function PlanRuta({
   base,
   estado,
@@ -292,6 +328,7 @@ export function PlanRuta({
   const hechos = useHechosONulo(base);
   const perfil = estado.perfil;
   const topesSegundos = useTopesSegundos(base, estado, d.vigente, d.sesionHoy, hechos);
+  const variantes = useVariantes(base, estado, d.vigente, d.sesionHoy, d.bloqueados);
   const servicios = useServiciosPlan(
     base,
     perfil ?? ({} as Perfil),
@@ -344,6 +381,7 @@ export function PlanRuta({
     // REQ-F6-17: la sesión de hoy con la mitad de las series si la semana es de descarga.
     enDescarga: hechos == null ? false : estadoDescarga(hechos, Date.now()).enCurso,
     ...(topesSegundos === undefined ? {} : { topesSegundos }),
+    variantes,
   };
   const plan = (
     <Plan

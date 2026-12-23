@@ -3129,6 +3129,30 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
+  "EJ-256": {
+    pasos: [
+      "Parate con los pies al ancho de la cadera",
+      "Mancuernas a la altura de los hombros",
+      "Abdomen y glúteos firmes, sin arquear la espalda",
+      "Empujá arriba hasta estirar los brazos",
+      "Bajá lento hasta los hombros",
+    ],
+    errores: ["Arquear la espalda para terminar la repetición", "Tomar impulso con las piernas"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
+  "EJ-257": {
+    pasos: [
+      "Acostate boca arriba en el piso, rodillas dobladas",
+      "Mancuernas arriba del pecho, brazos estirados",
+      "Bajá lento con los codos a 45 grados del cuerpo",
+      "Apoyá los brazos en el piso sin golpear los codos",
+      "Empujá arriba hasta estirar los brazos",
+    ],
+    errores: ["Abrir los codos en línea con los hombros", "Dejar caer los brazos contra el piso"],
+    cuandoParar:
+      "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
+  },
 };
 
 /**

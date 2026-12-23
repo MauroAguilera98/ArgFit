@@ -32,13 +32,27 @@ export const PIDEN_BANCO: ReadonlySet<string> = new Set(
 export const leFaltaBanco = (ejercicio: Pick<Ejercicio, "id">, perfil: PerfilDisponible): boolean =>
   perfil.lugar !== "gimnasio" && perfil.equipo.includes(SIN_BANCO) && PIDEN_BANCO.has(ejercicio.id);
 
+/** `[SUPUESTO D156]` Las dominadas asistidas piden la banda además de la barra: sin ella son dominadas. */
+export const PIDEN_BANDA: ReadonlySet<string> = new Set(["EJ-046"]);
+
+/** Fuera del gimnasio, y la persona no declaró bandas. */
+export const leFaltaBanda = (ejercicio: Pick<Ejercicio, "id">, perfil: PerfilDisponible): boolean =>
+  perfil.lugar !== "gimnasio" && !perfil.equipo.includes("bandas") && PIDEN_BANDA.has(ejercicio.id);
+
+/** Los "con o sin mancuernas": figuran como peso corporal y suman kg a quien tiene con qué (D156). */
+export const MANCUERNA_OPCIONAL: ReadonlySet<string> = new Set(["EJ-004", "EJ-008"]);
+
+/** Fuera del gimnasio y sin mancuernas, un ejercicio "con o sin mancuernas" se hace sin peso: por repeticiones (D156). */
+export const vaSinPeso = (ejercicio: Pick<Ejercicio, "id">, perfil: PerfilDisponible): boolean =>
+  perfil.lugar !== "gimnasio" && !perfil.equipo.includes("mancuernas") && MANCUERNA_OPCIONAL.has(ejercicio.id);
+
 /**
  * El lugar coincide (o es "gimnasio y casa") y, en casa, el equipo del ejercicio está entre el declarado. Peso corporal
  * siempre. [SUPUESTO] En el gimnasio hay todo el equipo de la biblioteca (también bandas y barra de dominadas). Con la
  * máquina multiuso en casa, también lo de `EN_MULTIUSO` y lo de polea (D65).
  */
 export function disponible(ejercicio: Pick<Ejercicio, "id" | "lugar" | "equipo">, perfil: PerfilDisponible): boolean {
-  if (leFaltaBanco(ejercicio, perfil)) return false;
+  if (leFaltaBanco(ejercicio, perfil) || leFaltaBanda(ejercicio, perfil)) return false;
   if (ejercicio.equipo === "peso corporal") return true;
   if (perfil.lugar === "gimnasio") return true;
   if (perfil.equipo.includes(MAQUINA_MULTIUSO) && enMultiuso(ejercicio)) return true;

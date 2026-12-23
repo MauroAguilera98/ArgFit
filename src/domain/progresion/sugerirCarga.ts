@@ -1279,9 +1279,23 @@ function calcular(
             // logrado: como mucho +5 s por sesión y nunca más de 60 s. Con reps sigue D108 (desde lo logrado).
             Math.max(rango.max, Math.min(techo, (ejercicio.modo === "segundos" ? rango.max : logrado) + salto))
           : rango.max;
-  const variante: Sugerencia["variante"] =
-    subeRango && alTecho
-      ? { patron: ejercicio.patron, criterio: sinCarga ? "mas-dificil" : "saltos-mas-chicos" }
+  // D156: sin carga en kg no hay peso que bajar. Tras dos sesiones (sin las de descarga) con una serie debajo del mínimo, lo que
+  // corresponde es una variante más fácil, no seguir al fallo con el mismo ejercicio.
+  const pideMasFacil =
+    sinCarga &&
+    regla === "bajada-mala-sesion" &&
+    regs
+      .filter((r) => r.sesion.descarga !== true)
+      .slice(-2)
+      .every((r) => r.rango !== null && r.trabajo.some((s) => hechoDe(s) < (r.rango?.min ?? 0)));
+  const siguiente = pideMasFacil ? contexto.variantes?.masFacil : contexto.variantes?.masDificil;
+  const conId = siguiente == null ? {} : { ejercicioId: siguiente.ejercicioId };
+  const variante: Sugerencia["variante"] = pideMasFacil
+    ? siguiente == null
+      ? undefined
+      : { patron: ejercicio.patron, criterio: "mas-facil", ...conId }
+    : subeRango && alTecho
+      ? { patron: ejercicio.patron, criterio: sinCarga ? "mas-dificil" : "saltos-mas-chicos", ...conId }
       : undefined;
   const bajada = bajadas.find((b) => b.regla === regla);
   // D138 (REQ-F6-03): escribir la carga del salto con menos reps sugerida no muestra el aviso del tope semanal, una mayor
@@ -1317,6 +1331,7 @@ function calcular(
         sesion: topes.sesion,
         semana: topes.semana,
         variante: variante !== undefined,
+        siguiente: siguiente?.nombre ?? null,
         porcentaje: bajada?.porcentaje ?? 0,
         dias: diasSinEjercicio,
         escalon: porcentajePorPausa(diasSinEjercicio, diasSinPatron) < porcentajePorPausa(diasSinEjercicio, null),
@@ -1419,6 +1434,8 @@ type DatosTexto = {
   sesion: number;
   semana: number;
   variante: boolean;
+  /** D156: el nombre de la variante (la más fácil tras dos sesiones debajo del mínimo; si no, la más difícil), o null. */
+  siguiente: string | null;
   porcentaje: number;
   dias: number;
   /** La pausa bajó un escalón menos porque el patrón se entrenó con otro ejercicio en los últimos 13 días. */
@@ -1525,28 +1542,42 @@ function explicarRegla(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTex
       if (porSegundos && d.carga === null) {
         if (d.nuevoMax > d.max)
           return `el tope del rango sube de ${d.max} a ${d.nuevoMax} s porque llegaste a ${d.max} s ${enLasSeries}, sin ${DOLOR_QUE_FRENA} en ninguna serie de este ejercicio.`;
-        return `llegaste al tope de ${d.max} s ${enLasSeries}, sin ${DOLOR_QUE_FRENA} en ninguna serie de este ejercicio: es el máximo (${d.nuevoMax} s), así que probá una variante más difícil del mismo patrón.`;
+        return `llegaste al tope de ${d.max} s ${enLasSeries}, sin ${DOLOR_QUE_FRENA} en ninguna serie de este ejercicio: es el máximo (${d.nuevoMax} s), así que probá ${d.siguiente === null ? "una variante más difícil del mismo patrón" : `"${d.siguiente}"`}.`;
       }
       const motivo =
         d.carga === null
           ? `hiciste las ${d.series} series de ${d.max} ${unidad} ${porSegundos ? `sin ${DOLOR_QUE_FRENA}` : `con RIR ${d.rir}`}`
           : `subir ${kgTexto(d.paso)} kg pasaría el tope por sesión (${pct(d.sesion)} %) o el semanal (${pct(d.semana)} %)`;
-      const fin = d.variante ? ` Ya estás en ${d.nuevoMax} ${unidad}: probá una variante del mismo patrón.` : "";
+      const fin = d.variante
+        ? ` Ya estás en ${d.nuevoMax} ${unidad}: probá ${d.siguiente === null ? "una variante del mismo patrón" : `"${d.siguiente}"`}.`
+        : "";
       return `${cargaTxt}el tope del rango sube a ${d.nuevoMax} ${unidad} porque ${motivo}.${fin}`;
     }
     case "tope-semanal":
       if (d.cargaSalto !== null && d.carga === d.cargaSalto)
         return `${cargaTxt}bajamos al tope de esta semana, la carga del salto con menos reps (${kgTexto(d.cargaSalto)} kg), hasta el lunes.`;
       return `${cargaTxt}bajamos al tope semanal (${pct(d.semana)} % sobre ${kgTexto(d.referencia ?? 0)} kg).`;
-    case "bajada-mala-sesion":
+    case "bajada-mala-sesion": {
+      // D156: sin carga en kg, dos sesiones debajo del mínimo piden una variante más fácil, con su nombre si hay una.
+      const facil = d.variante && d.siguiente !== null ? ` Probá "${d.siguiente}", que es más fácil.` : "";
+      // D142: por segundos las series nuevas no tienen RIR: el RIR 0 se nombra solo si lo tiene una serie vieja.
+      const rir0 = porSegundos
+        ? d.rir0EnMalas
+          ? " o tuvieron una serie anotada con RIR 0"
+          : ""
+        : " o terminaron con RIR 0";
+      const porque = `las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (${d.minimo} ${unidad})${rir0}`;
       // D142 `[SUPUESTO D142]`: por segundos, con el tope ya en el mínimo del rango la bajada no baja nada: el texto no
       // anuncia un porcentaje que no se aplicó.
-      if (porSegundos && d.nuevoMax >= d.max)
-        return `${misma}: las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (${d.minimo} ${unidad})${d.rir0EnMalas ? " o tuvieron una serie anotada con RIR 0" : ""}, pero ${yaEnElMinimo}`;
-      // D142: por segundos las series nuevas no tienen RIR: el RIR 0 se nombra solo si lo tiene una serie vieja.
-      if (porSegundos)
-        return `${cargaTxt}−${d.porcentaje} % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (${d.minimo} ${unidad})${d.rir0EnMalas ? " o tuvieron una serie anotada con RIR 0" : ""}.`;
-      return `${cargaTxt}−${d.porcentaje} % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (${d.minimo} ${unidad}) o terminaron con RIR 0.`;
+      if (porSegundos && d.nuevoMax >= d.max) return `${misma}: ${porque}, pero ${yaEnElMinimo}${facil}`;
+      if (porSegundos) return `${cargaTxt}−${d.porcentaje} % porque ${porque}.${facil}`;
+      // D156: sin carga en kg no hay un porcentaje que bajar: lo que baja es el tope de repeticiones, o nada si ya está abajo.
+      if (d.carga === null)
+        return d.nuevoMax < d.max
+          ? `el tope del rango baja de ${d.max} a ${d.nuevoMax} ${unidad} porque ${porque}.${facil}`
+          : `mismo rango: ${porque}, pero ${yaEnElMinimo}${facil}`;
+      return `${cargaTxt}−${d.porcentaje} % porque ${porque}.`;
+    }
     case "bajada-pausa":
       if (porSegundos && d.nuevoMax >= d.max)
         return `${misma}: pasaron ${d.dias} días sin hacer este ejercicio${d.escalon ? " (un escalón menos porque entrenaste el mismo patrón en los últimos 13 días)" : ""}, pero ${yaEnElMinimo}`;

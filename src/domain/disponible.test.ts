@@ -42,6 +42,16 @@ describe("disponible (DES-F2-02)", () => {
     }
   });
 
+  it("TST-F2-097 en casa, las dominadas asistidas con banda piden la banda además de la barra; en el gimnasio están siempre", () => {
+    const asistidas = ej("EJ-046");
+    expect(disponible(asistidas, { lugar: "casa", equipo: ["barra de dominadas"] })).toBe(false);
+    expect(disponible(asistidas, { lugar: "casa", equipo: ["bandas"] })).toBe(false);
+    expect(disponible(asistidas, { lugar: "casa", equipo: ["barra de dominadas", "bandas"] })).toBe(true);
+    expect(disponible(asistidas, { lugar: "gimnasio", equipo: [] })).toBe(true);
+    // Las negativas solo piden la barra.
+    expect(disponible(ej("EJ-166"), { lugar: "casa", equipo: ["barra de dominadas"] })).toBe(true);
+  });
+
   it("TST-F2-003 en casa con mancuernas y bandas, las alternativas del patrón tirón usan mancuernas, bandas o peso corporal", () => {
     const tirones = BIBLIOTECA.filter((e) => e.patron === "tirón" && disponible(e, casaMancuernasBandas));
     expect(tirones.length).toBeGreaterThan(0);
