@@ -6,6 +6,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-23: **Lote 216** TASK-F4-39 (D161, errores 24, 25 y 27 de la auditoría del 2026-12-23): al cambiar los minutos, el nivel o el lugar, la app propone una sola vez volver a armar la rutina, en lugar de nada o de hasta 29 cambios de a uno. El error 23 se descartó: partía de un perfil en casa sin equipo, que la app no deja elegir. Lote 215 en #390.
 - 2026-12-23: **Lote 215** TASK-D3-32 (crítica, D160, error 22 de la auditoría del 2026-12-23): un ejercicio que va en dos días con rangos distintos lleva un peso, unas repeticiones y un avance por rango (PAR-89). En 240 personas simuladas 20 semanas, las sesiones por debajo del mínimo en esos ejercicios bajan de 3.012 a 31 de 14.320. Lote 214 en #389.
 - 2026-12-23: **Lote 214** TASK-F4-38 y TASK-F1-22 (críticas, D159, decisiones de Mauro): con 30 minutos cada ejercicio va con 2 o 3 series y ninguna sesión pasa de 34 minutos estimados (antes, hasta 64); las series de aproximación vienen prendidas en los ejercicios con barra para todos los niveles, cuentan en los minutos y se apagan en Preferencias. Lote 213 en #388.
 - 2026-12-23: **Lote 213** TASK-D3-31 (crítica) y TASK-F4-37 (D158, decisiones de Mauro): completar todas las series al límite repite el peso, y −10 % queda solo para 2 sesiones seguidas debajo del mínimo; con 3 días un avanzado ve cuerpo completo recomendado y puede elegir push/pull/piernas. Lote 212 en #387.
