@@ -36,6 +36,7 @@ import {
   rangoBajado,
 } from "./bajadas";
 import { cargaInicial, datosIniciales } from "./inicial";
+import { cargaDeOtroRango, type HistorialPorRango, separarPorRango } from "./porRango";
 import {
   acotarSemanal,
   kgTexto,
@@ -775,7 +776,122 @@ export function sugerirCarga(
   contexto: ContextoCarga,
   ahora: Instante,
 ): Sugerencia {
-  return calcular(ejercicio, historial, contexto, ahora, true);
+  const porRango = separarPorRango(ejercicio, historial, contexto);
+  if (porRango === null) return calcular(ejercicio, historial, contexto, ahora, true);
+  const suyo: ContextoCarga = { ...contexto, patrones: porRango.patrones };
+  const sugerencia = calcular(ejercicio, porRango.historial, suyo, ahora, true, null, porRango.otros);
+  return sugerencia.regla === "primera-vez"
+    ? primeraVezDelRango(ejercicio, sugerencia, porRango, historial, contexto, ahora)
+    : sugerencia;
+}
+
+/**
+ * D160 (REQ-F6-14): la primera vez de un rango cuando el ejercicio ya tiene historial en el otro: el peso sale de ahí
+ * (`cargaDeOtroRango`), con la bajada que hoy le tocaría (días sin hacerlo, dos malas sesiones o un desbloqueo). Con algo que
+ * frena una subida (zona sensible, modo prudente, dolor, descarga o reloj atrasado) nunca pasa del peso del otro rango.
+ */
+function primeraVezDelRango(
+  ejercicio: EjercicioCarga,
+  sugerencia: Sugerencia,
+  porRango: HistorialPorRango,
+  historial: HistorialPatron,
+  contexto: ContextoCarga,
+  ahora: Instante,
+): Sugerencia {
+  const { rutina } = contexto;
+  const { regs } = registros(ejercicio, porRango.otros);
+  const otra = regs[regs.length - 1];
+  if (rutina === null || otra === undefined || otra.rango === null) return sugerencia;
+  const reps = `de ${rutina.repsMin} a ${rutina.repsMax} repeticiones`;
+  if (ejercicio.modo !== "kg")
+    return {
+      ...sugerencia,
+      explicacion: `Primera vez ${reps} en este ejercicio: sin carga en kg. Ajustalo para terminar todas las series con 3 o más de RIR.`,
+    };
+  const base = baseDe(otra);
+  const enSuRango = calcular(
+    ejercicio,
+    historial,
+    { ...contexto, rutina: { repsMin: otra.rango.min, repsMax: otra.rango.max, creadaEn: rutina.creadaEn } },
+    ahora,
+    true,
+  );
+  const desde = Math.min(base, enSuRango.carga ?? base);
+  const estimada = cargaDeOtroRango(ejercicio, desde, hechasCon(otra, base), rutina.repsMax);
+  const { terminadas, abiertas } = sesionesDelPatron(ejercicio, historial, contexto);
+  const cuidado =
+    sugerencia.datos.estricto ||
+    sugerencia.datos.relojAtrasado ||
+    enSemanaDeDescarga(historial, contexto) ||
+    frenoPorDolor(terminadas, abiertas);
+  const carga = cuidado ? Math.min(estimada, Math.max(desde, ejercicio.cargaMinima)) : estimada;
+  return {
+    ...sugerencia,
+    carga,
+    explicacion: `${kgTexto(carga)} kg: primera vez ${reps}, sale de los ${kgTexto(base)} kg que hiciste de ${otra.rango.min} a ${otra.rango.max}. Ajustala para terminar todas las series con RIR 3 o más.`,
+  };
+}
+
+/** La semana actual es de descarga, también sin una sesión marcada en curso (la previa, o el resumen al terminar una). */
+const enSemanaDeDescarga = (historial: HistorialPatron, contexto: ContextoCarga): boolean =>
+  contexto.enDescarga === true || historial.sesiones.some((s) => s.estado === "en curso" && s.descarga === true);
+
+/** Las repeticiones (con las de reserva) de la serie planificada más floja con la carga base. */
+const hechasCon = (r: RegistroEjercicio, base: Centesimas): number =>
+  Math.min(...r.plan.filter((s) => s.carga === base).map((s) => (s.reps ?? 0) + (s.rir ?? 0)));
+
+/**
+ * D160: lo que la última sesión en otro rango, completa, dentro de su rango y de hace menos de 14 días, deja hacer en este. `null`
+ * si no hay.
+ */
+function cargaDelOtroRango(
+  ejercicio: EjercicioCarga,
+  otros: HistorialPatron | null,
+  repsMax: number,
+  ahora: Instante,
+): { carga: Centesimas; base: Centesimas; min: number; max: number } | null {
+  if (otros === null) return null;
+  const previas = otros.sesiones.filter((s) => s.inicio < ahora);
+  const { regs } = registros(ejercicio, { ...otros, sesiones: previas });
+  const otra = regs[regs.length - 1];
+  if (otra === undefined || otra.rango === null || !planCompleto(otra)) return null;
+  if (noDejaSubir(otra.trabajo, otra.rango.min, ejercicio.modo)) return null;
+  if (diasSinEntrenar(otra.sesion.diaLogico, ahora) >= DIAS_PIERDE_GUARDADA) return null;
+  const base = baseDe(otra);
+  return {
+    carga: cargaDeOtroRango(ejercicio, base, hechasCon(otra, base), repsMax),
+    base,
+    min: otra.rango.min,
+    max: otra.rango.max,
+  };
+}
+
+type SesionDelPatron = { sesion: Sesion; delPatron: Serie[]; sinPatron: Serie[]; series: Serie[] };
+
+/**
+ * Paso 6: las sesiones con series del patrón (se leen todas, válidas o no, de cualquier sesión). [SUPUESTO] Un ejercicio con
+ * dolor que no está en `contexto.patrones` frena todos los patrones mientras dure la ventana (fail-closed).
+ */
+function sesionesDelPatron(
+  ejercicio: EjercicioCarga,
+  historial: HistorialPatron,
+  contexto: ContextoCarga,
+): { porSesion: SesionDelPatron[]; terminadas: SesionDelPatron[]; abiertas: SesionDelPatron[] } {
+  const patronDe = (id: string) => (id === ejercicio.id ? ejercicio.patron : contexto.patrones[id]);
+  const seriesDeSesion = agruparPorSesion(historial.series);
+  const porSesion = ordenarSesiones(historial.sesiones)
+    .map((sesion) => {
+      const propias = seriesDeSesion.get(sesion.id) ?? [];
+      const delPatron = propias.filter((x) => patronDe(x.ejercicioId) === ejercicio.patron);
+      const sinPatron = propias.filter((x) => patronDe(x.ejercicioId) === undefined && hayCorteDolor(x));
+      return { sesion, delPatron, sinPatron, series: [...delPatron, ...sinPatron] };
+    })
+    .filter((x) => x.series.length > 0);
+  return {
+    porSesion,
+    terminadas: porSesion.filter((x) => terminada(x.sesion)),
+    abiertas: porSesion.filter((x) => !terminada(x.sesion)),
+  };
 }
 
 /**
@@ -789,6 +905,7 @@ function saltoQueUso(
   historial: HistorialPatron,
   contexto: ContextoCarga,
   r: RegistroEjercicio,
+  otros: HistorialPatron | null,
 ): "salto-menos-reps" | "salto-holgura" | null {
   const previas = historial.sesiones.filter((x) => compararSesiones(x, r.sesion) < 0);
   const ids = new Set(previas.map((x) => x.id));
@@ -798,6 +915,8 @@ function saltoQueUso(
     contexto,
     r.sesion.inicio,
     false,
+    null,
+    otros,
   );
   if (antes.carga !== baseDe(r)) return null;
   return antes.regla === "salto-menos-reps" || antes.regla === "salto-holgura" ? antes.regla : null;
@@ -854,6 +973,8 @@ function calcular(
    * ella el tope vigente es el último objetivo mostrado y, si esa sesión no dejaba subir, no sube.
    */
   forzada: CotaSegundos | null = null,
+  /** D160: las sesiones del ejercicio en los otros rangos de la rutina (`separarPorRango`). */
+  otros: HistorialPatron | null = null,
 ): Sugerencia {
   if (!Number.isFinite(ahora)) {
     // La hora no sirve: no hay nada que calcular ni nada que subir.
@@ -917,14 +1038,12 @@ function calcular(
         cota.sesionId !== ultimaId;
       return textoViejo ? enLaCota(s, cota, s.segMax) : s;
     }
-    if (forzada === null) return calcular(ejercicio, historial, contexto, ahora, ajustarSalto, cota);
+    if (forzada === null) return calcular(ejercicio, historial, contexto, ahora, ajustarSalto, cota, otros);
     // Red final: con el tope vigente en el objetivo la sugerencia ya no pasa la cota; si pasara, queda en la cota.
     return enLaCota(s, cota, cota.tope);
   };
-  // `contexto.enDescarga`: la semana actual es de descarga aunque no haya una sesión marcada en curso (la previa, o el
-  // resumen al terminar una sesión de descarga): tampoco se sube.
-  const enDescarga =
-    contexto.enDescarga === true || historial.sesiones.some((s) => s.estado === "en curso" && s.descarga === true);
+  // En una semana de descarga no se sube.
+  const enDescarga = enSemanaDeDescarga(historial, contexto);
   // Reloj atrasado: `ahora` es anterior al instante de la última sesión (inicio o última serie confirmada).
   let ultimoInstante: number | null = null;
   const verInstante = (t: number) => {
@@ -981,21 +1100,8 @@ function calcular(
   const base = sinCarga ? null : baseDe(ultima);
   let referencia = sinCarga ? null : baseDe(refReg);
   const rirExigido = topes.rir;
-  // Paso 6: freno por dolor del patrón (se lee en todas las series, de cualquier sesión, también válidas o no).
-  // [SUPUESTO] Un ejercicio con dolor que no está en `contexto.patrones` frena todos los patrones mientras dure la
-  // ventana (fail-closed) y `datos.dolorSinPatron` lo indica.
-  const patronDe = (id: string) => (id === ejercicio.id ? ejercicio.patron : contexto.patrones[id]);
-  const seriesDeSesion = agruparPorSesion(historial.series);
-  const porSesion = ordenarSesiones(historial.sesiones)
-    .map((sesion) => {
-      const propias = seriesDeSesion.get(sesion.id) ?? [];
-      const delPatron = propias.filter((x) => patronDe(x.ejercicioId) === ejercicio.patron);
-      const sinPatron = propias.filter((x) => patronDe(x.ejercicioId) === undefined && hayCorteDolor(x));
-      return { sesion, delPatron, sinPatron, series: [...delPatron, ...sinPatron] };
-    })
-    .filter((x) => x.series.length > 0);
-  const terminadasP = porSesion.filter((x) => terminada(x.sesion));
-  const abiertasP = porSesion.filter((x) => !terminada(x.sesion));
+  // Paso 6: freno por dolor del patrón. `datos.dolorSinPatron` indica si frenó un ejercicio que no está en `contexto.patrones`.
+  const { porSesion, terminadas: terminadasP, abiertas: abiertasP } = sesionesDelPatron(ejercicio, historial, contexto);
   const frenado = frenoPorDolor(terminadasP, abiertasP);
   const dolorSinPatron = frenado && [...terminadasP.slice(-2), ...abiertasP].some((x) => x.sinPatron.length > 0);
   // Pausa por ejercicio (PAR-37, D77): los días se cuentan desde la última sesión terminada de este ejercicio (la que da
@@ -1161,7 +1267,7 @@ function calcular(
       if (r.sesion.diaLogico < lunes) continue;
       const b = baseDe(r);
       if (b <= Math.max(referencia, cargaSalto ?? 0)) continue;
-      const salto = saltoQueUso(ejercicio, historial, contexto, r);
+      const salto = saltoQueUso(ejercicio, historial, contexto, r, otros);
       // Un solo salto con menos reps por semana: el primero reconocido. La recursión no conoce los saltos previos, así que
       // una sesión posterior se reconocería como otro; el primero fija el tope hasta el lunes. Los saltos porque sobró
       // margen (D157) no tienen esa cuenta: la carga más alta que dejaron es el tope.
@@ -1187,6 +1293,7 @@ function calcular(
   let bajaMax: { porcentaje: number; regla: ReglaCarga } | null = null;
   /** Tope de reps del salto con menos reps (D138); vale solo si la regla final es `salto-menos-reps`. */
   let repsSalto: number | null = null;
+  let textoOtroRango: string | null = null;
 
   // Rango: sube +2 reps (o +5 s) hasta 15 reps (60 s) contando desde lo logrado; al llegar, propone una variante.
   // `logrado` = el mínimo de reps (o segundos) de las series planificadas, nunca menos que el tope del rango vigente y
@@ -1211,20 +1318,27 @@ function calcular(
     if (base !== null && referencia !== null && ejercicio.paso > 0) {
       const propuesta = base + ejercicio.paso;
       const topeSem = topeDeSemana(referencia, cargaSalto);
+      const delOtro = estricto || !cumpleTodas ? null : cargaDelOtroRango(ejercicio, otros, rango.max, ahora);
+      const pasaTope = superaTope(propuesta, base, topes.sesion) || propuesta > topeSem;
       const holgura =
-        !estricto && cumpleTodas && (superaTope(propuesta, base, topes.sesion) || propuesta > topeSem)
+        !estricto && cumpleTodas && pasaTope
           ? conHolgura(propuesta, base, seriesPlan, rango, rirExigido, techoReps)
           : null;
-      if (holgura !== null && (!holgura.menosReps || (base <= referencia && cargaSalto === null))) {
+      if (delOtro !== null && delOtro.carga >= (pasaTope ? propuesta : propuesta + 1)) {
+        // D160: en el otro rango ya hizo un peso que alcanza para más; vale como la subida porque sobró margen (D157).
+        carga = delOtro.carga;
+        regla = "salto-holgura";
+        textoOtroRango = `${kgTexto(carga)} kg: +${kgTexto(carga - base)} kg, porque de ${delOtro.min} a ${delOtro.max} repeticiones ya hiciste ${kgTexto(delOtro.base)} kg.`;
+      } else if (holgura !== null && (!holgura.menosReps || (base <= referencia && cargaSalto === null))) {
         // D157: sobró margen en todas las series; los topes de PAR-32 y PAR-33 son para cargas cerca del esfuerzo real.
         carga = propuesta;
         regla = "salto-holgura";
         if (holgura.menosReps) repsSalto = topeConMenosReps(base, propuesta, logrado, topes.sesion, rango);
-      } else if ((superaTope(propuesta, base, topes.sesion) || propuesta > topeSem) && !cumpleTodas) {
+      } else if (pasaTope && !cumpleTodas) {
         // D139 `[SUPUESTO D139]`: con series de distinta carga, si el paso pasa un tope, misma carga (sin subir el rango,
         // sin el menor salto ni el salto con menos reps): es lo que pasaba antes de D139 y lo decide Mauro.
         motivoTexto = "tope";
-      } else if (superaTope(propuesta, base, topes.sesion) || propuesta > topeSem) {
+      } else if (pasaTope) {
         // D108: con todas las series al techo, el menor salto del equipo sube si no pasa el 10 % sobre la base ni el
         // tope semanal; el rango vuelve al de la rutina. En modo estricto (PAR-44) el tope es el de la sesión: no aplica.
         const topeSalto = TOPE_SALTO_MINIMO[estricto ? "estricto" : "normal"];
@@ -1402,6 +1516,7 @@ function calcular(
     regla,
     explicacion:
       textoForzado ??
+      (regla === "salto-holgura" ? textoOtroRango : null) ??
       explicar(ejercicio, regla, {
         carga,
         base,

@@ -214,6 +214,9 @@ export function armarFichas(
         e.vigente === null ? null : { repsMin: it.repsMin, repsMax: it.repsMax, creadaEn: e.vigente.version.creadaEn },
       // D142 `[SUPUESTO D142]`: el rango es el del propio puesto, salvo en una alternativa por dolor (TST-F6-126).
       rutinaPropia: it.alternativa !== true,
+      otrosRangos: (e.vigente?.version.dias ?? []).flatMap((d) =>
+        d.ejercicios.filter((x) => x.ejercicioId === ficha.id).map(({ repsMin, repsMax }) => ({ repsMin, repsMax })),
+      ),
       // REQ-F6-17: en una semana de descarga no se sube, también sin una sesión marcada en curso (la previa, o las
       // próximas cargas del resumen al terminar la sesión de descarga).
       enDescarga: e.enDescarga,

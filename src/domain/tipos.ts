@@ -394,6 +394,9 @@ export type EjercicioCarga = {
 
 export type Desbloqueo = { ejercicioId: string; fecha: Instante };
 
+/** Repeticiones mínimas y máximas de un ejercicio en un día de la rutina. */
+export type RangoReps = { repsMin: number; repsMax: number };
+
 export type ContextoCarga = {
   zonasDeclaradas: string[];
   modoPrudente: boolean;
@@ -408,6 +411,8 @@ export type ContextoCarga = {
   marca1RM: Centesimas | null;
   /** Rango de la rutina con la fecha de su versión, para cuando es más nueva que la última sesión. */
   rutina: { repsMin: number; repsMax: number; creadaEn: Instante } | null;
+  /** Los rangos que este ejercicio tiene en los días de la rutina vigente: cada uno lleva su propio peso (D160). */
+  otrosRangos?: readonly RangoReps[];
   /**
    * D142 `[SUPUESTO D142]`: `rutina` es el rango del propio puesto del ejercicio (el plan del día), no el de un puesto que
    * reemplaza como alternativa por dolor. Con `true`, por segundos, una última sesión donde fue solo alternativa no le

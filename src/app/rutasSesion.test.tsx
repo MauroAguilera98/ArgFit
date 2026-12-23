@@ -1,3 +1,4 @@
+// REQ-F6-02 · TST-F6-201 · TASK-D3-32
 // REQ-F6-14 · TST-F6-182 · TST-F6-183 · TASK-D3-29
 // REQ-F1-25 · TST-F1-125 · TST-F1-126 · TST-F1-127 · TST-F1-128 · TASK-F1-20
 // REQ-F5-07 · TST-F5-149 · TASK-F5-30
@@ -674,6 +675,64 @@ async function conRutinaDeHoy() {
     ahora: Date.now() - 10 * DIA_MS,
   });
 }
+
+describe("un ejercicio que va en dos días con repeticiones distintas (REQ-F6-02, D160)", () => {
+  it.each([
+    { hoy: [3, 6], otro: [10, 15], titulo: "3 a 6", peso: "57,5", reps: "6" },
+    { hoy: [10, 15], otro: [3, 6], titulo: "10 a 15", peso: "37,5", reps: "15" },
+  ])("TST-F6-201 el día de $titulo la serie viene con sus repeticiones y su peso", async (c) => {
+    const dia = ([repsMin, repsMax]: number[]) => ({
+      nombre: `De ${repsMin} a ${repsMax}`,
+      ejercicios: [
+        { ejercicioId: PRESS.id, series: 3, repsMin: repsMin as number, repsMax: repsMax as number, descansoSeg: 150 },
+      ],
+    });
+    await guardarRutina(db, base.generacion, {
+      rutina: { id: "r1", nombre: "Mi rutina", origen: "propia" },
+      versionId: "v1",
+      planId: "p1",
+      ...rutinaConHoy(dia(c.hoy), dia(c.otro)),
+      ahora: Date.now() - 10 * DIA_MS,
+    });
+    const repsMax = c.otro[1] as number;
+    await sesionPasada(
+      "anterior",
+      (HOY - Date.now()) / DIA_MS + 2,
+      [1, 2, 3].map(() => ({ ejercicioId: PRESS.id, carga: 5000, cargaIngresada: 50, reps: repsMax, rir: 2 })),
+    );
+    await db.sesiones.update("anterior", {
+      fotoPlan: [{ ejercicioId: PRESS.id, series: 3, repsMin: c.otro[0] as number, repsMax }],
+    });
+    await empezarSesion(
+      { db, generacion: base.generacion, candado: { esDueno: () => true } },
+      {
+        id: "hoy",
+        tipo: "fuerza",
+        ahora: Date.now() - 60_000,
+        versionRutinaId: "v1",
+        diaDeRutina: 0,
+        fotoPlan: [{ ejercicioId: PRESS.id, series: 3, repsMin: c.hoy[0] as number, repsMax: c.hoy[1] as number }],
+        chequeoZonas: [],
+      },
+    );
+    render(
+      <SesionRuta
+        base={base}
+        estado={{
+          aviso: null,
+          perfil: perfil(),
+          aptitudes: [{ id: "apt-1", fecha: HOY, respuestas: Array(7).fill(false), vistoBuenoMedico: false }],
+          respondidas: [],
+          recomendacionVista: null,
+        }}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Saltear el calentamiento" }));
+    expect(screen.getByRole("heading", { name: new RegExp(`3 × ${c.titulo}`) })).toBeInTheDocument();
+    expect(screen.getByLabelText("Repeticiones")).toHaveValue(c.reps);
+    expect(screen.getByLabelText("Carga (kg)")).toHaveValue(c.peso);
+  });
+});
 
 describe("sesión abandonada con la pestaña abierta (REQ-F5-04)", () => {
   const HORA = 3_600_000;
