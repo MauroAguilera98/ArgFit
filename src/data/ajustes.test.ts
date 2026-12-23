@@ -273,3 +273,34 @@ describe("salto de peso de los ejercicios con barra = los discos más chicos de 
     expect(pasoDe(ej("EJ-040"), null, perfil)).toBe(ej("EJ-040").paso);
   });
 });
+
+describe("ejercicios con o sin mancuernas (REQ-F6-02, D156)", () => {
+  const casa = (equipo: string[]) => ({ unidades: "kg" as const, lugar: "casa", equipo });
+
+  it("TST-F6-184 en casa sin mancuernas van por repeticiones, sin kg; con mancuernas, en el gimnasio o con un salto propio, en kg", () => {
+    for (const id of ["EJ-004", "EJ-008"]) {
+      const sin = ejercicioCarga(ej(id), null, null, casa(["bandas", "sin banco"]));
+      expect(sin).toMatchObject({ modo: "reps", paso: 0, cargaMinima: 0, estandar: null });
+      expect(sugerirCarga(sin, { sesiones: [], series: [] }, contexto(), AHORA).carga).toBeNull();
+      expect(ejercicioCarga(ej(id), null, null, casa(["mancuernas"]))).toMatchObject({ modo: "kg", paso: 200 });
+      expect(ejercicioCarga(ej(id), null, null, { ...casa([]), lugar: "gimnasio" }).modo).toBe("kg");
+      expect(ejercicioCarga(ej(id), { paso: 500, cargaMinima: null }, null, casa([]))).toMatchObject({
+        modo: "kg",
+        paso: 500,
+      });
+    }
+    // Un ejercicio con mancuernas de verdad no cambia.
+    expect(ejercicioCarga(ej("EJ-003"), null, null, casa([])).modo).toBe("kg");
+  });
+
+  it("TST-F6-184 lo anotado antes en kg cuenta por sus repeticiones: 3 series de 10 con RIR 2 suben el rango, no el peso", () => {
+    const s = sugerirCarga(
+      ejercicioCarga(ej("EJ-004"), null, null, casa(["bandas"])),
+      sesionPrevia("EJ-004", 0),
+      contexto(),
+      AHORA,
+    );
+    expect(s.carga).toBeNull();
+    expect(s.regla).toBe("sube-rango");
+  });
+});

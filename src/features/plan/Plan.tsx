@@ -45,6 +45,7 @@ import {
   type Propuesta,
   type RutinaActual,
   recomendaciones,
+  type VarianteDeRutina,
 } from "../../domain/recomendaciones";
 import { ejerciciosDeHoy } from "../../domain/rutinaPropia";
 import { diaLogico, semanaDe } from "../../domain/tiempo";
@@ -104,6 +105,8 @@ export type DatosPlan = {
    * mismo que guardaría "Empezar" en la foto y muestran la previa y la tarjeta. Ausente mientras se lee el historial.
    */
   topesSegundos?: Readonly<Record<string, number>>;
+  /** D156 (REQ-F4-08): lo que quedó grande o chico según el historial, con la variante que sigue. Ausente mientras se lee. */
+  variantes?: readonly VarianteDeRutina[];
 };
 
 export type ServiciosPlan = {
@@ -635,14 +638,14 @@ function BarraDeLaSemana({ hechas, planificadas, semana }: { hechas: number; pla
 }
 
 export function Plan({ datos, servicios, avisos, descarga, alAceptarNueva }: Props) {
-  const { perfil, vigente, tests, bloqueados, confirmaciones } = datos;
+  const { perfil, vigente, tests, bloqueados, confirmaciones, variantes } = datos;
   const rutina = useMemo<RutinaActual | null>(
     () => (vigente === null ? null : { origen: vigente.origen, tipo: vigente.tipo, dias: vigente.version.dias }),
     [vigente],
   );
   const propuestas = useMemo(
-    () => (rutina === null ? [] : recomendaciones(perfil, rutina, tests, bloqueados, confirmaciones)),
-    [perfil, rutina, tests, bloqueados, confirmaciones],
+    () => (rutina === null ? [] : recomendaciones(perfil, rutina, tests, bloqueados, confirmaciones, variantes)),
+    [perfil, rutina, tests, bloqueados, confirmaciones, variantes],
   );
   return (
     <main style={vigente === null ? pantalla : { ...pantalla, maxWidth: 960 }}>

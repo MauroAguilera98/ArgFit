@@ -417,7 +417,15 @@ export type ContextoCarga = {
    * (DES-D3-09). Ausente = no.
    */
   enDescarga?: boolean;
+  /**
+   * D156: el ejercicio que sigue si este queda corto (llegó al tope) o grande (dos sesiones sin llegar al mínimo), ya filtrado
+   * para la persona (`varianteDe`). `null` = no hay ninguno; ausente = no se buscó. En los dos casos el texto no nombra ninguno.
+   */
+  variantes?: { masFacil: VarianteConNombre | null; masDificil: VarianteConNombre | null };
 };
+
+/** Un ejercicio que la app puede nombrar como el paso siguiente (D156). */
+export type VarianteConNombre = { ejercicioId: string; nombre: string };
 
 export type ReglaCarga =
   | "primera-vez"
@@ -467,8 +475,15 @@ export type Sugerencia = {
   /** Carga máxima por sesión y por semana (centésimas de kg), o null si no hay carga base. */
   topeSesion: Centesimas | null;
   topeSemana: Centesimas | null;
-  /** Al llegar al tope del rango (15 reps o 60 s) la app propone una variante del mismo patrón. */
-  variante?: { patron: string; criterio: "saltos-mas-chicos" | "mas-dificil" };
+  /**
+   * Al llegar al tope del rango (15 reps o 60 s) la app propone una variante del mismo patrón. D156: también una más fácil, sin
+   * carga en kg, tras dos sesiones seguidas debajo del mínimo. `ejercicioId`: cuál es, si hay una que la persona puede hacer.
+   */
+  variante?: {
+    patron: string;
+    criterio: "saltos-mas-chicos" | "mas-dificil" | "mas-facil";
+    ejercicioId?: string;
+  };
   /**
    * D141: sugerencia propia del top set (las series más pesadas de la última sesión, D139) cuando esa sesión tuvo series de
    * distinta carga en kg y el top set queda arriba de `carga`. `carga`, `topeSesion` y `topeSemana` de arriba siguen siendo

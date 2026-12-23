@@ -3723,6 +3723,36 @@ export const BIBLIOTECA: readonly EjercicioBase[] = [
     cargaMinima: 0,
     alternativas: {},
   },
+  {
+    id: "EJ-256",
+    nombre: "Press de hombros de pie con mancuernas",
+    tipo: "fuerza",
+    patron: "empuje",
+    musculos: ["hombros anteriores", "hombros laterales", "tríceps", "trapecio", "abdomen"],
+    equipo: "mancuernas",
+    lugar: "gimnasio y casa",
+    nivel: "principiante",
+    cargaAltaPara: ["lumbar"],
+    paso: 200,
+    cargaMinima: 200,
+    alternativas: {
+      lumbar: ["EJ-018", "EJ-019", "EJ-006", "EJ-003", "EJ-040", "EJ-035", "EJ-164", "EJ-029"],
+    },
+  },
+  {
+    id: "EJ-257",
+    nombre: "Press en el piso con mancuernas",
+    tipo: "fuerza",
+    patron: "empuje",
+    musculos: ["pecho", "tríceps", "hombros anteriores"],
+    equipo: "mancuernas",
+    lugar: "gimnasio y casa",
+    nivel: "principiante",
+    cargaAltaPara: [],
+    paso: 200,
+    cargaMinima: 200,
+    alternativas: {},
+  },
 ];
 
 /**

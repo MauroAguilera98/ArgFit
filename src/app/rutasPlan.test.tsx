@@ -4,7 +4,7 @@
 // Los servicios reales del plan (glue), sin mocks, sobre una base aislada: aceptar una propuesta hace regir la rutina nueva.
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, renderHook, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AVISO_VERSION } from "../catalogo/aviso";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
@@ -254,4 +254,87 @@ describe("refuerzo de postura en el plan según la rutina (REQ-F4-36, REQ-F4-05,
       expect(nueva?.version.refuerzoPostura).toBe(r);
     },
   );
+});
+
+describe("la variante que pide el historial se ofrece en el plan (REQ-F4-08, D156)", () => {
+  const DIA = 86_400_000;
+  const enCasa: Perfil = { ...perfil, lugar: "casa", equipo: ["barra de dominadas"], diasPorSemana: 1 };
+  const estado: EstadoInicio = {
+    aviso: { version: AVISO_VERSION, fecha: 1 },
+    perfil: enCasa,
+    aptitudes: [],
+    respondidas: [],
+    recomendacionVista: null,
+  };
+  /** Una rutina propia con dominadas y dos sesiones que no llegaron al mínimo de 6. */
+  async function conDosSesionesFlojas() {
+    const ids = ["EJ-029", "EJ-044", "EJ-004", "EJ-020", "EJ-060"];
+    const fila = { series: 3, repsMin: 6, repsMax: 10, descansoSeg: 90 };
+    await guardarRutina(base.db, base.generacion, {
+      rutina: { id: "propia-1", nombre: "Barra", origen: "propia" },
+      versionId: "v-1",
+      planId: "p-1",
+      dias: [{ nombre: "Todo", ejercicios: ids.map((ejercicioId) => ({ ejercicioId, ...fila })) }],
+      diasSemana: [1],
+      ahora: reloj - 20 * DIA,
+      activar: true,
+    });
+    for (const [k, hace] of [6, 3].entries()) {
+      const inicio = reloj - hace * DIA;
+      await base.db.sesiones.add({
+        id: `s${k}`,
+        tipo: "fuerza",
+        diaLogico: diaLogico(inicio),
+        inicio,
+        fin: inicio + 3_600_000,
+        creadaEn: inicio,
+        estado: "incompleta",
+        versionRutinaId: "v-1",
+        diaDeRutina: 0,
+        fotoPlan: ids.map((ejercicioId) => ({ ejercicioId, series: 3, repsMin: 6, repsMax: 10 })),
+        marcasHecho: [],
+        chequeoZonas: [],
+        cerradaSola: false,
+        cargadaDespues: false,
+      });
+      await base.db.series.bulkAdd(
+        [3, 2, 1].map((reps, i) => ({
+          id: `s${k}:1:EJ-044:${i + 1}`,
+          sesionId: `s${k}`,
+          ejercicioId: "EJ-044",
+          diaLogico: diaLogico(inicio),
+          carga: 0,
+          cargaIngresada: 0,
+          unidad: "kg" as const,
+          reps,
+          segundos: null,
+          rir: 0,
+          calentamiento: false,
+          dolor: 0,
+          punzante: false,
+          zonaDolor: null,
+          confirmadaEn: inicio + (i + 1) * 60_000,
+        })),
+      );
+    }
+  }
+
+  it("TST-F4-170 tras dos sesiones sin llegar al mínimo, el plan ofrece las negativas; al aceptar entran en la rutina y la propuesta se va", async () => {
+    await conDosSesionesFlojas();
+    render(<PlanRuta base={base} estado={estado} avisos={null} />);
+    const texto = /Cambiar Dominadas por Dominadas negativas \(bajada lenta\): es más fácil/;
+    expect(await screen.findByText(texto, {}, { timeout: 5000 })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Aceptar" }));
+    await waitFor(async () => {
+      const v = await leerRutinaVigente(base.db);
+      expect(v?.version.dias[0]?.ejercicios.map((e) => e.ejercicioId)).toEqual([
+        "EJ-029",
+        "EJ-166",
+        "EJ-004",
+        "EJ-020",
+        "EJ-060",
+      ]);
+    });
+    await waitFor(() => expect(screen.queryByText(texto)).toBeNull());
+  });
 });
