@@ -16,13 +16,22 @@ import {
 import { diasPropuestos, validarDiasMovilidad } from "../domain/dias";
 import { CONFIRMACION_DESBLOQUEO, desbloqueosDe, estadoEjercicio } from "../domain/progresion/dolor";
 import { CONFIRMACION_MANTENER } from "../domain/progresion/zonas";
-import { OBJETIVOS } from "../domain/puedeEntrenar";
+import { armadaConValida, OBJETIVOS } from "../domain/puedeEntrenar";
 import { CONFIRMACION_RECHAZADA, type Propuesta } from "../domain/recomendaciones";
 import type { DiaRutina } from "../domain/rutinaPropia";
 import { modoDe, NOMBRE_RUTINA_MAX, validarRutinaPropia } from "../domain/rutinaPropia";
 import { inicioDeDia } from "../domain/semana";
 import { diaLogico, semanaDe, sumarDias } from "../domain/tiempo";
-import type { Confirmacion, EjercicioPropio, Instante, Plan, Rutina, Sesion, VersionRutina } from "../domain/tipos";
+import type {
+  ArmadaCon,
+  Confirmacion,
+  EjercicioPropio,
+  Instante,
+  Plan,
+  Rutina,
+  Sesion,
+  VersionRutina,
+} from "../domain/tipos";
 import { UNIDADES_CATALOGO, versionEnUnidadesVigentes } from "../domain/unidadesCatalogo";
 import type { ArgFitDb } from "./db";
 import { escribir } from "./escribir";
@@ -62,6 +71,8 @@ export type EntradaGuardar = {
   refuerzoPostura?: boolean;
   /** El objetivo con que la app armó la plantilla (REQ-F4-39); sin el campo en una rutina propia. */
   objetivo?: string;
+  /** Los minutos, el nivel y el lugar con que la app armó la plantilla (D161); sin el campo en una rutina propia. */
+  armadaCon?: ArmadaCon;
 };
 
 /** El campo `refuerzoPostura` de una versión, para copiarlo tal cual a otra: ausente si no había elección (D130). */
@@ -93,6 +104,7 @@ export async function guardarRutina(db: ArgFitDb, generacion: number, e: Entrada
     throw new RangeError("ARGFIT-F4-RUTINA");
   if (e.objetivo !== undefined && !(OBJETIVOS as readonly string[]).includes(e.objetivo))
     throw new RangeError("ARGFIT-F4-RUTINA");
+  if (e.armadaCon !== undefined && !armadaConValida(e.armadaCon)) throw new RangeError("ARGFIT-F4-RUTINA");
   const tablas = [db.rutinas, db.versionesRutina, db.plan, db.ejerciciosPropios, db.bloqueos, db.confirmaciones];
   await escribir(db, tablas, { generacion, hechoEn: e.ahora }, async () => {
     // Los rangos se validan con el modo de cada ejercicio, también de los propios (por segundos van hasta 600), como al
@@ -132,6 +144,7 @@ export async function guardarRutina(db: ArgFitDb, generacion: number, e: Entrada
       dias: e.dias,
       ...refuerzoDe(e),
       ...(e.objetivo === undefined ? {} : { objetivo: e.objetivo }),
+      ...(e.armadaCon === undefined ? {} : { armadaCon: { ...e.armadaCon } }),
       // D143: las unidades del catálogo con que se guarda (las planchas por segundos).
       unidadesCatalogo: UNIDADES_CATALOGO,
     });

@@ -163,7 +163,10 @@ describe("cambiar el objetivo con una rutina ya armada (REQ-F4-39)", () => {
     const propuesta = props[0];
     if (propuesta === undefined) throw new Error("falta la propuesta");
     const nueva = aceptar(antes, propuesta, p3("hipertrofia"), []);
-    expect(nueva).toEqual(guardada("hipertrofia"));
+    expect(nueva).toEqual({
+      ...guardada("hipertrofia"),
+      armadaCon: { minutos: 60, nivel: "intermedio", lugar: "gimnasio" },
+    });
     expect(recomendaciones(p3("hipertrofia"), nueva, [], []).filter((x) => x.tipo !== "calentamiento")).toEqual([]);
   });
 

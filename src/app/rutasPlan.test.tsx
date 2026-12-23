@@ -9,7 +9,7 @@ import { cleanup, fireEvent, render, renderHook, screen, waitFor, within } from 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AVISO_VERSION } from "../catalogo/aviso";
 import { abrirBaseDePrueba, type BaseDePrueba, cerrarBaseDePrueba } from "../data/baseDePrueba";
-import type { EstadoInicio } from "../data/inicio";
+import { type EstadoInicio, responderPerfil } from "../data/inicio";
 import { guardarRutina, leerRutinaVigente } from "../data/rutinas";
 import { diasPropuestos } from "../domain/dias";
 import type { Propuesta } from "../domain/recomendaciones";
@@ -114,6 +114,38 @@ describe("el objetivo al armar el plan (REQ-F4-39)", () => {
     await waitFor(() => expect(screen.queryByText(/Volver a armar tu rutina/)).toBeNull());
     const reps = (await leerRutinaVigente(base.db))?.version.dias.flatMap((d) => d.ejercicios.map((e) => e.repsMax));
     expect(reps).toContain(20);
+  });
+});
+
+describe("el perfil cambia con la rutina armada (REQ-F4-08, D161)", () => {
+  it("TST-F4-191 una rutina de antes toma los minutos, el nivel y el lugar que había justo antes del cambio, y ofrece armarla de nuevo", async () => {
+    const minutos = 60;
+    const { result } = renderHook(() =>
+      useServiciosPlan(base, { ...perfil, minutosPorSesion: minutos }, null, [], [], []),
+    );
+    await result.current.elegirPlantilla("T3a", diasPropuestos(3));
+    const vigente = await leerRutinaVigente(base.db);
+    if (vigente === null) throw new Error("falta la rutina");
+    expect(vigente.version.armadaCon).toEqual({ minutos, nivel: perfil.experiencia, lugar: perfil.lugar });
+    // Como quedó guardada antes de D161.
+    const { armadaCon: _sin, ...vieja } = vigente.version;
+    await base.db.versionesRutina.put(vieja);
+    await base.db.perfil.put({ ...perfil, minutosPorSesion: minutos });
+    await responderPerfil(base.db, base.generacion, { campo: "minutos", valor: 30 });
+    await responderPerfil(base.db, base.generacion, { campo: "minutos", valor: 45 });
+    expect((await leerRutinaVigente(base.db))?.version).toEqual({ ...vieja, armadaCon: vigente.version.armadaCon });
+    const estado: EstadoInicio = {
+      aviso: { version: AVISO_VERSION, fecha: 1 },
+      perfil: { ...perfil, minutosPorSesion: 30 },
+      aptitudes: [],
+      respondidas: [],
+      recomendacionVista: null,
+    };
+    render(<PlanRuta base={base} estado={estado} avisos={null} />);
+    const item = (await screen.findByText("Volver a armar tu rutina para tus 30 minutos.")).closest("li");
+    fireEvent.click(within(item as HTMLElement).getByRole("button", { name: /^Aceptar/ }));
+    await waitFor(async () => expect((await leerRutinaVigente(base.db))?.version.armadaCon?.minutos).toBe(30));
+    await waitFor(() => expect(screen.queryByText(/Volver a armar tu rutina/)).toBeNull());
   });
 });
 

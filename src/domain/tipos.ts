@@ -126,6 +126,9 @@ export type EjercicioDeRutina = {
   repsMax: number;
   descansoSeg: number;
 };
+/** Los minutos, el nivel y el lugar del perfil con que la app armó una plantilla (D161). */
+export type ArmadaCon = { minutos: number; nivel: string; lugar: string };
+
 export type VersionRutina = {
   id: string;
   rutinaId: string;
@@ -146,6 +149,8 @@ export type VersionRutina = {
    * D156 o una rutina propia, armada como "equilibrado".
    */
   objetivo?: string;
+  /** D161 (REQ-F4-08): con qué minutos, nivel y lugar se armó. Sin índice ni migración; ausente = no se sabe, o es propia. */
+  armadaCon?: ArmadaCon;
 };
 
 export type Plan = {

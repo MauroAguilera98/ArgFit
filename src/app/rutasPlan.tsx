@@ -42,6 +42,7 @@ import { objetivosDeLaSesion } from "../domain/progresion/topeVigente";
 import { modoPrudenteActivo } from "../domain/progresion/zonas";
 import {
   aceptar as aplicarPropuesta,
+  armadaConDe,
   type PerfilRecomendaciones,
   type RutinaActual,
   type VarianteDeRutina,
@@ -161,6 +162,7 @@ export function useServiciosPlan(
             ? { diasMovilidad: diasDeMovilidad(diasSemana, DIAS_MOVILIDAD_CON_OBJETIVO) }
             : {}),
         ...(origen === "plantilla" && nueva.objetivo !== undefined ? { objetivo: nueva.objetivo } : {}),
+        ...(origen === "plantilla" && nueva.armadaCon !== undefined ? { armadaCon: nueva.armadaCon } : {}),
         ahora: await ahoraEfectiva(db),
         // Aceptar o elegir es pedir que el plan pase a esta rutina, aunque ya exista (volver de T4a a T3a).
         activar: true,
@@ -183,6 +185,7 @@ export function useServiciosPlan(
             tipo,
             dias: semana.map((s) => ({ nombre: s.nombre, ejercicios: s.ejercicios })),
             objetivo: objetivoGuardado(perfil.objetivo),
+            armadaCon: armadaConDe(perfil),
           },
           diasSemana,
           idsPlantilla.current.v,
