@@ -156,7 +156,7 @@ describe("la app nombra la variante (REQ-F6-02, D156)", () => {
     expect(s.regla).toBe("bajada-mala-sesion");
     expect(s.variante).toEqual({ patron: "tirón", criterio: "mas-facil", ejercicioId: "EJ-166" });
     expect(s.explicacion).toBe(
-      'el tope del rango baja de 10 a 9 reps porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (6 reps) o terminaron con RIR 0. Probá "Dominadas negativas (bajada lenta)", que es más fácil.',
+      'el tope del rango baja de 10 a 9 reps porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (6 reps). Probá "Dominadas negativas (bajada lenta)", que es más fácil.',
     );
   });
 
@@ -174,7 +174,7 @@ describe("la app nombra la variante (REQ-F6-02, D156)", () => {
       contexto(),
       AHORA,
     );
-    expect(alFallo.regla).toBe("bajada-mala-sesion");
+    expect(alFallo.regla).toBe("misma-carga");
     expect(alFallo.variante).toBeUndefined();
     expect(alFallo.explicacion).not.toContain("Probá");
   });

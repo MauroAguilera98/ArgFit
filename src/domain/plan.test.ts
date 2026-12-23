@@ -59,7 +59,7 @@ const ficha = (id: string) => {
 describe("armarSemana (DES-F4-01)", () => {
   it("TST-F4-001 gimnasio, 3 días y 45 minutos: cuerpo completo A, B y A, cada sesión de 45 minutos o menos", () => {
     const perfil = perfilPlan({ experiencia: "principiante", minutosPorSesion: 45 });
-    const tipo = tipoRecomendado(3, perfil.experiencia);
+    const tipo = tipoRecomendado(3);
     expect(tipo).toBe("T3a");
     const semana = armarSemana(tipo, perfil, []);
     expect(semana.map((s) => s.dia)).toEqual(["CC_A", "CC_B", "CC_A"]);
@@ -68,7 +68,7 @@ describe("armarSemana (DES-F4-01)", () => {
 
   it("TST-F4-002 casa con mancuernas, 4 días y 30 minutos: ninguna sesión pasa 30 min y nada pide barra, máquina ni polea", () => {
     const perfil = perfilPlan({ lugar: "casa", equipo: ["mancuernas"], minutosPorSesion: 30 });
-    const semana = armarSemana(tipoRecomendado(4, perfil.experiencia), perfil, []);
+    const semana = armarSemana(tipoRecomendado(4), perfil, []);
     for (const s of semana) {
       // Los obligatorios van completos aunque pasen: acá sí entran en 30 minutos con los de torso y piernas.
       const soloObligatorios = armarSesion(s.dia, perfil, [], { minutos: 0 });
@@ -194,10 +194,9 @@ describe("tipos de rutina (DES-F4-02, REQ-F4-12, REQ-F4-13)", () => {
 
   it("TST-F4-101 principiante con 3 días: cuerpo completo A, B y A y torso, piernas y cuerpo completo, sin push/pull/piernas", () => {
     expect(tiposPara(3, "principiante").map((t) => t.id)).toEqual(["T3a", "T3c"]);
-    expect(tipoRecomendado(3, "principiante")).toBe("T3a");
-    // Los demás niveles siguen viendo los tres; T3b sigue siendo el recomendado del avanzado.
+    // Los demás niveles siguen viendo los tres.
     expect(tiposPara(3, "intermedio").map((t) => t.id)).toEqual(["T3a", "T3b", "T3c"]);
-    expect(tiposPara(3, "avanzado").map((t) => t.id)).toEqual(["T3b", "T3a", "T3c"]);
+    expect(tiposPara(3, "avanzado").map((t) => t.id)).toEqual(["T3a", "T3b", "T3c"]);
     // Con los demás días no cambia nada para el principiante.
     for (const d of [1, 2, 4, 5, 6])
       expect(tiposPara(d, "principiante").map((t) => t.id)).toEqual(tiposPara(d, "intermedio").map((t) => t.id));
@@ -214,7 +213,7 @@ describe("tipos de rutina (DES-F4-02, REQ-F4-12, REQ-F4-13)", () => {
     expect(avisoDias(6, "principiante")).not.toBeNull();
     expect(avisoDias(3, "principiante")).toBeNull();
     expect(avisoDias(6, "avanzado")).toBeNull();
-    expect(armarSemana(tipoRecomendado(6, "principiante"), perfilPlan(), []).map((s) => s.dia)).toEqual([
+    expect(armarSemana(tipoRecomendado(6), perfilPlan(), []).map((s) => s.dia)).toEqual([
       "PUSH_A",
       "PULL_A",
       "PIERNAS_A",
@@ -230,16 +229,19 @@ describe("tipos de rutina (DES-F4-02, REQ-F4-12, REQ-F4-13)", () => {
     if (!r.ok) expect(r.motivo).toMatch(/descanso/);
     expect(puedeSumarDia(5).ok).toBe(true);
     expect(tiposPara(7, "avanzado")).toEqual([]);
-    expect(() => tipoRecomendado(7, "avanzado")).toThrow(/ARGFIT-F4-DIAS/);
+    expect(() => tipoRecomendado(7)).toThrow(/ARGFIT-F4-DIAS/);
   });
 
-  it("TST-F4-032 avanzado con 3 días: push/pull/piernas recomendado", () => {
-    expect(tipoRecomendado(3, "avanzado")).toBe("T3b");
+  it("TST-F4-032 avanzado con 3 días: cuerpo completo recomendado y push/pull/piernas para elegir", () => {
+    const tipos = tiposPara(3, "avanzado");
+    expect(tipoRecomendado(3)).toBe("T3a");
+    expect(tipos[0]?.id).toBe("T3a");
+    expect(tipos.map((t) => t.id)).toContain("T3b");
   });
 
   it("TST-F4-033 principiante con 3 días: cuerpo completo A, B y A, y no push/pull/piernas", () => {
-    expect(tipoRecomendado(3, "principiante")).toBe("T3a");
-    expect(tipoRecomendado(3, "intermedio")).toBe("T3a");
+    expect(tiposPara(3, "principiante")[0]?.id).toBe("T3a");
+    expect(tiposPara(3, "principiante").map((t) => t.id)).not.toContain("T3b");
   });
 
   it("TST-F4-034 los días recomendados cambian con el nivel y no impiden otra elección", () => {
@@ -459,7 +461,7 @@ describe("volumen según el nivel (PAR-77, REQ-F4-29, D118)", () => {
   it("TST-F4-099 intermedio de gimnasio con 60 minutos, tipo recomendado: cada principal con 4 series y cada accesorio y core con 3", () => {
     const perfil = perfilPlan({ experiencia: "intermedio", minutosPorSesion: 60 });
     for (let dias = 1; dias <= 6; dias++) {
-      const semana = armarSemana(tipoRecomendado(dias, perfil.experiencia), perfil, []);
+      const semana = armarSemana(tipoRecomendado(dias), perfil, []);
       const ejercicios = semana.flatMap((s) => s.ejercicios);
       expect(ejercicios.some(esPrincipal)).toBe(true);
       expect(ejercicios.some((e) => !esPrincipal(e))).toBe(true);

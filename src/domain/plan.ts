@@ -319,15 +319,12 @@ export function diasValidos(dias: number): boolean {
  */
 export function tiposPara(dias: number, nivel: string): TipoDeRutina[] {
   if (!diasValidos(dias)) return [];
-  const recomendado = tipoRecomendado(dias, nivel);
-  const todos = TIPOS.filter((t) => t.dias === dias && !(t.id === "T3b" && nivel === "principiante"));
-  return [...todos.filter((t) => t.id === recomendado), ...todos.filter((t) => t.id !== recomendado)];
+  return TIPOS.filter((t) => t.dias === dias && !(t.id === "T3b" && nivel === "principiante"));
 }
 
-/** Con 3 días, T3a para principiante e intermedio y T3b para avanzado; con los demás, el primero de la tabla. */
-export function tipoRecomendado(dias: number, nivel: string): IdTipo {
+/** El primero de la tabla para esos días, en todos los niveles (D158: con 3 días, cuerpo completo también para avanzado). */
+export function tipoRecomendado(dias: number): IdTipo {
   if (!diasValidos(dias)) throw new RangeError("ARGFIT-F4-DIAS");
-  if (dias === 3) return nivel === "avanzado" ? "T3b" : "T3a";
   const primero = TIPOS.find((t) => t.dias === dias);
   if (primero === undefined) throw new RangeError("ARGFIT-F4-DIAS");
   return primero.id;
