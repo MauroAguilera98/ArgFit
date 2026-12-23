@@ -6,34 +6,34 @@
 import { BIBLIOTECA, PATRONES_FUERZA, unilateral, zonasDeclaradas } from "../catalogo/biblioteca";
 import { EN_MINUTOS, RANGO_MINUTOS } from "../catalogo/medida";
 import {
+  CLASES,
   DIAS,
-  descansoDe,
   HUECOS,
   type IdDia,
   type IdHueco,
   type IdTipo,
-  rangoEnHueco,
   TIPOS,
   type TipoDeRutina,
   tipoPorId,
 } from "../catalogo/plantillas";
 import { disponible, remoInvertidoSinBarra } from "./disponible";
+import {
+  AEROBICOS,
+  cierraConAerobico,
+  completaConSeries,
+  dosisDe,
+  minutosDeFuerza,
+  SERIES_POR_DEFECTO,
+  SERIES_PRINCIPAL_ENTRENADO,
+  seriesDe,
+} from "./objetivo";
 import { proponibles } from "./progresion/zonas";
 import type { EjercicioBase, EjercicioDeRutina, Perfil } from "./tipos";
 
 export type PerfilPlan = Pick<Perfil, "lugar" | "equipo" | "experiencia" | "minutosPorSesion" | "zonasSensibles"> &
-  Partial<Pick<Perfil, "trabajoSentado" | "diasPorSemana">>;
+  Partial<Pick<Perfil, "trabajoSentado" | "diasPorSemana" | "objetivo">>;
 
-export const SERIES_POR_DEFECTO = 3;
-/** Series de un hueco principal para el nivel intermedio y el avanzado (PAR-77, DES-F4-10). */
-export const SERIES_PRINCIPAL_ENTRENADO = 4;
-
-/** Series que propone el armador: 4 en los principales para intermedio y avanzado; 3 en todo lo demás (PAR-77). */
-export function seriesDe(clase: "P" | "A" | "C", nivel: string): number {
-  return clase === "P" && (nivel === "intermedio" || nivel === "avanzado")
-    ? SERIES_PRINCIPAL_ENTRENADO
-    : SERIES_POR_DEFECTO;
-}
+export { SERIES_POR_DEFECTO, SERIES_PRINCIPAL_ENTRENADO, seriesDe };
 /** Calentamiento y cierre que entran en la duración estimada (DES-F4-01, punto 4). */
 export const CALENTAMIENTO_SEG = 300;
 export const CIERRE_SEG = 180;
@@ -158,6 +158,15 @@ function asignarObligatorios(candidatosPorHueco: readonly (readonly string[])[])
   return mejor;
 }
 
+/** Con menos minutos, los ejercicios obligatorios ya llenan la sesión y el aeróbico la pasaría siempre. */
+export const MINUTOS_CON_AEROBICO = 45;
+const filaAerobica = (id: string): EjercicioDeRutina => ({
+  ejercicioId: id,
+  series: 1,
+  ...RANGO_MINUTOS,
+  descansoSeg: CLASES.A.descansoSeg,
+});
+
 export function armarSesion(
   dia: IdDia,
   perfil: PerfilPlan,
@@ -166,7 +175,7 @@ export function armarSesion(
 ): SesionPlan {
   const plantilla = DIAS[dia];
   const conCierre = opciones.conCierre ?? false;
-  const limiteSeg = (opciones.minutos ?? perfil.minutosPorSesion) * 60;
+  const minutos = opciones.minutos ?? perfil.minutosPorSesion;
   const ejercicios: EjercicioDeRutina[] = [];
   const usados = new Set<string>();
   const omitidos: string[] = [];
@@ -179,19 +188,20 @@ export function armarSesion(
     reordenar(HUECOS[hueco].candidatos.filter(esProponible), opciones.orden, hueco);
   const elegir = (hueco: IdHueco): string | null => candidatosDe(hueco).find((id) => !usados.has(id)) ?? null;
   const fijas = opciones.seriesPrincipal;
-  const series = (clase: "P" | "A" | "C"): number =>
-    clase === "P" && fijas !== undefined && Number.isInteger(fijas) && fijas > 0
-      ? fijas
-      : seriesDe(clase, perfil.experiencia);
+  const fila = (id: string, clase: "P" | "A" | "C"): EjercicioDeRutina => {
+    const d = dosisDe(id, clase, perfil.experiencia, perfil.objetivo, PORID.get(id)?.paso === "segundos");
+    const fija = clase === "P" && fijas !== undefined && Number.isInteger(fijas) && fijas > 0;
+    return { ejercicioId: id, ...d, series: fija ? fijas : d.series };
+  };
   const agregar = (id: string, clase: "P" | "A" | "C") => {
     usados.add(id);
-    ejercicios.push({
-      ejercicioId: id,
-      series: series(clase),
-      ...rangoEnHueco(id, clase, PORID.get(id)?.paso === "segundos"),
-      descansoSeg: descansoDe(id, clase),
-    });
+    ejercicios.push(fila(id, clase));
   };
+  // "Perder grasa" cierra con 5 a 10 minutos de aeróbico, si la persona tiene en qué y le entra (D156): se aparta su lugar.
+  const aerobico =
+    cierraConAerobico(perfil.objetivo) && minutos >= MINUTOS_CON_AEROBICO ? AEROBICOS.find(esProponible) : undefined;
+  const final = aerobico === undefined ? [] : [filaAerobica(aerobico)];
+  const limiteSeg = minutosDeFuerza(minutos, perfil.objetivo) * 60;
   // Obligatorios: siempre completos con sus series (PAR-77), aunque pasen los minutos (D22). Se asignan de modo que ningún hueco
   // quede vacío por haber gastado el único candidato de otro: primero la asignación más completa y, entre esas, la
   // de mejor orden de preferencia (el primer hueco decide primero).
@@ -201,15 +211,31 @@ export function armarSesion(
     if (id === null) omitidos.push(o.hueco);
     else agregar(id, o.clase);
   });
+  const entra = (): boolean => duracionSeg([...ejercicios, ...final], conCierre) <= limiteSeg;
+  // Para que el aeróbico entre en los minutos, los principales ceden su 4.ª serie, del último al primero.
+  if (final.length > 0)
+    for (const e of [...ejercicios].reverse()) if (e.series > SERIES_POR_DEFECTO && !entra()) e.series -= 1;
+  const completa = completaConSeries(perfil.objetivo);
   // Opcionales en orden: si no entra lo saltea y sigue con el próximo.
   for (const o of plantilla.opcionales) {
     const id = elegir(o.hueco);
     if (id === null) continue;
     // El descanso real (PAR-76) y las series del nivel (PAR-77) cuentan: si con ellos un opcional ya no entra en los
     // minutos, queda afuera (REQ-F4-01).
-    const con = [...ejercicios, { ejercicioId: id, series: series(o.clase), descansoSeg: descansoDe(id, o.clase) }];
-    if (duracionSeg(con, conCierre) <= limiteSeg) agregar(id, o.clase);
+    // Los que se completan después entran con 3 series, para que quepan más músculos antes de sumar la 4.ª.
+    const base = fila(id, o.clase);
+    const nueva = completa ? { ...base, series: Math.min(base.series, SERIES_POR_DEFECTO) } : base;
+    if (duracionSeg([...ejercicios, nueva, ...final], conCierre) > limiteSeg) continue;
+    usados.add(id);
+    ejercicios.push(nueva);
   }
+  if (completa)
+    for (const e of ejercicios) {
+      if (PORID.get(e.ejercicioId)?.patron === "core" || e.series >= SERIES_PRINCIPAL_ENTRENADO) continue;
+      e.series += 1;
+      if (!entra()) e.series -= 1;
+    }
+  ejercicios.push(...final);
   return {
     dia,
     nombre: plantilla.nombre,

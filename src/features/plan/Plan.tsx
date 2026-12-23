@@ -647,7 +647,15 @@ function BarraDeLaSemana({ hechas, planificadas, semana }: { hechas: number; pla
 export function Plan({ datos, servicios, avisos, descarga, alAceptarNueva }: Props) {
   const { perfil, vigente, tests, bloqueados, confirmaciones, variantes } = datos;
   const rutina = useMemo<RutinaActual | null>(
-    () => (vigente === null ? null : { origen: vigente.origen, tipo: vigente.tipo, dias: vigente.version.dias }),
+    () =>
+      vigente === null
+        ? null
+        : {
+            origen: vigente.origen,
+            tipo: vigente.tipo,
+            dias: vigente.version.dias,
+            objetivo: vigente.version.objetivo,
+          },
     [vigente],
   );
   const propuestas = useMemo(

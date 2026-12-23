@@ -120,7 +120,7 @@ export const DECISIONES: readonly Decision[] = [
   },
   {
     titulo: "La carga sube de a poco y con topes",
-    que: "Primero sumás repeticiones dentro del rango y recién después sube la carga, como mucho 5 % por sesión y 10 % por semana. Si el menor salto de tu equipo es más grande, la app espera a que llegues a 15 repeticiones y permite hasta 10 %.",
+    que: "Primero sumás repeticiones dentro del rango y recién después sube la carga, como mucho 5 % por sesión y 10 % por semana. Si el menor salto de tu equipo es más grande, la app espera a que llegues a 15 repeticiones, o al tope del rango si es más alto, y permite hasta 10 %.",
     porQue:
       "Los tendones y las articulaciones se adaptan más lento que el músculo. Subir de a poco deja margen de técnica y baja el riesgo de un salto brusco.",
     fuentes: "ACSM 2009; Plotkin y otros 2022",
@@ -158,7 +158,7 @@ export const DECISIONES: readonly Decision[] = [
   },
   {
     titulo: "Más descanso en los ejercicios pesados con barra",
-    que: "Sentadilla, peso muerto, press de banca, press militar y remo con barra descansan 150 segundos entre series; el resto de los principales, 90, y los accesorios, 60.",
+    que: "Sentadilla, peso muerto, press de banca, press militar y remo con barra descansan 150 segundos entre series (180 si tu objetivo es fuerza, 120 si es hipertrofia o perder grasa); el resto de los principales, 90, y los accesorios, 60.",
     porQue:
       "Con cargas altas, descansar más de 2 minutos ayuda a sostener la técnica y la fuerza en las series siguientes. Para ganar músculo con ejercicios más livianos, 60 a 90 segundos alcanzan.",
     fuentes: "Schoenfeld y otros 2016; Grgic y otros 2017; Singer y otros 2024",

@@ -284,6 +284,26 @@ describe("tope por sesión (REQ-F6-02, PAR-32)", () => {
   });
 });
 
+describe("un rango que ya pasa de 15 repeticiones (REQ-F6-02, D156)", () => {
+  const acc = (kgs: number, reps: number, max = 20) =>
+    sugerir(ejercicio({ paso: 200 }), registrar("previa", local(2026, 11, 27, 18), tres(kgs, reps), { min: 12, max }));
+
+  it("TST-F6-187 de 12 a 20: con 15 sigue igual, con 20 sube el peso y el rango nunca pasa de 20", () => {
+    const quince = acc(10, 15);
+    expect(quince.carga).toBe(1000);
+    expect([quince.repsMin, quince.repsMax]).toEqual([12, 20]);
+    // 10 → 12 kg es 20 %: sube con el tope bajado a ⌊10 × 20 × 1,05 ÷ 12⌋ = 17, para que el volumen no suba más del 5 %.
+    const veinte = acc(10, 20);
+    expect(veinte.regla).toBe("salto-menos-reps");
+    expect(veinte.carga).toBe(1200);
+    expect([veinte.repsMin, veinte.repsMax]).toEqual([12, 17]);
+    // 20 → 22 kg es 10 %: el menor salto del equipo, y vuelve el rango entero.
+    const pesado = acc(20, 20);
+    expect(pesado.carga).toBe(2200);
+    expect([pesado.repsMin, pesado.repsMax]).toEqual([12, 20]);
+  });
+});
+
 describe("ejercicios sin carga en kg (D25)", () => {
   const flexiones = (max: number, rir = 2, hechas = 3) =>
     sugerir(

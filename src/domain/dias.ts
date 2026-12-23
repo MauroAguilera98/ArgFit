@@ -40,10 +40,12 @@ export function diasPropuestos(n: number, cuerpoCompleto = false): number[] {
 
 /**
  * Días de movilidad opcional (REQ-F4-11): de los de descanso, el primero de la semana y después el primero que no sea
- * vecino de ese. Con 6 días queda uno solo (el otro es un bloque al final de una sesión de fuerza).
+ * vecino de ese. Con 6 días queda uno solo (el otro es un bloque al final de una sesión de fuerza). `hasta`: con el objetivo
+ * "movilidad y postura", los primeros que haya (D156).
  */
-export function diasDeMovilidad(entrenamiento: readonly number[]): number[] {
+export function diasDeMovilidad(entrenamiento: readonly number[], hasta?: number): number[] {
   const descanso = [1, 2, 3, 4, 5, 6, 7].filter((d) => !entrenamiento.includes(d));
+  if (hasta !== undefined) return descanso.slice(0, hasta);
   const primero = descanso[0];
   if (primero === undefined) return [];
   const segundo = descanso.find((d) => Math.abs(d - primero) > 1);

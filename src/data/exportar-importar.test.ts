@@ -838,7 +838,7 @@ describe("importar (DES-D2-04)", () => {
     ],
     [
       "un objetivo que la app no conoce",
-      poner("perfil", "objetivo", "hipertrofia"),
+      poner("perfil", "objetivo", "definición"),
       { codigo: "ARGFIT-D2-RANGO", tabla: "perfil", campo: "objetivo" },
     ],
     [
@@ -1909,6 +1909,20 @@ describe("refuerzo de postura de las versiones de rutina en el respaldo (REQ-F4-
     // La otra versión, sin el campo, sigue sin elección.
     const otra = await db.versionesRutina.get(idVersion(1));
     expect(otra !== undefined && "refuerzoPostura" in otra).toBe(false);
+  });
+
+  it("TST-F4-184 el objetivo con que se armó la rutina vuelve al importar; uno que la app no conoce rechaza el archivo", async () => {
+    await importarTexto(db, JSON.stringify(conVersion({ objetivo: "hipertrofia" })));
+    expect((await db.versionesRutina.get(idVersion()))?.objetivo).toBe("hipertrofia");
+    const otra = await db.versionesRutina.get(idVersion(1));
+    expect(otra !== undefined && "objetivo" in otra).toBe(false);
+    const antes = await foto(db);
+    for (const objetivo of ["definición", 3, null])
+      await expect(importarTexto(db, JSON.stringify(conVersion({ objetivo })))).rejects.toMatchObject({
+        tabla: "versionesRutina",
+        campo: "objetivo",
+      });
+    expect(await foto(db)).toEqual(antes);
   });
 
   it("TST-F4-139 una copia vieja sin la elección se importa como siempre y las versiones quedan sin elección", async () => {

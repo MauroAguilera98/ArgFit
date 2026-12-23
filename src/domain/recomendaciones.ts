@@ -7,15 +7,22 @@ import { CLASES, type IdTipo } from "../catalogo/plantillas";
 import { sonVariantes } from "../catalogo/variantes";
 import { calentamientoPropuesto, correspondeCierre } from "./calentamiento";
 import { alternativaPara } from "./disponible";
+import { objetivoGuardado, RANGO_FUERZA } from "./objetivo";
 import { armarSemana, diasValidos, type PerfilPlan, proponible, SERIES_POR_DEFECTO, tipoRecomendado } from "./plan";
 import { CONFIRMACION_MANTENER, cargaAltaPara } from "./progresion/zonas";
 import { type DiaRutina, ejercicioNuevo, patronesFaltantes, reemplazarEjercicio } from "./rutinaPropia";
-import type { Confirmacion, Perfil, TestFisico } from "./tipos";
+import type { Confirmacion, EjercicioDeRutina, Perfil, TestFisico } from "./tipos";
 
 export type PerfilRecomendaciones = PerfilPlan & Pick<Perfil, "diasPorSemana">;
 
 /** La rutina vigente. Para una plantilla, `tipo` es el tipo de PAR-58 con el que se armó. */
-export type RutinaActual = { origen: "plantilla" | "propia"; tipo: IdTipo | null; dias: DiaRutina[] };
+export type RutinaActual = {
+  origen: "plantilla" | "propia";
+  tipo: IdTipo | null;
+  dias: DiaRutina[];
+  /** El objetivo con que se armó la plantilla (REQ-F4-39); ausente, "equilibrado". */
+  objetivo?: string | undefined;
+};
 
 /** Tipo de `Confirmacion` de una propuesta rechazada (`ejercicioId` guarda el id de la propuesta). [SUPUESTO] sin tabla nueva. */
 export const CONFIRMACION_RECHAZADA = "recomendacion-rechazada";
@@ -42,6 +49,7 @@ export type Propuesta =
       motivo: MotivoCambio;
     }
   | { id: string; tipo: "cambiar-tipo"; de: IdTipo; a: IdTipo }
+  | { id: string; tipo: "cambiar-objetivo"; rutina: IdTipo; a: string }
   | { id: string; tipo: "sumar-patron"; patron: string; sugerencias: string[] }
   | { id: string; tipo: "calentamiento"; a: string[] };
 
@@ -59,6 +67,18 @@ function motivoDe(id: string, perfil: PerfilPlan): MotivoCambio {
 /** Saca de la rutina los ejercicios bloqueados por dolor: es lo único que cambia sin aceptación (REQ-F4-08). */
 export function quitarBloqueados(dias: readonly DiaRutina[], bloqueados: readonly string[]): DiaRutina[] {
   return dias.map((d) => ({ ...d, ejercicios: d.ejercicios.filter((e) => !bloqueados.includes(e.ejercicioId)) }));
+}
+
+const REPS_DE_PRINCIPAL: ReadonlySet<number> = new Set([CLASES.P.repsMin, RANGO_FUERZA.repsMin]);
+
+/** El objetivo del perfil no es el de la plantilla y armarla de nuevo cambia algo (REQ-F4-39). */
+function rutinaConOtroObjetivo(rutina: RutinaActual, perfil: PerfilPlan, bloqueados: readonly string[]): boolean {
+  const de = objetivoGuardado(rutina.objetivo);
+  const a = objetivoGuardado(perfil.objetivo);
+  if (rutina.tipo === null || de === a) return false;
+  const filas = (objetivo: string) =>
+    JSON.stringify(armarSemana(rutina.tipo as IdTipo, { ...perfil, objetivo }, bloqueados).map((s) => s.ejercicios));
+  return filas(de) !== filas(a);
 }
 
 /**
@@ -111,6 +131,9 @@ export function recomendaciones(
       const nuevo = tipoRecomendado(perfil.diasPorSemana, perfil.experiencia);
       propuestas.push({ id: `tipo:${rutina.tipo}:${nuevo}`, tipo: "cambiar-tipo", de: rutina.tipo, a: nuevo });
       tipoIdeal = null;
+    } else if (rutinaConOtroObjetivo(rutina, perfil, bloqueados)) {
+      const a = objetivoGuardado(perfil.objetivo);
+      propuestas.push({ id: `objetivo:${rutina.tipo}:${a}`, tipo: "cambiar-objetivo", rutina: rutina.tipo, a });
     }
   }
   // 2. Ejercicios de una plantilla: cada diferencia con lo que armaría hoy es una propuesta.
@@ -119,9 +142,10 @@ export function recomendaciones(
     // guardada ni lleva a proponer otros ejercicios por los minutos que suma (D118).
     // Las series más repetidas entre las filas principales; sin filas principales, las 3 de antes de PAR-77.
     const seriesPrincipal = seriesMasRepetidas(
-      rutina.dias.flatMap((d) => d.ejercicios).filter((e) => e.repsMin === CLASES.P.repsMin),
+      rutina.dias.flatMap((d) => d.ejercicios).filter((e) => REPS_DE_PRINCIPAL.has(e.repsMin)),
     );
-    const ideal = armarSemana(tipoIdeal, perfil, bloqueados, {
+    // Con el objetivo con que se armó: si cambió en el perfil, eso es una sola propuesta (arriba), no una por ejercicio.
+    const ideal = armarSemana(tipoIdeal, { ...perfil, objetivo: objetivoGuardado(rutina.objetivo) }, bloqueados, {
       conCierre: correspondeCierre(perfil, tests),
       seriesPrincipal,
     });
@@ -207,6 +231,19 @@ export function aceptar(
         origen: "plantilla",
         tipo: propuesta.a,
         dias: semana.map((s) => ({ nombre: s.nombre, ejercicios: s.ejercicios })),
+        objetivo: objetivoGuardado(perfil.objetivo),
+      };
+    }
+    case "cambiar-objetivo": {
+      const semana = armarSemana(propuesta.rutina, { ...perfil, objetivo: propuesta.a }, bloqueados);
+      return {
+        origen: "plantilla",
+        tipo: propuesta.rutina,
+        dias: semana.map((s, i) => ({
+          nombre: s.nombre,
+          ejercicios: s.ejercicios.map((e) => conSuVariante(e, rutina.dias[i], s.ejercicios, perfil, bloqueados)),
+        })),
+        objetivo: propuesta.a,
       };
     }
     case "sumar-patron": {
@@ -230,6 +267,28 @@ export function aceptar(
     case "calentamiento":
       return rutina;
   }
+}
+
+/** La variante más fácil o más difícil que la persona ya había aceptado en ese día sigue en lugar de la original (D156). */
+function conSuVariante(
+  e: EjercicioDeRutina,
+  antes: DiaRutina | undefined,
+  nuevos: readonly EjercicioDeRutina[],
+  perfil: PerfilPlan,
+  bloqueados: readonly string[],
+): EjercicioDeRutina {
+  if (antes === undefined || antes.ejercicios.some((x) => x.ejercicioId === e.ejercicioId)) return e;
+  const variante = antes.ejercicios.find((x) => {
+    const ficha = PORID.get(x.ejercicioId);
+    return (
+      sonVariantes(e.ejercicioId, x.ejercicioId) &&
+      ficha !== undefined &&
+      proponible(ficha, perfil, bloqueados) &&
+      !nuevos.some((n) => n.ejercicioId === x.ejercicioId)
+    );
+  });
+  if (variante === undefined) return e;
+  return reemplazarEjercicio({ nombre: "", ejercicios: [e] }, 0, variante.ejercicioId).ejercicios[0] ?? e;
 }
 
 /** Las series que más se repiten entre las filas (empate: la menor); sin filas, `SERIES_POR_DEFECTO` (D118). */

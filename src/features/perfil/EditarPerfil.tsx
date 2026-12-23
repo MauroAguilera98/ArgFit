@@ -7,8 +7,10 @@
 import { useEffect, useRef, useState } from "react";
 import { nombreDe, ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { CONDICIONES } from "../../catalogo/condiciones";
+import { DESCRIPCION_OBJETIVO } from "../../catalogo/objetivos";
 import { bloqueadaPorSintomas, faltaPreguntaEmbarazo, ultimaAptitud } from "../../domain/aptitud";
 import { barraYDiscos, DISCOS_POSIBLES, listaDeDiscos, numeroTexto, validarBarraDiscos } from "../../domain/discos";
+import { esObjetivo } from "../../domain/objetivo";
 import { diasRecomendados } from "../../domain/plan";
 import { modoPrudenteActivo } from "../../domain/progresion/zonas";
 import {
@@ -533,6 +535,7 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
                   {o.texto}
                 </label>
               ))}
+              {c === "objetivo" && esObjetivo(elegido) && <p>{DESCRIPCION_OBJETIVO[elegido]}</p>}
             </fieldset>
           )}
           {c === "minutos" && elegido === PERSONALIZADO && (
