@@ -1,9 +1,9 @@
-// REQ-F6-06 · REQ-F6-07 · REQ-F6-14 · REQ-F6-16 · REQ-F6-04 · REQ-F6-05 · TST-F6-016 · TST-F6-017 · TST-F6-018 · TST-F6-019 · TST-F6-020 · TST-F6-021 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TST-F6-038 · TST-F6-039 · TST-F6-047 · TST-F6-048 · TST-F6-049 · TST-F6-050 · TST-F6-042 · TST-F6-043 · TST-F6-010 · TST-F6-045 · TST-F6-046 · TASK-D3-04 · TASK-D3-09
+// REQ-F6-06 · REQ-F6-07 · REQ-F6-14 · REQ-F6-16 · REQ-F6-04 · REQ-F6-05 · TST-F6-016 · TST-F6-017 · TST-F6-195 · TST-F6-018 · TST-F6-019 · TST-F6-020 · TST-F6-021 · TST-F6-053 · TST-F6-054 · TST-F6-055 · TST-F6-038 · TST-F6-039 · TST-F6-047 · TST-F6-048 · TST-F6-049 · TST-F6-050 · TST-F6-042 · TST-F6-043 · TST-F6-010 · TST-F6-045 · TST-F6-046 · TASK-D3-04 · TASK-D3-09
 import { describe, expect, it } from "vitest";
 import { diaLogico } from "../tiempo";
 import type { ContextoCarga, EjercicioCarga, Serie, Sesion } from "../tipos";
 import { motivosInvalidos, relojAtrasado, separarSeries, validarCargaEscrita } from "../validacion";
-import { esMalaSesion, porcentajePorPausa, rangoBajado } from "./bajadas";
+import { esMalaSesion, noDejaSubir, porcentajePorPausa, rangoBajado } from "./bajadas";
 import { cargaInicial } from "./inicial";
 import { sugerirCarga } from "./sugerirCarga";
 
@@ -217,14 +217,20 @@ describe("bajada por mala sesión (REQ-F6-06, PAR-36)", () => {
     expect(s.explicacion).toMatch(/70/);
   });
 
-  it("TST-F6-016 terminar con RIR 0 también es una mala sesión", () => {
-    const rir0 = (id: string, dia: number) =>
-      mala(id, dia, [
-        { kg: 80, reps: 8, rir: 0 },
-        { kg: 80, reps: 8 },
-        { kg: 80, reps: 8 },
-      ]);
-    expect(kg(sugerirHoy(ejercicio(), juntar(rir0("a", 24), rir0("b", 27))).carga)).toBe(70);
+  it("TST-F6-195 completar todo al límite (RIR 0) en 2 sesiones seguidas repite el peso: ni baja ni sube", () => {
+    const alLimite = (id: string, dia: number, reps: number) =>
+      registrar(id, local(2026, 11, dia, 18), tres(80, reps, 0), { min: 6, max: 10 });
+    for (const reps of [6, 8, 10, 14]) {
+      const s = sugerirHoy(ejercicio(), juntar(alLimite("a", 24, reps), alLimite("b", 27, reps)));
+      expect([reps, kg(s.carga), s.regla]).toEqual([reps, 80, "misma-carga"]);
+    }
+    // Una al límite y la otra debajo del mínimo: no son 2 seguidas debajo del mínimo.
+    const mezcla = sugerirHoy(ejercicio(), juntar(mala("a", 24), alLimite("b", 27, 8)));
+    expect(kg(mezcla.carga)).toBe(80);
+    // Debajo del mínimo y además al límite, 2 seguidas: baja.
+    const baja = sugerirHoy(ejercicio(), juntar(alLimite("a", 24, 5), alLimite("b", 27, 5)));
+    expect([kg(baja.carga), baja.regla]).toEqual([70, "bajada-mala-sesion"]);
+    expect(baja.explicacion).not.toContain("RIR");
   });
 
   it("TST-F6-017 con solo 1 mala sesión y la siguiente en el mínimo, la carga no baja (en cualquiera de los dos órdenes)", () => {
@@ -237,6 +243,11 @@ describe("bajada por mala sesión (REQ-F6-06, PAR-36)", () => {
     expect(esMalaSesion(h.series, 6, "kg")).toBe(false);
     expect(esMalaSesion(registrar("y", local(2026, 11, 24, 18), [{ kg: 80, reps: 5 }]).series, 6, "kg")).toBe(true);
     expect(esMalaSesion(registrar("z", local(2026, 11, 24, 18), [{ kg: 80, reps: 6 }]).series, 6, "kg")).toBe(false);
+    // D158: con RIR 0 en el mínimo no es mala (no baja), pero tampoco deja subir.
+    const alLimite = registrar("w", local(2026, 11, 24, 18), [{ kg: 80, reps: 6, rir: 0 }]).series;
+    expect(esMalaSesion(alLimite, 6, "kg")).toBe(false);
+    expect(noDejaSubir(alLimite, 6, "kg")).toBe(true);
+    expect(noDejaSubir(h.series, 6, "kg")).toBe(false);
   });
 
   it("TST-F6-016 la bajada baja al paso del equipo y no pasa de la mínima si la base ya es la mínima", () => {

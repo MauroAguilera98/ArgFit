@@ -58,8 +58,8 @@ export function rutinaAlAzar(
   const posibles = tiposPara(dias, perfil.experiencia);
   const id =
     perfil.experiencia === "principiante"
-      ? tipoRecomendado(dias, perfil.experiencia)
-      : (posibles[indice(azar, posibles.length)]?.id ?? tipoRecomendado(dias, perfil.experiencia));
+      ? tipoRecomendado(dias)
+      : (posibles[indice(azar, posibles.length)]?.id ?? tipoRecomendado(dias));
   const tipo = tipoPorId(id);
   if (tipo === undefined) throw new RangeError("ARGFIT-F4-TIPO");
   const orden = ordenAlAzar(azar);

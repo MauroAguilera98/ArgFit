@@ -316,12 +316,11 @@ describe("D139: la subida con series de distinta carga mira la serie más pesada
       ],
       [
         "dos malas",
-        () =>
-          sugerir(juntar(sesion("m", M, rectas(80, [10, 10, 10], [0, 2, 2])), sesion("v", V, rectas(80, [5, 10, 10])))),
+        () => sugerir(juntar(sesion("m", M, rectas(80, [5, 10, 10])), sesion("v", V, rectas(80, [5, 10, 10])))),
         7000,
         "bajada-mala-sesion",
         10,
-        "70 kg: −10 % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (6 reps) o terminaron con RIR 0.",
+        "70 kg: −10 % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (6 reps).",
       ],
       [
         "dolor 4",

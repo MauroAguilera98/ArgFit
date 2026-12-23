@@ -262,8 +262,7 @@ function oraculo(c: Caso): Veredicto {
     if (piso < base) acotar(piso, motivo);
   };
   const ultimasDos = registros.slice(-2);
-  const mala = (r: (typeof registros)[number]) =>
-    r.trabajo.some((s) => s.rir === 0 || (r.minimo !== null && (s.reps ?? 0) < r.minimo));
+  const mala = (r: (typeof registros)[number]) => r.trabajo.some((s) => r.minimo !== null && (s.reps ?? 0) < r.minimo);
   if (ultimasDos.length === 2 && ultimasDos.every(mala)) bajada(10, "bajada por mala sesión");
   // PAR-37 (D77): por los días sin este ejercicio (desde su última sesión terminada), con un escalón menos si en los
   // últimos 13 días hay una sesión terminada con series de trabajo de otro ejercicio del patrón (todos son empuje acá).

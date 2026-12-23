@@ -128,7 +128,7 @@ export function recomendaciones(
   let tipoIdeal = rutina.tipo;
   if (rutina.origen === "plantilla" && rutina.tipo !== null && diasValidos(perfil.diasPorSemana)) {
     if (dias.length !== perfil.diasPorSemana) {
-      const nuevo = tipoRecomendado(perfil.diasPorSemana, perfil.experiencia);
+      const nuevo = tipoRecomendado(perfil.diasPorSemana);
       propuestas.push({ id: `tipo:${rutina.tipo}:${nuevo}`, tipo: "cambiar-tipo", de: rutina.tipo, a: nuevo });
       tipoIdeal = null;
     } else if (rutinaConOtroObjetivo(rutina, perfil, bloqueados)) {
