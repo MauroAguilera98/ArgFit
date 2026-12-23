@@ -657,6 +657,7 @@ export function Plan({ datos, servicios, avisos, descarga, alAceptarNueva }: Pro
             tipo: vigente.tipo,
             dias: vigente.version.dias,
             objetivo: vigente.version.objetivo,
+            armadaCon: vigente.version.armadaCon,
           },
     [vigente],
   );

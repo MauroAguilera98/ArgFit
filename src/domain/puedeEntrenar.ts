@@ -6,7 +6,7 @@ import { AVISO_VERSION } from "../catalogo/aviso";
 import { IDS_CONDICIONES } from "../catalogo/condiciones";
 import { ZONAS_CARGA } from "../catalogo/zonas";
 import { faltaPreguntaEmbarazo, ultimaAptitud } from "./aptitud";
-import type { Aptitud, Perfil } from "./tipos";
+import type { Aptitud, ArmadaCon, Perfil } from "./tipos";
 
 export const ZONA_NINGUNA = "ninguna";
 export const EDAD_MIN = 18;
@@ -55,6 +55,14 @@ export function parsearMinutos(texto: string): number {
   const t = texto.trim();
   return /^\d{1,4}$/.test(t) ? Number(t) : Number.NaN;
 }
+
+/** D161: lo que se guarda con una plantilla son respuestas válidas de minutos, nivel y lugar. */
+export const armadaConValida = (a: ArmadaCon): boolean =>
+  Number.isInteger(a.minutos) &&
+  a.minutos >= MINUTOS_MIN &&
+  a.minutos <= MINUTOS_MAX &&
+  (NIVELES as readonly string[]).includes(a.nivel) &&
+  (a.lugar === "gimnasio" || a.lugar === "casa");
 
 /** "−" y "+" de "Personalizado": de a `MINUTOS_PASO`, sin salir del rango; desde un valor inválido parte del de entrada. */
 export function sumarMinutos(texto: string, signo: 1 | -1): number {
