@@ -6,6 +6,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-23: **Lote 215** TASK-D3-32 (crítica, D160, error 22 de la auditoría del 2026-12-23): un ejercicio que va en dos días con rangos distintos lleva un peso, unas repeticiones y un avance por rango (PAR-89). En 240 personas simuladas 20 semanas, las sesiones por debajo del mínimo en esos ejercicios bajan de 3.012 a 31 de 14.320. Lote 214 en #389.
 - 2026-12-23: **Lote 214** TASK-F4-38 y TASK-F1-22 (críticas, D159, decisiones de Mauro): con 30 minutos cada ejercicio va con 2 o 3 series y ninguna sesión pasa de 34 minutos estimados (antes, hasta 64); las series de aproximación vienen prendidas en los ejercicios con barra para todos los niveles, cuentan en los minutos y se apagan en Preferencias. Lote 213 en #388.
 - 2026-12-23: **Lote 213** TASK-D3-31 (crítica) y TASK-F4-37 (D158, decisiones de Mauro): completar todas las series al límite repite el peso, y −10 % queda solo para 2 sesiones seguidas debajo del mínimo; con 3 días un avanzado ve cuerpo completo recomendado y puede elegir push/pull/piernas. Lote 212 en #387.
 - 2026-12-23: **Lote 212** TASK-D4-88 (auditoría del 2026-12-23, error 21; no crítica): ilustraciones de EJ-256 y EJ-257, que no tenían, y rehechas EJ-136, 180, 196 y 230, hechas en Gemini con boceto y revisadas contra sus pasos. Los 257 ejercicios tienen la suya. Lote 211 en #386.
