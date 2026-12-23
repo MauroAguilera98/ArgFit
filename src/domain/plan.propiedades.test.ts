@@ -45,7 +45,9 @@ function violaciones(
     (f.lugar !== "gimnasio" && perfil.equipo.includes(f.equipo));
   // EJ-065 (remo invertido) en casa necesita la barra de dominadas aunque su ficha diga otro equipo (REQ-F4-01).
   const remoSinBarra = id === "EJ-065" && perfil.lugar !== "gimnasio" && !perfil.equipo.includes("barra de dominadas");
-  if (!equipoOk || remoSinBarra) malas.push("equipo que no tiene");
+  // EJ-046 (dominadas asistidas con banda) en casa necesita además la banda (REQ-F4-01, D156).
+  const asistidaSinBanda = id === "EJ-046" && perfil.lugar !== "gimnasio" && !perfil.equipo.includes("bandas");
+  if (!equipoOk || remoSinBarra || asistidaSinBanda) malas.push("equipo que no tiene");
   return malas;
 }
 
