@@ -4,7 +4,7 @@
 // otra ilustración van incluidos, en `ilustracionesNuevas.ts`). La persona los baja con "Descargar ilustraciones" (DES-D4-27).
 // Este catálogo solo lleva la lista: no trae ninguna imagen. [SUPUESTO D135: las revisaron Claude y Mauro; entran en PAR-45.]
 
-/** Los ejercicios cuya ilustración nueva se descarga aparte (241). */
+/** Los ejercicios cuya ilustración nueva se descarga aparte (243). */
 export const IDS_APARTE: readonly string[] = [
   "EJ-001",
   "EJ-002",
@@ -247,33 +247,39 @@ export const IDS_APARTE: readonly string[] = [
   "EJ-253",
   "EJ-254",
   "EJ-255",
+  "EJ-256",
+  "EJ-257",
 ];
 
 /**
  * Los ejercicios sumados después de D135 que todavía no tienen su ilustración nueva: muestran el dibujo de contorno
  * (`ilustraciones.ts`) hasta que Mauro genere y revise la imagen. [SUPUESTO: al llegar, cada uno pasa a `IDS_APARTE`.]
  */
-export const SIN_NUEVA_TODAVIA: readonly string[] = ["EJ-256", "EJ-257"];
+export const SIN_NUEVA_TODAVIA: readonly string[] = [];
 
 const EN_APARTE: ReadonlySet<string> = new Set(IDS_APARTE);
 
 export const esAparte = (id: string): boolean => EN_APARTE.has(id);
 
 /** Peso de todos los archivos, sin comprimir, en KB: lo dice el recuadro de descarga. Un test lo compara con los archivos. */
-export const PESO_APARTE_KB = 4909;
+export const PESO_APARTE_KB = 4928;
 
 /**
- * TASK-D4-85: las que se rehicieron después de publicadas (TASK-D4-84) y qué versión es. El nombre del archivo cambia con la
+ * TASK-D4-85: las que se rehicieron después de publicadas (TASK-D4-84, TASK-D4-88) y qué versión es. El nombre del archivo cambia con la
  * versión: quien ya tenía la anterior la ve como una que falta y baja solo esa. Al rehacer una, se renombra y se anota acá.
  */
 export const VERSION_ILUSTRACION: Readonly<Record<string, number>> = {
+  "EJ-136": 2,
   "EJ-174": 2,
+  "EJ-180": 2,
   "EJ-183": 2,
+  "EJ-196": 2,
   "EJ-216": 2,
   "EJ-217": 2,
   "EJ-218": 2,
   "EJ-219": 2,
   "EJ-222": 2,
+  "EJ-230": 2,
   "EJ-240": 2,
 };
 

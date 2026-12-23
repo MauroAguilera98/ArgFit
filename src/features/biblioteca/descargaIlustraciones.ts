@@ -118,7 +118,7 @@ export function pesoLegible(kb: number): string {
   return kb < 1000 ? `${kb} KB` : `${(kb / 1024).toFixed(1).replace(".", ",")} MB`;
 }
 
-// ¿Hay ilustraciones descargadas? Se mira una sola vez para todas las tarjetas de la Biblioteca (sin abrir los 241 archivos) y
+// ¿Hay ilustraciones descargadas? Se mira una sola vez para todas las tarjetas de la Biblioteca (sin abrir los 243 archivos) y
 // se vuelve a mirar cuando la Biblioteca se abre de nuevo. No se guarda ninguna marca: sale de `rutasFaltantes`. Alcanza con
 // que haya alguna: si faltan unas pocas (una rehecha o un ejercicio nuevo), las demás se siguen viendo (TASK-D4-85).
 let hayDescarga: boolean | undefined;

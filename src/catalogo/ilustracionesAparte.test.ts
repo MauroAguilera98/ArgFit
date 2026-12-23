@@ -27,11 +27,11 @@ const esWebp = (b: Uint8Array) =>
 const archivo = (ruta: string) => PUBLICAS[`../../public${ruta}`];
 
 describe("ilustraciones nuevas que se descargan aparte (REQ-F2-14, REQ-F2-18, DES-D4-42)", () => {
-  it("TST-F2-055 entre las incluidas (14), las de la descarga (241) y las que faltan (2, D156) están los 257 ejercicios de la biblioteca, sin repetir ninguno", () => {
+  it("TST-F2-055 entre las incluidas (14), las de la descarga (243) están los 257 ejercicios de la biblioteca, sin repetir ninguno", () => {
     const incluidas = Object.keys(NUEVAS_INCLUIDAS);
     expect(incluidas).toHaveLength(14);
-    expect(IDS_APARTE).toHaveLength(241);
-    expect(SIN_NUEVA_TODAVIA).toEqual(["EJ-256", "EJ-257"]);
+    expect(IDS_APARTE).toHaveLength(243);
+    expect(SIN_NUEVA_TODAVIA).toEqual([]);
     const todas = [...incluidas, ...IDS_APARTE, ...SIN_NUEVA_TODAVIA];
     expect(new Set(todas).size).toBe(todas.length);
     expect(todas.sort()).toEqual(BIBLIOTECA.map((e) => e.id).sort());
@@ -56,9 +56,9 @@ describe("ilustraciones nuevas que se descargan aparte (REQ-F2-14, REQ-F2-18, DE
     ).toEqual([...RUTAS_APARTE].sort());
   });
 
-  it("TST-F2-090 las 8 rehechas tras publicarse tienen otro archivo, así quien ya había bajado el paquete recibe la nueva", () => {
+  it("TST-F2-090 las 12 rehechas tras publicarse tienen otro archivo, así quien ya había bajado el paquete recibe la nueva", () => {
     expect(Object.keys(VERSION_ILUSTRACION)).toEqual(
-      ["174", "183", "216", "217", "218", "219", "222", "240"].map((n) => `EJ-${n}`),
+      ["136", "174", "180", "183", "196", "216", "217", "218", "219", "222", "230", "240"].map((n) => `EJ-${n}`),
     );
     for (const [id, version] of Object.entries(VERSION_ILUSTRACION)) {
       expect(version).toBeGreaterThanOrEqual(2);
@@ -69,7 +69,7 @@ describe("ilustraciones nuevas que se descargan aparte (REQ-F2-14, REQ-F2-18, DE
 
   it("TST-F2-055 cada archivo, incluido o de la descarga, es una imagen WebP y ninguno pasa de 40 KB", () => {
     const todos = [...Object.entries(PUBLICAS), ...Object.entries(INCLUIDAS)];
-    expect(todos).toHaveLength(255);
+    expect(todos).toHaveLength(257);
     for (const [ruta, uri] of todos) {
       const bytes = bytesDe(uri);
       expect(esWebp(bytes), `${ruta} no es WebP`).toBe(true);
