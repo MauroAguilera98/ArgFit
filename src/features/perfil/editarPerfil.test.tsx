@@ -1,9 +1,9 @@
-// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-10 · TST-F1-071 · TASK-D4-47 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · TASK-D4-51 · TASK-D4-53 · TST-F1-083 · TST-F1-084 · DES-D4-36 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TST-F1-097 · TASK-F1-14 · DES-F1-08 · TASK-D4-61 · REQ-F1-03 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15 · TASK-D4-74
+// REQ-F1-04 · REQ-F1-07 · REQ-F1-08 · REQ-F4-13 · TST-F1-010 · TST-F1-011 · TST-F1-012 · TST-F1-020 · TST-F1-021 · TST-F1-022 · TST-F1-023 · TST-F1-039 · TASK-F1-04 · TST-F4-034 · TASK-F1-03 · REQ-F1-18 · REQ-F1-19 · TST-F1-062 · TST-F1-068 · TST-F1-070 · TASK-F1-09 · TASK-F1-10 · REQ-F1-16 · TST-F1-055 · TST-F1-056 · TASK-F1-07 · REQ-F1-10 · TST-F1-071 · TASK-D4-47 · REQ-F1-20 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TASK-F1-11 · TASK-D4-51 · TASK-D4-53 · TST-F1-083 · TST-F1-084 · DES-D4-36 · REQ-F1-22 · TST-F1-094 · TST-F1-095 · TST-F1-097 · TASK-F1-14 · DES-F1-08 · TASK-D4-61 · REQ-F1-03 · TST-F1-102 · TST-F1-103 · TST-F1-104 · TASK-F1-15 · TASK-D4-74 · TST-F1-130 · TST-F1-131 · TASK-F1-21
 // REQ-F9-15 · TST-F9-068 · TASK-D2-10
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ejercicioPorId } from "../../catalogo/biblioteca";
 import { MENSAJE_HORARIO, MENSAJE_MINUTOS, MINUTOS_DE_ENTRADA } from "../../domain/puedeEntrenar";
 import { ejerciciosQueVuelven } from "../../domain/rutinaPropia";
@@ -206,6 +206,79 @@ describe("editar datos del perfil (REQ-F1-07)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Zona sacada");
+  });
+
+  describe("la confirmación en el lugar de 'Guardar'", () => {
+    const scrollOriginal = HTMLElement.prototype.scrollIntoView;
+    const aLaVista = vi.fn();
+    beforeEach(() => {
+      aLaVista.mockClear();
+      HTMLElement.prototype.scrollIntoView = function (this: HTMLElement, opciones) {
+        aLaVista(this, opciones);
+      };
+    });
+    afterEach(() => {
+      HTMLElement.prototype.scrollIntoView = scrollOriginal;
+    });
+    const editarZonas = (zonasSensibles: string[]) => {
+      const s = servicios();
+      render(
+        <EditarPerfil
+          perfil={perfilBase({ zonasSensibles })}
+          aptitudes={[aptitud("a", NO)]}
+          idsEnRutina={["EJ-001"]}
+          servicios={s}
+        />,
+      );
+      cambiar("zonas sensibles");
+      return s;
+    };
+    const casilla = (name: string) => screen.getByRole("checkbox", { name });
+    const guardar = () => fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+    it("TST-F1-130 al guardar sin una zona declarada, la confirmación reemplaza a 'Guardar' en la fila de zonas y se lleva a la vista", () => {
+      editarZonas(["lumbar"]);
+      fireEvent.click(casilla("Lumbar"));
+      guardar();
+      const dialogo = screen.getByRole("alertdialog");
+      expect(dialogo.closest("li")).toContainElement(casilla("Lumbar"));
+      expect(screen.queryByRole("button", { name: "Guardar" })).toBeNull();
+      expect(screen.getAllByRole("button", { name: "Cancelar" })).toHaveLength(1);
+      expect(aLaVista).toHaveBeenCalledWith(dialogo, { block: "nearest" });
+    });
+
+    it("TST-F1-130 al cancelar vuelve 'Guardar' con el foco, y tocarlo pide la confirmación de nuevo", () => {
+      const s = editarZonas(["lumbar"]);
+      fireEvent.click(casilla("Lumbar"));
+      guardar();
+      fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+      expect(screen.getByRole("button", { name: "Guardar" })).toHaveFocus();
+      guardar();
+      expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+      expect(s.sacarZonas).not.toHaveBeenCalled();
+    });
+
+    it("TST-F1-131 cambiar las casillas con la confirmación abierta la cierra, y se confirma lo marcado al final", async () => {
+      const s = editarZonas(["lumbar"]);
+      fireEvent.click(casilla("Lumbar"));
+      guardar();
+      fireEvent.click(casilla("Rodilla"));
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      guardar();
+      fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+      await waitFor(() => expect(s.sacarZonas).toHaveBeenCalledWith(["lumbar"], ["rodilla"]));
+      expect(s.sacarZonas).toHaveBeenCalledTimes(1);
+    });
+
+    it("TST-F1-131 marcar y desmarcar una zona sin haber guardado se guarda sin pedir confirmación", async () => {
+      const s = editarZonas(["ninguna"]);
+      fireEvent.click(casilla("Lumbar"));
+      fireEvent.click(casilla("Lumbar"));
+      guardar();
+      await waitFor(() => expect(s.responder).toHaveBeenCalledWith({ campo: "zonas", valor: ["ninguna"] }));
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(s.sacarZonas).not.toHaveBeenCalled();
+    });
   });
 
   it("TST-F1-021 los ejercicios que vuelven son los de carga alta solo para la zona que sale; los que chocan con otra zona que queda no", () => {
