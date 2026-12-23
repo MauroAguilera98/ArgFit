@@ -171,8 +171,8 @@ function lasMasSuaves<T extends CandidataAlternativa>(
  *   la de `respaldoDolor`, PAR-43) y después las de las zonas de `zonas.evitar` que el ejercicio carga, en el orden de su
  *   `cargaAltaPara`. Las listas de las zonas que no están entre las que se evitan no se miran.
  * - Resultado: (1) la primera candidata de esas listas que comparte el músculo principal (`musculos[0]`); (2) la primera
- *   candidata de esas listas; (3) la primera candidata en el orden de `candidatos` que comparte el músculo principal; (4) la
- *   primera candidata en ese orden; (5) `null`. Nunca otro patrón. Sin `musculos`, se saltean (1) y (3).
+ *   candidata de esas listas; (3) la primera candidata en el orden de `candidatos` que comparte el músculo
+ *   principal; si es el hombro anterior, antes las que lo tienen entre sus dos primeros músculos (D156); (4) la primera candidata en ese orden; (5) `null`. Nunca otro patrón. Sin `musculos`, se saltean (1) y (3).
  *   `[SUPUESTO]` la preferencia por el músculo principal.
  */
 export function elegirAlternativa<T extends CandidataAlternativa>(
@@ -202,7 +202,19 @@ export function elegirAlternativa<T extends CandidataAlternativa>(
   }
   const principal = ejercicio.musculos?.[0];
   const mismoMusculo = (c: T) => principal !== undefined && (c.musculos ?? []).includes(principal);
-  return deListas.find(mismoMusculo) ?? deListas[0] ?? mismos.find(mismoMusculo) ?? mismos[0] ?? null;
+  // Los presses de pecho planos y las flexiones suman el hombro anterior de tercero (D156): para cambiar un press de hombros
+  // van después de los que lo trabajan más. Con los demás músculos alcanza con que lo trabaje.
+  const loTrabajaMas = (c: T) =>
+    mismoMusculo(c) && (principal !== "hombros anteriores" || (c.musculos ?? []).slice(0, 2).includes(principal));
+  return (
+    deListas.find(loTrabajaMas) ??
+    deListas.find(mismoMusculo) ??
+    deListas[0] ??
+    mismos.find(loTrabajaMas) ??
+    mismos.find(mismoMusculo) ??
+    mismos[0] ??
+    null
+  );
 }
 
 /**

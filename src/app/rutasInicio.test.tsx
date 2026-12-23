@@ -6,7 +6,7 @@
 // Se observa la carga con un `vi.mock` del módulo que cuenta cuántas veces se evaluó.
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
-import { cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const evaluado = vi.hoisted(() => ({ veces: 0 }));
@@ -22,10 +22,6 @@ import { empezarSesion } from "../data/sesiones";
 import { ultimaAptitud } from "../domain/aptitud";
 import { ZONA_NINGUNA } from "../domain/puedeEntrenar";
 import { Rutas } from "./rutas";
-
-// Cada test monta la app completa y vuelve a cargar los módulos de sus rutas: en la CI eso ya tardaba 0,9 s y, con la máquina
-// cargada, pasaba el segundo que Testing Library espera por omisión. Se espera más; lo que se comprueba es lo mismo.
-configure({ asyncUtilTimeout: 5_000 });
 
 beforeEach(() => {
   evaluado.veces = 0;

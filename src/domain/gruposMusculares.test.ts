@@ -1,4 +1,4 @@
-// REQ-F4-21 · REQ-F4-22 · REQ-F10-09 · TST-F4-058 · TST-F4-066 · TST-F10-017 · TASK-F4-09 · TASK-F4-11
+// REQ-F4-21 · REQ-F4-22 · REQ-F10-09 · TST-F4-058 · TST-F4-066 · TST-F10-017 · TASK-F4-09 · TASK-F4-11 · REQ-F2-01 · TST-F2-099 · TST-F4-177 · TASK-F2-33
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA } from "../catalogo/biblioteca";
 import {
@@ -42,6 +42,22 @@ describe("grupos musculares de la biblioteca (DES-F4-07)", () => {
     if (banca === undefined) return;
     expect(gruposDeId(banca.id)).toEqual({ principal: "Pecho", secundarios: ["Tríceps", "Hombros"] });
     expect(gruposDeId("propio-1")).toBeNull();
+  });
+
+  it("TST-F4-177 el tibial y los antebrazos tienen su grupo: no suman a pantorrillas ni a bíceps", () => {
+    expect(gruposDeId("EJ-169")).toEqual({ principal: "Tibiales", secundarios: [] });
+    expect(gruposDeId("EJ-078")).toEqual({ principal: "Antebrazos", secundarios: ["Core", "Espalda"] });
+    expect(gruposDeId("EJ-191")).toEqual({ principal: "Antebrazos", secundarios: ["Bíceps"] });
+    expect(gruposDeId("EJ-012")?.principal).toBe("Pantorrillas");
+  });
+
+  it("TST-F2-099 los presses de pecho y las flexiones trabajan el hombro anterior, y el remo con barra no trabaja los isquiotibiales", () => {
+    const musculos = (id: string) => BIBLIOTECA.find((e) => e.id === id)?.musculos ?? [];
+    for (const id of ["EJ-025", "EJ-026", "EJ-028", "EJ-029", "EJ-030", "EJ-031", "EJ-038"]) {
+      expect(musculos(id)[0], id).toBe("pecho");
+      expect(musculos(id), id).toContain("hombros anteriores");
+    }
+    expect(musculos("EJ-039")).toEqual(["dorsales", "espalda alta", "bíceps"]);
   });
 
   it("TST-F10-017 un músculo desconocido cae en Movilidad y la búsqueda ignora mayúsculas y tildes", () => {

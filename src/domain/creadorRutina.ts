@@ -20,9 +20,9 @@ export type IdDivision = "cuerpo-completo" | "torso-pierna" | "empuje-tiron-pier
 export type DiaDeDivision = { nombre: string; grupos: readonly Grupo[]; plantilla: IdDia | null };
 export type Division = { id: IdDivision; nombre: string; dias: readonly DiaDeDivision[] };
 
-const SIN_MOVILIDAD = GRUPOS.filter((g) => g !== "Movilidad");
 const TORSO: readonly Grupo[] = ["Pecho", "Espalda", "Hombros", "Bíceps", "Tríceps"];
 const PIERNA: readonly Grupo[] = ["Cuádriceps", "Isquiotibiales", "Glúteos", "Pantorrillas", "Core"];
+const TODO_EL_CUERPO: readonly Grupo[] = [...TORSO, ...PIERNA];
 const EMPUJE: readonly Grupo[] = ["Pecho", "Hombros", "Tríceps"];
 const TIRON: readonly Grupo[] = ["Espalda", "Bíceps"];
 
@@ -36,9 +36,9 @@ export const DIVISIONES: readonly Division[] = [
     id: "cuerpo-completo",
     nombre: "Cuerpo completo",
     dias: [
-      { nombre: "Cuerpo completo A", grupos: SIN_MOVILIDAD, plantilla: "CC_A" },
-      { nombre: "Cuerpo completo B", grupos: SIN_MOVILIDAD, plantilla: "CC_B" },
-      { nombre: "Cuerpo completo C", grupos: SIN_MOVILIDAD, plantilla: "CC_U" },
+      { nombre: "Cuerpo completo A", grupos: TODO_EL_CUERPO, plantilla: "CC_A" },
+      { nombre: "Cuerpo completo B", grupos: TODO_EL_CUERPO, plantilla: "CC_B" },
+      { nombre: "Cuerpo completo C", grupos: TODO_EL_CUERPO, plantilla: "CC_U" },
     ],
   },
   {
@@ -180,7 +180,7 @@ export function gruposDeRutina(dias: readonly DiaRutina[]): Grupo[] {
 }
 
 /** Los que se esperan en una semana de fuerza; los demás (antebrazos, aductores, movilidad) son a gusto. */
-const GRUPOS_DE_LA_SEMANA: readonly Grupo[] = [...new Set([...TORSO, ...PIERNA])];
+const GRUPOS_DE_LA_SEMANA: readonly Grupo[] = TODO_EL_CUERPO;
 
 /**
  * Músculos que ningún ejercicio de la semana trabaja, ni como secundarios (REQ-F4-06, D154). Vacío mientras se arma (algún

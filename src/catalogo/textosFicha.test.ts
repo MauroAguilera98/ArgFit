@@ -19,7 +19,8 @@ import { conTextos, TEXTOS_FICHA } from "./textosFicha";
 // D154 (TASK-D3-28): cambia a propósito por los topes del rack en EJ-001, 235 y 249 y por el `paso` por tiempo de EJ-063 y EJ-203 a 206.
 // D156 (TASK-F2-32): cambia a propósito por dos ejercicios nuevos, EJ-256 y EJ-257; los otros 255, iguales.
 // D156 (TASK-F4-35): cambia a propósito por el nivel de EJ-017 ("intermedio" → "principiante"); los textos, iguales.
-const HASH_CATALOGO = "c9831efb2e4fb38b62abd3d6d13b01b72bcaac0913f2c14b77cf88ff93eee972";
+// D156 (TASK-F2-33): cambia a propósito por los músculos de 7 ejercicios, los topes del rack en EJ-002 y EJ-016 y el paso 1 de EJ-015.
+const HASH_CATALOGO = "b91d166d8ed6d8ffec4382bd0c5fbf74b4615477c449870d985e63e983b211a4";
 
 /** SHA-256 en hexadecimal con Web Crypto (el proyecto no tiene los tipos de Node para `node:crypto`). */
 async function sha256(texto: string): Promise<string> {
@@ -82,8 +83,8 @@ describe("textos de la ficha en un módulo aparte (DES-D1-06)", () => {
     }
   });
 
-  it("TST-F2-093 los presses acostados con barra y la sentadilla con barra piden los topes del rack o a alguien que asista", () => {
-    for (const id of ["EJ-001", "EJ-025", "EJ-235", "EJ-249"]) {
+  it("TST-F2-093 los presses acostados, las sentadillas y los buenos días con barra piden los topes del rack o a alguien que asista", () => {
+    for (const id of ["EJ-001", "EJ-002", "EJ-016", "EJ-025", "EJ-235", "EJ-249"]) {
       expect(TEXTOS_FICHA[id]?.pasos[0], id).toMatch(/^Topes del rack puestos/);
       expect(
         TEXTOS_FICHA[id]?.errores.some((e) => /Entrenar solo sin los topes del rack/.test(e)),

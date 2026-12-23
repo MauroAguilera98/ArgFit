@@ -15,6 +15,13 @@ function fijarReloj() {
   vi.setSystemTime(INSTANTE_FIJO);
 }
 
+// Los tests con pantalla esperan hasta 4 s a que aparezca algo, no el segundo que Testing Library trae por omisión: montar la
+// app completa ya tardaba 0,9 s en la CI y en una máquina cargada lo pasaba. Se espera más; lo que se comprueba es lo mismo.
+if (typeof document !== "undefined") {
+  const { configure } = await import("@testing-library/react");
+  configure({ asyncUtilTimeout: 4_000 });
+}
+
 // También antes de importar el archivo de tests: un `Date.now()` suelto en el módulo ya ve el reloj fijo.
 fijarReloj();
 beforeEach(fijarReloj);
