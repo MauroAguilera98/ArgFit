@@ -20,11 +20,13 @@ import {
 } from "../../domain/calentamiento";
 import { seriesDeDescarga } from "../../domain/descarga";
 import {
+  diaDeRutinaDeSesion,
   diasDeMovilidadDelPlan,
   diasPropuestos,
   type EstadoDia,
   estadoDeDia,
   NOMBRES_DIA,
+  type PlanDias,
   sesionDeHoy,
   vistaSemana,
 } from "../../domain/dias";
@@ -75,7 +77,12 @@ const NINGUNA: readonly string[] = [];
 export type DatosPlan = {
   perfil: PerfilRecomendaciones & { trabajoSentado: boolean };
   /** El plan vigente con su rutina y su versión, o null si todavía no eligió. */
-  vigente: { origen: "plantilla" | "propia"; tipo: IdTipo | null; version: VersionRutina; plan: PlanGuardado } | null;
+  vigente: {
+    origen: "plantilla" | "propia";
+    tipo: IdTipo | null;
+    version: VersionRutina;
+    plan: PlanGuardado & PlanDias;
+  } | null;
   tests: readonly TestFisico[];
   bloqueados: readonly string[];
   /** Movilidad y postura que hoy no se proponen porque mueven una zona que duele (REQ-F6-10, DES-D3-10). */
@@ -685,6 +692,9 @@ export function Plan({ datos, servicios, avisos, descarga, alAceptarNueva }: Pro
             key={vigente.plan.id}
             version={vigente.version}
             plan={vigente.plan}
+            nombreDeSesion={(i) =>
+              vigente.version.dias[diaDeRutinaDeSesion(i, semanaDe(datos.ahora), vigente.plan)]?.nombre
+            }
             guardarDias={servicios.guardarDias}
           />
           <MovilidadPlan datos={datos} guardarMovilidad={servicios.guardarMovilidad} />

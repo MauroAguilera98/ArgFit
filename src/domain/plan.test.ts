@@ -1,8 +1,9 @@
-// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18 · TASK-F4-19 · REQ-F4-29 · TST-F4-099 · TST-F4-100 · TST-F4-101 · TASK-F4-20 · REQ-F1-22 · TST-F1-096 · TASK-F1-14
+// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18 · TASK-F4-19 · REQ-F4-29 · TST-F4-099 · TST-F4-100 · TST-F4-101 · TASK-F4-20 · REQ-F1-22 · TST-F1-096 · TASK-F1-14 · TST-F4-171 · TST-F4-172 · TST-F4-173 · TST-F4-176 · TASK-F4-35
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
 import {
   CLASES,
+  DESCANSO_ACCESORIO_CON_BARRA_SEG,
   DESCANSO_PRINCIPAL_CON_BARRA_SEG,
   DIAS,
   descansoDe,
@@ -365,9 +366,16 @@ describe("descanso de los principales con barra (PAR-76, D111)", () => {
     for (const e of ejercicios.filter((x) => !PRINCIPALES_CON_BARRA.has(x.ejercicioId))) {
       expect([CLASES.P.descansoSeg, CLASES.A.descansoSeg, CLASES.C.descansoSeg]).toContain(e.descansoSeg);
     }
-    // Un principal con barra en un hueco de accesorio conserva el descanso de accesorio.
-    expect(descansoDe("EJ-001", "A")).toBe(CLASES.A.descansoSeg);
     expect(descansoDe("EJ-003", "P")).toBe(CLASES.P.descansoSeg);
+  });
+
+  it("TST-F4-176 en un hueco accesorio, un ejercicio de PAR-76 descansa 120 s; el resto de los accesorios sigue en 60 s", () => {
+    for (const id of PRINCIPALES_CON_BARRA) expect(descansoDe(id, "A"), id).toBe(120);
+    expect(DESCANSO_ACCESORIO_CON_BARRA_SEG).toBe(120);
+    expect(descansoDe("EJ-004", "A")).toBe(CLASES.A.descansoSeg);
+    for (const { s } of todas())
+      for (const e of s.ejercicios.filter((x) => PRINCIPALES_CON_BARRA.has(x.ejercicioId)))
+        expect(e.descansoSeg, `${s.dia} ${e.ejercicioId}`).toBeGreaterThanOrEqual(120);
   });
 
   it("TST-F4-098 el descanso largo cuenta en los minutos: los opcionales entran solo si alcanzan y los obligatorios van siempre", () => {
@@ -380,6 +388,42 @@ describe("descanso de los principales con barra (PAR-76, D111)", () => {
       expect(s.ejercicios.length).toBeGreaterThanOrEqual(obligatorios - s.omitidos.length);
     }
     expect(conBarra).toBeGreaterThan(0);
+  });
+});
+
+describe("la semana de cuerpo completo (REQ-F4-01, D156)", () => {
+  const semana = (tipo: "T2" | "T3a", p: Partial<PerfilPlan> = {}) =>
+    armarSemana(tipo, perfilPlan({ experiencia: "principiante", minutosPorSesion: 45, lugar: "gimnasio", ...p }), []);
+  const ids = (s: ReturnType<typeof semana>) => s.flatMap((x) => x.ejercicios.map((e) => e.ejercicioId));
+
+  it("TST-F4-171 la semana de cuerpo completo de 2 y de 3 días tiene pantorrillas y core, y las pantorrillas van de pie", () => {
+    for (const tipo of ["T2", "T3a"] as const)
+      for (const experiencia of ["principiante", "intermedio"] as const)
+        for (const minutosPorSesion of [30, 45, 60]) {
+          const x = ids(semana(tipo, { experiencia, minutosPorSesion }));
+          const clave = `${tipo} ${experiencia} ${minutosPorSesion}`;
+          expect(x, clave).toContain("EJ-012");
+          expect(x, clave).not.toContain("EJ-013");
+          expect(
+            x.some((id) => ejercicioPorId(id)?.patron === "core"),
+            clave,
+          ).toBe(true);
+        }
+  });
+
+  it("TST-F4-172 un principiante de gimnasio tiene el peso muerto rumano con mancuernas; con la zona lumbar declarada, el hip thrust", () => {
+    expect(ids(semana("T3a"))).toContain("EJ-017");
+    const conLumbar = ids(semana("T3a", { zonasSensibles: ["lumbar"] }));
+    expect(conLumbar).not.toContain("EJ-017");
+    expect(conLumbar).toContain("EJ-018");
+  });
+
+  it("TST-F4-173 un ejercicio de a un lado cuenta el tiempo de los dos lados, y uno en minutos, sus minutos", () => {
+    const fila = (ejercicioId: string, repsMax = 10) => ({ ejercicioId, series: 3, repsMax, descansoSeg: 60 });
+    const base = duracionSeg([], false);
+    expect(duracionSeg([fila("EJ-001")], false) - base).toBe(3 * (45 + 60));
+    expect(duracionSeg([fila("EJ-008")], false) - base).toBe(3 * (90 + 60));
+    expect(duracionSeg([{ ...fila("EJ-063", 1_200), series: 1 }], false) - base).toBe(1_200 + 60);
   });
 });
 

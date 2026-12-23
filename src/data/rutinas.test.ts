@@ -1,4 +1,4 @@
-// REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TST-F4-139 · TASK-F4-30
+// REQ-F4-36 · TST-F4-135 · TST-F4-136 · TST-F4-137 · TST-F4-138 · TST-F4-139 · TASK-F4-30 · REQ-F4-10 · TST-F4-175 · TASK-F4-35
 // REQ-F4-25 · TST-F4-080 · TST-F4-081 · TST-F4-082 · TASK-F4-13
 // REQ-F4-19 · REQ-F4-23 · TST-F4-054 · TST-F4-055 · TST-F4-062 · TST-F4-063 · TASK-F4-10
 // REQ-F4-03 · REQ-F4-07 · REQ-F4-08 · TST-F4-005 · TST-F4-006 · TST-F4-020 · TST-F4-015 · TST-F4-016 · TST-F4-017 · TST-F4-022 · TASK-F4-03
@@ -1089,4 +1089,37 @@ describe("refuerzo de postura guardado con la versión de la rutina (REQ-F4-36, 
       if (r === undefined) expect(vigente !== null && "refuerzoPostura" in vigente.version).toBe(false);
     },
   );
+});
+
+describe("desde cuándo alterna el cuerpo completo de 3 días (REQ-F4-10, DES-F4-03, D156)", () => {
+  const tres = [dia("A", CINCO_A), dia("B", CINCO_B), dia("A", CINCO_A)];
+  const guardar = (n: number, id: string, dias = tres, origen: "plantilla" | "propia" = "plantilla") =>
+    guardarRutina(db, gen, {
+      rutina: { id, nombre: "Rutina", origen },
+      versionId: `v${n}`,
+      planId: `p${n}`,
+      dias,
+      diasSemana: dias.map((_d, i) => 2 * i + 1),
+      activar: true,
+      ahora: n * 1_000,
+    });
+
+  it("TST-F4-175 aceptar una propuesta no reinicia la cuenta; cambiar de rutina y volver, sí", async () => {
+    await guardar(1, "plantilla-T3a");
+    expect((await leerRutinaVigente(db))?.plan.alternaDesde).toBe(1_000);
+    await guardar(2, "plantilla-T3a");
+    expect((await leerRutinaVigente(db))?.plan.alternaDesde).toBe(1_000);
+    await guardar(3, "plantilla-T4a", [...tres, dia("C", CINCO_B)]);
+    expect((await leerRutinaVigente(db))?.plan.alternaDesde).toBeUndefined();
+    await guardar(4, "plantilla-T3a");
+    expect((await leerRutinaVigente(db))?.plan.alternaDesde).toBe(4_000);
+  });
+
+  it("TST-F4-175 una rutina propia de 3 días no alterna, y lo calculado no se guarda", async () => {
+    await guardar(1, "r1", tres, "propia");
+    expect((await leerRutinaVigente(db))?.plan.alternaDesde).toBeUndefined();
+    await guardar(2, "plantilla-T3a");
+    expect((await leerRutinaVigente(db))?.plan.alternaDesde).toBe(2_000);
+    expect((await db.plan.toArray()).some((p) => "alternaDesde" in p)).toBe(false);
+  });
 });
