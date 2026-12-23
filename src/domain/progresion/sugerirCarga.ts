@@ -20,6 +20,7 @@ import type {
 } from "../tipos";
 import { compararSesiones, ordenarSeries, ordenarSesiones, posicionYNumero } from "../tipos";
 import { deTransicion, fotoEnSegundos, PASARON_A_SEGUNDOS, sesionEnSegundosPara } from "../unidadesCatalogo";
+import { aguanta } from "../unoRm";
 import { dolorValido, motivosInvalidos, RANGOS, relojAtrasado, separarSeries } from "../validacion";
 import {
   bajadaGanadora,
@@ -36,10 +37,10 @@ import {
 import { cargaInicial, datosIniciales } from "./inicial";
 import {
   acotarSemanal,
-  aguanta,
   kgTexto,
   maximoPorTope,
   RIR_HOLGURA,
+  SALTO_DE_TANTEO,
   SALTO_REPS,
   SALTO_SEGUNDOS,
   superaTope,
@@ -450,7 +451,7 @@ const conDistintaCarga = (ejercicio: EjercicioCarga, r: RegistroEjercicio): bool
 /**
  * D157: la primera vez la app pide ajustar el peso, así que ir subiendo de serie en serie es buscarlo, no una pirámide
  * (D139, D141). Vale la carga planificada más alta que terminó en el rango con el RIR exigido (`rir`); `null` si las series
- * no van de menos a más, si dolió, si fue una sesión de descarga o si ninguna más pesada que la primera llegó así: ahí sigue
+ * no van de menos a más, si dolió, si fue una sesión de descarga o si esa carga no pasa a la más liviana en 50 % o más (es una pirámide): ahí sigue
  * D30 (la más baja).
  */
 function pesoDeTanteo(ejercicio: EjercicioCarga, r: RegistroEjercicio, rir: number): Centesimas | null {
@@ -460,7 +461,8 @@ function pesoDeTanteo(ejercicio: EjercicioCarga, r: RegistroEjercicio, rir: numb
   const minimo = r.rango?.min ?? 1;
   const sirven = r.plan.filter((s) => s.rir !== null && s.rir >= rir && s.reps !== null && s.reps >= minimo);
   const carga = Math.max(0, ...sirven.map((s) => s.carga));
-  return carga > baseDe(r) ? carga : null;
+  // Una pirámide sube de a poco (80, 90 y 100 kg); quien busca su peso, no (20, 40 y 60 kg).
+  return carga * 1000 >= baseDe(r) * (1000 + SALTO_DE_TANTEO) ? carga : null;
 }
 
 /**
@@ -1630,7 +1632,7 @@ function explicarRegla(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTex
     case "salto-menos-reps":
       return `${cargaTxt}+${kgTexto(d.paso)} kg, el menor salto de tu equipo, con menos reps (hasta ${d.nuevoMax}) para que el trabajo de cada serie no suba más del ${pct(d.sesion)} %, porque hiciste las ${d.series} series de ${d.logrado} o más con RIR ${d.rir}.`;
     case "salto-holgura":
-      return `${cargaTxt}+${kgTexto(d.paso)} kg${d.nuevoMax < d.max ? `, con menos reps (hasta ${d.nuevoMax})` : ""}, porque hiciste las ${d.series} series de ${d.max} con RIR ${RIR_HOLGURA} o más: te sobró margen.`;
+      return `${cargaTxt}+${kgTexto(d.paso)} kg${d.nuevoMax < d.max ? `, con menos reps (hasta ${d.nuevoMax})` : ""}, porque hiciste las ${d.series} series de ${d.logrado} con RIR ${RIR_HOLGURA} o más: te sobró margen.`;
     case "sube-rango": {
       // D142: por segundos nombra el tope alcanzado y el nuevo; sube solo sin dolor de más de 3 ni punzante en ninguna
       // serie del ejercicio (decisión de Mauro, "Hasta 3").

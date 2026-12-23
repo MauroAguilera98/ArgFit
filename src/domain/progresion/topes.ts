@@ -55,12 +55,10 @@ export const TOPE_SALTO_MENOS_REPS = 500;
 export const RIR_HOLGURA = 4;
 
 /**
- * D157: con `hechas` repeticiones contando las de reserva, ¿con la carga nueva salen `pedidas`? Con la cuenta de 1RM de
- * PAR-24 (Epley) en enteros: `nueva × (30 + pedidas) ≤ base × (30 + hechas)`.
+ * D157: desde cuánto la serie más pesada de la primera vez pasa a la más liviana para leerla como una búsqueda del peso y no
+ * como una pirámide (D139, D141: 80, 90 y 100 kg), en milésimas: 50 % o más. `[SUPUESTO D157]`
  */
-export function aguanta(nueva: Centesimas, base: Centesimas, hechas: number, pedidas: number): boolean {
-  return nueva * (30 + pedidas) <= base * (30 + hechas);
-}
+export const SALTO_DE_TANTEO = 500;
 
 /** Redondea hacia abajo al paso del equipo (múltiplos del paso). Con paso no positivo no redondea. */
 export function bajarAlPaso(carga: Centesimas, paso: Centesimas): Centesimas {

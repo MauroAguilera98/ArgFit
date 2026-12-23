@@ -223,6 +223,14 @@ describe("D139: la subida con series de distinta carga mira la serie más pesada
             expect(s.explicacion).toBe(
               `${kgTexto(base + 250)} kg: +2,5 kg porque hiciste las 3 series de 10 con RIR 2.`,
             );
+          } else if (
+            defs.every((d) => (d.rir ?? 0) >= 4) &&
+            (base + 250) * (30 + 6 + 2) <= base * (30 + Math.min(...defs.map((d) => d.reps + (d.rir ?? 0))))
+          ) {
+            // D157: sobró margen y con la carga nueva salen 6 con 2 en reserva: sube igual.
+            expect(s.regla).toBe("salto-holgura");
+            expect(s.carga).toBe(base + 250);
+            expect(s.repsMax).toBe(10);
           } else {
             // El paso pasa el 5 %: misma carga y sube el rango, como antes.
             expect(s.carga).toBe(base);
@@ -429,6 +437,7 @@ describe("D139: la subida con series de distinta carga mira la serie más pesada
         { weight: 2, arbitrary: fc.integer({ min: 0, max: 6 }) },
       ),
     });
+    let tanteos = 0;
     fc.assert(
       fc.property(
         fc.array(serieArb, { minLength: 2, maxLength: 5 }),
@@ -443,8 +452,17 @@ describe("D139: la subida con series de distinta carga mira la serie más pesada
           const h = conLunes ? juntar(viernes, sesion("lun", local(2026, 11, 30, 18), defs)) : viernes;
           const c = contexto({ modoPrudente: prudente });
           const s = sugerir(h, ejercicio({ paso }), c);
-          const base = Math.min(...cargas(defs));
           const pesada = Math.max(...cargas(defs));
+          // D157: si es la única sesión, fue de menos a más y no dolió, vale la más pesada que terminó bien, si pasa a la más
+          // liviana en 50 % o más. Con dos sesiones, la última es una pirámide como siempre.
+          const minima = Math.min(...cargas(defs));
+          const sube = cargas(defs).every((x, i, t) => i === 0 || x >= (t[i - 1] ?? 0));
+          const bien = defs.filter((d) => d.reps >= 6 && (d.rir ?? 0) >= 2).map((d) => Math.round(d.kg * 100));
+          const mejor = Math.max(0, ...bien);
+          const tanteo =
+            !conLunes && !prudente && sube && defs.every((d) => (d.dolor ?? 0) < 4) && mejor * 2 >= minima * 3;
+          if (tanteo) tanteos++;
+          const base = tanteo ? mejor : minima;
           const topes = prudente ? TOPES.estricto : TOPES.normal;
           const carga = s.carga ?? 0;
           expect(s.datos.base).toBe(base);
@@ -452,7 +470,7 @@ describe("D139: la subida con series de distinta carga mira la serie más pesada
           expect(carga).toBeLessThanOrEqual(maximoPorTope(pesada, topes.sesion));
           expect(carga).toBeLessThanOrEqual(maximoPorTope(base, topes.semana));
           // Sin todas las series con la misma carga no hay menor salto, salto con menos reps ni subida del rango.
-          expect(["salto-minimo", "salto-menos-reps", "sube-rango"]).not.toContain(s.regla);
+          expect(["salto-minimo", "salto-menos-reps", "salto-holgura", "sube-rango"]).not.toContain(s.regla);
           expect(s.repsMax).toBe(10);
           const pesadas = defs.filter((d) => Math.round(d.kg * 100) === pesada);
           const llegan = pesadas.every(
@@ -478,6 +496,7 @@ describe("D139: la subida con series de distinta carga mira la serie más pesada
       ),
       { seed: 20_261_212, numRuns: 2000 },
     );
+    expect(tanteos).toBeGreaterThan(20);
   });
   it("TST-F6-088 una back-off sin RIR anotado: no sube aunque la más pesada llegue (ante la duda, no)", () => {
     const una = sugerir(

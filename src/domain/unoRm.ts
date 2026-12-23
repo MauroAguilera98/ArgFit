@@ -24,3 +24,12 @@ export function unoRm(carga: number, reps: number | null, rir: number | null): n
   const efectivas = repsEfectivas(reps, rir);
   return efectivas === null ? null : (carga * (30 + efectivas)) / 30;
 }
+
+/**
+ * D157 (REQ-F6-02): con `hechas` repeticiones contando las de reserva, ¿con la carga `nueva` salen `pedidas`? Es la misma
+ * fórmula comparada en enteros: `nueva × (30 + pedidas) ≤ base × (30 + hechas)`. No estima un 1RM para mostrar, así que no
+ * lleva el tope de 10 repeticiones efectivas: con más, la app igual pide ajustar.
+ */
+export function aguanta(nueva: number, base: number, hechas: number, pedidas: number): boolean {
+  return nueva * (30 + pedidas) <= base * (30 + hechas);
+}

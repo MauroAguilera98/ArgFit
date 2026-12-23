@@ -1,4 +1,4 @@
-// REQ-F6-14 · TASK-D3-30 · DES-D3-13
+// REQ-F6-14 · TASK-D3-30 · DES-D3-03
 // De dónde sale la primera carga de un ejercicio que no tiene estándar en PAR-25 (D157): máquinas, poleas y mancuernas. En
 // milésimas de peso corporal y en la carga que se anota (por mancuerna, como PAR-25 con el remo). La cuenta es la de
 // PAR-59: 30 % para intermedio, 40 % para avanzado, × factor de sexo. `[SUPUESTO D157]` Valores a propósito bajos: la app

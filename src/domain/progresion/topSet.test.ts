@@ -478,9 +478,10 @@ function armar(x: HistArb | HistQueSube): { h: Hist; e: EjercicioCarga; c: Conte
 /**
  * Huella de main (antes de D141, main en 4596b07) de 1.500 historiales al azar con la semilla fija: la sugerencia entera
  * (carga, regla, rango, texto, datos y topes de las livianas) en JSON, una por línea, con SHA-256. Se calculó con el código
- * de main, antes de tocar `sugerirCarga`.
+ * de main, antes de tocar `sugerirCarga`. D157 la cambió en 10 de los 1.500 historiales, comparados uno por uno con la de antes:
+ * en 9 la primera sesión fue para encontrar el peso y en 1 sobró margen. Los otros 1.490 dieron lo mismo.
  */
-const HUELLA_MAIN = "c95cd1f77f38e161825065ee826b28de107a61d27678153f1ba60daf382371d3";
+const HUELLA_MAIN = "69c92c7ee2a54e22535cc240568cc0728d4eba65ea64f27719f92c85c2357ba3";
 
 describe("D141: diferencial e invariantes (REQ-F6-01, REQ-F6-13)", () => {
   it("TST-F6-094 diferencial: sin el top set, la sugerencia es idéntica a la de main en 1.500 historiales al azar", async () => {
@@ -537,7 +538,7 @@ describe("D141: diferencial e invariantes (REQ-F6-01, REQ-F6-13)", () => {
           expect(t.carga).toBeLessThanOrEqual(t.anterior);
         }
       }),
-      { seed: 20_261_213, numRuns: 2000 },
+      { seed: 20_261_213, numRuns: 4000 },
     );
     // Que el azar sí mire los dos casos.
     expect(conTop).toBeGreaterThan(200);
