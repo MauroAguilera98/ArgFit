@@ -8,9 +8,11 @@
 // `domain/creadorRutina.ts` y `domain/rutinaPropia.ts`. No pregunta los días de la semana: una rutina nueva usa los propuestos.
 // Hallazgo A14: los errores van junto a su campo, lo armado sin guardar queda como borrador en la pestaña (REQ-F4-37) y
 // la confirmación y la fila de cada ejercicio viven en `creador/`.
+
 import { useEffect, useRef, useState } from "react";
 import { BIBLIOTECA, nombreDe } from "../../catalogo/biblioteca";
 import { HUECOS, type IdHueco } from "../../catalogo/plantillas";
+import { proponeAproximacion } from "../../domain/aproximacion";
 import {
   agregarDia,
   bajarDia,
@@ -809,7 +811,7 @@ function Creador({
 
         {dias.map((rutina, i) => {
           const grupos = gruposDelDia(rutina);
-          const duracion = avisoDuracion(rutina, perfil.minutosPorSesion);
+          const duracion = avisoDuracion(rutina, perfil.minutosPorSesion, false, proponeAproximacion(perfil));
           const errorNombreDia = errorDe("nombreDia", i);
           const errorVacio = errorDe("dia", i);
           const plegado = rutina.ejercicios.length > 0 && plegados.includes(i);

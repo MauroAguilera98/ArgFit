@@ -4,17 +4,18 @@
 // zona pide una confirmación que dice qué ejercicios vuelven a proponerse, y unidades kg o lb cambia solo `perfil.unidades`.
 // Acá también viven el visto bueno médico y volver a responder la aptitud (REQ-F1-04). La UI muestra y pide; las reglas están
 // en `domain/`.
+
 import { useEffect, useRef, useState } from "react";
 import { nombreDe, ZONAS_CARGA } from "../../catalogo/biblioteca";
 import { CONDICIONES } from "../../catalogo/condiciones";
 import { DESCRIPCION_OBJETIVO } from "../../catalogo/objetivos";
+import { proponeAproximacion } from "../../domain/aproximacion";
 import { bloqueadaPorSintomas, faltaPreguntaEmbarazo, ultimaAptitud } from "../../domain/aptitud";
 import { barraYDiscos, DISCOS_POSIBLES, listaDeDiscos, numeroTexto, validarBarraDiscos } from "../../domain/discos";
 import { esObjetivo } from "../../domain/objetivo";
 import { diasRecomendados } from "../../domain/plan";
 import { modoPrudenteActivo } from "../../domain/progresion/zonas";
 import {
-  admiteAproximacion,
   equipoParaElegir,
   equipoParaGuardar,
   MENSAJE_EDAD,
@@ -160,7 +161,7 @@ function valorTexto(p: Perfil, c: Campo): string {
     case "sentado":
       return p.trabajoSentado ? "Sí" : "No";
     case "seriesAproximacion":
-      return p.seriesAproximacion === true ? "Sí" : "No";
+      return proponeAproximacion(p) ? "Sí" : "No";
     case "zonas":
       return p.zonasSensibles.length === 0 ? "—" : p.zonasSensibles.join(", ");
     case "horario":
@@ -192,7 +193,7 @@ function actual(p: Perfil, c: Campo): string {
         ? ""
         : PERSONALIZADO;
   if (c === "sentado") return p.trabajoSentado ? "si" : "no";
-  if (c === "seriesAproximacion") return p.seriesAproximacion === true ? "si" : "no";
+  if (c === "seriesAproximacion") return proponeAproximacion(p) ? "si" : "no";
   // D146: el campo de la edad arranca vacío: no hay número guardado para mostrar.
   if (c === "edad") return "";
   if (c === "horario") return p.horaEntrenamiento;
@@ -266,16 +267,7 @@ export function EditarPerfil({ perfil, aptitudes, idsEnRutina, servicios }: Prop
     {
       id: "mi-entrenamiento",
       titulo: "Mi entrenamiento",
-      campos: [
-        "objetivo",
-        "experiencia",
-        // REQ-F1-16: la preferencia figura solo con nivel intermedio o avanzado.
-        ...(admiteAproximacion(perfil.experiencia) ? (["seriesAproximacion"] as const) : []),
-        "lugar",
-        "dias",
-        "horario",
-        "minutos",
-      ],
+      campos: ["objetivo", "experiencia", "seriesAproximacion", "lugar", "dias", "horario", "minutos"],
     },
     {
       id: "mi-equipo",

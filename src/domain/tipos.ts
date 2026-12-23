@@ -61,12 +61,12 @@ export type Perfil = {
   sexo: string;
   unidades: Unidad;
   /**
-   * Proponer series de aproximación (REQ-F1-16, DES-F1-05). Opcional: si falta vale "no", así los perfiles y respaldos
-   * anteriores siguen valiendo sin cambiar el esquema. Solo puede ser `true` con nivel intermedio o avanzado.
+   * `true` si la persona apagó las series de aproximación (REQ-F1-16, DES-F1-05). Si falta, la app las propone (D159).
+   * Reemplaza a `seriesAproximacion`, donde "no" era también no haber elegido: los perfiles viejos quedan prendidos.
    */
-  seriesAproximacion?: boolean;
+  sinAproximacion?: boolean;
   /**
-   * Barra y discos para la calculadora de discos (REQ-F1-20, DES-F1-07). Opcional, como `seriesAproximacion`: si falta, o
+   * Barra y discos para la calculadora de discos (REQ-F1-20, DES-F1-07). Opcional, como `sinAproximacion`: si falta, o
    * si su unidad no es `unidades`, valen los valores por defecto de la unidad actual (`domain/discos.ts`).
    */
   barraDiscos?: BarraDiscos;

@@ -24,6 +24,11 @@ const entrenado = (nivel: string): boolean => nivel === "intermedio" || nivel ==
 export const seriesDe = (clase: ClaseHueco, nivel: string): number =>
   clase === "P" && entrenado(nivel) ? SERIES_PRINCIPAL_ENTRENADO : SERIES_POR_DEFECTO;
 
+/** Con menos de estos minutos la sesión es corta: menos series y menos descanso (PAR-88, D159). */
+export const MINUTOS_SESION_CORTA = 45;
+export const SERIES_CORTA_MIN = 2;
+export const esCorta = (minutos: number): boolean => minutos < MINUTOS_SESION_CORTA;
+
 /** Fuerza: cargas altas en los principales con barra, desde intermedio, con el descanso más largo que aprobó Mauro (D111). */
 export const RANGO_FUERZA: Rango = { repsMin: 3, repsMax: 6 };
 export const DESCANSO_FUERZA_SEG = 180;
@@ -82,16 +87,19 @@ export function dosisDe(
   nivel: string,
   objetivo: string | undefined,
   porSegundos: boolean,
+  corta = false,
 ): Rango & { series: number; descansoSeg: number } {
   const r = reglasDe(objetivo);
   // Lo que se cuenta en segundos, minutos o pasos conserva su rango.
   const propio = rangoPropio(id, porSegundos) !== null;
   const rango = (propio ? null : r.rango?.(id, clase, nivel)) ?? rangoEnHueco(id, clase, porSegundos);
+  const series = r.series(clase, nivel);
+  const descansoSeg = r.descanso?.(id, clase, nivel) ?? descansoDe(id, clase);
   return {
-    series: r.series(clase, nivel),
+    series: corta ? Math.min(series, SERIES_POR_DEFECTO) : series,
     repsMin: rango.repsMin,
     repsMax: rango.repsMax,
-    descansoSeg: r.descanso?.(id, clase, nivel) ?? descansoDe(id, clase),
+    descansoSeg: corta ? Math.min(descansoSeg, DESCANSO_ACCESORIO_CON_BARRA_SEG) : descansoSeg,
   };
 }
 

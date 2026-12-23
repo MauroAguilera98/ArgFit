@@ -1,4 +1,4 @@
-// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18 · TASK-F4-19 · REQ-F4-29 · TST-F4-099 · TST-F4-100 · TST-F4-101 · TASK-F4-20 · REQ-F1-22 · TST-F1-096 · TASK-F1-14 · TST-F4-171 · TST-F4-172 · TST-F4-173 · TST-F4-176 · TASK-F4-35
+// REQ-F4-01 · REQ-F4-02 · REQ-F4-12 · REQ-F4-13 · TST-F4-001 · TST-F4-002 · TST-F4-036 · TST-F4-185 · TST-F4-186 · TASK-F4-38 · TST-F4-003 · TST-F4-004 · TST-F4-028 · TST-F4-029 · TST-F4-030 · TST-F4-031 · TST-F4-032 · TST-F4-033 · TST-F4-034 · TASK-F4-01 · REQ-F4-27 · TST-F4-093 · TST-F4-096 · TASK-F4-17 · REQ-F4-28 · TST-F4-097 · TST-F4-098 · TASK-F4-18 · TASK-F4-19 · REQ-F4-29 · TST-F4-099 · TST-F4-100 · TST-F4-101 · TASK-F4-20 · REQ-F1-22 · TST-F1-096 · TASK-F1-14 · TST-F4-171 · TST-F4-172 · TST-F4-173 · TST-F4-176 · TASK-F4-35
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
 import {
@@ -77,14 +77,75 @@ describe("armarSemana (DES-F4-01)", () => {
     for (const id of ids(semana)) expect(["barra", "máquina", "polea"]).not.toContain(ficha(id).equipo);
   });
 
-  it("TST-F4-036 gimnasio, 1 día, 30 minutos, principiante: 5 patrones con 3 series y más de 30 min estimados sin recortar series", () => {
+  it("TST-F4-036 gimnasio, 1 día, 30 minutos, principiante: los 5 patrones con 2 o 3 series en 30 minutos o menos", () => {
     const perfil = perfilPlan({ experiencia: "principiante", minutosPorSesion: 30 });
     const [sesion] = armarSemana("T1", perfil, []);
     if (sesion === undefined) throw new Error("sin sesión");
     expect(patronesQueFaltan(sesion.ejercicios.map((e) => e.ejercicioId))).toEqual([]);
-    for (const e of sesion.ejercicios) expect(e.series).toBe(3);
-    expect(sesion.duracionSeg).toBeGreaterThan(30 * 60);
-    expect(minutosDe(sesion.duracionSeg)).toBeGreaterThan(30);
+    for (const e of sesion.ejercicios) expect([2, 3]).toContain(e.series);
+    expect(minutosDe(sesion.duracionSeg)).toBeLessThanOrEqual(30);
+    // Con 45 minutos sigue todo completo (D22).
+    const [larga] = armarSemana("T1", { ...perfil, minutosPorSesion: 45 }, []);
+    for (const e of larga?.ejercicios ?? []) expect(e.series).toBe(3);
+  });
+
+  it("TST-F4-185 con 30 minutos, ningún perfil pasa de 34 minutos contando las series de aproximación; con 45, los principales siguen con 4 series", () => {
+    let conBarra = 0;
+    for (const { id } of TIPOS)
+      for (const experiencia of ["principiante", "intermedio", "avanzado"])
+        for (const lugar of [
+          { lugar: "gimnasio", equipo: [] },
+          { lugar: "casa", equipo: ["mancuernas"] },
+          { lugar: "casa", equipo: ["bandas", "barra de dominadas"] },
+        ])
+          for (const objetivo of ["equilibrado", "fuerza", "hipertrofia", "perder grasa", "movilidad y postura"])
+            for (const s of armarSemana(
+              id,
+              perfilPlan({ ...lugar, experiencia, objetivo, minutosPorSesion: 30 }),
+              [],
+            )) {
+              const donde = `${id} ${experiencia} ${lugar.lugar} ${objetivo} ${s.dia}`;
+              expect(s.omitidos, donde).toEqual([]);
+              expect(minutosDe(s.duracionSeg), donde).toBeLessThanOrEqual(34);
+              for (const e of s.ejercicios) {
+                expect([2, 3], donde).toContain(e.series);
+                if (PRINCIPALES_CON_BARRA.has(e.ejercicioId)) {
+                  expect(e.descansoSeg, donde).toBe(DESCANSO_ACCESORIO_CON_BARRA_SEG);
+                  conBarra++;
+                }
+              }
+              // Baja series solo si hace falta: si algo quedó en 2, con una serie más ya no entraba.
+              const recortado = s.ejercicios.findIndex((e) => e.series === 2 && ficha(e.ejercicioId).patron !== "core");
+              if (recortado >= 0 && objetivo === "equilibrado") {
+                const mas = s.ejercicios.map((e, i) => (i === recortado ? { ...e, series: 3 } : e));
+                expect(duracionSeg(mas, false), donde).toBeGreaterThan(30 * 60);
+              }
+            }
+    expect(conBarra).toBeGreaterThan(0);
+    const [normal] = armarSemana("T3a", perfilPlan({ minutosPorSesion: 45 }), []);
+    expect(normal?.ejercicios[0]?.series).toBe(4);
+  });
+
+  it("TST-F4-186 las series de aproximación cuentan en los minutos, y apagarlas los devuelve", () => {
+    for (const minutosPorSesion of [30, 45, 60, 90])
+      for (const { id } of TIPOS) {
+        const con = armarSemana(id, perfilPlan({ minutosPorSesion }), []);
+        const sin = armarSemana(id, perfilPlan({ minutosPorSesion, sinAproximacion: true }), []);
+        con.forEach((s, i) => {
+          const patrones = new Set(
+            s.ejercicios
+              .map((e) => ficha(e.ejercicioId))
+              .filter((f) => f.equipo === "barra")
+              .map((f) => f.patron),
+          );
+          expect(s.duracionSeg).toBe(duracionSeg(s.ejercicios, false, false) + patrones.size * 90);
+          const otra = sin[i];
+          if (otra === undefined) throw new Error("falta la sesión");
+          expect(otra.duracionSeg).toBe(duracionSeg(otra.ejercicios, false, false));
+          const series = (x: typeof s) => x.ejercicios.reduce((t, e) => t + e.series, 0);
+          expect(series(otra)).toBeGreaterThanOrEqual(series(s));
+        });
+      }
   });
 
   it("TST-F4-003 zonas lumbar y hombro, principiante: sin carga alta, todos de nivel principiante y la semana cubre los 5 patrones", () => {
@@ -358,7 +419,10 @@ describe("descanso de los principales con barra (PAR-76, D111)", () => {
     );
 
   it("TST-F4-097 un principal con barra en un hueco principal descansa 150 s; el resto sigue con el descanso de su clase", () => {
-    const ejercicios = todas().flatMap((x) => x.s.ejercicios);
+    // En una sesión corta, 120 s (PAR-88, TST-F4-185).
+    const ejercicios = todas()
+      .filter((x) => x.minutosPorSesion >= 45)
+      .flatMap((x) => x.s.ejercicios);
     const conBarra = ejercicios.filter(
       (e) => PRINCIPALES_CON_BARRA.has(e.ejercicioId) && e.repsMin === CLASES.P.repsMin,
     );
@@ -423,7 +487,9 @@ describe("la semana de cuerpo completo (REQ-F4-01, D156)", () => {
   it("TST-F4-173 un ejercicio de a un lado cuenta el tiempo de los dos lados, y uno en minutos, sus minutos", () => {
     const fila = (ejercicioId: string, repsMax = 10) => ({ ejercicioId, series: 3, repsMax, descansoSeg: 60 });
     const base = duracionSeg([], false);
-    expect(duracionSeg([fila("EJ-001")], false) - base).toBe(3 * (45 + 60));
+    // Con barra suma además las 2 series de aproximación, de 45 s (D159).
+    expect(duracionSeg([fila("EJ-001")], false) - base).toBe(3 * (45 + 60) + 90);
+    expect(duracionSeg([fila("EJ-001")], false, false) - base).toBe(3 * (45 + 60));
     expect(duracionSeg([fila("EJ-008")], false) - base).toBe(3 * (90 + 60));
     expect(duracionSeg([{ ...fila("EJ-063", 1_200), series: 1 }], false) - base).toBe(1_200 + 60);
   });
@@ -473,27 +539,29 @@ describe("volumen según el nivel (PAR-77, REQ-F4-29, D118)", () => {
     for (const lugar of ["gimnasio", "casa"] as const)
       for (const { s, perfil } of todas(lugar)) {
         if (perfil.experiencia === "principiante") continue;
-        for (const e of s.ejercicios) expect(e.series).toBe(esPrincipal(e) ? 4 : 3);
+        // En una sesión corta, 2 o 3 (PAR-88, TST-F4-185).
+        const corta = perfil.minutosPorSesion < 45;
+        for (const e of s.ejercicios) expect(corta ? [2, 3] : [esPrincipal(e) ? 4 : 3]).toContain(e.series);
         expect(s.duracionSeg).toBe(duracionSeg(s.ejercicios, s.conCierre));
       }
   });
 
-  it("TST-F4-100 principiante de gimnasio, en cualquier tipo y minutos: todos los ejercicios con 3 series", () => {
+  it("TST-F4-100 principiante de gimnasio, en cualquier tipo: todos los ejercicios con 3 series, o 2 si la sesión es corta", () => {
     let n = 0;
     for (const { s, perfil } of todas()) {
       if (perfil.experiencia !== "principiante") continue;
       for (const e of s.ejercicios) {
-        expect(e.series).toBe(3);
+        expect(perfil.minutosPorSesion < 45 ? [2, 3] : [3]).toContain(e.series);
         n++;
       }
     }
     expect(n).toBeGreaterThan(0);
   });
 
-  it("TST-F4-100 intermedio con 30 minutos: obligatorios completos y un opcional que no entra con 4 series en los principales queda afuera", () => {
+  it("TST-F4-100 intermedio con 60 minutos: obligatorios completos y un opcional que no entra con 4 series en los principales queda afuera", () => {
     let afueraPorLasSeries = 0;
     for (const { s, perfil } of todas()) {
-      if (perfil.experiencia !== "intermedio" || perfil.minutosPorSesion !== 30) continue;
+      if (perfil.experiencia !== "intermedio" || perfil.minutosPorSesion !== 60) continue;
       const limite = perfil.minutosPorSesion * 60;
       const plantilla = DIAS[s.dia];
       const nObligatorios = plantilla.obligatorios.length - s.omitidos.length;
@@ -517,7 +585,7 @@ describe("volumen según el nivel (PAR-77, REQ-F4-29, D118)", () => {
         }
         const con = [
           ...s.ejercicios,
-          { series: seriesDe(o.clase, perfil.experiencia), descansoSeg: descansoDe(id, o.clase) },
+          { ejercicioId: id, series: seriesDe(o.clase, perfil.experiencia), descansoSeg: descansoDe(id, o.clase) },
         ];
         expect(duracionSeg(con, s.conCierre)).toBeGreaterThan(limite);
         // ¿Con 3 series en todo habría entrado? Entonces quedó afuera por las series de más.
@@ -545,7 +613,7 @@ describe("minutos a medida en el armado (REQ-F1-22, DES-F1-08)", () => {
         perfiles.push(perfilPlan({ ...base, experiencia, zonasSensibles }));
   const dias = Object.keys(DIAS) as IdDia[];
 
-  it("TST-F1-096 con 20, 60, 90, 120 y 180 minutos los obligatorios y sus series son los mismos; los de más son opcionales del día y proponibles", () => {
+  it("TST-F1-096 con 20, 60, 90, 120 y 180 minutos los obligatorios son los mismos, y desde 60 también sus series; los de más son opcionales del día y proponibles", () => {
     const MINUTOS = [20, 60, 90, 120, 180] as const;
     let sumaron = 0;
     for (const perfil of perfiles)
@@ -558,8 +626,11 @@ describe("minutos a medida en el armado (REQ-F1-22, DES-F1-08)", () => {
         const nObligatorios = plantilla.obligatorios.length - base.omitidos.length;
         const obligatorios = (s: SesionPlanTest) => s.ejercicios.slice(0, nObligatorios);
         for (const [i, s] of sesiones.entries()) {
-          // Obligatorios, sus series, reps y descanso: idénticos con cualquier minuto (D22).
-          expect(obligatorios(s)).toEqual(obligatorios(base));
+          // Los obligatorios son los mismos con cualquier minuto y, desde 45, también sus series, reps y descanso (D22).
+          const con60 = sesiones[MINUTOS.indexOf(60)];
+          if (con60 === undefined) throw new Error("sin sesión de 60");
+          expect(obligatorios(s).map((e) => e.ejercicioId)).toEqual(obligatorios(base).map((e) => e.ejercicioId));
+          if (MINUTOS[i] !== 20) expect(obligatorios(s)).toEqual(obligatorios(con60));
           expect(s.omitidos).toEqual(base.omitidos);
           // Lo de más sale solo de los opcionales de la plantilla del día, y todo pasa los filtros.
           for (const e of s.ejercicios.slice(nObligatorios)) expect(deOpcionales.has(e.ejercicioId)).toBe(true);

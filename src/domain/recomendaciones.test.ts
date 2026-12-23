@@ -1,4 +1,4 @@
-// REQ-F4-08 · REQ-F4-13 · REQ-F3-08 · TST-F4-018 · TST-F4-019 · TST-F4-020 · TST-F4-034 · TASK-F4-04 · REQ-F4-29 · TST-F4-100 · TASK-F4-20
+// REQ-F4-08 · REQ-F4-13 · REQ-F3-08 · TST-F4-018 · TST-F4-019 · TST-F4-020 · TST-F4-034 · TASK-F4-04 · REQ-F4-29 · TST-F4-100 · TST-F4-187 · TASK-F4-38 · TASK-F4-20
 import { describe, expect, it } from "vitest";
 import { ejercicioPorId } from "../catalogo/biblioteca";
 import { type IdTipo, TIPOS } from "../catalogo/plantillas";
@@ -210,6 +210,35 @@ describe("recomendaciones y el volumen según el nivel (REQ-F4-29, D118)", () =>
                 vistas++;
               }
     expect(vistas).toBeGreaterThan(0);
+  });
+
+  // D159: contar las series de aproximación y acortar las sesiones de menos de 45 minutos tampoco propone cambios.
+  it("TST-F4-187 una plantilla recién armada, o una de antes de PAR-88, no recibe propuestas de cambiar ejercicios", () => {
+    let distintas = 0;
+    for (const t of TIPOS)
+      for (const donde of [
+        { lugar: "gimnasio", equipo: [] },
+        { lugar: "casa", equipo: ["mancuernas", "bandas"] },
+      ])
+        for (const experiencia of ["principiante", "intermedio"])
+          for (const minutosPorSesion of [20, 30, 45, 50, 60, 75])
+            for (const objetivo of ["equilibrado", "fuerza", "hipertrofia", "perder grasa", "movilidad y postura"]) {
+              const p = perfil({ ...donde, experiencia, minutosPorSesion, objetivo, diasPorSemana: t.dias });
+              const deAntes = armarSemana(t.id, { ...p, sinAproximacion: true }, [], {
+                seriesPrincipal: experiencia === "principiante" ? 3 : 4,
+              });
+              const nueva = armarSemana(t.id, p, []);
+              if (JSON.stringify(deAntes) !== JSON.stringify(nueva)) distintas++;
+              for (const semana of objetivo === "equilibrado" ? [nueva, deAntes] : [nueva]) {
+                const dias = semana.map((s) => ({ nombre: s.nombre, ejercicios: s.ejercicios }));
+                const rutina: RutinaActual = { origen: "plantilla", tipo: t.id, dias, objetivo };
+                for (const sinAproximacion of [false, true]) {
+                  const cambios = recomendaciones({ ...p, sinAproximacion }, rutina, [], []);
+                  expect(cambios.filter((x) => x.tipo !== "calentamiento")).toEqual([]);
+                }
+              }
+            }
+    expect(distintas).toBeGreaterThan(0);
   });
 
   it("TST-F4-100 `seriesPrincipal` solo cambia las series de los principales y se ignora si no es un entero positivo", () => {

@@ -60,8 +60,10 @@ describe("la rutina según el objetivo (REQ-F4-39, D156)", () => {
         const hip = semana(tipo, p, "hipertrofia");
         const donde = `${p.lugar} ${p.equipo.join()} ${p.experiencia} ${dias} días ${p.minutosPorSesion} min`;
         const base = deMusculo(semana(tipo, p, "equilibrado"));
-        // Con menos minutos, los obligatorios ya llenan la sesión.
-        const alcanzan = p.minutosPorSesion >= 60 || (p.minutosPorSesion === 45 && dias >= 3);
+        // Con menos minutos, los obligatorios ya llenan la sesión; con barra y 1 día, también los 60 minutos, que cuentan
+        // las series de aproximación (D159).
+        const llena = p.lugar === "gimnasio" && p.experiencia !== "principiante" && dias === 1;
+        const alcanzan = p.minutosPorSesion >= (llena ? 90 : 60) || (p.minutosPorSesion === 45 && dias >= 3);
         expect(deMusculo(hip), donde).toBeGreaterThanOrEqual(alcanzan ? base + 1 : base);
         for (const e of filas(hip)) {
           expect(e.series, donde).toBeLessThanOrEqual(4);
@@ -127,7 +129,8 @@ describe("la rutina según el objetivo (REQ-F4-39, D156)", () => {
         const base = semana(tipo, p);
         const mov = semana(tipo, p, "movilidad y postura");
         expect(deMusculo(mov)).toBeLessThanOrEqual(deMusculo(base));
-        expect(mov).not.toEqual(base);
+        // En una sesión corta las dos pueden quedar iguales, con 2 series en todo (PAR-88).
+        if (p.minutosPorSesion >= 45) expect(mov).not.toEqual(base);
         mov.forEach((d, i) => {
           expect(d.duracionSeg).toBeLessThanOrEqual(base[i]?.duracionSeg ?? 0);
         });

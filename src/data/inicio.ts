@@ -11,14 +11,7 @@ import Dexie from "dexie";
 import { APTITUD, APTITUD_EMBARAZO } from "../catalogo/aviso";
 import { aptitudVencida, ultimaAptitud } from "../domain/aptitud";
 import { validarBarraDiscos } from "../domain/discos";
-import {
-  admiteAproximacion,
-  EDAD_MAX,
-  EDAD_MIN,
-  type RespuestaPerfil,
-  validarRespuesta,
-  ZONA_NINGUNA,
-} from "../domain/puedeEntrenar";
+import { EDAD_MAX, EDAD_MIN, type RespuestaPerfil, validarRespuesta, ZONA_NINGUNA } from "../domain/puedeEntrenar";
 import { horaEfectiva } from "../domain/tiempo";
 import type { Aptitud, BarraDiscos, Instante, Perfil } from "../domain/tipos";
 import type { ArgFitDb } from "./db";
@@ -238,14 +231,11 @@ export async function responderPerfil(db: ArgFitDb, generacion: number, r: Respu
         nuevo = { ...perfil, objetivo: r.valor };
         break;
       case "experiencia":
-        // REQ-F1-16: con principiante la preferencia queda en "no" en la misma escritura; con intermedio o avanzado
-        // vale la casilla si vino, y si no (cambio de nivel desde las preferencias) se conserva la guardada.
+        // REQ-F1-16: vale la casilla si vino; si no (cambio de nivel desde las preferencias) se conserva la guardada.
         nuevo = {
           ...perfil,
           experiencia: r.valor,
-          seriesAproximacion: admiteAproximacion(r.valor)
-            ? (r.seriesAproximacion ?? perfil.seriesAproximacion ?? false)
-            : false,
+          ...(r.seriesAproximacion === undefined ? {} : { sinAproximacion: !r.seriesAproximacion }),
         };
         break;
       case "lugar":
@@ -280,9 +270,7 @@ export async function responderPerfil(db: ArgFitDb, generacion: number, r: Respu
         nuevo = { ...perfil, unidades: r.valor };
         break;
       case "seriesAproximacion":
-        // La app nunca deja "sí" con nivel principiante o vacío (DES-F1-05): se rechaza y no se guarda nada.
-        if (r.valor && !admiteAproximacion(perfil.experiencia)) throw new RangeError("ARGFIT-F1-RESPUESTA");
-        nuevo = { ...perfil, seriesAproximacion: r.valor };
+        nuevo = { ...perfil, sinAproximacion: !r.valor };
         break;
     }
     // Solo las preguntas del cuestionario cuentan como respondidas; la preferencia sola no es una pregunta.

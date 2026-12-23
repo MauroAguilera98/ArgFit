@@ -150,15 +150,15 @@ export const DECISIONES: readonly Decision[] = [
     fuentes: "Behm y otros 2016",
   },
   {
-    titulo: "Series de aproximación opcionales",
-    que: "Si las activás (nivel intermedio o avanzado), la app propone una o dos series livianas antes de la primera serie pesada de cada movimiento. No se registran.",
+    titulo: "Series de aproximación",
+    que: "La app propone una o dos series livianas antes de la primera serie pesada con barra de cada movimiento. No se registran y se apagan en Preferencias.",
     porQue:
       "Practicar el gesto con menos peso prepara las articulaciones y mejora el rendimiento de la primera serie de trabajo. No se proponen después de un corte por dolor.",
     fuentes: "Ribeiro y otros 2020",
   },
   {
     titulo: "Más descanso en los ejercicios pesados con barra",
-    que: "Sentadilla, peso muerto, press de banca, press militar y remo con barra descansan 150 segundos entre series (180 si tu objetivo es fuerza, 120 si es hipertrofia o perder grasa); el resto de los principales, 90, y los accesorios, 60.",
+    que: "Sentadilla, peso muerto, press de banca, press militar y remo con barra descansan 150 segundos entre series (180 si tu objetivo es fuerza; 120 si es hipertrofia, perder grasa o entrenás menos de 45 minutos); el resto de los principales, 90, y los accesorios, 60.",
     porQue:
       "Con cargas altas, descansar más de 2 minutos ayuda a sostener la técnica y la fuerza en las series siguientes. Para ganar músculo con ejercicios más livianos, 60 a 90 segundos alcanzan.",
     fuentes: "Schoenfeld y otros 2016; Grgic y otros 2017; Singer y otros 2024",

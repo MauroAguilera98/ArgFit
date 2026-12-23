@@ -162,10 +162,6 @@ export type RespuestaPerfil =
   /** Cambia solo la preferencia, desde las preferencias del perfil (DES-F1-05). No es una pregunta del cuestionario. */
   | { campo: "seriesAproximacion"; valor: boolean };
 
-/** Niveles con los que se ofrecen las series de aproximación (REQ-F1-16, D109). */
-export const NIVELES_CON_APROXIMACION: readonly string[] = ["intermedio", "avanzado"];
-export const admiteAproximacion = (experiencia: string): boolean => NIVELES_CON_APROXIMACION.includes(experiencia);
-
 const FALTA = "Falta responder esta pregunta.";
 
 /** Mensaje de error de una respuesta, o null si es válida. */
