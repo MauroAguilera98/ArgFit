@@ -8,6 +8,12 @@ import type { VarianteConNombre } from "./tipos";
 
 type PerfilVariante = Pick<PerfilPlan, "lugar" | "equipo" | "experiencia" | "zonasSensibles">;
 
+/** D163: los ejercicios por repeticiones, sin kg, que tienen a este entre sus variantes más difíciles. */
+export const vieneDe = (id: string): string[] =>
+  Object.keys(VARIANTES).filter(
+    (otro) => VARIANTES[otro]?.masDificil?.includes(id) && ejercicioPorId(otro)?.paso === "reps",
+  );
+
 /** `null` si no hay ninguna. `excluir`: los que ya están en la misma sesión. */
 export function varianteDe(
   id: string,

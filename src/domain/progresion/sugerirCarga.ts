@@ -777,12 +777,52 @@ export function sugerirCarga(
   ahora: Instante,
 ): Sugerencia {
   const porRango = separarPorRango(ejercicio, historial, contexto);
-  if (porRango === null) return calcular(ejercicio, historial, contexto, ahora, true);
+  if (porRango === null) {
+    const s = calcular(ejercicio, historial, contexto, ahora, true);
+    return s.regla === "primera-vez" ? primeraVezDeVariante(ejercicio, s, historial, contexto, ahora) : s;
+  }
   const suyo: ContextoCarga = { ...contexto, patrones: porRango.patrones };
   const sugerencia = calcular(ejercicio, porRango.historial, suyo, ahora, true, null, porRango.otros);
   return sugerencia.regla === "primera-vez"
     ? primeraVezDelRango(ejercicio, sugerencia, porRango, historial, contexto, ahora)
     : sugerencia;
+}
+
+/** D163 `[SUPUESTO]`: menos que el 30 % de un intermedio (PAR-59), y por 28 días desde que completó la versión sin pesas. */
+const PORCENTAJE_DE_VARIANTE = 20;
+const DIAS_DE_VARIANTE = 28;
+
+/**
+ * D163 (REQ-F6-14): un principiante que ya completó todas las series de 15 en la versión sin pesas no arranca la que sigue en la
+ * carga mínima. Con algo que frena una subida (zona sensible, modo prudente, dolor, descarga o reloj atrasado), sí.
+ */
+function primeraVezDeVariante(
+  ejercicio: EjercicioCarga,
+  sugerencia: Sugerencia,
+  historial: HistorialPatron,
+  contexto: ContextoCarga,
+  ahora: Instante,
+): Sugerencia {
+  const { vieneDe = [], pesoCorporal } = contexto;
+  if (contexto.experiencia !== "principiante" || ejercicio.modo !== "kg" || contexto.marca1RM !== null)
+    return sugerencia;
+  const completoLaDeAntes = vieneDe.some((id) => {
+    const { regs } = registros({ ...ejercicio, id, modo: "reps" }, historial);
+    const ultima = regs[regs.length - 1];
+    if (ultima === undefined || !planCompleto(ultima)) return false;
+    const dias = diasSinEntrenar(ultima.sesion.diaLogico, ahora);
+    return dias < DIAS_DE_VARIANTE && !noDejaSubir(ultima.trabajo, TOPE_REPS, "reps");
+  });
+  if (!completoLaDeAntes || sugerencia.datos.estricto || sugerencia.datos.relojAtrasado) return sugerencia;
+  const { terminadas, abiertas } = sesionesDelPatron(ejercicio, historial, contexto);
+  if (enSemanaDeDescarga(historial, contexto) || frenoPorDolor(terminadas, abiertas)) return sugerencia;
+  const { carga } = cargaInicial(ejercicio, contexto, PORCENTAJE_DE_VARIANTE);
+  if (carga === null || carga <= (sugerencia.carga ?? 0)) return sugerencia;
+  return {
+    ...sugerencia,
+    carga,
+    explicacion: `${kgTexto(carga)} kg: primera vez en este ejercicio, sale de tu peso corporal (${pesoCorporal} kg), porque ya hacés ${TOPE_REPS} repeticiones sin pesas. Ajustala para terminar todas las series con RIR 3 o más.`,
+  };
 }
 
 /**
@@ -1750,7 +1790,7 @@ function explicarRegla(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTex
       }
       const motivo =
         d.carga === null
-          ? `hiciste las ${d.series} series de ${d.max} ${unidad} ${porSegundos ? `sin ${DOLOR_QUE_FRENA}` : `con RIR ${d.rir}`}`
+          ? `hiciste las ${d.series} series de ${porSegundos ? d.max : d.logrado} ${unidad} ${porSegundos ? `sin ${DOLOR_QUE_FRENA}` : `con RIR ${d.rir}`}`
           : `subir ${kgTexto(d.paso)} kg pasaría el tope por sesión (${pct(d.sesion)} %) o el semanal (${pct(d.semana)} %)`;
       const fin = d.variante
         ? ` Ya estás en ${d.nuevoMax} ${unidad}: probá ${d.siguiente === null ? "una variante del mismo patrón" : `"${d.siguiente}"`}.`

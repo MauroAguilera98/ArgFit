@@ -1,3 +1,4 @@
+// REQ-F5-24 · TST-F5-158 · TASK-D3-33
 // REQ-F1-20 · REQ-F5-24 · TST-F1-072 · TST-F1-073 · TST-F1-074 · TST-F5-069 · TST-F5-070 · TST-F5-071 · TASK-F1-11 · TASK-F5-15
 import { describe, expect, it } from "vitest";
 import {
@@ -5,10 +6,12 @@ import {
   type BarraDiscos,
   barraYDiscos,
   DISCOS_POSIBLES,
+  discosDelEjercicio,
   discosPorLado,
   listaDeDiscos,
   validarBarraDiscos,
 } from "./discos";
+import { lbACentesimas } from "./unidades";
 
 const reglas = import.meta.glob(["./progresion/*.ts", "./plan.ts", "./recomendaciones.ts"], {
   query: "?raw",
@@ -21,6 +24,18 @@ describe("barra y discos del perfil (REQ-F1-20, DES-F1-07)", () => {
     expect(BARRA_POR_DEFECTO).toEqual({ kg: 2000, lb: 4500 });
     expect(DISCOS_POSIBLES.kg).toEqual([2500, 2000, 1500, 1000, 500, 250, 125]);
     expect(DISCOS_POSIBLES.lb).toEqual([4500, 3500, 2500, 1000, 500, 250]);
+  });
+
+  it("TST-F5-158 los discos se cuentan con la barra del ejercicio, y con la de Preferencias si es la misma o no se sabe", () => {
+    const kg = barraYDiscos({ unidades: "kg" });
+    expect(discosDelEjercicio(1000, kg)).toEqual({ ...kg, barra: 1000 });
+    expect(discosDelEjercicio(2000, kg)).toBe(kg);
+    expect(discosDelEjercicio(undefined, kg)).toBe(kg);
+    const lb = barraYDiscos({ unidades: "lb" });
+    expect(discosDelEjercicio(lbACentesimas(4500), lb)).toBe(lb);
+    expect(discosDelEjercicio(lbACentesimas(2500), lb)).toEqual({ ...lb, barra: 2500 });
+    // Un peso que no es el de una barra posible no se usa.
+    expect(discosDelEjercicio(50, kg)).toBe(kg);
   });
 
   it("TST-F1-074 sin barra ni discos elegidos (perfil o respaldo de antes) valen los de la unidad actual", () => {

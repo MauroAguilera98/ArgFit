@@ -439,6 +439,8 @@ export type ContextoCarga = {
    * para la persona (`varianteDe`). `null` = no hay ninguno; ausente = no se buscó. En los dos casos el texto no nombra ninguno.
    */
   variantes?: { masFacil: VarianteConNombre | null; masDificil: VarianteConNombre | null };
+  /** D163: los ejercicios sin kg de los que este es el paso siguiente (`vieneDe`): dicen con qué fuerza llega un principiante. */
+  vieneDe?: readonly string[];
 };
 
 /** Un ejercicio que la app puede nombrar como el paso siguiente (D156). */

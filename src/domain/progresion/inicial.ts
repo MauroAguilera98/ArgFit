@@ -14,7 +14,7 @@ export function factorSexo(sexo: string): number {
 
 type Origen = { carga: Centesimas; motivo: string };
 
-function origen(e: EjercicioCarga, c: ContextoCarga): Origen | { sinDato: string } {
+function origen(e: EjercicioCarga, c: ContextoCarga, dePrincipiante: number): Origen | { sinDato: string } {
   const minima: Origen = { carga: e.cargaMinima, motivo: "la carga mínima de tu equipo" };
   // (1) Zona declarada para ese ejercicio, o modo prudente.
   const enZona = cargaAltaPara(e, c.zonasDeclaradas).length > 0;
@@ -32,8 +32,8 @@ function origen(e: EjercicioCarga, c: ContextoCarga): Origen | { sinDato: string
     }
     return { carga: Math.floor((c.marca1RM * 60) / 100), motivo: "el 60 % de tu 1RM estimado del test" };
   }
-  // (3) Sin marca: principiante, la mínima; intermedio 30 % y avanzado 40 % del estándar × peso corporal × factor de sexo.
-  const porcentaje = c.experiencia === "intermedio" ? 30 : c.experiencia === "avanzado" ? 40 : 0;
+  // (3) Sin marca: principiante, la mínima (o `dePrincipiante`, D163); intermedio 30 % y avanzado 40 % del estándar × peso corporal × factor de sexo.
+  const porcentaje = c.experiencia === "intermedio" ? 30 : c.experiencia === "avanzado" ? 40 : dePrincipiante;
   // (4) Sin estándar, el punto de partida del ejercicio (D157); sin ninguno de los dos o sin peso corporal: la mínima.
   const fraccion = e.estandar ?? e.partida ?? null;
   if (porcentaje > 0 && fraccion !== null && c.pesoCorporal !== null) {
@@ -72,9 +72,10 @@ export function datosIniciales(rirExigido: number): Sugerencia["datos"] {
 
 /**
  * Sugerencia de la primera vez: hacia abajo al paso, nunca por debajo de la carga mínima del equipo. Con un peso corporal
- * o una marca fuera de PAR-40 devuelve "sin dato" (sin carga) y lo explica: nunca un número inventado.
+ * o una marca fuera de PAR-40 devuelve "sin dato" (sin carga) y lo explica: nunca un número inventado. `dePrincipiante`: el
+ * porcentaje para un principiante, 0 (la carga mínima) salvo que ya haya completado la versión sin pesas (D163).
  */
-export function cargaInicial(e: EjercicioCarga, c: ContextoCarga): Sugerencia {
+export function cargaInicial(e: EjercicioCarga, c: ContextoCarga, dePrincipiante = 0): Sugerencia {
   const rango = c.rutina === null ? { min: 0, max: 0 } : { min: c.rutina.repsMin, max: c.rutina.repsMax };
   const comunes = {
     repsMin: rango.min,
@@ -96,7 +97,7 @@ export function cargaInicial(e: EjercicioCarga, c: ContextoCarga): Sugerencia {
           : "Primera vez en este ejercicio: sin carga en kg. Ajustalo para terminar todas las series con 3 o más de RIR.",
     };
   }
-  const o = origen(e, c);
+  const o = origen(e, c, dePrincipiante);
   if ("sinDato" in o) {
     return {
       ...comunes,

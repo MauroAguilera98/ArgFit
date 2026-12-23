@@ -308,6 +308,19 @@ describe("armarFichas: la primera carga depende del nivel y del peso corporal (R
     expect(await primera(CON_ESTANDAR, "principiante", 75)).toEqual([20, 20, 20, 20, 2, 2.5]);
   });
 
+  it("TST-F6-202 un principiante de 80 kg que hizo 3 series de 15 flexiones arranca el press con mancuernas en 8 kg, y no en 2", async () => {
+    expect(await primera(["EJ-026"], "principiante", 80)).toEqual([2]);
+    await sesionPasada(
+      "flexiones",
+      3,
+      [1, 2, 3].map(() => ({ ejercicioId: "EJ-029", carga: 0, cargaIngresada: 0, reps: 15, rir: 2 })),
+    );
+    await db.sesiones.update("flexiones", {
+      fotoPlan: [{ ejercicioId: "EJ-029", series: 3, repsMin: 6, repsMax: 10 }],
+    });
+    expect(await primera(["EJ-026"], "principiante", 80)).toEqual([8]);
+  });
+
   it("TST-F6-183 sin peso corporal sale la carga mínima, y las dominadas con lastre nunca usan el estándar", async () => {
     expect(await primera(CON_ESTANDAR, "avanzado", null)).toEqual([20, 20, 20, 20, 2, 2.5]);
     const [lastre] = await primera(["EJ-045"], "avanzado", 75);
