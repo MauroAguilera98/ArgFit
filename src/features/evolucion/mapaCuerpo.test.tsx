@@ -226,7 +226,8 @@ describe("la espalda y el core divididos en zonas (DES-F10-05, pedidos de Mauro)
       expect(nivelZona(container, zona)).toBe("1");
     // El antebrazo se pinta con el bíceps, siempre más claro.
     const dato = (z: Element) => `${z.getAttribute("data-zona")} ${z.getAttribute("data-nivel")}`;
-    expect(zonas(container, "Bíceps").map(dato)).toEqual(["Bíceps 2", "Antebrazo 1", "Antebrazo 1"]);
+    expect(zonas(container, "Bíceps").map(dato)).toEqual(["Bíceps 2"]);
+    expect(zonas(container, "Antebrazos").map(dato)).toEqual(["Antebrazo 1", "Antebrazo 1"]);
   });
 
   it("TST-F10-026 sin el detalle por zona, cada zona toma el nivel de su grupo y la que acompaña va más clara", () => {
@@ -275,12 +276,19 @@ describe("la silueta (DES-F10-05, pedido de Mauro)", () => {
       expect(d).toMatch(/^M/);
       expect(d).not.toMatch(/NaN|Infinity|undefined/);
     }
-    // Como en la biblioteca, el antebrazo suma a bíceps, los aductores a glúteos, el tibial a pantorrillas y el serrato
-    // a la espalda: cada uno es su zona, de frente y de espaldas cuando se ve de los dos lados. El tibial, además, ya
-    // no se pinta con la pantorrilla (pedido de Mauro): es un músculo propio.
+    // Como en la biblioteca, los aductores suman a glúteos y el serrato a la espalda: cada uno es su zona, de frente y de
+    // espaldas cuando se ve de los dos lados. El antebrazo y el tibial son grupos aparte (D156), y el tibial no se pinta con
+    // la pantorrilla (pedido de Mauro).
     const veces = (zona: string) => ZONAS.filter((z) => z.zona === zona).length;
     expect([veces("Antebrazo"), veces("Aductores"), veces("Tibial"), veces("Serrato")]).toEqual([2, 2, 1, 1]);
-    for (const grupo of ["Bíceps", "Glúteos", "Pantorrillas"]) expect(zonas(container, grupo)).toHaveLength(3);
+    expect(zonas(container, "Glúteos")).toHaveLength(3);
+    for (const [grupo, n] of [
+      ["Bíceps", 1],
+      ["Antebrazos", 2],
+      ["Pantorrillas", 2],
+      ["Tibiales", 1],
+    ] as const)
+      expect(zonas(container, grupo), grupo).toHaveLength(n);
     expect(ACOMPANA.Tibial).toBeUndefined();
     expect(zonas(container, "Cuádriceps")).toHaveLength(2);
   });

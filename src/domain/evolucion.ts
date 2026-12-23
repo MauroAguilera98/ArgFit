@@ -694,7 +694,8 @@ export function nivelesZonas(
     return Object.fromEntries(
       ZONAS_CUERPO.map((z) => {
         const n = porGrupo[grupoDeZona(z)];
-        return [z, ACOMPANA[z] === undefined ? n : (Math.min(1, n) as NivelCuerpo)];
+        const otra = ACOMPANA[z];
+        return [z, otra === undefined ? n : (Math.min(1, Math.max(n, porGrupo[grupoDeZona(otra)])) as NivelCuerpo)];
       }),
     ) as Record<ZonaCuerpo, NivelCuerpo>;
   }

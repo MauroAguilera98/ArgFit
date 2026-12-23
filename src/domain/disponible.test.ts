@@ -1,5 +1,5 @@
 // REQ-F2-02 · TST-F2-094 · TASK-F2-31
-// REQ-F2-03 · TST-F2-088 · TASK-D3-25
+// REQ-F2-03 · TST-F2-088 · TASK-D3-25 · TST-F2-100 · TASK-F2-33
 // REQ-F2-02 · REQ-F2-03 · TST-F2-003 · TST-F2-004 · TST-F2-026 · TST-F2-027 · TST-F2-028 · TST-F2-029 · TASK-F2-02 · TASK-F2-04 · TASK-F2-05 · TASK-D1-06 · TST-F2-044 · TST-F2-045 · TST-F2-046 · TST-F2-047 · TASK-F2-14
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
@@ -221,6 +221,13 @@ describe("la alternativa sale de las zonas declaradas y del mismo patrón (REQ-F
     ["EJ-015", "lumbar", "EJ-018"],
     ["EJ-165", "codo", "EJ-027"],
   ];
+
+  it("TST-F2-100 para cambiar un press de hombros va primero otro que lo trabaje más que un press de pecho plano", () => {
+    // Sin zonas que lo carguen no hay listas: decide el músculo principal.
+    const bandas = { lugar: "casa", equipo: ["bandas"] };
+    expect(alternativaPara(ej("EJ-036"), [], bandas, [])?.id).toBe("EJ-164");
+    expect(alternativaPara(ej("EJ-036"), [], gimnasio, [])?.id).toBe("EJ-027");
+  });
 
   it("TST-F2-044 gimnasio + rodilla: la sentadilla frontal da la prensa de piernas (piernas), no la extensión de tríceps en polea", () => {
     const frontal = ej("EJ-002");

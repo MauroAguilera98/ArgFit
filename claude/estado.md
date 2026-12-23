@@ -6,6 +6,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-23: **Lote 208** (auditoría del 2026-12-23, D156): los músculos de siete fichas dicen lo que trabajan, los antebrazos y los tibiales no cuentan como bíceps ni pantorrillas, y la sentadilla frontal y los buenos días piden los topes del rack. Los tests con pantalla esperan hasta 4 s. Lote 207 en #382.
 - 2026-12-23: **Lote 207** (auditoría del 2026-12-23, D156): cuerpo completo tiene pantorrillas y core en la semana, alterna A, B y A con B, A y B, los minutos cuentan los dos lados y los principales con barra descansan 120 s también de accesorio. Lote 206 en #381.
 - 2026-12-23: **Lote 206** (auditoría del 2026-12-23, D156): en casa con mancuernas y sin banco hay press en el piso y de hombros de pie, las dominadas siguen el equipo y la app nombra la variante que sigue y la ofrece en el plan. Faltan las ilustraciones nuevas de EJ-256 y EJ-257 (se ve el dibujo de contorno). Sigue: el armado de la semana.
 - 2026-12-23: **Lote 205** (auditoría del 2026-12-23, D156, decisión de Mauro: "Arreglá los 21"): el primer peso usa el nivel y el peso corporal, y con barra el salto sale de los discos de Preferencias. Sigue: casa sin banco, dominadas y variantes.
