@@ -522,16 +522,40 @@ describe("la sugerencia respeta los topes aunque la historia sea cualquiera (inv
   const paso = fc.constantFrom(125, 250, 200, 500);
 
   it("TST-F6-007 modo normal: carga ≤ ⌊referencia × 1,10⌋ y ≤ ⌊base × 1,05⌋, en enteros", () => {
+    let porMargen = 0;
     fc.assert(
       fc.property(lista, paso, (ss, p) => {
         const { base, ref } = baseYReferencia(ss);
         const s = sugerir(ejercicio({ paso: p }), historia(ss));
         expect(s.carga).not.toBeNull();
-        expect(s.carga as number).toBeLessThanOrEqual(Math.floor((ref * 1100) / 1000));
+        const enTope = Math.min(Math.floor((ref * 1100) / 1000), Math.floor((base * 1050) / 1000));
+        const o = ordenadas(ss);
+        const ultima = o[o.length - 1];
+        if (s.regla === "salto-holgura") {
+          // D157: solo si la última sesión hizo todo al tope con RIR 4 y con la carga nueva salen 6 con 2 en reserva.
+          porMargen++;
+          expect(ultima?.hechas).toBeGreaterThanOrEqual(3);
+          expect(ultima?.reps).toBeGreaterThanOrEqual(10);
+          expect(ultima?.rir).toBe(4);
+          expect(s.carga).toBe(base + p);
+          expect((base + p) * 38).toBeLessThanOrEqual(base * (34 + (ultima?.reps ?? 0)));
+          return;
+        }
+        // Una carga de esta semana a la que se subió por margen también es tope de la semana.
+        const subidas = o.filter(
+          (x, i) =>
+            x.dia >= 20 &&
+            i > 0 &&
+            (o[i - 1]?.rir ?? 0) >= 4 &&
+            Math.round(x.kg * 100) === Math.round((o[i - 1]?.kg ?? 0) * 100) + p,
+        );
+        const semana = Math.max(Math.floor((ref * 1100) / 1000), ...subidas.map((x) => Math.round(x.kg * 100)));
+        expect(s.carga as number).toBeLessThanOrEqual(subidas.length > 0 ? semana : enTope);
         expect(s.carga as number).toBeLessThanOrEqual(Math.floor((base * 1050) / 1000));
       }),
-      { numRuns: 300, seed: 20261202 },
+      { numRuns: 3000, seed: 20261202 },
     );
+    expect(porMargen).toBeGreaterThan(5);
   });
 
   it("TST-F6-027 con zona declarada para el ejercicio: carga ≤ ⌊referencia × 1,05⌋ y ≤ ⌊base × 1,025⌋", () => {

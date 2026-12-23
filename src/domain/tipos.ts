@@ -388,6 +388,8 @@ export type EjercicioCarga = {
   cargaAltaPara: string[];
   /** Estándar de PAR-25 en milésimas de peso corporal (2,5 = 2500); null si el ejercicio no tiene. */
   estandar: number | null;
+  /** Sin estándar, la fracción de peso corporal de la que sale la primera carga, en milésimas (D157); null o ausente, la mínima. */
+  partida?: number | null;
 };
 
 export type Desbloqueo = { ejercicioId: string; fecha: Instante };
@@ -437,6 +439,7 @@ export type ReglaCarga =
   | "doble-progresion"
   | "salto-minimo"
   | "salto-menos-reps"
+  | "salto-holgura"
   | "misma-carga"
   | "sube-rango"
   | "tope-semanal"

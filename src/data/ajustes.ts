@@ -2,6 +2,7 @@
 // Paso y carga mínima del equipo, y ejercicios propios (DES-F2-04). Toda escritura pasa por `escribir()`.
 // Las reglas de F6 solo usan `pasoDe` y `cargaMinimaDe` (vía `ejercicioCarga`); lo guardado vale más que la ficha.
 import { BIBLIOTECA, ZONAS_CARGA } from "../catalogo/biblioteca";
+import { partidaDeCarga } from "../catalogo/partida";
 import { BARRA_POR_DEFECTO, barraYDiscos } from "../domain/discos";
 import { type PerfilDisponible, vaSinPeso } from "../domain/disponible";
 import { ZONA_NINGUNA } from "../domain/puedeEntrenar";
@@ -156,6 +157,8 @@ export function ejercicioCarga(
     cargaMinima: cargaMinimaDe(e, ajuste, perfil),
     cargaAltaPara: e.cargaAltaPara,
     estandar: typeof e.paso === "number" ? estandar : null,
+    // D157: sin estándar, el punto de partida de la primera vez.
+    partida: typeof e.paso === "number" ? partidaDeCarga(e.id) : null,
   };
 }
 
