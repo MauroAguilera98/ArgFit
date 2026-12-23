@@ -4,7 +4,7 @@ import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
 import { sonVariantes, VARIANTES } from "../catalogo/variantes";
 import { armarSemana, proponible } from "./plan";
 import { sugerirCarga } from "./progresion/sugerirCarga";
-import { NIVELES, SIN_BANCO } from "./puedeEntrenar";
+import { NIVELES, SIN_BANCO, SIN_EQUIPO } from "./puedeEntrenar";
 import { aceptar, type RutinaActual, recomendaciones, type VarianteDeRutina } from "./recomendaciones";
 import { diaLogico } from "./tiempo";
 import type { ContextoCarga, EjercicioCarga, Serie, Sesion } from "./tipos";
@@ -279,5 +279,25 @@ describe("el plan ofrece el cambio (REQ-F4-08, D156)", () => {
       repsMin: 8,
       repsMax: 12,
     });
+  });
+});
+
+describe("los ejercicios de Sin equipo (REQ-F2-03, D164)", () => {
+  it("TST-F2-101 los 8 van por repeticiones, sin equipo, y las variantes de quien no tiene equipo se pueden hacer todas", () => {
+    const sin = perfil({ equipo: [SIN_EQUIPO, SIN_BANCO] });
+    for (let n = 258; n <= 265; n++) {
+      const e = ejercicioPorId(`EJ-${n}`);
+      expect(e, `EJ-${n}`).toMatchObject({ equipo: "peso corporal", lugar: "gimnasio y casa", paso: "reps" });
+    }
+    const siguiente = (id: string, sentido: "masFacil" | "masDificil") => varianteDe(id, sentido, sin, [])?.ejercicioId;
+    expect(siguiente("EJ-261", "masDificil")).toBe("EJ-258");
+    expect(siguiente("EJ-258", "masDificil")).toBe("EJ-259");
+    expect(siguiente("EJ-029", "masDificil")).toBe("EJ-262");
+    expect(siguiente("EJ-008", "masDificil")).toBe("EJ-263");
+    expect(siguiente("EJ-263", "masDificil")).toBe("EJ-264");
+    expect(siguiente("EJ-021", "masDificil")).toBe("EJ-265");
+    expect(siguiente("EJ-264", "masFacil")).toBe("EJ-008");
+    // Con mancuernas, el paso siguiente es con peso medido y no con la mochila.
+    expect(varianteDe("EJ-261", "masDificil", perfil({ equipo: ["mancuernas"] }), [])?.ejercicioId).toBe("EJ-041");
   });
 });

@@ -155,7 +155,7 @@ function MarcaDeAlternativa({ id, experiencia }: { id: string; experiencia: stri
 function ElegirTipo({ datos, servicios }: Pick<Props, "datos" | "servicios">) {
   const { perfil } = datos;
   const [dias, setDias] = useState(diasValidos(perfil.diasPorSemana) ? perfil.diasPorSemana : 3);
-  const tipos = tiposPara(dias, perfil.experiencia);
+  const tipos = tiposPara(dias, perfil);
   const [tipo, setTipo] = useState<IdTipo | null>(null);
   const elegido = tipos.find((t) => t.id === tipo)?.id ?? tipos[0]?.id;
   const [fallo, setFallo] = useState(false);

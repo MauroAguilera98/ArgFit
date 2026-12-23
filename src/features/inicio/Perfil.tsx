@@ -9,6 +9,7 @@ import { AYUDA_CONDICIONES, CONDICIONES, PREGUNTA_CONDICIONES } from "../../cata
 import { DESCRIPCION_OBJETIVO } from "../../catalogo/objetivos";
 import { proponeAproximacion } from "../../domain/aproximacion";
 import {
+  alternarEquipo,
   type CampoPerfil,
   camposDelPerfil,
   equipoParaElegir,
@@ -433,7 +434,7 @@ export function Perfil({
         "¿Dónde entrenás?",
         [
           { valor: "gimnasio", texto: "Gimnasio" },
-          { valor: "casa", texto: "Casa con equipo" },
+          { valor: "casa", texto: "Casa" },
         ],
         perfil.lugar as "gimnasio" | "casa",
         (valor) => ({ campo: "lugar", valor }),
@@ -581,7 +582,7 @@ export function Perfil({
             nombre="perfil-equipo"
             texto={mayuscula(e)}
             elegida={lista.includes(e)}
-            alCambiar={() => elegir(lista.includes(e) ? lista.filter((x) => x !== e) : [...lista, e])}
+            alCambiar={() => elegir(alternarEquipo(lista, e))}
           />
         )),
       );

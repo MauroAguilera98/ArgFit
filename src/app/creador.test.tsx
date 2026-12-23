@@ -1914,6 +1914,7 @@ describe("lugar y equipo de la rutina (REQ-F4-33)", () => {
       expect(getComputedStyle(grupo).gridTemplateColumns).toMatch(/^repeat\(2, minmax\(0(px)?, 1fr\)\)$/);
       const chips = [...grupo.querySelectorAll("button")];
       expect(chips.map((b) => b.textContent)).toEqual([
+        "Sin equipo",
         "Mancuernas",
         "Bandas",
         "Barra de dominadas",

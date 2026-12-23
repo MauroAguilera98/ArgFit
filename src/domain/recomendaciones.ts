@@ -18,6 +18,7 @@ import {
   tiposPara,
 } from "./plan";
 import { CONFIRMACION_MANTENER, cargaAltaPara } from "./progresion/zonas";
+import { armadaConDe } from "./puedeEntrenar";
 import { type DiaRutina, ejercicioNuevo, patronesFaltantes, reemplazarEjercicio } from "./rutinaPropia";
 import type { ArmadaCon, Confirmacion, EjercicioDeRutina, Perfil, TestFisico } from "./tipos";
 
@@ -38,12 +39,6 @@ export type RutinaActual = {
 export type MotivoRearmar = "lugar" | "objetivo" | "minutos" | "nivel";
 /** Desde cuántos ejercicios que ya no se pueden hacer se propone armarla de nuevo en lugar de cambiarlos de a uno. */
 const IMPOSIBLES_PARA_REARMAR = 3;
-/** Lo que se guarda al armar una plantilla con este perfil. */
-export const armadaConDe = (perfil: Pick<PerfilPlan, "minutosPorSesion" | "experiencia" | "lugar">): ArmadaCon => ({
-  minutos: perfil.minutosPorSesion,
-  nivel: perfil.experiencia,
-  lugar: perfil.lugar,
-});
 
 /** Tipo de `Confirmacion` de una propuesta rechazada (`ejercicioId` guarda el id de la propuesta). [SUPUESTO] sin tabla nueva. */
 export const CONFIRMACION_RECHAZADA = "recomendacion-rechazada";
@@ -111,7 +106,8 @@ function motivosParaRearmar(
     .filter((e) => PORID.has(e.ejercicioId) && !bloqueados.includes(e.ejercicioId))
     .filter((e) => motivoDe(e.ejercicioId, perfil) === "equipo");
   const motivos: MotivoRearmar[] = [];
-  const seMudo = armadaCon !== undefined && armadaCon.lugar !== perfil.lugar && filasDe(rutina.dias) !== hoy;
+  const seMudo =
+    armadaCon !== undefined && armadaCon.lugar !== armadaConDe(perfil).lugar && filasDe(rutina.dias) !== hoy;
   if (seMudo || imposibles.length >= IMPOSIBLES_PARA_REARMAR) motivos.push("lugar");
   if (cambia({ objetivo: objetivoGuardado(rutina.objetivo) })) motivos.push("objetivo");
   if (armadaCon !== undefined && cambia({ minutosPorSesion: armadaCon.minutos })) motivos.push("minutos");
@@ -132,8 +128,8 @@ function propuestaDeRearmar(
   if (motivos.length === 1 && motivos[0] === "objetivo")
     return { id: `objetivo:${rutina.tipo}:${a}`, tipo: "cambiar-objetivo", rutina: rutina.tipo, a };
   // Un tipo que el nivel nuevo no ofrece (push/pull/piernas de 3 días para principiante) pasa al recomendado.
-  const sirve = tiposPara(rutina.dias.length, perfil.experiencia).some((t) => t.id === rutina.tipo);
-  const tipo = sirve ? rutina.tipo : tipoRecomendado(rutina.dias.length);
+  const sirve = tiposPara(rutina.dias.length, perfil).some((t) => t.id === rutina.tipo);
+  const tipo = sirve ? rutina.tipo : tipoRecomendado(rutina.dias.length, perfil);
   const equipo = [...perfil.equipo].sort().join("|");
   const id = `rearmar:${tipo}:${motivos.join("|")}:${perfil.lugar}:${equipo}:${a}:${perfil.minutosPorSesion}:${perfil.experiencia}`;
   return { id, tipo: "rearmar", rutina: tipo, motivos, objetivo: a, minutos: perfil.minutosPorSesion };
@@ -190,7 +186,7 @@ export function recomendaciones(
   let rearma = false;
   if (rutina.origen === "plantilla" && rutina.tipo !== null && diasValidos(perfil.diasPorSemana)) {
     if (dias.length !== perfil.diasPorSemana) {
-      const nuevo = tipoRecomendado(perfil.diasPorSemana);
+      const nuevo = tipoRecomendado(perfil.diasPorSemana, perfil);
       propuestas.push({ id: `tipo:${rutina.tipo}:${nuevo}`, tipo: "cambiar-tipo", de: rutina.tipo, a: nuevo });
       tipoIdeal = null;
     } else {

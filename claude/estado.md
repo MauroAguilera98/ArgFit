@@ -6,6 +6,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-23: **Lote 218** TASK-F1-23, TASK-F4-40, TASK-F2-34 y TASK-D4-89 (D164, pedido de Mauro: "Los tres"; no críticas): "Sin equipo" en el inicio, Preferencias y el creador; ahí la rutina es siempre de cuerpo completo; ocho ejercicios sin equipo (EJ-258 a EJ-265), con su ilustración. Cambia D9. Lote 217 en #392.
 - 2026-12-23: **Lote 217** TASK-D3-33 (crítica, D162 y D163, errores 26, 28, 29 y 30 de la auditoría del 2026-12-23): la barra Z cuenta 10 kg y no 20, también en "¿Qué discos pongo?"; un principiante que ya hace 15 sin pesas arranca la versión con pesas en el 20 % y no en 2 kg; la explicación dice las repeticiones hechas, y EJ-230 dice bien hacia dónde van las puntas. Lote 216 en #391.
 - 2026-12-23: **Lote 216** TASK-F4-39 (D161, errores 24, 25 y 27 de la auditoría del 2026-12-23): al cambiar los minutos, el nivel o el lugar, la app propone una sola vez volver a armar la rutina, en lugar de nada o de hasta 29 cambios de a uno. El error 23 se descartó: partía de un perfil en casa sin equipo, que la app no deja elegir. Lote 215 en #390.
 - 2026-12-23: **Lote 215** TASK-D3-32 (crítica, D160, error 22 de la auditoría del 2026-12-23): un ejercicio que va en dos días con rangos distintos lleva un peso, unas repeticiones y un avance por rango (PAR-89). En 240 personas simuladas 20 semanas, las sesiones por debajo del mínimo en esos ejercicios bajan de 3.012 a 31 de 14.320. Lote 214 en #389.

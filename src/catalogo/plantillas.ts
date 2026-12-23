@@ -72,13 +72,13 @@ export const HUECOS: Readonly<Record<IdHueco, Hueco>> = {
   PIE_A: {
     id: "PIE_A",
     nombre: "Piernas principal A",
-    candidatos: ["EJ-001", "EJ-003", "EJ-006", "EJ-010", "EJ-004", "EJ-005"],
+    candidatos: ["EJ-001", "EJ-003", "EJ-006", "EJ-010", "EJ-264", "EJ-004", "EJ-005"],
     buenos: ["EJ-001", "EJ-003", "EJ-006", "EJ-010"],
   },
   PIE_B: {
     id: "PIE_B",
     nombre: "Piernas principal B",
-    candidatos: ["EJ-006", "EJ-007", "EJ-010", "EJ-008", "EJ-004", "EJ-005"],
+    candidatos: ["EJ-006", "EJ-007", "EJ-010", "EJ-263", "EJ-008", "EJ-004", "EJ-005"],
     buenos: ["EJ-006", "EJ-007", "EJ-010", "EJ-008"],
   },
   PIE_ACC: {
@@ -90,13 +90,13 @@ export const HUECOS: Readonly<Record<IdHueco, Hueco>> = {
   BIS_A: {
     id: "BIS_A",
     nombre: "Bisagra principal A",
-    candidatos: ["EJ-015", "EJ-064", "EJ-017", "EJ-018", "EJ-019", "EJ-020"],
+    candidatos: ["EJ-015", "EJ-064", "EJ-017", "EJ-018", "EJ-019", "EJ-265", "EJ-020"],
     buenos: ["EJ-015", "EJ-064", "EJ-017", "EJ-018", "EJ-019"],
   },
   BIS_B: {
     id: "BIS_B",
     nombre: "Bisagra principal B",
-    candidatos: ["EJ-017", "EJ-018", "EJ-019", "EJ-024", "EJ-021", "EJ-020"],
+    candidatos: ["EJ-017", "EJ-018", "EJ-019", "EJ-024", "EJ-265", "EJ-021", "EJ-020"],
     buenos: ["EJ-017", "EJ-018", "EJ-019", "EJ-024"],
   },
   BIS_ACC: {
@@ -108,7 +108,7 @@ export const HUECOS: Readonly<Record<IdHueco, Hueco>> = {
   EMP_H: {
     id: "EMP_H",
     nombre: "Empuje horizontal",
-    candidatos: ["EJ-025", "EJ-026", "EJ-028", "EJ-257", "EJ-030", "EJ-038", "EJ-029", "EJ-031"],
+    candidatos: ["EJ-025", "EJ-026", "EJ-028", "EJ-257", "EJ-030", "EJ-262", "EJ-038", "EJ-029", "EJ-031"],
     buenos: ["EJ-025", "EJ-026", "EJ-028"],
   },
   EMP_V: {
@@ -139,25 +139,37 @@ export const HUECOS: Readonly<Record<IdHueco, Hueco>> = {
   TIR_H: {
     id: "TIR_H",
     nombre: "Tirón horizontal",
-    candidatos: ["EJ-039", "EJ-042", "EJ-040", "EJ-041", "EJ-043", "EJ-065", "EJ-066"],
+    candidatos: ["EJ-039", "EJ-042", "EJ-040", "EJ-041", "EJ-043", "EJ-065", "EJ-066", "EJ-259", "EJ-258", "EJ-261"],
     buenos: ["EJ-039", "EJ-042", "EJ-040", "EJ-041"],
   },
   TIR_V: {
     id: "TIR_V",
     nombre: "Tirón vertical",
-    candidatos: ["EJ-044", "EJ-047", "EJ-048", "EJ-046", "EJ-166", "EJ-067", "EJ-065", "EJ-041", "EJ-043"],
+    candidatos: [
+      "EJ-044",
+      "EJ-047",
+      "EJ-048",
+      "EJ-046",
+      "EJ-166",
+      "EJ-067",
+      "EJ-065",
+      "EJ-041",
+      "EJ-043",
+      "EJ-258",
+      "EJ-261",
+    ],
     buenos: ["EJ-044", "EJ-047", "EJ-048", "EJ-046"],
   },
   TIR_POST: {
     id: "TIR_POST",
     nombre: "Hombro posterior",
-    candidatos: ["EJ-049", "EJ-050", "EJ-066"],
+    candidatos: ["EJ-049", "EJ-050", "EJ-066", "EJ-261"],
     buenos: ["EJ-049", "EJ-050", "EJ-066"],
   },
   BIC: {
     id: "BIC",
     nombre: "Bíceps",
-    candidatos: ["EJ-053", "EJ-068", "EJ-054"],
+    candidatos: ["EJ-053", "EJ-068", "EJ-054", "EJ-260"],
     buenos: ["EJ-053", "EJ-068", "EJ-054"],
   },
   GEM: {
@@ -310,7 +322,7 @@ export const DIAS: Readonly<Record<IdDia, DiaDePlantilla>> = {
   },
 };
 
-export type IdTipo = "T1" | "T2" | "T3a" | "T3b" | "T3c" | "T4a" | "T4b" | "T5a" | "T5b" | "T6";
+export type IdTipo = "T1" | "T2" | "T3a" | "T3b" | "T3c" | "T4a" | "T4b" | "T5a" | "T5b" | "T5c" | "T6" | "T6b";
 
 export type TipoDeRutina = { id: IdTipo; dias: number; nombre: string; sesiones: readonly IdDia[] };
 
@@ -351,6 +363,18 @@ export const TIPOS: readonly TipoDeRutina[] = [
     nombre: "Push, pull y piernas dos veces",
     sesiones: ["PUSH_A", "PULL_A", "PIERNAS_A", "PUSH_B", "PULL_B", "PIERNAS_B"],
   },
+  { id: "T5c", dias: 5, nombre: "Cuerpo completo cinco veces", sesiones: ["CC_A", "CC_B", "CC_A", "CC_B", "CC_A"] },
+  {
+    id: "T6b",
+    dias: 6,
+    nombre: "Cuerpo completo seis veces",
+    sesiones: ["CC_A", "CC_B", "CC_A", "CC_B", "CC_A", "CC_B"],
+  },
 ];
+
+/** Los de cuerpo completo: los únicos que se ofrecen sin equipo, porque sin tirones un día de torso queda vacío (D164). */
+export const CUERPO_COMPLETO: ReadonlySet<IdTipo> = new Set(["T1", "T2", "T3a", "T4b", "T5c", "T6b"]);
+/** Con equipo, 5 y 6 días van con las divisiones de siempre. */
+export const SOLO_SIN_EQUIPO: ReadonlySet<IdTipo> = new Set(["T5c", "T6b"]);
 
 export const tipoPorId = (id: string): TipoDeRutina | undefined => TIPOS.find((t) => t.id === id);

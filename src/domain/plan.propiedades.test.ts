@@ -5,11 +5,11 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId, ZONAS_CARGA } from "../catalogo/biblioteca";
-import { CLASES, DIAS, HUECOS, TIPOS } from "../catalogo/plantillas";
+import { CLASES, CUERPO_COMPLETO, DIAS, HUECOS, TIPOS } from "../catalogo/plantillas";
 import { armarBloqueMovilidad, armarCalentamiento, armarSesionMovilidad, cierrePostura } from "./calentamiento";
-import { PIDEN_BANCO } from "./disponible";
+import { PIDEN_BANCO, PIDEN_MOCHILA, PIDEN_PELOTA } from "./disponible";
 import { armarSemana, duracionSeg, type PerfilPlan, patronesQueFaltan, requisitosFaltantes } from "./plan";
-import { SIN_BANCO } from "./puedeEntrenar";
+import { SIN_BANCO, SIN_EQUIPO } from "./puedeEntrenar";
 
 const EQUIPOS_CASA = ["mancuernas", "bandas", "barra de dominadas"] as const;
 /** Gimnasio y los 7 subconjuntos no vacíos del equipo de casa (REQ-F1-05: casa pide al menos un equipo). */
@@ -58,7 +58,7 @@ const ficha = (id: string) => {
 };
 
 describe("armarSemana: todas las combinaciones (DES-F4-01)", () => {
-  it("TST-F4-003 las 184.320 combinaciones: 0 huecos obligatorios vacíos, patrones por sesión y por semana, minutos y filtros", () => {
+  it("TST-F4-003 las 221.184 combinaciones: 0 huecos obligatorios vacíos, patrones por sesión y por semana, minutos y filtros", () => {
     let combinaciones = 0;
     const fallas: string[] = [];
     for (const tipo of TIPOS) {
@@ -114,7 +114,7 @@ describe("armarSemana: todas las combinaciones (DES-F4-01)", () => {
         }
       }
     }
-    expect(combinaciones).toBe(184_320);
+    expect(combinaciones).toBe(221_184);
     expect(fallas.slice(0, 20)).toEqual([]);
   }, 600_000);
 });
@@ -186,6 +186,66 @@ describe("armarSemana en casa con lo que la persona tiene (REQ-F4-01, D156)", ()
       expect(conBanco).not.toContain("EJ-257");
       expect(conBanco).not.toContain("EJ-256");
     }
+  });
+});
+
+describe("armarSemana en casa sin equipo (REQ-F4-01, D164)", () => {
+  const perfilSin = (experiencia: string, equipo: string[], zonas: string[], minutos = 60): PerfilPlan => ({
+    lugar: "casa",
+    equipo,
+    experiencia,
+    minutosPorSesion: minutos,
+    zonasSensibles: zonas.length === 0 ? ["ninguna"] : zonas,
+  });
+  const DE_CUERPO_COMPLETO = TIPOS.filter((t) => CUERPO_COMPLETO.has(t.id));
+
+  it("TST-F4-192 con cualquier nivel, zonas, días y minutos: solo peso corporal, los obligatorios completos y los 5 patrones en la semana", () => {
+    const fallas: string[] = [];
+    expect(DE_CUERPO_COMPLETO.map((t) => t.dias)).toEqual([1, 2, 3, 4, 5, 6]);
+    for (const tipo of DE_CUERPO_COMPLETO)
+      for (const equipo of [[SIN_EQUIPO], [SIN_EQUIPO, SIN_BANCO]])
+        for (const experiencia of NIVELES)
+          for (const minutos of MINUTOS)
+            for (let mascara = 0; mascara < 128; mascara++) {
+              const zonas = zonasDe(mascara);
+              const perfil = perfilSin(experiencia, equipo, zonas, minutos);
+              const semana = armarSemana(tipo.id, perfil, []);
+              const ids = semana.flatMap((s) => s.ejercicios.map((e) => e.ejercicioId));
+              const clave = `${tipo.id} ${equipo.join("+")} ${experiencia} ${minutos} ${zonas.join("+")}`;
+              for (const id of ids) {
+                const malas = violaciones(id, perfil, zonas, []);
+                if (malas.length > 0) fallas.push(`${clave}: ${id} ${malas.join(", ")}`);
+                if (ficha(id).equipo !== "peso corporal" || PIDEN_PELOTA.has(id))
+                  fallas.push(`${clave}: ${id} pide equipo`);
+              }
+              for (const s of semana) if (s.omitidos.length > 0) fallas.push(`${clave}: hueco ${s.omitidos.join(",")}`);
+              if (patronesQueFaltan(ids).length > 0) fallas.push(`${clave}: sin ${patronesQueFaltan(ids)}`);
+            }
+    expect(fallas.slice(0, 20)).toEqual([]);
+  }, 120_000);
+
+  it("TST-F4-193 espalda y bíceps en la semana, y desde intermedio las versiones más difíciles", () => {
+    for (const experiencia of NIVELES) {
+      const ids = armarSemana("T3a", perfilSin(experiencia, [SIN_EQUIPO, SIN_BANCO], []), []).flatMap((s) =>
+        s.ejercicios.map((e) => e.ejercicioId),
+      );
+      const musculos = new Set(ids.flatMap((id) => ficha(id).musculos));
+      expect(musculos, experiencia).toContain("dorsales");
+      expect(musculos, experiencia).toContain("bíceps");
+      for (const id of ["EJ-259", "EJ-262", "EJ-263", "EJ-264", "EJ-265"])
+        expect(ids.includes(id), `${experiencia} ${id}`).toBe(experiencia !== "principiante");
+    }
+  });
+
+  it("TST-F4-194 en el gimnasio o con mancuernas la app no propone los de mochila", () => {
+    for (const tipo of TIPOS)
+      for (const perfil of [
+        perfilSin("intermedio", ["mancuernas"], []),
+        { ...perfilSin("intermedio", [], []), lugar: "gimnasio" },
+      ])
+        for (const s of armarSemana(tipo.id, perfil, []))
+          for (const e of s.ejercicios)
+            expect(PIDEN_MOCHILA.has(e.ejercicioId), `${tipo.id} ${perfil.lugar}`).toBe(false);
   });
 });
 

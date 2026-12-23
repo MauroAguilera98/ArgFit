@@ -36,7 +36,7 @@ function valorDe(c: CampoPerfil, p: Perfil): string {
     case "experiencia":
       return mayuscula(p.experiencia);
     case "lugar":
-      return p.lugar === "casa" ? "Casa con equipo" : "Gimnasio";
+      return p.lugar === "casa" ? "Casa" : "Gimnasio";
     case "equipo":
       return equipoParaElegir(p.equipo).map(mayuscula).join(", ");
     case "dias":

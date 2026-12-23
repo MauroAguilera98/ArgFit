@@ -3,7 +3,7 @@
 // las recomendaciones.
 import { ALTERNATIVAS_PAR43, BIBLIOTECA } from "../catalogo/biblioteca";
 import { elegirAlternativa, proponibles, zonasDe, zonasDelPausado } from "./progresion/zonas";
-import { SIN_BANCO } from "./puedeEntrenar";
+import { entrenaSinEquipo, SIN_BANCO } from "./puedeEntrenar";
 import type { Ejercicio, EjercicioBase, NivelEjercicio, Perfil } from "./tipos";
 
 export type PerfilDisponible = Pick<Perfil, "lugar" | "equipo">;
@@ -39,6 +39,16 @@ export const PIDEN_BANDA: ReadonlySet<string> = new Set(["EJ-046"]);
 export const leFaltaBanda = (ejercicio: Pick<Ejercicio, "id">, perfil: PerfilDisponible): boolean =>
   perfil.lugar !== "gimnasio" && !perfil.equipo.includes("bandas") && PIDEN_BANDA.has(ejercicio.id);
 
+/** Figuran como peso corporal, pero piden una pelota: quien entrena sin equipo no la tiene (D164). */
+export const PIDEN_PELOTA: ReadonlySet<string> = new Set(["EJ-188", "EJ-193"]);
+
+/** Se hacen con una mochila cargada con lo que haya en casa (D164). */
+export const PIDEN_MOCHILA: ReadonlySet<string> = new Set(["EJ-258", "EJ-259", "EJ-260", "EJ-263"]);
+
+/** En el gimnasio o con mancuernas hay peso medido para lo mismo: la app no propone la mochila, pero se puede elegir. */
+export const mochilaDeMas = (ejercicio: Pick<Ejercicio, "id">, perfil: PerfilDisponible): boolean =>
+  (perfil.lugar === "gimnasio" || perfil.equipo.includes("mancuernas")) && PIDEN_MOCHILA.has(ejercicio.id);
+
 /** Los "con o sin mancuernas": figuran como peso corporal y suman kg a quien tiene con qué (D156). */
 export const MANCUERNA_OPCIONAL: ReadonlySet<string> = new Set(["EJ-004", "EJ-008"]);
 
@@ -53,6 +63,7 @@ export const vaSinPeso = (ejercicio: Pick<Ejercicio, "id">, perfil: PerfilDispon
  */
 export function disponible(ejercicio: Pick<Ejercicio, "id" | "lugar" | "equipo">, perfil: PerfilDisponible): boolean {
   if (leFaltaBanco(ejercicio, perfil) || leFaltaBanda(ejercicio, perfil)) return false;
+  if (entrenaSinEquipo(perfil) && PIDEN_PELOTA.has(ejercicio.id)) return false;
   if (ejercicio.equipo === "peso corporal") return true;
   if (perfil.lugar === "gimnasio") return true;
   if (perfil.equipo.includes(MAQUINA_MULTIUSO) && enMultiuso(ejercicio)) return true;

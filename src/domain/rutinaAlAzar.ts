@@ -55,11 +55,11 @@ export function rutinaAlAzar(
 ): RutinaAlAzar {
   const dias = perfil.diasPorSemana;
   if (!diasValidos(dias)) throw new RangeError("ARGFIT-F4-DIAS");
-  const posibles = tiposPara(dias, perfil.experiencia);
+  const posibles = tiposPara(dias, perfil);
   const id =
     perfil.experiencia === "principiante"
-      ? tipoRecomendado(dias)
-      : (posibles[indice(azar, posibles.length)]?.id ?? tipoRecomendado(dias));
+      ? tipoRecomendado(dias, perfil)
+      : (posibles[indice(azar, posibles.length)]?.id ?? tipoRecomendado(dias, perfil));
   const tipo = tipoPorId(id);
   if (tipo === undefined) throw new RangeError("ARGFIT-F4-TIPO");
   const orden = ordenAlAzar(azar);
