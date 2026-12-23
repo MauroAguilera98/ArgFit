@@ -253,7 +253,7 @@ export const IDS_APARTE: readonly string[] = [
  * Los ejercicios sumados después de D135 que todavía no tienen su ilustración nueva: muestran el dibujo de contorno
  * (`ilustraciones.ts`) hasta que Mauro genere y revise la imagen. [SUPUESTO: al llegar, cada uno pasa a `IDS_APARTE`.]
  */
-export const SIN_NUEVA_TODAVIA: readonly string[] = [];
+export const SIN_NUEVA_TODAVIA: readonly string[] = ["EJ-256", "EJ-257"];
 
 const EN_APARTE: ReadonlySet<string> = new Set(IDS_APARTE);
 

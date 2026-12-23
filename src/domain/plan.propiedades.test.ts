@@ -145,6 +145,46 @@ describe("armarSemana en casa sin banco (REQ-F2-02, D154)", () => {
   }, 120_000);
 });
 
+describe("armarSemana en casa con lo que la persona tiene (REQ-F4-01, D156)", () => {
+  const musculosDe = (ids: string[]) => new Set(ids.flatMap((id) => ejercicioPorId(id)?.musculos ?? []));
+  const semanaDe = (tipo: (typeof TIPOS)[number]["id"], experiencia: string, equipo: string[]) =>
+    armarSemana(
+      tipo,
+      { lugar: "casa", equipo, experiencia, minutosPorSesion: 60, zonasSensibles: ["ninguna"] },
+      [],
+    ).flatMap((s) => s.ejercicios.map((e) => e.ejercicioId));
+
+  it("TST-F4-167 con mancuernas y sin banco, una semana de 2 días o más tiene un empuje de pecho y uno de hombros con mancuernas", () => {
+    for (const tipo of TIPOS.filter((t) => t.dias > 1))
+      for (const experiencia of NIVELES) {
+        const ids = semanaDe(tipo.id, experiencia, ["mancuernas", SIN_BANCO]);
+        expect(ids, `${tipo.id} ${experiencia}`).toContain("EJ-257");
+        expect(ids, `${tipo.id} ${experiencia}`).toContain("EJ-256");
+      }
+  });
+
+  it("TST-F4-168 con la barra de dominadas sola nunca salen las asistidas con banda; desde intermedio hay flexiones en pica para los hombros", () => {
+    for (const tipo of TIPOS.filter((t) => t.dias > 1))
+      for (const experiencia of NIVELES) {
+        const ids = semanaDe(tipo.id, experiencia, ["barra de dominadas", SIN_BANCO]);
+        const clave = `${tipo.id} ${experiencia}`;
+        expect(ids, clave).not.toContain("EJ-046");
+        expect(ids, clave).toContain(experiencia === "principiante" ? "EJ-166" : "EJ-044");
+        if (experiencia !== "principiante") expect(musculosDe(ids).has("hombros anteriores"), clave).toBe(true);
+      }
+  });
+
+  it("TST-F4-168 con mancuernas y banco, con bandas o en el gimnasio, los ejercicios de empuje son los de antes", () => {
+    for (const experiencia of NIVELES) {
+      const conBanco = semanaDe("T4a", experiencia, ["mancuernas"]);
+      expect(conBanco).toContain("EJ-026");
+      expect(conBanco).toContain("EJ-035");
+      expect(conBanco).not.toContain("EJ-257");
+      expect(conBanco).not.toContain("EJ-256");
+    }
+  });
+});
+
 describe("armarSemana: bloqueos al azar (DES-F4-01)", () => {
   it("TST-F4-004 ningún ejercicio bloqueado ni de carga alta en las sesiones; un hueco obligatorio vacío solo si todos sus candidatos están bloqueados", () => {
     const idsBiblioteca = BIBLIOTECA.map((e) => e.id);

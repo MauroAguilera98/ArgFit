@@ -20,6 +20,8 @@ const POR_QUE: Record<MotivoCambio, string> = {
   equipo: "no entra en tu lugar o tu equipo",
   nivel: "es de un nivel más alto que el tuyo",
   plantilla: "es la opción que armaría hoy la app para tu perfil",
+  "mas-facil": "es más fácil, y en las dos últimas sesiones no llegaste al mínimo",
+  "mas-dificil": "es más difícil, y ya llegaste al tope",
 };
 
 const nombreTipo = (id: string) => TIPOS.find((t) => t.id === id)?.nombre ?? id;

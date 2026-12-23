@@ -3232,6 +3232,32 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
     },
     equipo: [{ tipo: "colchoneta", x: [14, 190] }],
   },
+  // Press de hombros de pie con mancuernas: de los hombros a los brazos estirados arriba. De frente.
+  "EJ-256": {
+    inicio: { ...DE_FRENTE, brazo: { a: [40, 175] }, brazoLejos: { a: [-40, -175] } },
+    final: { ...DE_FRENTE, brazo: { a: [172, 180] }, brazoLejos: { a: [-172, -180] } },
+    equipo: [{ tipo: "mancuerna", en: "manos" }],
+    encuadre: [0, -30, 200, 188],
+  },
+  // Press en el piso con mancuernas: de los brazos estirados sobre el pecho a la parte de arriba del brazo apoyada en el piso.
+  "EJ-257": {
+    inicio: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      brazo: { a: [180, 180] },
+      pierna: { hacia: [134, APOYO], doblez: "arriba" },
+    },
+    final: {
+      ...BOCA_ARRIBA,
+      cadera: [96, ACOSTADO],
+      brazo: { a: [88, 180] },
+      pierna: { hacia: [134, APOYO], doblez: "arriba" },
+    },
+    equipo: [
+      { tipo: "colchoneta", x: [14, 190] },
+      { tipo: "mancuerna", en: "manos" },
+    ],
+  },
 };
 
 /** La ilustración de un ejercicio de la biblioteca, si ya tiene. Los ejercicios propios no tienen. */

@@ -106,13 +106,13 @@ export const HUECOS: Readonly<Record<IdHueco, Hueco>> = {
   EMP_H: {
     id: "EMP_H",
     nombre: "Empuje horizontal",
-    candidatos: ["EJ-025", "EJ-026", "EJ-028", "EJ-030", "EJ-038", "EJ-029", "EJ-031"],
+    candidatos: ["EJ-025", "EJ-026", "EJ-028", "EJ-257", "EJ-030", "EJ-038", "EJ-029", "EJ-031"],
     buenos: ["EJ-025", "EJ-026", "EJ-028"],
   },
   EMP_V: {
     id: "EMP_V",
     nombre: "Empuje vertical",
-    candidatos: ["EJ-034", "EJ-035", "EJ-036", "EJ-164", "EJ-031", "EJ-038"],
+    candidatos: ["EJ-034", "EJ-035", "EJ-036", "EJ-256", "EJ-164", "EJ-165", "EJ-031", "EJ-038"],
     buenos: ["EJ-034", "EJ-035", "EJ-036"],
   },
   EMP_INC: {
@@ -143,7 +143,7 @@ export const HUECOS: Readonly<Record<IdHueco, Hueco>> = {
   TIR_V: {
     id: "TIR_V",
     nombre: "Tirón vertical",
-    candidatos: ["EJ-044", "EJ-047", "EJ-048", "EJ-046", "EJ-067", "EJ-065", "EJ-041", "EJ-043"],
+    candidatos: ["EJ-044", "EJ-047", "EJ-048", "EJ-046", "EJ-166", "EJ-067", "EJ-065", "EJ-041", "EJ-043"],
     buenos: ["EJ-044", "EJ-047", "EJ-048", "EJ-046"],
   },
   TIR_POST: {

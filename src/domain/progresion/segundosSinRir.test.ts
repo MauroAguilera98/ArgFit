@@ -1051,7 +1051,19 @@ describe("con reps o kg nada cambia (TST-F6-105)", () => {
     expect(CASOS_MAIN).toHaveLength(CANTIDAD_DIFERENCIAL);
     const distintos: number[] = [];
     for (let i = 0; i < CANTIDAD_DIFERENCIAL; i++) {
-      if (JSON.stringify(casoDiferencial(i)) !== JSON.stringify(CASOS_MAIN[i])) distintos.push(i);
+      const [antes, ahora] = [[...(CASOS_MAIN[i] ?? [])], casoDiferencial(i)];
+      // D156 (TASK-F2-32): sin carga en kg, la bajada por dos malas sesiones dejó de hablar de un porcentaje y dice qué tope
+      // baja. El resto del caso (regla, rango, variante) sigue igual a main, y el texto nuevo da los mismos números.
+      if (antes[0] === null && antes[1] === "bajada-mala-sesion") {
+        const [, , minimo, tope] = antes;
+        antes[6] = String(antes[6]).replace(
+          "−10 % porque",
+          `el tope del rango baja de ${Number(tope) + 1} a ${tope} reps porque`,
+        );
+        if (minimo === tope) antes[6] = ahora[6] as string;
+        expect(String(ahora[6])).not.toContain("%");
+      }
+      if (JSON.stringify(ahora) !== JSON.stringify(antes)) distintos.push(i);
     }
     expect(distintos).toEqual([]);
     // El diferencial no es trivial: cubre subidas, misma carga, rango, frenos, bajadas y descarga.

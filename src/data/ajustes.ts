@@ -3,6 +3,7 @@
 // Las reglas de F6 solo usan `pasoDe` y `cargaMinimaDe` (vía `ejercicioCarga`); lo guardado vale más que la ficha.
 import { BIBLIOTECA, ZONAS_CARGA } from "../catalogo/biblioteca";
 import { BARRA_POR_DEFECTO, barraYDiscos } from "../domain/discos";
+import { type PerfilDisponible, vaSinPeso } from "../domain/disponible";
 import { ZONA_NINGUNA } from "../domain/puedeEntrenar";
 import type {
   AjusteEjercicio,
@@ -122,6 +123,20 @@ export function cargaMinimaDe(
 }
 
 /**
+ * D156: un "con o sin mancuernas" se hace por repeticiones, sin kg, en casa de quien no tiene mancuernas. Si la persona le
+ * puso un salto de peso propio en la ficha, tiene con qué cargarlo: sigue en kg. Sin lugar ni equipo no se sabe: vale la ficha.
+ */
+const sinPeso = (
+  ejercicio: Pick<Ejercicio, "id">,
+  ajuste?: Pick<AjusteEjercicio, "paso"> | null,
+  perfil?: Partial<PerfilDisponible> | null,
+): boolean =>
+  typeof perfil?.lugar === "string" &&
+  Array.isArray(perfil.equipo) &&
+  (ajuste?.paso ?? null) === null &&
+  vaSinPeso(ejercicio, { lugar: perfil.lugar, equipo: perfil.equipo });
+
+/**
  * Lo que las reglas de carga (D3) necesitan de un ejercicio, con el paso y la carga mínima del equipo ya resueltos.
  * `estandar` (PAR-25) no está en la ficha de la biblioteca: lo pasa quien arma la sesión con `estandarDeCarga` (D156); en null,
  * la primera vez usa la carga mínima.
@@ -130,16 +145,17 @@ export function ejercicioCarga(
   ejercicio: EjercicioBase,
   ajuste?: Pick<AjusteEjercicio, "paso" | "cargaMinima"> | null,
   estandar: number | null = null,
-  perfil?: PreferenciasBarra | null,
+  perfil?: (PreferenciasBarra & Partial<PerfilDisponible>) | null,
 ): EjercicioCarga {
+  const e = sinPeso(ejercicio, ajuste, perfil) ? { ...ejercicio, paso: "reps" as const } : ejercicio;
   return {
-    id: ejercicio.id,
-    patron: ejercicio.patron,
-    modo: typeof ejercicio.paso === "number" ? "kg" : ejercicio.paso,
-    paso: pasoDe(ejercicio, ajuste, perfil),
-    cargaMinima: cargaMinimaDe(ejercicio, ajuste, perfil),
-    cargaAltaPara: ejercicio.cargaAltaPara,
-    estandar,
+    id: e.id,
+    patron: e.patron,
+    modo: typeof e.paso === "number" ? "kg" : e.paso,
+    paso: pasoDe(e, ajuste, perfil),
+    cargaMinima: cargaMinimaDe(e, ajuste, perfil),
+    cargaAltaPara: e.cargaAltaPara,
+    estandar: typeof e.paso === "number" ? estandar : null,
   };
 }
 
