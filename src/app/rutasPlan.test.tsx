@@ -42,8 +42,11 @@ const tres = [dia("A", ["EJ-001", "EJ-025"]), dia("B", ["EJ-006", "EJ-026"]), di
 const cuatro = [dia("T", ["EJ-025"]), dia("P", ["EJ-001"]), dia("T", ["EJ-039"]), dia("P", ["EJ-006"])];
 
 let base: BaseDePrueba;
-let reloj = Date.UTC(2026, 11, 1, 15);
+const RELOJ_INICIAL = Date.UTC(2026, 11, 1, 15);
+let reloj = RELOJ_INICIAL;
 beforeEach(async () => {
+  // Cada lectura de la hora suma un minuto: sin volver a empezar, un test podía cruzar las 04:00 entre armar el plan y verlo.
+  reloj = RELOJ_INICIAL;
   base = await abrirBaseDePrueba();
   // Cada escritura en un instante distinto, como cuando la persona toca de a una.
   vi.spyOn(Date, "now").mockImplementation(() => (reloj += 60_000));

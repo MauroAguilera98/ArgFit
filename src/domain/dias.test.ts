@@ -1,15 +1,19 @@
-// REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · TST-F4-072 · TST-F4-073 · TASK-F4-12
+// REQ-F4-10 · REQ-F4-11 · TST-F4-049 · TST-F4-050 · TST-F4-051 · TST-F4-052 · TST-F4-053 · REQ-F4-18 · TST-F4-047 · TST-F4-048 · TASK-D4-15 · TST-F4-072 · TST-F4-073 · TASK-F4-12 · TST-F4-174 · TASK-F4-35
 import { describe, expect, it } from "vitest";
 import {
   type DiaDeLaSemana,
   diasDeMovilidadDelPlan,
   estadoDeDia,
   MENSAJE_DIA_REPETIDO,
+  type PlanDias,
+  sesionDeHoy,
   sesionesDeSemana,
   validarDiasMovilidad,
   validarDiasPorSesion,
   vistaSemana,
 } from "./dias";
+import { inicioDeDia } from "./semana";
+import { sumarDias } from "./tiempo";
 import type { DiaLogico } from "./tipos";
 
 const dia = (n: number, fuerza: number | null, movilidad = false): DiaDeLaSemana => ({
@@ -110,5 +114,25 @@ describe("días por sesión y movilidad con días propios (D61)", () => {
     expect(validarDiasMovilidad([]).ok).toBe(true);
     expect(validarDiasMovilidad([2, 2]).ok).toBe(false);
     expect(validarDiasMovilidad([0]).ok).toBe(false);
+  });
+});
+
+describe("cuerpo completo de 3 días alterna las semanas (REQ-F4-10, DES-F4-03, D156)", () => {
+  const LUNES = "2026-11-30" as DiaLogico;
+  const plan = { diasSemana: [1, 3, 5], movimientos: [], alternaDesde: inicioDeDia("2026-12-02" as DiaLogico) };
+  const indices = (semana: DiaLogico, p: PlanDias) => sesionesDeSemana(semana, p).map((s) => s.indice);
+
+  it("TST-F4-174 la primera semana es A, B y A; la segunda B, A y B; la tercera vuelve a A, B y A", () => {
+    expect(indices(LUNES, plan)).toEqual([0, 1, 2]);
+    expect(indices(sumarDias(LUNES, 7), plan)).toEqual([1, 0, 1]);
+    expect(indices(sumarDias(LUNES, 14), plan)).toEqual([0, 1, 2]);
+    // La sesión de hoy y la vista de la semana salen de la misma cuenta.
+    expect(sesionDeHoy(inicioDeDia(sumarDias(LUNES, 7)), plan)?.indice).toBe(1);
+    expect(vistaSemana(sumarDias(LUNES, 7), plan, []).map((d) => d.fuerza)).toEqual([1, null, 0, null, 1, null, null]);
+  });
+
+  it("TST-F4-174 sin `alternaDesde` (los demás tipos y las rutinas propias) la semana es siempre la misma", () => {
+    const fijo = { diasSemana: [1, 3, 5], movimientos: [] };
+    expect(indices(sumarDias(LUNES, 7), fijo)).toEqual([0, 1, 2]);
   });
 });

@@ -32,11 +32,13 @@ export const PRINCIPALES_CON_BARRA: ReadonlySet<string> = new Set([
   "EJ-064",
 ]);
 
-/** Descanso de un ejercicio en un hueco: el de la clase, salvo un principal con barra en un hueco principal (PAR-76, D111). */
+/** D156: en un hueco accesorio siguen siendo cargas altas: 2 minutos, el mínimo del rango que aprobó Mauro (120 a 180 s, D111). */
+export const DESCANSO_ACCESORIO_CON_BARRA_SEG = 120;
+
+/** Descanso de un ejercicio en un hueco: el de la clase, salvo los de PAR-76, que descansan más en cualquier hueco (D111, D156). */
 export function descansoDe(ejercicioId: string, clase: ClaseHueco): number {
-  return clase === "P" && PRINCIPALES_CON_BARRA.has(ejercicioId)
-    ? DESCANSO_PRINCIPAL_CON_BARRA_SEG
-    : CLASES[clase].descansoSeg;
+  if (!PRINCIPALES_CON_BARRA.has(ejercicioId)) return CLASES[clase].descansoSeg;
+  return clase === "P" ? DESCANSO_PRINCIPAL_CON_BARRA_SEG : DESCANSO_ACCESORIO_CON_BARRA_SEG;
 }
 
 export type IdHueco =
@@ -88,8 +90,8 @@ export const HUECOS: Readonly<Record<IdHueco, Hueco>> = {
   BIS_A: {
     id: "BIS_A",
     nombre: "Bisagra principal A",
-    candidatos: ["EJ-015", "EJ-064", "EJ-018", "EJ-017", "EJ-019", "EJ-020"],
-    buenos: ["EJ-015", "EJ-064", "EJ-018", "EJ-017", "EJ-019"],
+    candidatos: ["EJ-015", "EJ-064", "EJ-017", "EJ-018", "EJ-019", "EJ-020"],
+    buenos: ["EJ-015", "EJ-064", "EJ-017", "EJ-018", "EJ-019"],
   },
   BIS_B: {
     id: "BIS_B",
@@ -161,8 +163,9 @@ export const HUECOS: Readonly<Record<IdHueco, Hueco>> = {
   GEM: {
     id: "GEM",
     nombre: "Pantorrillas",
-    candidatos: ["EJ-013", "EJ-012", "EJ-172", "EJ-163"],
-    buenos: ["EJ-013", "EJ-012", "EJ-172"],
+    // De pie primero: con la rodilla estirada trabajan los gemelos, que sentado casi no crecen (Kinoshita 2023, D156).
+    candidatos: ["EJ-012", "EJ-172", "EJ-013", "EJ-163"],
+    buenos: ["EJ-012", "EJ-172", "EJ-013"],
   },
   CORE1: {
     id: "CORE1",
@@ -217,7 +220,7 @@ export const DIAS: Readonly<Record<IdDia, DiaDePlantilla>> = {
     id: "CC_U",
     nombre: "Cuerpo completo",
     obligatorios: [h("PIE_A", "P"), h("EMP_H", "P"), h("TIR_V", "P"), h("BIS_A", "P"), h("CORE1", "C")],
-    opcionales: [h("TIR_H", "P"), h("EMP_V", "P"), h("HOM_LAT", "A"), h("BIC", "A"), h("TRI", "A")],
+    opcionales: [h("TIR_H", "P"), h("EMP_V", "P"), h("GEM", "A"), h("HOM_LAT", "A"), h("BIC", "A"), h("TRI", "A")],
     requisito: REQ_CC,
   },
   CC_A: {
@@ -230,8 +233,16 @@ export const DIAS: Readonly<Record<IdDia, DiaDePlantilla>> = {
   CC_B: {
     id: "CC_B",
     nombre: "Cuerpo completo B",
-    obligatorios: [h("BIS_A", "P"), h("EMP_V", "P"), h("TIR_V", "P"), h("PIE_B", "A"), h("CORE2", "C")],
-    opcionales: [h("EMP_INC", "A"), h("TIR_POST", "A"), h("TRI", "A"), h("BIC", "A"), h("PIE_ACC", "A")],
+    // D156: el accesorio del final se alterna, core el día A y pantorrillas el B: con los mismos minutos, la semana tiene los dos.
+    obligatorios: [h("BIS_A", "P"), h("EMP_V", "P"), h("TIR_V", "P"), h("PIE_B", "A"), h("GEM", "A")],
+    opcionales: [
+      h("CORE2", "C"),
+      h("EMP_INC", "A"),
+      h("TIR_POST", "A"),
+      h("TRI", "A"),
+      h("BIC", "A"),
+      h("PIE_ACC", "A"),
+    ],
     requisito: REQ_CC,
   },
   TORSO_A: {

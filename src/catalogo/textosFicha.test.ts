@@ -18,7 +18,8 @@ import { conTextos, TEXTOS_FICHA } from "./textosFicha";
 // D143 (TASK-D3-19): cambia a propósito por el `paso` de EJ-058, EJ-059 y EJ-195 ("reps" → "segundos"); los textos, iguales.
 // D154 (TASK-D3-28): cambia a propósito por los topes del rack en EJ-001, 235 y 249 y por el `paso` por tiempo de EJ-063 y EJ-203 a 206.
 // D156 (TASK-F2-32): cambia a propósito por dos ejercicios nuevos, EJ-256 y EJ-257; los otros 255, iguales.
-const HASH_CATALOGO = "fbbb2d34ffe80509fd3d88f8e4e92765b08b37534fa7e3f7e4adae3d3268875f";
+// D156 (TASK-F4-35): cambia a propósito por el nivel de EJ-017 ("intermedio" → "principiante"); los textos, iguales.
+const HASH_CATALOGO = "c9831efb2e4fb38b62abd3d6d13b01b72bcaac0913f2c14b77cf88ff93eee972";
 
 /** SHA-256 en hexadecimal con Web Crypto (el proyecto no tiene los tipos de Node para `node:crypto`). */
 async function sha256(texto: string): Promise<string> {
