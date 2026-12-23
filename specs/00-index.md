@@ -1,15 +1,15 @@
 ---
-version: 0.1.291
+version: 0.1.292
 ---
 
 # Mapa de specs
 
 | Archivo | Fase | Versión | Estado |
 |---|---|---|---|
-| `specs/01-alcance.md` | 1 Alcance y reglas | 0.85.0 | aprobado |
+| `specs/01-alcance.md` | 1 Alcance y reglas | 0.86.0 | aprobado |
 | `specs/requisitos/F1-inicio-perfil.md` | 2 Requisitos | 0.34.0 | aprobado |
-| `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.36.0 | aprobado |
-| `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.55.0 | aprobado |
+| `specs/requisitos/F6-progresion-seguridad.md` | 2 Requisitos | 0.37.0 | aprobado |
+| `specs/requisitos/F2-biblioteca.md` | 2 Requisitos | 0.56.0 | aprobado |
 | `specs/requisitos/F3-evaluacion.md` | 2 Requisitos | 0.17.0 | aprobado |
 | `specs/requisitos/F4-plan-semanal.md` | 2 Requisitos | 0.54.0 | aprobado |
 | `specs/requisitos/F5-registro-sesion.md` | 2 Requisitos | 0.49.0 | aprobado |
@@ -24,16 +24,16 @@ version: 0.1.291
 | `specs/diseno/F4-plan.md` | 3 Diseño | 0.28.0 | aprobado |
 | `specs/diseno/F5-registro.md` | 3 Diseño | 0.23.0 | aprobado |
 | `specs/diseno/F8-misiones.md` | 3 Diseño | 0.7.0 | aprobado |
-| `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.41.0 | aprobado |
+| `specs/diseno/D3-motor-reglas.md` | 3 Diseño | 0.41.1 | aprobado |
 | `specs/diseno/F1-inicio.md` | 3 Diseño | 0.14.0 | aprobado |
-| `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.29.0 | aprobado |
+| `specs/diseno/F2-biblioteca.md` | 3 Diseño | 0.30.0 | aprobado |
 | `specs/diseno/F3-evaluacion.md` | 3 Diseño | 0.10.1 | aprobado |
 | `specs/diseno/F10-evolucion.md` | 3 Diseño | 0.30.0 | aprobado |
 | `specs/diseno/F11-logros.md` | 3 Diseño | 0.2.1 | aprobado |
 | `specs/diseno/F12-suscripcion.md` | 3 Diseño (post-MVP) | 0.3.0 | aprobado |
 | `specs/diseno/D4-diseno-visual.md` | 3 Diseño | 0.88.0 | aprobado |
-| `specs/tareas/00-lotes.md` | 4 Tareas | 0.209.0 | aprobado |
-| `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.41.0 | aprobado |
+| `specs/tareas/00-lotes.md` | 4 Tareas | 0.210.0 | aprobado |
+| `specs/tareas/D-base-tareas.md` | 4 Tareas | 0.42.0 | aprobado |
 | `specs/tareas/F1-inicio-tareas.md` | 4 Tareas | 0.15.0 | aprobado |
 | `specs/tareas/F2-biblioteca-tareas.md` | 4 Tareas | 0.29.0 | aprobado |
 | `specs/tareas/F3-evaluacion-tareas.md` | 4 Tareas | 0.9.0 | aprobado |

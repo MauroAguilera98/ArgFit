@@ -1,3 +1,4 @@
+// REQ-F6-14 · TST-F6-182 · TST-F6-183 · TASK-D3-29
 // REQ-F1-25 · TST-F1-125 · TST-F1-126 · TST-F1-127 · TST-F1-128 · TASK-F1-20
 // REQ-F5-07 · TST-F5-149 · TASK-F5-30
 // REQ-F6-10 · TST-F6-173 · TST-F6-174 · TASK-D3-26
@@ -280,6 +281,36 @@ describe("armarFichas: la marca de dominadas (peso corporal + lastre) no se usa 
     // 60 % de 26,66 = 15,99 kg, hacia abajo al paso de 2 kg: 14 kg.
     expect(ficha?.sugerencia.carga).toBe(1400);
     expect(ficha?.sugerencia.explicacion).toMatch(/60 % de tu 1RM estimado del test/);
+  });
+});
+
+describe("armarFichas: la primera carga depende del nivel y del peso corporal (REQ-F6-14, PAR-59, D156)", () => {
+  /** La primera carga (kg) de cada ejercicio en la sesión, con el peso corporal del último test. */
+  async function primera(ids: string[], experiencia: Perfil["experiencia"], pesoCorporal: number | null) {
+    const leido = await conHistoria(db, await leerEntorno(db, HOY), ids);
+    const medida = { id: "t1", tipo: "fuerza", fecha: HOY - DIA_MS, valores: {}, completo: true, pesoCorporal };
+    const e = { ...leido, tests: pesoCorporal === null ? [] : [medida as unknown as TestFisico] };
+    const fichas = armarFichas(
+      e,
+      { perfil: { ...perfil(), experiencia, sexo: "hombre", zonasSensibles: ["ninguna"] }, aptitudes: [] },
+      ids.map((id, posicion) => ({ ...item(id), posicion })),
+      HOY,
+    );
+    return fichas.map((f) => (f.sugerencia.carga ?? 0) / 100);
+  }
+  // Sentadilla, peso muerto, press banca, press militar, remo con mancuernas (por mancuerna) y prensa.
+  const CON_ESTANDAR = ["EJ-001", "EJ-015", "EJ-025", "EJ-034", "EJ-040", "EJ-006"];
+
+  it("TST-F6-182 hombre de 75 kg: intermedio y avanzado arrancan con el 30 % y el 40 % del estándar; el principiante, con la carga mínima", async () => {
+    expect(await primera(CON_ESTANDAR, "intermedio", 75)).toEqual([55, 67.5, 37.5, 22.5, 16, 112.5]);
+    expect(await primera(CON_ESTANDAR, "avanzado", 75)).toEqual([75, 90, 52.5, 32.5, 22, 150]);
+    expect(await primera(CON_ESTANDAR, "principiante", 75)).toEqual([20, 20, 20, 20, 2, 2.5]);
+  });
+
+  it("TST-F6-183 sin peso corporal sale la carga mínima, y las dominadas con lastre nunca usan el estándar", async () => {
+    expect(await primera(CON_ESTANDAR, "avanzado", null)).toEqual([20, 20, 20, 20, 2, 2.5]);
+    const [lastre] = await primera(["EJ-045"], "avanzado", 75);
+    expect(lastre).toBeLessThanOrEqual(5);
   });
 });
 

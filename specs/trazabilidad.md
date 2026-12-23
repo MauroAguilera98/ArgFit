@@ -1,8 +1,8 @@
 # Trazabilidad REQ → DES → TST → TASK
 
-Generado por `npm run specs:matriz` el 2026-12-22. No se edita a mano.
+Generado por `npm run specs:matriz` el 2026-12-23. No se edita a mano.
 
-Totales: 222 REQ · 158 DES · 1057 TST (1010 con test en el código) · 314 TASK.
+Totales: 222 REQ · 158 DES · 1060 TST (1013 con test en el código) · 315 TASK.
 
 ## Por requisito
 
@@ -77,7 +77,7 @@ Totales: 222 REQ · 158 DES · 1057 TST (1010 con test en el código) · 314 TAS
 | REQ-F2-03 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-005, TST-F2-006, TST-F2-007, TST-F2-028, TST-F2-029, TST-F2-044, TST-F2-045, TST-F2-046, TST-F2-047, TST-F2-088, TST-F2-089 | TASK-D3-25, TASK-F2-01, TASK-F2-05, TASK-F2-11, TASK-F2-13, TASK-F2-14, TASK-F2-30 |
 | REQ-F2-04 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-03 | TST-F2-008, TST-F2-009, TST-F2-048, TST-F2-049, TST-F2-063, TST-F2-064, TST-F2-068 | TASK-F2-02, TASK-F2-15, TASK-F2-17, TASK-F2-19, TASK-F4-32 |
 | REQ-F2-05 | specs/requisitos/F2-biblioteca.md | Must | DES-F2-02 | TST-F2-010, TST-F2-011 | TASK-F2-02, TASK-F2-13 |
-| REQ-F2-06 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-35, DES-F2-04 | TST-F2-012, TST-F2-013, TST-F2-040, TST-F2-041 | TASK-D4-52, TASK-F2-03, TASK-F2-04 |
+| REQ-F2-06 | specs/requisitos/F2-biblioteca.md | Should | DES-D4-35, DES-F2-04 | TST-F2-012, TST-F2-096, TST-F2-013, TST-F2-040, TST-F2-041 | TASK-D3-29, TASK-D4-52, TASK-F2-03, TASK-F2-04 |
 | REQ-F2-07 | specs/requisitos/F2-biblioteca.md | Should | DES-F2-04 | TST-F2-014, TST-F2-015, TST-F2-016, TST-F2-078, TST-F2-079 | TASK-D4-78, TASK-F2-03 |
 | REQ-F2-08 | specs/requisitos/F2-biblioteca.md | Must | DES-D1-01, DES-D1-04, DES-F2-01 | TST-F2-017, TST-F2-018 | TASK-F2-01 |
 | REQ-F2-09 | specs/requisitos/F2-biblioteca.md | Must | DES-D2-01, DES-F2-01 | TST-F2-019, TST-F2-020 | TASK-F2-01, TASK-F2-11 |
@@ -183,7 +183,7 @@ Totales: 222 REQ · 158 DES · 1057 TST (1010 con test en el código) · 314 TAS
 | REQ-F6-11 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-05 | TST-F6-032, TST-F6-033 | TASK-D3-06 |
 | REQ-F6-12 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03 | TST-F6-034, TST-F6-035 | TASK-D3-03 |
 | REQ-F6-13 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-06 | TST-F6-044, TST-F6-036, TST-F6-037, TST-F6-100, TST-F6-068, TST-F6-069, TST-F6-070, TST-F6-071, TST-F6-072, TST-F6-077, TST-F6-078, TST-F6-079, TST-F6-073 | TASK-D3-07, TASK-D3-15, TASK-D3-16, TASK-D3-17 |
-| REQ-F6-14 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03, DES-D4-53 | TST-F6-038, TST-F6-039, TST-F6-047, TST-F6-048, TST-F6-049, TST-F6-050, TST-F6-117, TST-F6-074, TST-F6-075, TST-F6-076 | TASK-D3-04, TASK-D3-15, TASK-D3-18 |
+| REQ-F6-14 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D3-03, DES-D4-53 | TST-F6-038, TST-F6-182, TST-F6-183, TST-F6-039, TST-F6-047, TST-F6-048, TST-F6-049, TST-F6-050, TST-F6-117, TST-F6-074, TST-F6-075, TST-F6-076 | TASK-D3-04, TASK-D3-15, TASK-D3-18, TASK-D3-29 |
 | REQ-F6-15 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D1-02, DES-D3-03 | TST-F6-040, TST-F6-041, TST-F6-108 | TASK-D3-03, TASK-D3-16, TASK-D3-17, TASK-D3-18, TASK-D3-23, TASK-D3-24 |
 | REQ-F6-16 | specs/requisitos/F6-progresion-seguridad.md | Must | DES-D2-07, DES-D3-03 | TST-F6-042, TST-F6-043 | TASK-D3-04 |
 | REQ-F6-18 | specs/requisitos/F6-progresion-seguridad.md | Must | — | TST-F6-175, TST-F6-176 | TASK-F5-28 |
@@ -492,6 +492,7 @@ Totales: 222 REQ · 158 DES · 1057 TST (1010 con test en el código) · 314 TAS
 | TST-F2-010 | REQ-F2-05 | feliz | TASK-F2-02, TASK-F2-13 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-011 | REQ-F2-05 | negativo | TASK-F2-02 | src/features/biblioteca/biblioteca.test.tsx |
 | TST-F2-012 | REQ-F2-06 | feliz | TASK-D4-52, TASK-F2-03, TASK-F2-04 | src/data/ajustes.test.ts, src/features/biblioteca/ejercicioPropio.test.tsx |
+| TST-F2-096 | REQ-F2-06 | borde | TASK-D3-29 | src/data/ajustes.test.ts |
 | TST-F2-013 | REQ-F2-06 | negativo | TASK-D4-52, TASK-F2-03, TASK-F2-04 | src/data/ajustes.test.ts, src/features/biblioteca/ejercicioPropio.test.tsx |
 | TST-F2-040 | REQ-F2-06 | feliz | TASK-D4-52 | src/features/biblioteca/ejercicioPropio.test.tsx |
 | TST-F2-041 | REQ-F2-06 | negativo | TASK-D4-52 | src/features/biblioteca/ejercicioPropio.test.tsx |
@@ -1085,6 +1086,8 @@ Totales: 222 REQ · 158 DES · 1057 TST (1010 con test en el código) · 314 TAS
 | TST-F6-079 | REQ-F6-13 | negativo | TASK-D3-15 | src/domain/progresion/sugerirCarga.test.ts |
 | TST-F6-073 | REQ-F6-13 | riesgo | TASK-D3-15 | src/domain/progresion/topes.propiedades.test.ts |
 | TST-F6-038 | REQ-F6-14 | feliz | TASK-D3-04 | src/domain/progresion/bajadas.test.ts |
+| TST-F6-182 | REQ-F6-14 | feliz | TASK-D3-29 | src/app/rutasSesion.test.tsx |
+| TST-F6-183 | REQ-F6-14 | negativo | TASK-D3-29 | src/app/rutasSesion.test.tsx |
 | TST-F6-039 | REQ-F6-14 | negativo | TASK-D3-04 | src/domain/progresion/bajadas.test.ts |
 | TST-F6-047 | REQ-F6-14 | feliz | TASK-D3-04 | src/domain/progresion/bajadas.test.ts |
 | TST-F6-048 | REQ-F6-14 | negativo | TASK-D3-04 | src/domain/progresion/bajadas.test.ts |

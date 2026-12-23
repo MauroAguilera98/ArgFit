@@ -6,6 +6,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-23: **Lote 205** (auditoría del 2026-12-23, D156, decisión de Mauro: "Arreglá los 21"): el primer peso usa el nivel y el peso corporal, y con barra el salto sale de los discos de Preferencias. Sigue: casa sin banco, dominadas y variantes.
 - 2026-12-22: **Lote 204**, TASK-D4-87 (pedido de Mauro; no crítica): "Sesión de hoy" y el nombre de la rutina en el mismo renglón, en el Plan y en la vista previa de la sesión.
 - 2026-12-22: **Lote 203** (D155, decisión de Mauro): fuerza en pausa con dolor de pecho, mareos o desmayos. Cambia PAR-47 y los textos de D42.
 - 2026-12-22: **Lote 202** (auditoría del 2026-12-22, D154): dibujo de EJ-136 en el piso. Falta rehacer su ilustración descargada con el generador.

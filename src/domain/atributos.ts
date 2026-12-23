@@ -1,4 +1,4 @@
-// REQ-F3-02 · TST-F3-004 · TST-F3-005 · TST-F3-028 · TASK-F3-06
+// TASK-D3-29 · REQ-F3-02 · TST-F3-004 · TST-F3-005 · TST-F3-028 · TASK-F3-06
 // REQ-F7-14 · TST-F7-035 · TST-F7-036 · TST-F7-037 · TST-F7-038 · TASK-F7-02
 // REQ-F7-06 · REQ-F7-07 · REQ-F7-08 · REQ-F7-09 · REQ-F7-10 · TST-F7-015 · TST-F7-016 · TST-F7-017 · TST-F7-018 · TST-F7-019 · TST-F7-020 · TST-F7-021 · TST-F7-022 · TST-F7-023 · TST-F7-024 · TST-F7-025 · TST-F7-026 · TST-F7-027 · TST-F7-041 · TST-F7-042 · TASK-D3-02 · TASK-F7-04
 // TST-F7-048 · TST-F7-049 · TST-F7-050 · TST-F7-051 · TASK-F7-05
@@ -87,6 +87,18 @@ function cargaComparable(s: Serie, clave: string, pesoKg: number): number | null
   }
   if (!(s.carga > 0)) return null;
   return clave === REMO_MANCUERNAS ? s.carga * 2 : s.carga;
+}
+
+/**
+ * Estándar de PAR-25 para la carga inicial de un ejercicio (PAR-59, REQ-F6-14), en milésimas de peso corporal y en la carga
+ * que se anota: el remo con mancuernas se anota por mancuerna, así que es la mitad (D133). null si el ejercicio no tiene, o
+ * si es una dominada: su estándar incluye el peso corporal y lo que se anota es solo el lastre (EJ-045).
+ */
+export function estandarDeCarga(ejercicioId: string): number | null {
+  const clave = claveBaseDe(ejercicioId);
+  if (clave === null || clave === DOMINADA) return null;
+  const estandar = ESTANDARES_PAR25[clave] ?? null;
+  return estandar !== null && clave === REMO_MANCUERNAS ? estandar / 2 : estandar;
 }
 
 export const ZONAS_MOVILIDAD = ["hombros", "toracica", "cadera", "isquiotibiales", "tobillos"] as const;
