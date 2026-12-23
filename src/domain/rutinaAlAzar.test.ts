@@ -11,6 +11,8 @@ import { type PerfilPlan, patronesQueFaltan, proponible, requisitosFaltantes, ti
 import { divisionPrearmada, ordenAlAzar, rutinaAlAzar, VARIEDAD } from "./rutinaAlAzar";
 import { validarRutinaPropia } from "./rutinaPropia";
 
+const enGimnasio = (experiencia: string) => ({ experiencia, lugar: "gimnasio", equipo: [] as string[] });
+
 type PerfilAlAzar = PerfilPlan & { diasPorSemana: number };
 
 /** Generador con semilla (mulberry32): la misma semilla da la misma secuencia, de 0 inclusive a 1 exclusive. */
@@ -150,8 +152,8 @@ describe("rutinaAlAzar (REQ-F4-27, DES-F4-08)", () => {
     const azar = conSemilla(5);
     for (let dias = 1; dias <= 6; dias++) {
       const principiante = rutinaAlAzar({ ...PERFIL_093, experiencia: "principiante", diasPorSemana: dias }, [], azar);
-      expect(principiante.tipo).toBe(tiposPara(dias, "principiante")[0]?.id);
-      const posibles = tiposPara(dias, "avanzado").map((t) => t.id);
+      expect(principiante.tipo).toBe(tiposPara(dias, enGimnasio("principiante"))[0]?.id);
+      const posibles = tiposPara(dias, enGimnasio("avanzado")).map((t) => t.id);
       const vistos = new Set<string>();
       for (let tirada = 0; tirada < 60; tirada++)
         vistos.add(rutinaAlAzar({ ...PERFIL_093, experiencia: "avanzado", diasPorSemana: dias }, [], azar).tipo);
@@ -303,7 +305,7 @@ describe("rutinaAlAzar y el volumen según el nivel (REQ-F4-29, D118)", () => {
         azar,
       );
       vistos.add(r.tipo);
-      expect(tiposPara(3, "principiante").map((t) => t.id)).toContain(r.tipo);
+      expect(tiposPara(3, enGimnasio("principiante")).map((t) => t.id)).toContain(r.tipo);
     }
     expect(vistos.has("T3b")).toBe(false);
     expect([...vistos]).toEqual(["T3a"]);

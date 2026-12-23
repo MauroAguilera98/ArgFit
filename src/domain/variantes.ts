@@ -3,6 +3,7 @@
 // arma el plan (`proponible`: lugar, equipo, nivel, zonas y bloqueos). Función pura.
 import { ejercicioPorId } from "../catalogo/biblioteca";
 import { VARIANTES } from "../catalogo/variantes";
+import { mochilaDeMas } from "./disponible";
 import { type PerfilPlan, proponible } from "./plan";
 import type { VarianteConNombre } from "./tipos";
 
@@ -24,7 +25,13 @@ export function varianteDe(
 ): VarianteConNombre | null {
   for (const otro of VARIANTES[id]?.[sentido] ?? []) {
     const ficha = ejercicioPorId(otro);
-    if (ficha === undefined || excluir.includes(otro) || !proponible(ficha, perfil, bloqueados)) continue;
+    if (
+      ficha === undefined ||
+      excluir.includes(otro) ||
+      mochilaDeMas(ficha, perfil) ||
+      !proponible(ficha, perfil, bloqueados)
+    )
+      continue;
     return { ejercicioId: otro, nombre: ficha.nombre };
   }
   return null;

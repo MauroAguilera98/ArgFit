@@ -36,6 +36,8 @@ import { type DatosPlan, Plan, type ServiciosPlan } from "./Plan";
 import { Recomendaciones } from "./Recomendaciones";
 import { RutinaPropia } from "./RutinaPropia";
 
+const enGimnasio = (experiencia: string) => ({ experiencia, lugar: "gimnasio", equipo: [] as string[] });
+
 afterEach(cleanup);
 
 /** Texto de estado visible de una parada del camino ("hecho", "pasó" o vacío). */
@@ -634,7 +636,7 @@ describe("elegir el tipo de rutina (REQ-F4-12, REQ-F4-13, D71)", () => {
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(contador()).toHaveTextContent("3");
     expect(contador()).toHaveAttribute("aria-live", "polite");
-    const tipos = tiposPara(3, "avanzado");
+    const tipos = tiposPara(3, enGimnasio("avanzado"));
     expect(radios()).toHaveLength(tipos.length);
     const marcados = radios().filter((r) => r.checked);
     expect(marcados).toHaveLength(1);
@@ -653,7 +655,7 @@ describe("elegir el tipo de rutina (REQ-F4-12, REQ-F4-13, D71)", () => {
     expect(radios()[1]?.checked).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Más días" }));
     expect(contador()).toHaveTextContent("4");
-    expect(radios()).toHaveLength(tiposPara(4, "avanzado").length);
+    expect(radios()).toHaveLength(tiposPara(4, enGimnasio("avanzado")).length);
     expect(radios()[0]?.checked).toBe(true);
     expect(radios().filter((r) => r.checked)).toHaveLength(1);
   });
@@ -667,7 +669,7 @@ describe("elegir el tipo de rutina (REQ-F4-12, REQ-F4-13, D71)", () => {
     expect(screen.getByText(`${aviso.texto}.`)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Usar este plan" }));
     await waitFor(() =>
-      expect(s.elegirPlantilla).toHaveBeenCalledWith(tiposPara(3, "avanzado")[0]?.id, diasPropuestos(3)),
+      expect(s.elegirPlantilla).toHaveBeenCalledWith(tiposPara(3, enGimnasio("avanzado"))[0]?.id, diasPropuestos(3)),
     );
     fireEvent.click(screen.getByRole("button", { name: `Usar ${aviso.diasSugeridos} días` }));
     expect(contador()).toHaveTextContent(String(aviso.diasSugeridos));
@@ -679,7 +681,7 @@ describe("elegir el tipo de rutina (REQ-F4-12, REQ-F4-13, D71)", () => {
     const s = servicios();
     verPlan(sinPlan(), s);
     fireEvent.click(screen.getByRole("button", { name: "Más días" }));
-    const i = tiposPara(4, "avanzado").findIndex((t) => t.id === "T4b");
+    const i = tiposPara(4, enGimnasio("avanzado")).findIndex((t) => t.id === "T4b");
     fireEvent.click(radios()[i] as HTMLInputElement);
     fireEvent.click(screen.getByRole("button", { name: "Usar este plan" }));
     await waitFor(() => expect(s.elegirPlantilla).toHaveBeenCalledWith("T4b", [1, 3, 5, 6]));

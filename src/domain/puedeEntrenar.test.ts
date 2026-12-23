@@ -2,8 +2,13 @@
 import { describe, expect, it } from "vitest";
 import { AVISO_VERSION } from "../catalogo/aviso";
 import {
+  alternarEquipo,
+  BANCO,
   CAMPOS_PERFIL,
   camposDelPerfil,
+  entrenaSinEquipo,
+  equipoParaElegir,
+  equipoParaGuardar,
   faltaParaEntrenar,
   HORA_ENTRENAMIENTO,
   MENSAJE_CONDICIONES,
@@ -14,10 +19,13 @@ import {
   MINUTOS_MAX,
   MINUTOS_MIN,
   MINUTOS_PASO,
+  OPCIONES_DE_EQUIPO,
   parsearMinutos,
   perfilListo,
   primeraSinResponder,
   puedeEntrenar,
+  SIN_BANCO,
+  SIN_EQUIPO,
   sumarMinutos,
   validarEdad,
   validarRespuesta,
@@ -153,13 +161,34 @@ describe("respuestas del cuestionario de perfil (REQ-F1-05)", () => {
     expect(validarRespuesta({ campo: "zonas", valor: ["codo y muñeca"] })).not.toBeNull();
   });
 
-  it("TST-F1-015 casa con equipo vacío se rechaza y explica el mínimo", () => {
+  it("TST-F1-015 casa con equipo vacío se rechaza y dice qué marcar", () => {
     const r = validarRespuesta({ campo: "equipo", valor: [] });
-    expect(r).toMatch(/mancuernas, bandas, barra de dominadas o máquina multiuso/);
+    expect(r).toBe("Marcá lo que tenés en casa, o Sin equipo.");
     expect(validarRespuesta({ campo: "equipo", valor: ["bandas"] })).toBeNull();
     expect(validarRespuesta({ campo: "equipo", valor: ["barra"] })).not.toBeNull();
     expect(validarRespuesta({ campo: "equipo", valor: ["máquina multiuso"] })).toBeNull();
     expect(validarRespuesta({ campo: "equipo", valor: ["polea"] })).not.toBeNull();
+  });
+
+  it("TST-F1-132 'Sin equipo' desmarca el resto, y marcar otra cosa lo desmarca", () => {
+    expect(OPCIONES_DE_EQUIPO[0]).toBe("sin equipo");
+    expect(alternarEquipo(["bandas", BANCO], SIN_EQUIPO)).toEqual([SIN_EQUIPO]);
+    expect(alternarEquipo([SIN_EQUIPO], "bandas")).toEqual(["bandas"]);
+    expect(alternarEquipo([SIN_EQUIPO], SIN_EQUIPO)).toEqual([]);
+    expect(alternarEquipo(["bandas"], BANCO)).toEqual(["bandas", BANCO]);
+  });
+
+  it("TST-F1-132 'Sin equipo' se guarda como respuesta, con o sin banco, y se vuelve a ver igual; mezclada con otra se rechaza", () => {
+    for (const elegido of [[SIN_EQUIPO], [BANCO]]) {
+      const valor = equipoParaGuardar(elegido);
+      expect(validarRespuesta({ campo: "equipo", valor })).toBeNull();
+      expect(entrenaSinEquipo({ lugar: "casa", equipo: valor })).toBe(true);
+      expect(equipoParaElegir(valor)).toEqual(elegido);
+    }
+    expect(equipoParaGuardar([SIN_EQUIPO])).toEqual([SIN_EQUIPO, SIN_BANCO]);
+    expect(validarRespuesta({ campo: "equipo", valor: [SIN_EQUIPO, "bandas"] })).not.toBeNull();
+    expect(entrenaSinEquipo({ lugar: "gimnasio", equipo: [SIN_EQUIPO] })).toBe(false);
+    expect(entrenaSinEquipo({ lugar: "casa", equipo: [] })).toBe(false);
   });
 
   it("TST-F1-013 los rangos: días de 1 a 6, minutos de 20 a 180 (REQ-F1-22), valores de lista cerrada", () => {

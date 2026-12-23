@@ -67,7 +67,12 @@ function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean)
   equipo.forEach((e, i) => {
     const clave = `${e.tipo}-${i}`;
     const esDelante =
-      e.tipo === "barra" || e.tipo === "mancuerna" || e.tipo === "banda" || e.tipo === "aro" || e.tipo === "puntaje";
+      e.tipo === "barra" ||
+      e.tipo === "mancuerna" ||
+      (e.tipo === "mochila" && e.en === "manos") ||
+      e.tipo === "banda" ||
+      e.tipo === "aro" ||
+      e.tipo === "puntaje";
     if (esDelante !== delante) return;
     switch (e.tipo) {
       case "barra": {
@@ -104,6 +109,19 @@ function piezasDeEquipo(equipo: readonly Equipo[], pose: Pose, delante: boolean)
             />,
           );
         }
+        break;
+      }
+      case "mochila": {
+        // En la espalda va detrás del tronco, del lado de la espalda; en las manos cuelga de la manija.
+        const m = ps.brazo.punta;
+        const x = e.en === "manos" ? m[0] - 11 : (ps.hombro[0] * 2 + ps.cadera[0]) / 3 - 22;
+        const y = e.en === "manos" ? m[1] + 5 : ps.hombro[1] + 2;
+        piezas.push(
+          <g key={clave} stroke="var(--acento)" strokeWidth={3} fill="none">
+            <path d={`M${x + 7} ${y}v-5h8v5`} />
+            <rect x={x} y={y} width={22} height={26} rx={5} fill="var(--acento)" fillOpacity={0.35} />
+          </g>,
+        );
         break;
       }
       case "banco": {

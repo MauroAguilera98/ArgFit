@@ -8,17 +8,19 @@ import { BIBLIOTECA, PATRONES_FUERZA, unilateral, zonasDeclaradas } from "../cat
 import { EN_MINUTOS, RANGO_MINUTOS } from "../catalogo/medida";
 import {
   CLASES,
+  CUERPO_COMPLETO,
   DIAS,
   HUECOS,
   type IdDia,
   type IdHueco,
   type IdTipo,
+  SOLO_SIN_EQUIPO,
   TIPOS,
   type TipoDeRutina,
   tipoPorId,
 } from "../catalogo/plantillas";
 import { ejerciciosConAproximacion, proponeAproximacion } from "./aproximacion";
-import { disponible, remoInvertidoSinBarra } from "./disponible";
+import { disponible, mochilaDeMas, remoInvertidoSinBarra } from "./disponible";
 import {
   AEROBICOS,
   cierraConAerobico,
@@ -32,6 +34,7 @@ import {
   seriesDe,
 } from "./objetivo";
 import { proponibles } from "./progresion/zonas";
+import { entrenaSinEquipo } from "./puedeEntrenar";
 import type { EjercicioBase, EjercicioDeRutina, Perfil } from "./tipos";
 
 export type PerfilPlan = Pick<Perfil, "lugar" | "equipo" | "experiencia" | "minutosPorSesion" | "zonasSensibles"> &
@@ -211,7 +214,16 @@ export function armarSesion(
   };
   /** Los candidatos que la persona puede hacer, en el orden de la tabla o en el de `opciones.orden`. */
   const candidatosDe = (hueco: IdHueco): readonly string[] =>
-    reordenar(HUECOS[hueco].candidatos.filter(esProponible), opciones.orden, hueco);
+    reordenar(
+      HUECOS[hueco].candidatos.filter((id) => esProponible(id) && !mochilaDeMas({ id }, perfil)),
+      opciones.orden,
+      hueco,
+    );
+  /** Con pesas la mochila no se propone, salvo que un hueco obligatorio quede vacío sin ella (D164). */
+  const paraObligatorio = (hueco: IdHueco): readonly string[] => [
+    ...candidatosDe(hueco),
+    ...HUECOS[hueco].candidatos.filter((id) => mochilaDeMas({ id }, perfil) && esProponible(id)),
+  ];
   const elegir = (hueco: IdHueco): string | null => candidatosDe(hueco).find((id) => !usados.has(id)) ?? null;
   const fijas = opciones.seriesPrincipal;
   // Con las series de una rutina guardada se compara sin acortar: las guardadas no cambian por esto (PAR-88).
@@ -234,7 +246,7 @@ export function armarSesion(
   // (PAR-88). Se asignan de modo que ningún hueco
   // quede vacío por haber gastado el único candidato de otro: primero la asignación más completa y, entre esas, la
   // de mejor orden de preferencia (el primer hueco decide primero).
-  const asignacion = asignarObligatorios(plantilla.obligatorios.map((o) => candidatosDe(o.hueco)));
+  const asignacion = asignarObligatorios(plantilla.obligatorios.map((o) => paraObligatorio(o.hueco)));
   plantilla.obligatorios.forEach((o, i) => {
     const id = asignacion[i] ?? null;
     if (id === null) omitidos.push(o.hueco);
@@ -347,17 +359,23 @@ export function diasValidos(dias: number): boolean {
 
 /**
  * Los tipos para esos días, el recomendado primero (REQ-F4-12). Con 3 días y nivel principiante no va push, pull y
- * piernas (T3b): cada músculo una sola vez por semana (REQ-F4-29, D118).
+ * piernas (T3b): cada músculo una sola vez por semana (REQ-F4-29, D118). Sin equipo, solo cuerpo completo (D164).
  */
-export function tiposPara(dias: number, nivel: string): TipoDeRutina[] {
+export function tiposPara(dias: number, perfil: Pick<PerfilPlan, "experiencia" | "lugar" | "equipo">): TipoDeRutina[] {
   if (!diasValidos(dias)) return [];
-  return TIPOS.filter((t) => t.dias === dias && !(t.id === "T3b" && nivel === "principiante"));
+  const sinEquipo = entrenaSinEquipo(perfil);
+  return TIPOS.filter(
+    (t) =>
+      t.dias === dias &&
+      (sinEquipo ? CUERPO_COMPLETO.has(t.id) : !SOLO_SIN_EQUIPO.has(t.id)) &&
+      !(t.id === "T3b" && perfil.experiencia === "principiante"),
+  );
 }
 
-/** El primero de la tabla para esos días, en todos los niveles (D158: con 3 días, cuerpo completo también para avanzado). */
-export function tipoRecomendado(dias: number): IdTipo {
+/** El primero de los que se ofrecen, el mismo en todos los niveles (D158: con 3 días, cuerpo completo también para avanzado). */
+export function tipoRecomendado(dias: number, perfil: Pick<PerfilPlan, "lugar" | "equipo">): IdTipo {
   if (!diasValidos(dias)) throw new RangeError("ARGFIT-F4-DIAS");
-  const primero = TIPOS.find((t) => t.dias === dias);
+  const primero = tiposPara(dias, { ...perfil, experiencia: "" })[0];
   if (primero === undefined) throw new RangeError("ARGFIT-F4-DIAS");
   return primero.id;
 }

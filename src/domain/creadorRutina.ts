@@ -7,7 +7,7 @@ import { BIBLIOTECA } from "../catalogo/biblioteca";
 import type { IdDia } from "../catalogo/plantillas";
 import { disponiblesPara, type PerfilDisponible } from "./disponible";
 import { EJERCICIO_PROPIO, GRUPOS, type Grupo, gruposDeId } from "./gruposMusculares";
-import { EQUIPOS_EN_CASA, equipoParaElegir, equipoParaGuardar, SIN_BANCO } from "./puedeEntrenar";
+import { EQUIPOS_EN_CASA, equipoParaElegir, equipoParaGuardar, SIN_BANCO, SIN_EQUIPO } from "./puedeEntrenar";
 import { type DiaRutina, modoDe, NOMBRE_RUTINA_MAX, validarEjercicioDeRutina } from "./rutinaPropia";
 import type { Ejercicio, ModoEjercicio, Perfil } from "./tipos";
 
@@ -271,7 +271,7 @@ export type LugarRutina = "gimnasio" | "casa";
 
 /** Con lo que dice el perfil arranca el creador: casa con su equipo (solo el que vale en casa) o gimnasio. */
 export function lugarInicial(perfil: Pick<Perfil, "lugar" | "equipo">): { lugar: LugarRutina; equipo: string[] } {
-  const vale = (e: string) => e === SIN_BANCO || (EQUIPOS_EN_CASA as readonly string[]).includes(e);
+  const vale = (e: string) => e === SIN_BANCO || e === SIN_EQUIPO || (EQUIPOS_EN_CASA as readonly string[]).includes(e);
   const equipo = equipoParaElegir(perfil.equipo.filter(vale));
   return { lugar: perfil.lugar === "casa" ? "casa" : "gimnasio", equipo };
 }

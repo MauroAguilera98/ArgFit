@@ -3258,6 +3258,149 @@ export const ILUSTRACIONES: Readonly<Record<string, Ilustracion>> = {
       { tipo: "mancuerna", en: "manos" },
     ],
   },
+  // Los de "Sin equipo" (D164). Remo a una mano con mochila: la otra mano en una silla; el codo sube hacia la cadera.
+  "EJ-258": {
+    inicio: {
+      cadera: [72, 80],
+      tronco: 108,
+      brazo: { a: [0, 0] },
+      brazoLejos: { hacia: [136, 104], doblez: "atras" },
+      pierna: { hacia: [66, APOYO], doblez: "adelante" },
+      piernaLejos: { hacia: [48, APOYO], doblez: "adelante" },
+    },
+    final: {
+      cadera: [72, 80],
+      tronco: 108,
+      brazo: { hacia: { desde: "hombro", d: [-14, 22] }, doblez: "arriba" },
+      brazoLejos: { hacia: [136, 104], doblez: "atras" },
+      pierna: { hacia: [66, APOYO], doblez: "adelante" },
+      piernaLejos: { hacia: [48, APOYO], doblez: "adelante" },
+    },
+    equipo: [
+      { tipo: "banco", x: [128, 172], y: 108 },
+      { tipo: "mochila", en: "manos" },
+    ],
+  },
+  // Remo inclinado con mochila: cadera atrás y espalda recta; la mochila sube al ombligo.
+  "EJ-259": {
+    inicio: { cadera: [72, 80], tronco: 122, brazo: { a: [0, 0] }, pierna: { hacia: [92, APOYO], doblez: "adelante" } },
+    final: {
+      cadera: [72, 80],
+      tronco: 122,
+      brazo: { hacia: { desde: "hombro", d: [-12, 24] }, doblez: "arriba" },
+      pierna: { hacia: [92, APOYO], doblez: "adelante" },
+    },
+    equipo: [{ tipo: "mochila", en: "manos" }],
+  },
+  // Curl de bíceps con mochila: los codos quietos y la mochila sube al pecho.
+  "EJ-260": {
+    inicio: { ...PARADO, brazo: { a: [4, 20] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    final: { ...PARADO, brazo: { a: [4, 135] }, pierna: { hacia: PIES, doblez: "adelante" } },
+    equipo: [{ tipo: "mochila", en: "manos" }],
+  },
+  // Jalón boca abajo: de los brazos estirados adelante a los codos en las costillas, sin apoyar las manos.
+  "EJ-261": {
+    inicio: {
+      cadera: [92, 143],
+      tronco: 101,
+      cabeza: 98,
+      brazo: { a: [97, 97] },
+      pierna: { a: [-88, -88] },
+      pie: -90,
+    },
+    final: {
+      cadera: [92, 143],
+      tronco: 101,
+      cabeza: 98,
+      brazo: { a: [-104, 84] },
+      pierna: { a: [-88, -88] },
+      pie: -90,
+    },
+    equipo: [{ tipo: "colchoneta", x: [8, 194] }],
+  },
+  // Flexiones con los pies en una silla: el cuerpo en línea; baja el pecho cerca del piso.
+  "EJ-262": {
+    inicio: {
+      cadera: [104, 101],
+      tronco: 91,
+      brazo: { hacia: [147, APOYO], doblez: "atras" },
+      pierna: { hacia: [30, 100], doblez: "abajo" },
+      pie: 15,
+    },
+    final: {
+      cadera: [102, 116],
+      tronco: 72,
+      brazo: { hacia: [147, APOYO], doblez: "atras" },
+      pierna: { hacia: [30, 100], doblez: "abajo" },
+      pie: 15,
+    },
+    equipo: [{ tipo: "banco", x: [10, 48], y: 110 }],
+  },
+  // Sentadilla búlgara con mochila: el empeine de atrás en una silla; baja en vertical sobre la pierna de adelante.
+  "EJ-263": {
+    inicio: {
+      cadera: [112, 74],
+      tronco: 180,
+      brazo: { hacia: { desde: "hombro", d: [12, 14] }, doblez: "abajo" },
+      pierna: { hacia: [118, APOYO], doblez: "adelante" },
+      piernaLejos: { hacia: [52, 102], doblez: "abajo" },
+      pieLejos: -90,
+    },
+    final: {
+      cadera: [98, 106],
+      tronco: 175,
+      brazo: { hacia: { desde: "hombro", d: [12, 14] }, doblez: "abajo" },
+      pierna: { hacia: [126, APOYO], doblez: "adelante" },
+      piernaLejos: { hacia: [52, 102], doblez: "abajo" },
+      pieLejos: -90,
+    },
+    equipo: [
+      { tipo: "banco", x: [20, 60], y: 106 },
+      { tipo: "mochila", en: "espalda" },
+    ],
+  },
+  // Sentadilla a una pierna hasta una silla: una pierna en el aire; la cadera va atrás hasta tocar el asiento.
+  "EJ-264": {
+    inicio: {
+      ...PARADO,
+      brazo: { a: [88, 88] },
+      pierna: { a: [40, 30] },
+      pie: 125,
+      piernaLejos: { hacia: PIES, doblez: "adelante" },
+      pieLejos: 90,
+    },
+    final: {
+      cadera: [66, 110],
+      tronco: 158,
+      cabeza: 170,
+      brazo: { a: [88, 88] },
+      pierna: { a: [86, 82] },
+      pie: 172,
+      piernaLejos: { hacia: PIES, doblez: "adelante" },
+      pieLejos: 90,
+    },
+    equipo: [{ tipo: "banco", x: [22, 72], y: 116 }],
+  },
+  // Empuje de cadera a una pierna: los omóplatos en el borde de un sillón; la cadera sube hasta la línea de hombros y rodilla.
+  "EJ-265": {
+    inicio: {
+      cadera: [92, 134],
+      tronco: -128,
+      brazo: { hacia: { desde: "hombro", d: [14, 8] }, doblez: "abajo" },
+      pierna: { hacia: [134, APOYO], doblez: "arriba" },
+      piernaLejos: { a: [120, 120] },
+      pieLejos: -150,
+    },
+    final: {
+      cadera: [97, 109],
+      tronco: -92,
+      brazo: { hacia: { desde: "hombro", d: [16, -8] }, doblez: "arriba" },
+      pierna: { hacia: [134, APOYO], doblez: "arriba" },
+      piernaLejos: { a: [96, 96] },
+      pieLejos: -175,
+    },
+    equipo: [{ tipo: "banco", x: [22, 66], y: 112 }],
+  },
 };
 
 /** La ilustración de un ejercicio de la biblioteca, si ya tiene. Los ejercicios propios no tienen. */

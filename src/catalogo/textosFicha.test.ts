@@ -21,7 +21,8 @@ import { conTextos, TEXTOS_FICHA } from "./textosFicha";
 // D156 (TASK-F4-35): cambia a propósito por el nivel de EJ-017 ("intermedio" → "principiante"); los textos, iguales.
 // D156 (TASK-F2-33): cambia a propósito por los músculos de 7 ejercicios, los topes del rack en EJ-002 y EJ-016 y el paso 1 de EJ-015.
 // D162 (TASK-D3-33): cambia a propósito por el último paso de EJ-230 (las puntas, no los talones, vienen hacia vos).
-const HASH_CATALOGO = "e8f10aa1864c6f8b475d7e8a849147208b11112e0fa1b87c9d03f0effcc6f6bf";
+// D164 (TASK-F2-34): cambia a propósito por ocho ejercicios nuevos, EJ-258 a EJ-265; los otros 257, iguales.
+const HASH_CATALOGO = "4ef4b0faeb0d92b9648818f558aec66581b8fabc17af3361b71b4740093e94f8";
 
 /** SHA-256 en hexadecimal con Web Crypto (el proyecto no tiene los tipos de Node para `node:crypto`). */
 async function sha256(texto: string): Promise<string> {

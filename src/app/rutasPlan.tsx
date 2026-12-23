@@ -40,9 +40,9 @@ import { DIAS_MOVILIDAD_CON_OBJETIVO, objetivoGuardado, objetivoParaArmar } from
 import { armarSemana } from "../domain/plan";
 import { objetivosDeLaSesion } from "../domain/progresion/topeVigente";
 import { modoPrudenteActivo } from "../domain/progresion/zonas";
+import { armadaConDe } from "../domain/puedeEntrenar";
 import {
   aceptar as aplicarPropuesta,
-  armadaConDe,
   type PerfilRecomendaciones,
   type RutinaActual,
   type VarianteDeRutina,
