@@ -48,6 +48,20 @@ export function superaTopeDeSemana(carga: Centesimas, topeSemana: Centesimas | n
 /** Tope de 50 % sobre la base para el salto con menos reps (D138), en milésimas: `propuesta × 1000 ≤ base × 1500`. */
 export const TOPE_SALTO_MENOS_REPS = 500;
 
+/**
+ * D157: repeticiones en reserva desde las que una carga quedó liviana: el aumento deja de mirar los topes de PAR-32 y
+ * PAR-33 y mira si con la carga nueva todavía salen las repeticiones. Nunca en modo estricto. `[SUPUESTO D157]`
+ */
+export const RIR_HOLGURA = 4;
+
+/**
+ * D157: con `hechas` repeticiones contando las de reserva, ¿con la carga nueva salen `pedidas`? Con la cuenta de 1RM de
+ * PAR-24 (Epley) en enteros: `nueva × (30 + pedidas) ≤ base × (30 + hechas)`.
+ */
+export function aguanta(nueva: Centesimas, base: Centesimas, hechas: number, pedidas: number): boolean {
+  return nueva * (30 + pedidas) <= base * (30 + hechas);
+}
+
 /** Redondea hacia abajo al paso del equipo (múltiplos del paso). Con paso no positivo no redondea. */
 export function bajarAlPaso(carga: Centesimas, paso: Centesimas): Centesimas {
   return paso > 0 ? Math.floor(carga / paso) * paso : carga;

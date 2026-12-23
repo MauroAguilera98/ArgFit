@@ -34,16 +34,20 @@ function origen(e: EjercicioCarga, c: ContextoCarga): Origen | { sinDato: string
   }
   // (3) Sin marca: principiante, la mínima; intermedio 30 % y avanzado 40 % del estándar × peso corporal × factor de sexo.
   const porcentaje = c.experiencia === "intermedio" ? 30 : c.experiencia === "avanzado" ? 40 : 0;
-  // (4) Sin estándar o sin peso corporal: la mínima.
-  if (porcentaje > 0 && e.estandar !== null && c.pesoCorporal !== null) {
+  // (4) Sin estándar, el punto de partida del ejercicio (D157); sin ninguno de los dos o sin peso corporal: la mínima.
+  const fraccion = e.estandar ?? e.partida ?? null;
+  if (porcentaje > 0 && fraccion !== null && c.pesoCorporal !== null) {
     if (!Number.isFinite(c.pesoCorporal) || c.pesoCorporal < RANGOS.pesoMin || c.pesoCorporal > RANGOS.pesoMax) {
       return { sinDato: "tu peso corporal no es válido (va de 30 a 250 kg)" };
     }
     const pesoCentesimas = Math.round(c.pesoCorporal * 100);
-    const carga = Math.floor((pesoCentesimas * e.estandar * factorSexo(c.sexo) * porcentaje) / 100_000_000);
+    const carga = Math.floor((pesoCentesimas * fraccion * factorSexo(c.sexo) * porcentaje) / 100_000_000);
     return {
       carga,
-      motivo: `el ${porcentaje} % del estándar de ${kgTexto(Math.round(e.estandar / 10))} × peso corporal (${c.pesoCorporal} kg)`,
+      motivo:
+        e.estandar !== null
+          ? `el ${porcentaje} % del estándar de ${kgTexto(Math.round(e.estandar / 10))} × peso corporal (${c.pesoCorporal} kg)`
+          : `tu nivel y tu peso corporal (${c.pesoCorporal} kg)`,
     };
   }
   return minima;
