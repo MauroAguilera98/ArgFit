@@ -16,6 +16,7 @@ import {
 import { diasPropuestos, validarDiasMovilidad } from "../domain/dias";
 import { CONFIRMACION_DESBLOQUEO, desbloqueosDe, estadoEjercicio } from "../domain/progresion/dolor";
 import { CONFIRMACION_MANTENER } from "../domain/progresion/zonas";
+import { OBJETIVOS } from "../domain/puedeEntrenar";
 import { CONFIRMACION_RECHAZADA, type Propuesta } from "../domain/recomendaciones";
 import type { DiaRutina } from "../domain/rutinaPropia";
 import { modoDe, NOMBRE_RUTINA_MAX, validarRutinaPropia } from "../domain/rutinaPropia";
@@ -59,6 +60,8 @@ export type EntradaGuardar = {
    * el campo (plantillas, rutinas importadas como texto) la versión queda sin elección y vale la regla anterior (REQ-F4-05).
    */
   refuerzoPostura?: boolean;
+  /** El objetivo con que la app armó la plantilla (REQ-F4-39); sin el campo en una rutina propia. */
+  objetivo?: string;
 };
 
 /** El campo `refuerzoPostura` de una versión, para copiarlo tal cual a otra: ausente si no había elección (D130). */
@@ -87,6 +90,8 @@ export async function guardarRutina(db: ArgFitDb, generacion: number, e: Entrada
   if (!Number.isFinite(e.ahora)) throw new RangeError("ARGFIT-F4-RUTINA");
   // Solo sí o no: lo que la copia de los datos tampoco acepta no se guarda (REQ-F4-36).
   if (e.refuerzoPostura !== undefined && typeof e.refuerzoPostura !== "boolean")
+    throw new RangeError("ARGFIT-F4-RUTINA");
+  if (e.objetivo !== undefined && !(OBJETIVOS as readonly string[]).includes(e.objetivo))
     throw new RangeError("ARGFIT-F4-RUTINA");
   const tablas = [db.rutinas, db.versionesRutina, db.plan, db.ejerciciosPropios, db.bloqueos, db.confirmaciones];
   await escribir(db, tablas, { generacion, hechoEn: e.ahora }, async () => {
@@ -126,6 +131,7 @@ export async function guardarRutina(db: ArgFitDb, generacion: number, e: Entrada
       creadaEn: e.ahora,
       dias: e.dias,
       ...refuerzoDe(e),
+      ...(e.objetivo === undefined ? {} : { objetivo: e.objetivo }),
       // D143: las unidades del catálogo con que se guarda (las planchas por segundos).
       unidadesCatalogo: UNIDADES_CATALOGO,
     });

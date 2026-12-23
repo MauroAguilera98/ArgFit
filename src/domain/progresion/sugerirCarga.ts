@@ -5,7 +5,7 @@
 // REQ-F6-01 · REQ-F6-15 · TST-F6-091 · TST-F6-099 · TASK-D3-17
 // Sugerencia de carga (DES-D3-03). Función pura: la hora entra como argumento y el resultado no depende del orden de carga.
 
-import { EN_MINUTOS, EN_PASOS } from "../../catalogo/medida";
+import { EN_MINUTOS } from "../../catalogo/medida";
 import { diasEntre, semanaDe } from "../tiempo";
 import type {
   BajadaCarga,
@@ -1123,8 +1123,9 @@ function calcular(
   // `logrado` = el mínimo de reps (o segundos) de las series planificadas, nunca menos que el tope del rango vigente y
   // acotado al techo; solo cuenta si se cumplió la subida (D108).
   const salto = ejercicio.modo === "segundos" ? SALTO_SEGUNDOS : SALTO_REPS;
-  // D154: un paseo se cuenta en pasos y su rango (20 a 40) ya arranca arriba de las 15 repeticiones: su techo es el rango.
-  const techoReps = EN_PASOS.has(ejercicio.id) ? Math.max(TOPE_REPS, rango.max) : TOPE_REPS;
+  // Un rango que ya pasa de las 15 repeticiones tiene de techo su propio tope: los pasos de un paseo (20 a 40, D154) y los
+  // accesorios de 12 a 20 de hipertrofia (D156).
+  const techoReps = Math.max(TOPE_REPS, rango.max);
   const techo = ejercicio.modo === "segundos" ? TOPE_SEGUNDOS : techoReps;
   const hechoDe = (x: Serie) => (ejercicio.modo === "segundos" ? x.segundos : x.reps) ?? rango.max;
   const logrado = cumpleTodas ? Math.min(techo, Math.max(rango.max, Math.min(...seriesPlan.map(hechoDe)))) : rango.max;

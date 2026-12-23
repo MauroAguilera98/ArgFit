@@ -34,7 +34,6 @@ import {
 } from "../domain/recomendaciones";
 import { idsDeRutina } from "../domain/rutinaPropia";
 import { horaEfectiva, semanaDe } from "../domain/tiempo";
-import type { Perfil } from "../domain/tipos";
 import { MarcasFuerza } from "../features/evaluacion/MarcasFuerza";
 import { Resistencia, ResistenciaPostergada } from "../features/evaluacion/Resistencia";
 import { Resultado } from "../features/evaluacion/Resultado";
@@ -50,7 +49,7 @@ import {
   tomarConfirmacion,
   verConfirmacion,
 } from "./confirmacionTest";
-import { nuevoId, perfilRecomendaciones, tipoDeRutina, useDatos, useServiciosPlan } from "./rutasPlan";
+import { nuevoId, tipoDeRutina, useDatos, usePerfilParaArmar, useServiciosPlan } from "./rutasPlan";
 
 /** La marca que deja el resultado en la entrada del historial de cada test que abre (DES-F3-03). */
 type EstadoTest = { desdeResultado?: boolean } | null;
@@ -99,9 +98,10 @@ export function EvaluacionRuta({
     async () => (cual === "resistencia" ? leerZonasConDolor(base.db, await ahoraEfectiva(base.db)) : []),
     [base.db, cual],
   );
+  const paraArmar = usePerfilParaArmar(estado);
   const servicios = useServiciosPlan(
     base,
-    perfil ?? ({} as Perfil),
+    paraArmar,
     d.vigente ?? null,
     d.bloqueados ?? [],
     d.tests ?? [],
@@ -212,9 +212,14 @@ export function EvaluacionRuta({
   const rutina: RutinaActual | null =
     d.vigente === null
       ? null
-      : { origen: d.vigente.rutina.origen, tipo: tipoDeRutina(d.vigente.rutina.id), dias: d.vigente.version.dias };
+      : {
+          origen: d.vigente.rutina.origen,
+          tipo: tipoDeRutina(d.vigente.rutina.id),
+          dias: d.vigente.version.dias,
+          objetivo: d.vigente.version.objetivo,
+        };
   const propuestas: Propuesta[] =
-    rutina === null ? [] : recomendaciones(perfilRecomendaciones(perfil), rutina, tests, bloqueados, d.confirmaciones);
+    rutina === null ? [] : recomendaciones(paraArmar, rutina, tests, bloqueados, d.confirmaciones);
   return (
     <Resultado
       tests={tests}
@@ -228,7 +233,7 @@ export function EvaluacionRuta({
       alAceptar={(p, s) =>
         rutina === null
           ? Promise.resolve()
-          : servicios.aceptar(p, aplicarPropuesta(rutina, p, perfil, bloqueados, s), s)
+          : servicios.aceptar(p, aplicarPropuesta(rutina, p, paraArmar, bloqueados, s), s)
       }
       alRechazar={servicios.rechazar}
     />

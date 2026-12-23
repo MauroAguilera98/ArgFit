@@ -33,7 +33,8 @@ export const equipoParaGuardar = (elegido: readonly string[]): string[] => {
   const equipo = elegido.filter((e) => e !== BANCO);
   return equipo.length === 0 || elegido.includes(BANCO) ? equipo : [...equipo, SIN_BANCO];
 };
-export const OBJETIVOS = ["fuerza", "movilidad y postura", "equilibrado"] as const;
+/** D156: hipertrofia y perder grasa se sumaron a pedido de Mauro; los perfiles de antes conservan el suyo. */
+export const OBJETIVOS = ["fuerza", "hipertrofia", "perder grasa", "movilidad y postura", "equilibrado"] as const;
 export const NIVELES = ["principiante", "intermedio", "avanzado"] as const;
 export const SEXOS = ["mujer", "hombre", "prefiero no decirlo"] as const;
 /** Hora de entrenamiento de 24 horas, exacta: `00:00` a `23:59` (REQ-F1-19, DES-F1-06). */
