@@ -1,4 +1,4 @@
-// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-016 · TASK-F2-03 · TASK-D1-06 · REQ-F6-14 · TST-F6-074 · TST-F6-075 · TST-F6-076 · TASK-D3-15 · REQ-F9-14 · TST-F9-040 · TASK-D2-08
+// REQ-F2-06 · TST-F2-096 · TASK-D3-29 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TST-F2-016 · TASK-F2-03 · TASK-D1-06 · REQ-F6-14 · TST-F6-074 · TST-F6-075 · TST-F6-076 · TASK-D3-15 · REQ-F9-14 · TST-F9-040 · TASK-D2-08
 // Paso y carga mínima del equipo, y ejercicios propios (DES-F2-04). Toda escritura pasa por `escribir()`.
 // Las reglas de F6 solo usan `pasoDe` y `cargaMinimaDe` (vía `ejercicioCarga`); lo guardado vale más que la ficha.
 import { BIBLIOTECA, ZONAS_CARGA } from "../catalogo/biblioteca";
@@ -68,12 +68,6 @@ export function cargaMinimaGuardable(centesimas: number): boolean {
   return v.ok && v.centesimas === centesimas;
 }
 
-/** Paso en centésimas de kg: el ajuste de la persona y, si no hay, el de la ficha. 0 si el ejercicio no lleva kg. */
-export function pasoDe(ejercicio: Pick<Ejercicio, "paso">, ajuste?: Pick<AjusteEjercicio, "paso"> | null): Centesimas {
-  if (typeof ejercicio.paso !== "number") return 0;
-  return ajuste?.paso ?? ejercicio.paso;
-}
-
 /** Lo que hace falta del perfil para saber el peso de la barra (Preferencias, REQ-F1-20). */
 export type PreferenciasBarra = { unidades: Unidad; barraDiscos?: BarraDiscos | undefined };
 
@@ -96,6 +90,24 @@ export function barraEnKg(perfil?: PreferenciasBarra | null): Centesimas {
 }
 
 /**
+ * Paso en centésimas de kg (DES-F2-04): el ajuste de la persona; sin ajuste, en un ejercicio de la biblioteca con barra, lo
+ * menos que se puede sumar con los discos de Preferencias, uno de cada lado (D156: con discos de 1,25 kg, 2,5 kg); si no, el
+ * de la ficha. Sin perfil no se conocen los discos: vale la ficha. 0 si el ejercicio no lleva kg.
+ */
+export function pasoDe(
+  ejercicio: Pick<Ejercicio, "id" | "paso">,
+  ajuste?: Pick<AjusteEjercicio, "paso"> | null,
+  perfil?: PreferenciasBarra | null,
+): Centesimas {
+  if (typeof ejercicio.paso !== "number") return 0;
+  if (ajuste?.paso !== undefined && ajuste.paso !== null) return ajuste.paso;
+  if (perfil === undefined || perfil === null || !esDeBibliotecaConBarra(ejercicio.id)) return ejercicio.paso;
+  const { unidad, discos } = barraYDiscos(perfil);
+  const dosDiscos = 2 * Math.min(...discos);
+  return unidad === "lb" ? lbACentesimas(dosDiscos) : dosDiscos;
+}
+
+/**
  * Carga mínima del equipo (DES-F2-04): el ajuste de la persona; sin ajuste, en un ejercicio de la biblioteca con barra,
  * el peso de la barra de Preferencias (D138); si no, la de la ficha. 0 si el ejercicio no lleva kg.
  */
@@ -111,7 +123,8 @@ export function cargaMinimaDe(
 
 /**
  * Lo que las reglas de carga (D3) necesitan de un ejercicio, con el paso y la carga mínima del equipo ya resueltos.
- * [SUPUESTO] `estandar` (PAR-25) no está en la ficha de la biblioteca: queda en null y la primera vez usa la carga mínima.
+ * `estandar` (PAR-25) no está en la ficha de la biblioteca: lo pasa quien arma la sesión con `estandarDeCarga` (D156); en null,
+ * la primera vez usa la carga mínima.
  */
 export function ejercicioCarga(
   ejercicio: EjercicioBase,
@@ -123,7 +136,7 @@ export function ejercicioCarga(
     id: ejercicio.id,
     patron: ejercicio.patron,
     modo: typeof ejercicio.paso === "number" ? "kg" : ejercicio.paso,
-    paso: pasoDe(ejercicio, ajuste),
+    paso: pasoDe(ejercicio, ajuste, perfil),
     cargaMinima: cargaMinimaDe(ejercicio, ajuste, perfil),
     cargaAltaPara: ejercicio.cargaAltaPara,
     estandar,
