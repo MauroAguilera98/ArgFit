@@ -20,6 +20,7 @@ import type {
 } from "../tipos";
 import { compararSesiones, ordenarSeries, ordenarSesiones, posicionYNumero } from "../tipos";
 import { deTransicion, fotoEnSegundos, PASARON_A_SEGUNDOS, sesionEnSegundosPara } from "../unidadesCatalogo";
+import { aguanta } from "../unoRm";
 import { dolorValido, motivosInvalidos, RANGOS, relojAtrasado, separarSeries } from "../validacion";
 import {
   bajadaGanadora,
@@ -38,6 +39,8 @@ import {
   acotarSemanal,
   kgTexto,
   maximoPorTope,
+  RIR_HOLGURA,
+  SALTO_DE_TANTEO,
   SALTO_REPS,
   SALTO_SEGUNDOS,
   superaTope,
@@ -74,6 +77,8 @@ type RegistroEjercicio = {
    * que tenía otro ejercicio (como alternativa por dolor). Usarlo como alternativa no le sube el tope: no sube.
    */
   comoAlternativa: boolean;
+  /** D157: la primera sesión del ejercicio fue para encontrar el peso: la carga de trabajo que dejó (`pesoDeTanteo`). */
+  tanteo?: Centesimas;
 };
 
 const terminada = (s: Sesion) => s.estado === "completa" || s.estado === "incompleta";
@@ -413,7 +418,7 @@ function textoCota(c: CotaSegundos): string {
   }
 }
 
-const baseDe = (r: RegistroEjercicio): Centesimas => Math.min(...r.plan.map((s) => s.carga));
+const baseDe = (r: RegistroEjercicio): Centesimas => r.tanteo ?? Math.min(...r.plan.map((s) => s.carga));
 
 /**
  * D139 `[SUPUESTO D139]` (REQ-F6-01): dos cargas cuentan como la misma si difieren menos que la mitad del paso del
@@ -441,7 +446,24 @@ function masPesadas(ejercicio: EjercicioCarga, r: RegistroEjercicio): Serie[] {
 
 /** Las series planificadas no tienen todas la misma carga (top set y back-off, pirámide): D139. */
 const conDistintaCarga = (ejercicio: EjercicioCarga, r: RegistroEjercicio): boolean =>
-  ejercicio.modo === "kg" && masPesadas(ejercicio, r).length < r.plan.length;
+  ejercicio.modo === "kg" && r.tanteo === undefined && masPesadas(ejercicio, r).length < r.plan.length;
+
+/**
+ * D157: la primera vez la app pide ajustar el peso, así que ir subiendo de serie en serie es buscarlo, no una pirámide
+ * (D139, D141). Vale la carga planificada más alta que terminó en el rango con el RIR exigido (`rir`); `null` si las series
+ * no van de menos a más, si dolió, si fue una sesión de descarga o si esa carga no pasa a la más liviana en 50 % o más (es una pirámide): ahí sigue
+ * D30 (la más baja).
+ */
+function pesoDeTanteo(ejercicio: EjercicioCarga, r: RegistroEjercicio, rir: number): Centesimas | null {
+  if (!conDistintaCarga(ejercicio, r) || r.sesion.descarga === true || r.planInvalida) return null;
+  if (r.todas.some(hayCorteDolor)) return null;
+  if (r.plan.some((s, i) => i > 0 && s.carga < (r.plan[i - 1] as Serie).carga)) return null;
+  const minimo = r.rango?.min ?? 1;
+  const sirven = r.plan.filter((s) => s.rir !== null && s.rir >= rir && s.reps !== null && s.reps >= minimo);
+  const carga = Math.max(0, ...sirven.map((s) => s.carga));
+  // Una pirámide sube de a poco (80, 90 y 100 kg); quien busca su peso, no (20, 40 y 60 kg).
+  return carga * 1000 >= baseDe(r) * (1000 + SALTO_DE_TANTEO) ? carga : null;
+}
 
 /**
  * D141: carga del top set de una sesión: la más baja del grupo de las más pesadas (la opción que sube menos si el grupo
@@ -761,12 +783,12 @@ export function sugerirCarga(
  * mismo ajuste (`ajustarSalto = false`): la recursión es de un solo nivel, y como el salto exige que la carga no haya
  * subido en la semana, la sugerencia recalculada no necesita el tope ajustado para reconocerlo.
  */
-function vinoDeSaltoMenosReps(
+function saltoQueUso(
   ejercicio: EjercicioCarga,
   historial: HistorialPatron,
   contexto: ContextoCarga,
   r: RegistroEjercicio,
-): boolean {
+): "salto-menos-reps" | "salto-holgura" | null {
   const previas = historial.sesiones.filter((x) => compararSesiones(x, r.sesion) < 0);
   const ids = new Set(previas.map((x) => x.id));
   const antes = calcular(
@@ -776,8 +798,49 @@ function vinoDeSaltoMenosReps(
     r.sesion.inicio,
     false,
   );
-  return antes.regla === "salto-menos-reps" && antes.carga === baseDe(r);
+  if (antes.carga !== baseDe(r)) return null;
+  return antes.regla === "salto-menos-reps" || antes.regla === "salto-holgura" ? antes.regla : null;
 }
+
+/** Las reglas que suben la carga. */
+const SUBE_CARGA: ReadonlySet<ReglaCarga> = new Set([
+  "doble-progresion",
+  "salto-minimo",
+  "salto-menos-reps",
+  "salto-holgura",
+]);
+
+/**
+ * D157 (REQ-F6-02): ¿la carga quedó liviana? Todas las series con `RIR_HOLGURA` o más en reserva y, con la carga nueva, todavía
+ * salen las del mínimo del rango con el RIR exigido (`aguanta`). Si el paso pasa el 50 % de la base (de 2 a 4 kg), esa cuenta
+ * nunca da: ahí hace falta el techo de repeticiones con el RIR más alto que se puede anotar, y sube con menos reps (`menosReps`).
+ */
+function conHolgura(
+  nueva: Centesimas,
+  base: Centesimas,
+  series: readonly Serie[],
+  rango: { min: number; max: number },
+  rir: number,
+  techoReps: number,
+): { menosReps: boolean } | null {
+  const reserva = Math.min(...series.map((s) => s.rir ?? 0));
+  if (reserva < RIR_HOLGURA) return null;
+  const hechas = Math.min(...series.map((s) => (s.reps ?? 0) + (s.rir ?? 0)));
+  if (aguanta(nueva, base, hechas, rango.min + rir)) return { menosReps: false };
+  const alTecho = series.every((s) => (s.reps ?? 0) >= techoReps);
+  return superaTope(nueva, base, TOPE_SALTO_MENOS_REPS) && alTecho && reserva >= RANGOS.rirMax
+    ? { menosReps: true }
+    : null;
+}
+
+/** El tope de reps del salto grande: el del volumen (D138), sin bajar del mínimo del rango (D157). */
+const topeConMenosReps = (
+  base: Centesimas,
+  nueva: Centesimas,
+  logrado: number,
+  tope: number,
+  rango: { min: number; max: number },
+): number => Math.min(rango.max, Math.max(rango.min, Math.floor((base * logrado * (1000 + tope)) / (nueva * 1000))));
 
 function calcular(
   ejercicio: EjercicioCarga,
@@ -813,6 +876,11 @@ function calcular(
   // cuentan como sesión mala (`esMala`); para buscar las dos malas seguidas se saltean (`dosMalasEn`, D121). Mientras se
   // registra una sesión de descarga (la en curso) no se sube.
   const { regs, marcadas, conSeries, propiasDeSesion, validasIds } = registros(ejercicio, historial);
+  const primeraSesion = regs[0];
+  if (!estricto && primeraSesion !== undefined && conSeries[0]?.sesion.id === primeraSesion.sesion.id) {
+    const tanteo = pesoDeTanteo(ejercicio, primeraSesion, topes.rir);
+    if (tanteo !== null) primeraSesion.tanteo = tanteo;
+  }
   // D142 `[SUPUESTO D142]` (REQ-F6-02): la garantía única por segundos. Ninguna sugerencia pasa del último objetivo
   // mostrado del ejercicio + 5 s (+0 si esa sesión no dejaba subir), venga de donde venga (la foto del plan, la previa,
   // el detalle del día, la tarjeta, la alternativa, el retomar o el resumen: todos pasan por acá). Si la sugerencia la
@@ -1077,6 +1145,7 @@ function calcular(
   const cargasPlan = seriesPlan.map((s) => s.carga);
   const casiIguales =
     ejercicio.modo === "kg" &&
+    decide.tanteo === undefined &&
     motivoPesada === null &&
     !cumpleTodas &&
     planCompleto(decide) &&
@@ -1090,15 +1159,20 @@ function calcular(
   // salto no se multiplica por el tope, `referencia` no cambia y ninguna sugerencia (ni el aviso de REQ-F6-03) la pasa.
   // Solo se recalcula para las sesiones de la semana con una base mayor que la referencia (las demás no cambian nada).
   let cargaSalto: Centesimas | null = null;
+  /** D157: `cargaSalto` viene de un salto porque sobró margen (para el texto). */
+  let saltoConMargen = false;
   if (ajustarSalto && !sinCarga && referencia !== null) {
     for (const r of regs) {
       if (r.sesion.diaLogico < lunes) continue;
       const b = baseDe(r);
-      // Una sola carga de salto por semana: la primera reconocida. La recursión no conoce los saltos previos, así que una
-      // sesión posterior se reconocería como otro salto; la primera fija el tope hasta el lunes.
-      if (b > referencia && vinoDeSaltoMenosReps(ejercicio, historial, contexto, r)) {
+      if (b <= Math.max(referencia, cargaSalto ?? 0)) continue;
+      const salto = saltoQueUso(ejercicio, historial, contexto, r);
+      // Un solo salto con menos reps por semana: el primero reconocido. La recursión no conoce los saltos previos, así que
+      // una sesión posterior se reconocería como otro; el primero fija el tope hasta el lunes. Los saltos porque sobró
+      // margen (D157) no tienen esa cuenta: la carga más alta que dejaron es el tope.
+      if (salto === "salto-holgura" || (salto !== null && cargaSalto === null)) {
         cargaSalto = b;
-        break;
+        saltoConMargen = salto === "salto-holgura";
       }
     }
   }
@@ -1142,7 +1216,16 @@ function calcular(
     if (base !== null && referencia !== null && ejercicio.paso > 0) {
       const propuesta = base + ejercicio.paso;
       const topeSem = topeDeSemana(referencia, cargaSalto);
-      if ((superaTope(propuesta, base, topes.sesion) || propuesta > topeSem) && !cumpleTodas) {
+      const holgura =
+        !estricto && cumpleTodas && (superaTope(propuesta, base, topes.sesion) || propuesta > topeSem)
+          ? conHolgura(propuesta, base, seriesPlan, rango, rirExigido, techoReps)
+          : null;
+      if (holgura !== null && (!holgura.menosReps || (base <= referencia && cargaSalto === null))) {
+        // D157: sobró margen en todas las series; los topes de PAR-32 y PAR-33 son para cargas cerca del esfuerzo real.
+        carga = propuesta;
+        regla = "salto-holgura";
+        if (holgura.menosReps) repsSalto = topeConMenosReps(base, propuesta, logrado, topes.sesion, rango);
+      } else if ((superaTope(propuesta, base, topes.sesion) || propuesta > topeSem) && !cumpleTodas) {
         // D139 `[SUPUESTO D139]`: con series de distinta carga, si el paso pasa un tope, misma carga (sin subir el rango,
         // sin el menor salto ni el salto con menos reps): es lo que pasaba antes de D139 y lo decide Mauro.
         motivoTexto = "tope";
@@ -1234,7 +1317,9 @@ function calcular(
   let acotada = false;
   // D138: la salida del salto con menos reps no se acota al tope semanal (sí a los 500 kg de abajo), salvo que ya haya una
   // carga de salto en la semana: ninguna sugerencia la pasa.
-  if (carga !== null && referencia !== null && (regla !== "salto-menos-reps" || cargaSalto !== null)) {
+  // D157: tampoco la del salto porque sobró margen, que no mira ese tope.
+  const sinTopeSemanal = regla === "salto-holgura" || (regla === "salto-menos-reps" && cargaSalto === null);
+  if (carga !== null && referencia !== null && !sinTopeSemanal) {
     const r = acotarSemanal(carga, referencia, topes.semana, ejercicio.paso, cargaSalto);
     carga = r.carga;
     acotada = r.acotada;
@@ -1243,7 +1328,7 @@ function calcular(
     // PAR-40: ninguna salida pasa de 500 kg.
     carga = RANGOS.cargaMax;
     if (regla === "doble-progresion" && motivoPesada === "sube") motivoTexto = "maximo";
-    if (regla === "doble-progresion" || regla === "salto-minimo" || regla === "salto-menos-reps") regla = "misma-carga";
+    if (SUBE_CARGA.has(regla)) regla = "misma-carga";
   }
   const esBajada = regla.startsWith("bajada-");
   const topSet =
@@ -1254,6 +1339,7 @@ function calcular(
           sube: regla === "doble-progresion" && !acotada,
           tope: topes,
           cargaSalto,
+          saltoConMargen,
           topeDeSemana,
         });
   if (acotada && !esBajada) {
@@ -1273,7 +1359,7 @@ function calcular(
   const nuevoMax =
     bajaMax !== null
       ? rangoBajado(rango.max, rango.min, bajaMax.porcentaje, ejercicio.modo)
-      : regla === "salto-menos-reps" && repsSalto !== null
+      : (regla === "salto-menos-reps" || regla === "salto-holgura") && repsSalto !== null
         ? repsSalto
         : subeRango
           ? // D142 `[SUPUESTO D142]` (REQ-F6-02): por segundos el tope sube +5 s desde el tope del rango, no desde lo
@@ -1301,7 +1387,9 @@ function calcular(
   const bajada = bajadas.find((b) => b.regla === regla);
   // D138 (REQ-F6-03): escribir la carga del salto con menos reps sugerida no muestra el aviso del tope semanal, una mayor
   // sí; desde la sesión en que se usa, es el tope de la semana (`cargaSalto`, arriba).
-  if (regla === "salto-menos-reps" && carga !== null) cargaSalto = Math.max(cargaSalto ?? 0, carga);
+  // Lo mismo con el salto porque sobró margen (D157).
+  if ((regla === "salto-menos-reps" || regla === "salto-holgura") && carga !== null)
+    cargaSalto = Math.max(cargaSalto ?? 0, carga);
 
   // D142: con la cota forzada desde una sesión que no deja subir, "mismo tope" dice el motivo de esa sesión (no el de
   // `ultima`, que puede ser más vieja). Las bajadas, el freno, la descarga y el reloj dicen lo suyo, como siempre.
@@ -1339,6 +1427,8 @@ function calcular(
         minimo: rango.min,
         trasDescarga: ultima.sesion.descarga === true,
         cargaSalto,
+        saltoConMargen,
+        tanteo: ultima.tanteo !== undefined,
         planificadas: ultima.planificadas,
         pesadas: motivoPesada === null ? null : masPesadas(ejercicio, ultima).length,
         motivoPesada: motivoTexto,
@@ -1392,6 +1482,7 @@ function sugerirTopSet(
     sube: boolean;
     tope: { sesion: number; semana: number };
     cargaSalto: Centesimas | null;
+    saltoConMargen: boolean;
     topeDeSemana: (ref: Centesimas, salto: Centesimas | null) => Centesimas;
   },
 ): Sugerencia["topSet"] {
@@ -1413,7 +1504,7 @@ function sugerirTopSet(
   // semana (D138) o el porcentaje sobre la referencia.
   const explicacion = acotada.acotada
     ? d.cargaSalto !== null && carga === d.cargaSalto
-      ? `Top set: ${kg} kg, el tope de esta semana, la carga del salto con menos reps (${kgTexto(d.cargaSalto)} kg), hasta el lunes.`
+      ? `Top set: ${kg} kg, el tope de esta semana, ${d.saltoConMargen ? "la carga a la que ya subiste" : "la carga del salto con menos reps"} (${kgTexto(d.cargaSalto)} kg), hasta el lunes.`
       : `Top set: ${kg} kg, el tope semanal del top set (${pct(d.tope.semana)} % sobre ${kgTexto(referencia)} kg).`
     : carga > anterior
       ? `Top set: ${kg} kg, +${kgTexto(carga - anterior)} kg sobre el de la última sesión (${kgTexto(anterior)} kg).`
@@ -1446,6 +1537,10 @@ type DatosTexto = {
   trasDescarga: boolean;
   /** Carga de un salto con menos reps usada esta semana (D138), o null: es el tope de la semana si pasa el 10 %. */
   cargaSalto: Centesimas | null;
+  /** D157: `cargaSalto` viene de un salto porque sobró margen. */
+  saltoConMargen: boolean;
+  /** D157: la carga sale de la primera sesión, que fue para encontrar el peso. */
+  tanteo: boolean;
   /** Series planificadas de la foto del plan, o null. */
   planificadas: number | null;
   /** D139: cuántas series comparten la carga más alta cuando las planificadas tienen distinta carga, o null (rectas). */
@@ -1514,8 +1609,7 @@ function textoPesada(d: DatosTexto, cargaTxt: string, unidad: string): string {
 function explicar(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTexto): string {
   const texto = explicarRegla(ejercicio, regla, d);
   // D149 (REQ-F6-15): una subida que viene de la sesión anterior a la descarga lo dice.
-  const subida =
-    regla === "doble-progresion" || regla === "salto-minimo" || regla === "salto-menos-reps" || regla === "sube-rango";
+  const subida = SUBE_CARGA.has(regla) || regla === "sube-rango";
   return d.guardada && subida ? `${texto} ${TEXTO_SUBIDA_GUARDADA}` : texto;
 }
 
@@ -1537,6 +1631,8 @@ function explicarRegla(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTex
       return `${cargaTxt}+${kgTexto(d.paso)} kg, el menor salto de tu equipo, porque hiciste las ${d.series} series de ${d.logrado} o más con RIR ${d.rir}. El rango vuelve a ${d.minimo} a ${d.max}.`;
     case "salto-menos-reps":
       return `${cargaTxt}+${kgTexto(d.paso)} kg, el menor salto de tu equipo, con menos reps (hasta ${d.nuevoMax}) para que el trabajo de cada serie no suba más del ${pct(d.sesion)} %, porque hiciste las ${d.series} series de ${d.logrado} o más con RIR ${d.rir}.`;
+    case "salto-holgura":
+      return `${cargaTxt}+${kgTexto(d.paso)} kg${d.nuevoMax < d.max ? `, con menos reps (hasta ${d.nuevoMax})` : ""}, porque hiciste las ${d.series} series de ${d.logrado} con RIR ${RIR_HOLGURA} o más: te sobró margen.`;
     case "sube-rango": {
       // D142: por segundos nombra el tope alcanzado y el nuevo; sube solo sin dolor de más de 3 ni punzante en ninguna
       // serie del ejercicio (decisión de Mauro, "Hasta 3").
@@ -1556,7 +1652,7 @@ function explicarRegla(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTex
     }
     case "tope-semanal":
       if (d.cargaSalto !== null && d.carga === d.cargaSalto)
-        return `${cargaTxt}bajamos al tope de esta semana, la carga del salto con menos reps (${kgTexto(d.cargaSalto)} kg), hasta el lunes.`;
+        return `${cargaTxt}bajamos al tope de esta semana, ${d.saltoConMargen ? "la carga a la que ya subiste" : "la carga del salto con menos reps"} (${kgTexto(d.cargaSalto)} kg), hasta el lunes.`;
       return `${cargaTxt}bajamos al tope semanal (${pct(d.semana)} % sobre ${kgTexto(d.referencia ?? 0)} kg).`;
     case "bajada-mala-sesion": {
       // D156: sin carga en kg, dos sesiones debajo del mínimo piden una variante más fácil, con su nombre si hay una.
@@ -1600,6 +1696,8 @@ function explicarRegla(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTex
       if (d.perdida !== null) return textoPerdida(d.perdida, cargaTxt, misma);
       if (d.trasDescarga)
         return `${cargaTxt}${misma}: la última sesión fue de descarga, y una sesión de descarga no sube la carga.`;
+      if (d.tanteo)
+        return `${cargaTxt}la primera vez fuiste subiendo para encontrar el peso, así que partimos de la serie más pesada que terminaste con RIR ${d.rir} o más.`;
       if (d.casiIguales !== null)
         return `${cargaTxt}misma carga: hiciste las ${d.series} series de ${d.max} con RIR ${d.rir}, pero con cargas apenas distintas (de ${kgTexto(d.casiIguales.desde)} a ${kgTexto(d.casiIguales.hasta)} kg), y para subir tienen que tener todas la misma carga.`;
       if (d.pesadas !== null) return textoPesada(d, cargaTxt, unidad);

@@ -48,6 +48,18 @@ export function superaTopeDeSemana(carga: Centesimas, topeSemana: Centesimas | n
 /** Tope de 50 % sobre la base para el salto con menos reps (D138), en milésimas: `propuesta × 1000 ≤ base × 1500`. */
 export const TOPE_SALTO_MENOS_REPS = 500;
 
+/**
+ * D157: repeticiones en reserva desde las que una carga quedó liviana: el aumento deja de mirar los topes de PAR-32 y
+ * PAR-33 y mira si con la carga nueva todavía salen las repeticiones. Nunca en modo estricto. `[SUPUESTO D157]`
+ */
+export const RIR_HOLGURA = 4;
+
+/**
+ * D157: desde cuánto la serie más pesada de la primera vez pasa a la más liviana para leerla como una búsqueda del peso y no
+ * como una pirámide (D139, D141: 80, 90 y 100 kg), en milésimas: 50 % o más. `[SUPUESTO D157]`
+ */
+export const SALTO_DE_TANTEO = 500;
+
 /** Redondea hacia abajo al paso del equipo (múltiplos del paso). Con paso no positivo no redondea. */
 export function bajarAlPaso(carga: Centesimas, paso: Centesimas): Centesimas {
   return paso > 0 ? Math.floor(carga / paso) * paso : carga;
