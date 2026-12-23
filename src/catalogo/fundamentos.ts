@@ -138,7 +138,7 @@ export const DECISIONES: readonly Decision[] = [
   },
   {
     titulo: "Bajar la carga después de una pausa o de sesiones malas",
-    que: "Después de dos semanas o más sin hacer un ejercicio (más cuanto más largo fue el parón), o de dos sesiones seguidas por debajo del rango o sin repeticiones en reserva, la app baja la carga y vuelve a subir.",
+    que: "Después de dos semanas o más sin hacer un ejercicio (más cuanto más largo fue el parón), o de dos sesiones seguidas por debajo del rango, la app baja la carga y vuelve a subir.",
     porQue:
       "La fuerza se pierde más despacio que la tolerancia de los tejidos. Volver con la carga de antes es una de las formas más comunes de lastimarse.",
   },

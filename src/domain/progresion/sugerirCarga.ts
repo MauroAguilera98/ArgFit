@@ -29,6 +29,7 @@ import {
   esMalaSesion,
   frenoPorDolor,
   hayCorteDolor,
+  noDejaSubir,
   PORCENTAJE_DESBLOQUEO,
   PORCENTAJE_MALA_SESION,
   porcentajePorPausa,
@@ -567,7 +568,7 @@ function motivoMasPesada(
     (s) => s.rir !== null && s.rir >= rirExigido && s.reps !== null && s.reps >= max,
   );
   if (!llega) return "no-llega";
-  return esMalaSesion(r.trabajo, r.rango?.min ?? null, ejercicio.modo) ? "sesion-mala" : "sube";
+  return noDejaSubir(r.trabajo, r.rango?.min ?? null, ejercicio.modo) ? "sesion-mala" : "sube";
 }
 
 /**
@@ -724,7 +725,7 @@ function subidaTrasDescarga(e: {
     if (r.planInvalida) return perdida("invalida");
     if (r.planificadas <= 0 || r.plan.length < r.planificadas) return perdida("incompleta");
     if (ejercicio.modo !== "segundos" && r.plan.some((y) => y.rir === null)) return perdida("sin-rir");
-    if (esMalaSesion(r.trabajo, r.rango?.min ?? null, ejercicio.modo)) return perdida("mala");
+    if (noDejaSubir(r.trabajo, r.rango?.min ?? null, ejercicio.modo)) return perdida("mala");
     const mismaCarga =
       ejercicio.modo !== "kg" || (baseDe(r) === base && topDe(ejercicio, r) === topDe(ejercicio, decisora));
     // Por segundos el tope es uno solo por ejercicio y el mínimo es el del día (D142): alcanza con el mismo tope.
@@ -1032,12 +1033,6 @@ function calcular(
     return normales.length === 2 && normales.every(esMala);
   };
   const dosMalas = dosMalasEn(regs);
-  // D142: por segundos, el texto de la bajada por mala sesión nombra el RIR 0 solo si alguna de las 2 sesiones malas tiene
-  // una serie vieja con RIR 0 (las nuevas no tienen RIR).
-  const rir0EnMalas = regs
-    .filter((r) => r.sesion.descarga !== true)
-    .slice(-2)
-    .some((r) => r.trabajo.some((s) => s.rir === 0));
   const desbloqueo = contexto.desbloqueos
     .filter((d) => d.ejercicioId === ejercicio.id)
     .reduce<number | null>((m, d) => (m === null || d.fecha > m ? d.fecha : m), null);
@@ -1438,7 +1433,6 @@ function calcular(
         dolorEnPlan,
         dolorPosterior,
         comoAlternativa: ultima.comoAlternativa && ultima.planificadas !== null,
-        rir0EnMalas,
         guardada: guardada !== null,
         perdida,
       }),
@@ -1557,8 +1551,6 @@ type DatosTexto = {
   dolorEnPlan: boolean;
   /** D142: por segundos, una sesión más nueva que la que da la base, con las planificadas fuera de PAR-40, tuvo dolor. */
   dolorPosterior: boolean;
-  /** D142: alguna de las 2 últimas sesiones normales tiene una serie con RIR 0 (por segundos, solo las viejas). */
-  rir0EnMalas: boolean;
   /** D142: por segundos, en la última sesión estaba en el plan y además se hizo como alternativa en otro puesto. */
   comoAlternativa: boolean;
   /** D149: la subida viene de la última sesión normal antes de la descarga, que la descarga no hizo perder. */
@@ -1657,13 +1649,7 @@ function explicarRegla(ejercicio: EjercicioCarga, regla: ReglaCarga, d: DatosTex
     case "bajada-mala-sesion": {
       // D156: sin carga en kg, dos sesiones debajo del mínimo piden una variante más fácil, con su nombre si hay una.
       const facil = d.variante && d.siguiente !== null ? ` Probá "${d.siguiente}", que es más fácil.` : "";
-      // D142: por segundos las series nuevas no tienen RIR: el RIR 0 se nombra solo si lo tiene una serie vieja.
-      const rir0 = porSegundos
-        ? d.rir0EnMalas
-          ? " o tuvieron una serie anotada con RIR 0"
-          : ""
-        : " o terminaron con RIR 0";
-      const porque = `las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (${d.minimo} ${unidad})${rir0}`;
+      const porque = `las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (${d.minimo} ${unidad})`;
       // D142 `[SUPUESTO D142]`: por segundos, con el tope ya en el mínimo del rango la bajada no baja nada: el texto no
       // anuncia un porcentaje que no se aplicó.
       if (porSegundos && d.nuevoMax >= d.max) return `${misma}: ${porque}, pero ${yaEnElMinimo}${facil}`;

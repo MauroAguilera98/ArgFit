@@ -296,7 +296,7 @@ describe("el tope sube +5 s desde el tope del rango (REQ-F6-02, D142)", () => {
 });
 
 describe("texto de la bajada por mala sesión por segundos (REQ-F6-15, D142)", () => {
-  it("TST-F6-108 con series nuevas sin RIR no nombra el RIR 0; con una serie vieja con RIR 0, sí", () => {
+  it("TST-F6-108 el texto nombra solo el mínimo del rango; una serie vieja con RIR 0 que llegó al mínimo no cuenta", () => {
     const nuevas = sugerir(
       juntar(
         sesionSeg("mie", MIERCOLES, [{ seg: 45 }, { seg: 25 }, { seg: 45 }]),
@@ -314,10 +314,8 @@ describe("texto de la bajada por mala sesión por segundos (REQ-F6-15, D142)", (
         sesionSeg("vie", VIERNES, [{ seg: 45 }, { seg: 45 }, { seg: 20 }]),
       ),
     );
-    expect(viejas.regla).toBe("bajada-mala-sesion");
-    expect(viejas.explicacion).toBe(
-      "−10 % porque las 2 últimas sesiones (sin contar las de descarga) no llegaron al mínimo del rango (30 s) o tuvieron una serie anotada con RIR 0.",
-    );
+    expect(viejas.regla).toBe("misma-carga");
+    expect(viejas.segMax).toBe(45);
   });
 });
 
@@ -1046,6 +1044,8 @@ describe("primera vez por segundos sin RIR (REQ-F6-14, D142)", () => {
   });
 });
 
+const AL_LIMITE = [71, 84, 85, 89, 95, 133, 169, 179, 185, 186, 200, 214, 254];
+
 describe("con reps o kg nada cambia (TST-F6-105)", () => {
   it("TST-F6-105 diferencial: 300 historiales al azar con reps o kg dan lo mismo que main antes de D142", () => {
     expect(CASOS_MAIN).toHaveLength(CANTIDAD_DIFERENCIAL);
@@ -1062,6 +1062,13 @@ describe("con reps o kg nada cambia (TST-F6-105)", () => {
         );
         if (minimo === tope) antes[6] = ahora[6] as string;
         expect(String(ahora[6])).not.toContain("%");
+      }
+      // D158: estas 13 bajaban porque una de las dos sesiones terminó con RIR 0 en el mínimo o arriba: ahora repiten el peso.
+      if (AL_LIMITE.includes(i)) {
+        expect([antes[1], ahora[1]]).toEqual(["bajada-mala-sesion", "misma-carga"]);
+        if (antes[0] === null) expect(Number(ahora[3])).toBeGreaterThan(Number(antes[3]));
+        else expect(Number(ahora[0])).toBeGreaterThan(Number(antes[0]));
+        continue;
       }
       if (JSON.stringify(ahora) !== JSON.stringify(antes)) distintos.push(i);
     }

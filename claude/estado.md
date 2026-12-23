@@ -6,6 +6,7 @@ Fase 5: MVP mergeado y en mejora continua con el grupo de prueba en preparación
 
 ## 1. Lo último
 
+- 2026-12-23: **Lote 213** TASK-D3-31 (crítica) y TASK-F4-37 (D158, decisiones de Mauro): completar todas las series al límite repite el peso, y −10 % queda solo para 2 sesiones seguidas debajo del mínimo; con 3 días un avanzado ve cuerpo completo recomendado y puede elegir push/pull/piernas. Lote 212 en #387.
 - 2026-12-23: **Lote 212** TASK-D4-88 (auditoría del 2026-12-23, error 21; no crítica): ilustraciones de EJ-256 y EJ-257, que no tenían, y rehechas EJ-136, 180, 196 y 230, hechas en Gemini con boceto y revisadas contra sus pasos. Los 257 ejercicios tienen la suya. Lote 211 en #386.
 - 2026-12-23: **Lote 211**, TASK-F1-21 (error que encontró Mauro; crítica): en Preferencias, sacar una zona sensible muestra la confirmación en el lugar de "Guardar"; antes salía más abajo, tapada por las pestañas. Lote 210 en #385.
 - 2026-12-23: **Lote 210** (auditoría del 2026-12-23, D157): un peso que quedó liviano sube aunque el paso pase los topes, la primera vez encuentra el peso y las máquinas, poleas y mancuernas arrancan según el nivel. Lote 209 en #384.

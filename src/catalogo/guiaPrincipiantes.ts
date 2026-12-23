@@ -340,7 +340,7 @@ export const APARTADOS_GUIA: readonly ApartadoGuia[] = [
           {
             tipo: "lista",
             items: [
-              "Si en 2 sesiones seguidas quedás debajo del rango o con RIR 0, la carga baja un 10 %.",
+              "Si en 2 sesiones seguidas quedás debajo del rango, la carga baja un 10 %. Si completás todo pero al límite, el peso se repite.",
               "Si pasaron 14 días o más sin hacer un ejercicio, vuelve con menos carga: cuanto más larga la pausa, más baja. Con 14 a 27 días no baja si entrenaste ese patrón en los últimos 13 días.",
               "Con dolor de 4 o más, o punzante, la carga de ese patrón no sube por 2 sesiones.",
             ],

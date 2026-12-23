@@ -232,7 +232,7 @@ describe("D141: el top set tiene su propia sugerencia (REQ-F6-01)", () => {
     expect(pausa.topSet).toBeUndefined();
     const martes = local(2026, 11, 24, 18);
     const malas = sugerir(
-      juntar(sesion("mar", martes, [TOP, { ...BACK, rir: 0 }]), sesion("vie", VIERNES, [TOP, { ...BACK, reps: 5 }])),
+      juntar(sesion("mar", martes, [TOP, { ...BACK, reps: 5 }]), sesion("vie", VIERNES, [TOP, { ...BACK, reps: 5 }])),
     );
     expect(malas.regla).toBe("bajada-mala-sesion");
     expect(malas.topSet).toBeUndefined();
@@ -262,7 +262,7 @@ describe("D141: el top set tiene su propia sugerencia (REQ-F6-01)", () => {
     const minimo = ejercicio({ cargaMinima: 2000 });
     const top40: Def = { kg: 40, reps: 10, rir: 2 };
     const top60: Def = { kg: 60, reps: 10, rir: 2 };
-    const malo: Def = { ...top60, rir: 0 };
+    const malo: Def = { ...top60, reps: 5 };
     const back20: Def = { kg: 20, reps: 8, rir: 3 };
     const hace62 = local(2026, 10, 1, 18);
     const martes = local(2026, 11, 24, 18);
@@ -287,7 +287,7 @@ describe("D141: el top set tiene su propia sugerencia (REQ-F6-01)", () => {
           ),
         2000,
       ],
-      // Dos malas sesiones (top set con RIR 0): antes, 60 kg.
+      // Dos malas sesiones (top set debajo del mínimo): antes, 60 kg.
       [
         "dos malas sesiones",
         () => sugerir(juntar(sesion("mar", martes, [malo, back20]), sesion("vie", VIERNES, [malo, back20])), minimo),
@@ -479,9 +479,11 @@ function armar(x: HistArb | HistQueSube): { h: Hist; e: EjercicioCarga; c: Conte
  * Huella de main (antes de D141, main en 4596b07) de 1.500 historiales al azar con la semilla fija: la sugerencia entera
  * (carga, regla, rango, texto, datos y topes de las livianas) en JSON, una por línea, con SHA-256. Se calculó con el código
  * de main, antes de tocar `sugerirCarga`. D157 la cambió en 10 de los 1.500 historiales, comparados uno por uno con la de antes:
- * en 9 la primera sesión fue para encontrar el peso y en 1 sobró margen. Los otros 1.490 dieron lo mismo.
+ * en 9 la primera sesión fue para encontrar el peso y en 1 sobró margen. Los otros 1.490 dieron lo mismo. D158 la cambió en 339,
+ * también comparados uno por uno: 176 bajan igual y solo dejan de nombrar el RIR 0, y en 163 una sesión con RIR 0 que llegó al
+ * mínimo ya no hace bajar.
  */
-const HUELLA_MAIN = "69c92c7ee2a54e22535cc240568cc0728d4eba65ea64f27719f92c85c2357ba3";
+const HUELLA_MAIN = "0ec3ced984e226da99fd64e999560d3ed44e0b5dfca9d14c2a8fa526da03be03";
 
 describe("D141: diferencial e invariantes (REQ-F6-01, REQ-F6-13)", () => {
   it("TST-F6-094 diferencial: sin el top set, la sugerencia es idéntica a la de main en 1.500 historiales al azar", async () => {
@@ -629,7 +631,7 @@ function oraculo(x: HistQueSube): { maxSesion: number; maxSemana: number; bajada
   // Estricto: modo prudente o un desbloqueo reciente (2,5 % y 5 %); si no, 5 % y 10 %.
   const estricto = x.prudente || x.desbloqueo;
   const [porSesion, porSemana] = estricto ? [25, 50] : [50, 100];
-  const mala = (s: (typeof sesiones)[number]) => !s.descarga && s.defs.some((d) => d.rir === 0 || d.reps < 6);
+  const mala = (s: (typeof sesiones)[number]) => !s.descarga && s.defs.some((d) => d.reps < 6);
   const dosMalas = (lista: typeof sesiones) => {
     const ult = lista[lista.length - 1];
     if (ult === undefined || ult.descarga) return false;
