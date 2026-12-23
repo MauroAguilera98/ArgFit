@@ -1,4 +1,4 @@
-// REQ-F4-06 · TST-F4-164 · TST-F4-165 · TASK-F2-31
+// REQ-F4-06 · TST-F4-164 · TST-F4-165 · TST-F4-177 · TASK-F2-31 · TASK-F2-33
 // REQ-F4-20 · TST-F4-056 · TASK-F4-21 · REQ-F4-33 · TST-F4-115 · TST-F4-117 · TST-F4-118 · TST-F4-119 · TASK-F4-26
 // REQ-F4-20 · REQ-F4-21 · REQ-F4-22 · REQ-F4-23 · TST-F4-056 · TST-F4-057 · TST-F4-058 · TST-F4-059 · TST-F4-061 · TST-F4-062 · TST-F4-063 · TASK-F4-09
 import { describe, expect, it } from "vitest";
@@ -83,6 +83,12 @@ describe("músculos sin ejercicios en la semana (REQ-F4-06)", () => {
   it("TST-F4-164 nombra los que nadie trabaja, ni como secundarios", () => {
     expect(musculosSinSeries([conEjercicios("A", base)])).toEqual(["Pantorrillas"]);
     expect(musculosSinSeries([conEjercicios("A", base), conEjercicios("B", conPantorrilla)])).toEqual([]);
+  });
+
+  it("TST-F4-177 la caminata en talones no tapa que faltan pantorrillas, ni el paseo del granjero que falta bíceps", () => {
+    expect(musculosSinSeries([conEjercicios("A", [...base, "EJ-169"])])).toEqual(["Pantorrillas"]);
+    const sinTiron = base.filter((id) => id !== "EJ-039" && id !== "EJ-044");
+    expect(musculosSinSeries([conEjercicios("A", [...sinTiron, "EJ-078", "EJ-013"])])).toContain("Bíceps");
   });
 
   it("TST-F4-165 calla mientras se arma y si hay ejercicios propios, porque de esos no se sabe qué trabajan", () => {

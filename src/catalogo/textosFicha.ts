@@ -27,12 +27,16 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-002": {
     pasos: [
-      "Barra sobre los hombros por delante, codos altos",
+      "Topes del rack puestos; barra adelante, codos altos",
       "Bajá con el torso erguido y los talones apoyados",
       "Rodillas en línea con los pies al bajar",
       "Subí sin bajar los codos",
     ],
-    errores: ["Bajar los codos y perder la barra", "Despegar los talones"],
+    errores: [
+      "Bajar los codos y perder la barra",
+      "Despegar los talones",
+      "Entrenar solo sin los topes del rack puestos ni alguien que te asista: si la barra no sube, no tenés cómo salir",
+    ],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },
@@ -179,7 +183,7 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-015": {
     pasos: [
-      "Barra sobre la mitad del pie, pegada a las canillas",
+      "Barra sobre la mitad del pie, sin tocar las canillas",
       "Pies al ancho de la cadera, agarrá la barra",
       "Bajá la cadera hasta que las canillas toquen la barra",
       "Tensá la espalda y subí empujando el piso hasta pararte",
@@ -191,12 +195,17 @@ export const TEXTOS_FICHA: Readonly<Record<string, TextosFicha>> = {
   },
   "EJ-016": {
     pasos: [
-      "Barra en la espalda alta, rodillas apenas flexionadas",
+      "Topes del rack puestos; barra en la espalda alta",
+      "Rodillas apenas flexionadas",
       "Llevá la cadera atrás con la espalda neutra",
       "Bajá hasta sentir tensión atrás de los muslos",
       "Volvé empujando la cadera hacia adelante",
     ],
-    errores: ["Doblar demasiado las rodillas", "Redondear la espalda"],
+    errores: [
+      "Doblar demasiado las rodillas",
+      "Redondear la espalda",
+      "Entrenar solo sin los topes del rack puestos ni alguien que te asista: si la barra no sube, no tenés cómo salir",
+    ],
     cuandoParar:
       "Cortá el ejercicio si el dolor llega a 4 de 10 o más, o si es punzante. El cansancio del músculo es normal; el dolor en una articulación o en la espalda, no. Si se repite, consultá a un profesional.",
   },

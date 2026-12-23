@@ -1,5 +1,5 @@
 // REQ-F4-19 · REQ-F4-21 · REQ-F4-22 · REQ-F10-09 · TST-F4-058 · TST-F4-066 · TST-F10-017 · TASK-F4-09 · TASK-F4-11 · TASK-D1-06
-// Grupos musculares (DES-F4-07): 11 grupos y una tabla fija músculo → grupo para toda la biblioteca. El grupo principal de un
+// Grupos musculares (DES-F4-07): 13 grupos y una tabla fija músculo → grupo para toda la biblioteca. El grupo principal de un
 // ejercicio es el del primer músculo de su ficha [SUPUESTO: la biblioteca lista primero el músculo principal]; los demás son
 // secundarios. Funciones puras: las usan el creador de rutinas y Evolución.
 import { BIBLIOTECA } from "../catalogo/biblioteca";
@@ -11,10 +11,12 @@ export const GRUPOS = [
   "Hombros",
   "Bíceps",
   "Tríceps",
+  "Antebrazos",
   "Cuádriceps",
   "Isquiotibiales",
   "Glúteos",
   "Pantorrillas",
+  "Tibiales",
   "Core",
   "Movilidad",
 ] as const;
@@ -42,7 +44,8 @@ const GRUPO_POR_MUSCULO: Readonly<Record<string, Grupo>> = {
   "hombros laterales": "Hombros",
   "hombros posteriores": "Hombros",
   bíceps: "Bíceps",
-  antebrazos: "Bíceps",
+  // Aparte (D156): un paseo del granjero no entrena el bíceps, y levantar las puntas trabaja lo opuesto a la pantorrilla.
+  antebrazos: "Antebrazos",
   tríceps: "Tríceps",
   cuádriceps: "Cuádriceps",
   piernas: "Cuádriceps",
@@ -51,7 +54,7 @@ const GRUPO_POR_MUSCULO: Readonly<Record<string, Grupo>> = {
   aductores: "Glúteos",
   pantorrillas: "Pantorrillas",
   sóleo: "Pantorrillas",
-  tibial: "Pantorrillas",
+  tibial: "Tibiales",
   abdomen: "Core",
   oblicuos: "Core",
   diafragma: "Core",
@@ -118,7 +121,7 @@ export function parteDelCuerpo(e: Pick<Ejercicio, "tipo" | "patron" | "musculos"
 /**
  * Zonas de la figura del cuerpo (DES-F10-05, pedidos de Mauro): cada músculo dibujado es una zona con sus propias
  * series. La espalda se divide según dónde está cada músculo, el core en abdominales y oblicuos, y los músculos que la
- * biblioteca suma a otro grupo (antebrazo, aductores, tibial, serrato, flexores de cadera) tienen su zona. Solo dibujan la figura; los
+ * biblioteca suma a otro grupo (aductores, serrato, flexores de cadera) tienen su zona. Solo dibujan la figura; los
  * grupos y el creador de rutinas siguen con el grupo entero.
  */
 export const ZONAS_ESPALDA = [
@@ -144,14 +147,14 @@ const GRUPO_DE_ZONA = {
   "Hombros laterales": "Hombros",
   "Hombros posteriores": "Hombros",
   Bíceps: "Bíceps",
-  Antebrazo: "Bíceps",
   Tríceps: "Tríceps",
+  Antebrazo: "Antebrazos",
   Cuádriceps: "Cuádriceps",
   Isquiotibiales: "Isquiotibiales",
   Glúteos: "Glúteos",
   Aductores: "Glúteos",
   Pantorrillas: "Pantorrillas",
-  Tibial: "Pantorrillas",
+  Tibial: "Tibiales",
   Abdominales: "Core",
   Oblicuos: "Core",
   "Flexores de cadera": "Core",
