@@ -33,3 +33,8 @@ export function unoRm(carga: number, reps: number | null, rir: number | null): n
 export function aguanta(nueva: number, base: number, hechas: number, pedidas: number): boolean {
   return nueva * (30 + pedidas) <= base * (30 + hechas);
 }
+
+/** D160 (PAR-89): la carga más alta que `aguanta` con esas repeticiones, sin redondear al paso. */
+export function cargaPara(base: number, hechas: number, pedidas: number): number {
+  return Math.floor((base * (30 + hechas)) / (30 + pedidas));
+}

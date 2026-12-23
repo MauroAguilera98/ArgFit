@@ -120,7 +120,7 @@ export const DECISIONES: readonly Decision[] = [
   },
   {
     titulo: "La carga sube de a poco y con topes",
-    que: "Primero sumás repeticiones dentro del rango y recién después sube la carga, como mucho 5 % por sesión y 10 % por semana. Si el menor salto de tu equipo es más grande, la app espera a que llegues a 15 repeticiones, o al tope del rango si es más alto, y permite hasta 10 %. Si terminás todas las series con 4 o más en reserva, el peso te quedó liviano y sube un paso igual.",
+    que: "Primero sumás repeticiones dentro del rango y recién después sube la carga, como mucho 5 % por sesión y 10 % por semana. Si el menor salto de tu equipo es más grande, la app espera a que llegues a 15 repeticiones, o al tope del rango si es más alto, y permite hasta 10 %. Si terminás todas las series con 4 o más en reserva, el peso te quedó liviano y sube un paso igual. Si un ejercicio va dos días con repeticiones distintas, cada uno lleva su peso.",
     porQue:
       "Los tendones y las articulaciones se adaptan más lento que el músculo. Subir de a poco deja margen de técnica y baja el riesgo de un salto brusco.",
     fuentes: "ACSM 2009; Plotkin y otros 2022",
