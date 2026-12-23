@@ -1,4 +1,4 @@
-// REQ-F2-01 · REQ-F2-05 · REQ-F2-06 · REQ-F2-09 · TST-F2-001 · TST-F2-010 · TST-F2-011 · TST-F2-020 · TASK-F2-02 · REQ-F2-10 · TST-F2-021 · TASK-D4-06 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · TASK-D4-51 · TASK-D4-73 · REQ-F6-14 · TST-F6-075 · TASK-D3-15
+// TASK-D3-29 · REQ-F2-01 · REQ-F2-05 · REQ-F2-06 · REQ-F2-09 · TST-F2-001 · TST-F2-010 · TST-F2-011 · TST-F2-020 · TASK-F2-02 · REQ-F2-10 · TST-F2-021 · TASK-D4-06 · REQ-F2-03 · TST-F2-028 · TST-F2-029 · TASK-F2-05 · REQ-F1-18 · TST-F1-062 · TST-F1-064 · TASK-F1-09 · TASK-D4-51 · TASK-D4-73 · REQ-F6-14 · TST-F6-075 · TASK-D3-15
 // REQ-F1-10 · TST-F1-069 · TASK-D4-46 · TST-F2-040 · TST-F2-041 · TASK-D4-52 · TASK-D1-06 · DES-D4-53
 // Ficha de un ejercicio: cómo se hace, errores, cuándo parar y las zonas que carga (DES-F2-01, DES-F2-02).
 import { lazy, type ReactNode, Suspense, useId, useRef, useState } from "react";
@@ -13,6 +13,7 @@ import {
   MENSAJE_PASO,
   type PreferenciasBarra,
   parsearKg,
+  pasoDe,
   validarCargaMinima,
   validarPaso,
 } from "../../data/ajustes";
@@ -52,11 +53,11 @@ export const TEXTO_BARRA_SOLA = "La barra sola";
 const capitalizar = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
 // DES-D4-35: en vez de "Aumento de peso", la fila dice cómo avanza el ejercicio, en palabras simples.
-const textoPaso = (e: Ejercicio) =>
+const textoPaso = (e: Ejercicio, paso: number) =>
   EN_MINUTOS.has(e.id)
     ? "sumando resistencia o velocidad"
     : typeof e.paso === "number"
-      ? `sumando ${kgTexto(e.paso)} kg`
+      ? `sumando ${kgTexto(paso)} kg`
       : e.paso === "segundos"
         ? "sumando segundos"
         : "sumando repeticiones";
@@ -153,7 +154,7 @@ export function Ficha({
         <dt>Zonas que carga mucho</dt>
         <dd>{e.cargaAltaPara.length === 0 ? "ninguna" : e.cargaAltaPara.join(", ")}</dd>
         <dt>Cómo progresa</dt>
-        <dd>{textoPaso(e)}</dd>
+        <dd>{textoPaso(e, pasoDe(e, ajuste?.actual ?? null, preferencias))}</dd>
       </dl>
       {ajuste !== undefined && !retirado && (
         // `key`: al pasar de una ficha a otra (por ejemplo, con el enlace a la alternativa) el formulario arranca de
@@ -194,8 +195,9 @@ type PropsPaso = {
 export function PasoEquipo({ ejercicio, ajuste, alGuardar, preferencias = null }: PropsPaso) {
   const idPaso = useId();
   const idMinima = useId();
-  const fichaPaso = typeof ejercicio.paso === "number" ? ejercicio.paso : null;
-  const [paso, setPaso] = useState(fichaPaso === null ? "" : kgTexto(ajuste?.paso ?? fichaPaso));
+  // D156: sin ajuste, el salto predeterminado (con barra, uno de los discos más chicos de Preferencias de cada lado).
+  const pasoPredeterminado = typeof ejercicio.paso === "number" ? pasoDe(ejercicio, null, preferencias) : null;
+  const [paso, setPaso] = useState(pasoPredeterminado === null ? "" : kgTexto(ajuste?.paso ?? pasoPredeterminado));
   // D138: sin ajuste, el peso más liviano es el predeterminado (con barra, el peso de la barra de Preferencias). Solo se
   // guarda un ajuste si la persona lo cambia.
   const minimaPredeterminada = cargaMinimaDe(ejercicio, null, preferencias);
@@ -213,9 +215,14 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar, preferencias = null }
   // DES-D4-35: los dos campos van plegados, como "Días de tu rutina"; el encabezado dice el valor.
   const [abiertoPaso, setAbiertoPaso] = useState(false);
   const [abiertoMinima, setAbiertoMinima] = useState(false);
-  if (fichaPaso === null) return null;
+  if (pasoPredeterminado === null) return null;
+  // Sin tocar el salto queda el predeterminado, aunque no caiga en la grilla de 0,25 (5 lb = 2,27 kg).
+  const leerPaso = () =>
+    paso.trim() === kgTexto(pasoPredeterminado)
+      ? ({ ok: true, centesimas: pasoPredeterminado } as const)
+      : validarPaso(parsearKg(paso));
   // PV-18: el error de guardar queda atado al campo que falló (el salto primero, como en `guardar`).
-  const pasoMal = error !== null && !validarPaso(parsearKg(paso)).ok;
+  const pasoMal = error !== null && !leerPaso().ok;
   const minimaMal = error !== null && !pasoMal;
 
   const mover = (delta: number) => {
@@ -230,7 +237,7 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar, preferencias = null }
     const kg = parsearKg(minima);
     if (kg === null) return;
     // Sube o baja de a un salto de peso; si el salto no es válido, de a 0,25 kg.
-    const salto = validarPaso(parsearKg(paso));
+    const salto = leerPaso();
     const delta = (salto.ok ? salto.centesimas / 100 : 0.25) * signo;
     const nuevo = Math.min(500, Math.max(0, Math.round((kg + delta) * 100) / 100));
     setMinima(kgTexto(Math.round(nuevo * 100)));
@@ -238,7 +245,7 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar, preferencias = null }
     setEstado(null);
   };
   async function guardar() {
-    const p = validarPaso(parsearKg(paso));
+    const p = leerPaso();
     // Sin tocar el peso más liviano queda el predeterminado, aunque no caiga en la grilla de 0,25 (45 lb = 20,41 kg).
     const sinCambio = minima.trim() === kgTexto(minimaPredeterminada);
     const m = sinCambio
@@ -260,7 +267,7 @@ export function PasoEquipo({ ejercicio, ajuste, alGuardar, preferencias = null }
       // Si coincide con la ficha se guarda null: así un cambio de la ficha en una actualización sigue valiendo.
       await alGuardar({
         ejercicioId: ejercicio.id,
-        paso: p.centesimas === fichaPaso ? null : p.centesimas,
+        paso: p.centesimas === pasoPredeterminado ? null : p.centesimas,
         cargaMinima: m.centesimas === minimaPredeterminada ? null : m.centesimas,
       });
       setEstado("guardado");

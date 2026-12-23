@@ -1,7 +1,8 @@
-// REQ-F2-06 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TASK-F2-03 · REQ-F1-17 · TASK-F1-08 · TASK-D1-06 · REQ-F6-14 · TST-F6-074 · TST-F6-075 · TST-F6-076 · TASK-D3-15
+// REQ-F2-06 · TST-F2-096 · TASK-D3-29 · REQ-F2-07 · TST-F2-012 · TST-F2-013 · TST-F2-014 · TASK-F2-03 · REQ-F1-17 · TASK-F1-08 · TASK-D1-06 · REQ-F6-14 · TST-F6-074 · TST-F6-075 · TST-F6-076 · TASK-D3-15
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BIBLIOTECA, ejercicioPorId } from "../catalogo/biblioteca";
+import { discosPorLado } from "../domain/discos";
 import { sugerirCarga } from "../domain/progresion/sugerirCarga";
 import { diaLogico } from "../domain/tiempo";
 import type { ContextoCarga, EjercicioBase, EjercicioPropio, Serie, Sesion } from "../domain/tipos";
@@ -237,5 +238,38 @@ describe("carga mínima de los ejercicios con barra = peso de la barra de Prefer
     expect(s.regla).toBe("bajada-pausa");
     // 22,5 × 0,70 = 15,75 → 15 al paso; nunca debajo de la barra sola.
     expect(s.carga).toBe(2000);
+  });
+});
+
+describe("salto de peso de los ejercicios con barra = los discos más chicos de Preferencias (REQ-F2-06, D156)", () => {
+  const conDiscos = (unidad: "kg" | "lb", barra: number, discos: number[]) => ({
+    unidades: unidad,
+    barraDiscos: { unidad, barra, discos },
+  });
+
+  it("TST-F2-096 press banca de 60 kg que sube: 62,5 kg con discos de 1,25 kg; con discos de 2,5 kg el salto es de 5 kg y espera, y todo se puede armar", () => {
+    const h = sesionPrevia("EJ-025", 6000);
+    for (const [discos, esperado] of [
+      [[2000, 1000, 500, 250, 125], 6250],
+      [[2000, 1000, 500, 250], 6000],
+    ] as const) {
+      const perfil = conDiscos("kg", 2000, [...discos]);
+      const s = sugerirCarga(ejercicioCarga(ej("EJ-025"), null, null, perfil), h, contexto(), AHORA);
+      // 65 kg pasa el 5 % sobre 60: sube el tope de repeticiones y la carga espera (PAR-32).
+      expect(s.carga).toBe(esperado);
+      expect(discosPorLado(s.carga ?? 0, 2000, discos)).toMatchObject({ exacto: true });
+    }
+  });
+
+  it("TST-F2-096 ningún ejercicio con barra propone un salto que los discos no arman; el salto propio de la persona gana", () => {
+    const perfil = conDiscos("kg", 2000, [2500, 2000, 1500, 1000, 500, 250, 125]);
+    const barras = BIBLIOTECA.filter((e) => e.equipo === "barra" && typeof e.paso === "number");
+    expect(barras.length).toBeGreaterThan(15);
+    for (const e of barras) expect(pasoDe(e, null, perfil), e.id).toBe(250);
+    expect(pasoDe(ej("EJ-025"), { paso: 100 }, perfil)).toBe(100);
+    // 5 lb = 2,27 kg.
+    expect(pasoDe(ej("EJ-025"), null, conDiscos("lb", 4500, [4500, 250]))).toBe(227);
+    // Con mancuernas no hay discos que mirar.
+    expect(pasoDe(ej("EJ-040"), null, perfil)).toBe(ej("EJ-040").paso);
   });
 });

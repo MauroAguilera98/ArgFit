@@ -1,4 +1,4 @@
-// REQ-F6-05 · TST-F6-152 · TST-F6-153 · TST-F6-155 · TST-F6-156 · TASK-D3-22
+// TASK-D3-29 · REQ-F6-05 · TST-F6-152 · TST-F6-153 · TST-F6-155 · TST-F6-156 · TASK-D3-22
 // REQ-F6-05 · TST-F6-140 · TST-F6-141 · TST-F6-142 · TASK-D3-21
 // REQ-F6-05 · TST-F6-138 · TASK-D3-20
 // REQ-F6-02 · TST-F6-130 · TASK-D3-19
@@ -15,7 +15,7 @@
 import Dexie from "dexie";
 import { BIBLIOTECA, dosMancuernas, nombreDe, unilateral, zonasDeclaradas } from "../../catalogo/biblioteca";
 import { CLASES } from "../../catalogo/plantillas";
-import { ejercicioCarga, pasoDe } from "../../data/ajustes";
+import { ejercicioCarga } from "../../data/ajustes";
 import type { ArgFitDb } from "../../data/db";
 import { leerSeriesConZonaReciente } from "../../data/dolorZona";
 import type { EstadoInicio } from "../../data/inicio";
@@ -23,7 +23,7 @@ import { chequeoDeSesiones, leerDescargas } from "../../data/progreso";
 import { leerBloqueados, leerRutinaVigente } from "../../data/rutinas";
 import { ahoraEfectiva, leerTests } from "../../data/tests";
 import { type CambioEnCurso, cambiosPorZonaEnCurso, zonasSinMovilidad } from "../../domain/adaptarDia";
-import { EJERCICIOS_BASE, ultimoPesoCorporal } from "../../domain/atributos";
+import { EJERCICIOS_BASE, estandarDeCarga, ultimoPesoCorporal } from "../../domain/atributos";
 import {
   armarCalentamiento,
   calentamientoVigente,
@@ -189,7 +189,8 @@ export function armarFichas(
     if (ficha === undefined) continue;
     const ajuste = e.ajustes.find((a) => a.ejercicioId === ficha.id) ?? null;
     // D138: en los ejercicios con barra, la carga mínima es el peso de la barra de Preferencias (salvo un ajuste propio).
-    const base = ejercicioCarga(ficha, ajuste, null, entorno.perfil);
+    // D156: con el estándar de PAR-25, la primera vez depende del nivel y del peso corporal (PAR-59, REQ-F6-14).
+    const base = ejercicioCarga(ficha, ajuste, estandarDeCarga(ficha.id), entorno.perfil);
     const clave = claveFuerza.find(([, id]) => id === ficha.id)?.[0];
     const contexto: ContextoCarga = {
       zonasDeclaradas: declaradas,
@@ -219,7 +220,7 @@ export function armarFichas(
       repsMax: it.repsMax,
       descansoSeg: it.descansoSeg,
       modo: base.modo,
-      paso: pasoDe(ficha, ajuste),
+      paso: base.paso,
       cargaMinima: base.cargaMinima,
       sugerencia: sugerirCarga(base, { sesiones: e.sesiones, series }, contexto, ahora),
       mejor1RM: mejorUnoRm(e.series, ficha.id, sesionId),
