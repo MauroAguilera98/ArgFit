@@ -1,9 +1,9 @@
-// REQ-F4-08 · REQ-F4-13 · REQ-F3-08 · REQ-F6-05 · REQ-F6-08 · TST-F4-018 · TST-F4-019 · TST-F4-020 · TST-F4-034 · TASK-F4-04 · REQ-F4-29 · TST-F4-100 · TASK-F4-20
+// REQ-F4-08 · TASK-F4-41 · REQ-F4-13 · REQ-F3-08 · REQ-F6-05 · REQ-F6-08 · TST-F4-018 · TST-F4-019 · TST-F4-020 · TST-F4-034 · TASK-F4-04 · REQ-F4-29 · TST-F4-100 · TASK-F4-20
 // Recomendaciones que se recalculan (DES-F4-06): compara la rutina actual con lo que daría el armador y con los filtros de
 // zonas y bloqueos; cada diferencia es una propuesta que la persona acepta o rechaza una por una. Pura y en memoria:
 // con 255 ejercicios corre muy por debajo de 1 s. Solo un bloqueo por dolor cambia la rutina sin aceptación.
 import { BIBLIOTECA, zonasDeclaradas } from "../catalogo/biblioteca";
-import { CLASES, type IdTipo } from "../catalogo/plantillas";
+import { CLASES, HUECOS, type IdTipo, SUMADOS_D164 } from "../catalogo/plantillas";
 import { sonVariantes } from "../catalogo/variantes";
 import { calentamientoPropuesto, correspondeCierre } from "./calentamiento";
 import { alternativaPara } from "./disponible";
@@ -88,6 +88,10 @@ export function quitarBloqueados(dias: readonly DiaRutina[], bloqueados: readonl
 }
 
 const REPS_DE_PRINCIPAL: ReadonlySet<number> = new Set([CLASES.P.repsMin, RANGO_FUERZA.repsMin]);
+
+/** Dos ejercicios sirven para lo mismo si algún hueco de las plantillas acepta a los dos (D165). */
+const sirvenParaLoMismo = (a: string, b: string): boolean =>
+  Object.values(HUECOS).some((h) => h.candidatos.includes(a) && h.candidatos.includes(b));
 
 /** Qué cambió desde que se armó la plantilla y cambia lo que armaría hoy (REQ-F4-39, D161). */
 function motivosParaRearmar(
@@ -212,27 +216,35 @@ export function recomendaciones(
     const conCierre = correspondeCierre(perfil, tests);
     // D159: contar las series de aproximación y acortar las sesiones cortas tampoco cambia una guardada. No se sabe con qué
     // regla se armó cada una: por día se compara con la que menos ejercicios cambia.
-    const ideales = [
-      armarSemana(tipoIdeal, { ...armada, sinAproximacion: true }, bloqueados, { conCierre, seriesPrincipal }),
-      armarSemana(tipoIdeal, { ...armada, sinAproximacion: false }, bloqueados, { conCierre, seriesPrincipal }),
-      armarSemana(tipoIdeal, armada, bloqueados, { conCierre }),
-    ];
-    // Se compara contra lo que armaría hoy sin los bloqueados, pero la posición que se propone es la de la rutina real.
+    const ideales = [bloqueados, [...bloqueados, ...SUMADOS_D164]].flatMap((sin) => [
+      armarSemana(tipoIdeal, { ...armada, sinAproximacion: true }, sin, { conCierre, seriesPrincipal }),
+      armarSemana(tipoIdeal, { ...armada, sinAproximacion: false }, sin, { conCierre, seriesPrincipal }),
+      armarSemana(tipoIdeal, armada, sin, { conCierre }),
+    ]);
+    // Se compara contra lo que armaría hoy por para qué sirve cada ejercicio y no por el puesto: uno que se suma corre a los
+    // demás y ofrecía cambiar flexiones por un curl (D165). La posición que se propone es la de la rutina real.
     rutina.dias.forEach((d, i) => {
       const vivos = vigentes(d);
-      const distintos = (filas: readonly { ejercicioId: string }[]): number =>
-        vivos.filter(([e], k) => filas[k] !== undefined && filas[k]?.ejercicioId !== e.ejercicioId).length;
+      const actuales = new Set(vivos.map(([e]) => e.ejercicioId));
+      const faltan = (filas: readonly { ejercicioId: string }[]): number => {
+        const ids = new Set(filas.map((f) => f.ejercicioId));
+        return vivos.filter(([e]) => !ids.has(e.ejercicioId)).length;
+      };
       const nuevo = ideales
         .map((semana) => semana[i]?.ejercicios ?? [])
-        .reduce((mejor, otro) => (distintos(otro) < distintos(mejor) ? otro : mejor));
-      const actuales = new Set(vivos.map(([e]) => e.ejercicioId));
-      vivos.forEach(([e, posicion], k) => {
-        const b = nuevo[k]?.ejercicioId;
+        .reduce((mejor, otro) => (faltan(otro) < faltan(mejor) ? otro : mejor));
+      const deHoy = new Set(nuevo.map((e) => e.ejercicioId));
+      const libres = nuevo.map((e) => e.ejercicioId).filter((id) => !actuales.has(id));
+      for (const [e, posicion] of vivos) {
+        if (deHoy.has(e.ejercicioId)) continue;
+        const k = libres.findIndex((id) => sirvenParaLoMismo(id, e.ejercicioId));
+        const b = libres[k];
+        if (b === undefined) continue;
+        libres.splice(k, 1);
         // D156: el que la persona aceptó como variante más fácil o más difícil no se propone volver a cambiar.
-        const esVariante = b !== undefined && sonVariantes(b, e.ejercicioId) && proponiblePorId(e.ejercicioId);
-        if (b !== undefined && b !== e.ejercicioId && !actuales.has(b) && !esVariante)
-          agregarCambio(i, posicion, e.ejercicioId, b);
-      });
+        const esVariante = sonVariantes(b, e.ejercicioId) && proponiblePorId(e.ejercicioId);
+        if (!esVariante) agregarCambio(i, posicion, e.ejercicioId, b);
+      }
     });
   }
   // 3. Cualquier ejercicio que ya no se puede proponer (carga alta, equipo, nivel): su alternativa, sin reemplazarlo solo.
